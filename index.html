@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="La MACRO">
+<meta name="theme-color" content="#F2F2F7">
+<meta name="description" content="Calories, protéines et portions de chacun, branchées sur les menus du foyer Menu Maison.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<title>La MACRO</title>
+<link rel="stylesheet" href="base.css">
+<style>
+#app{max-width:640px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+#toast{display:none;position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:20;max-width:600px;margin:0 auto;background:#1c1c1e;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+nav b{display:block;line-height:0;margin:1px auto 3px}
+nav button.lm-scan b svg{stroke-width:2.1}
+.lm-who{font-size:14px;padding:6px 12px;color:var(--pri);font-weight:600}
+.lm-pin{margin-top:12vh;text-align:center;padding:26px 20px}
+.lm-logo{color:var(--pri);display:grid;place-items:center}
+</style>
+<script defer src="macros.js"></script>
+<script defer src="drive.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+</body>
+</html>

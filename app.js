@@ -1,0 +1,157 @@
+/* La MACRO — coquille de l'appli
+   Se connecte au foyer Menu Maison (même code) : lit menus, plats et produits du drive,
+   et n'écrit QUE sous les chemins « mx… » (profils, activité, produits analysés). */
+(() => {
+'use strict';
+const SUPA_URL = 'https://ypbtyxhdpxlmgmypiipv.supabase.co';
+const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwYnR5eGhkcHhsbWdteXBpaXB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjM4NTIsImV4cCI6MjExMTM5OTg1Mn0.H5PGaNV4-HLhU_5fMH_FqRwyRFoLeKlzVm_sQmNimtc';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const fmtCode = c => normCode(c).replace(/(.{4})(?=.)/g, '$1-');
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+
+/* ---------- Messages ---------- */
+function toast(m) {
+ let t = $('#toast');
+ t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
+}
+
+/* ---------- Données du foyer (Supabase de Menu Maison) ---------- */
+const rpc = (f, b) => fetch(`${SUPA_URL}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+ .then(async r => { if (!r.ok) throw new Error((await r.text()).slice(0, 160)); return r.json(); });
+function setPath(o, p, v) { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; }
+function delPath(o, p) { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; }
+
+let S = null, CODE = null, store = null;
+async function supaStore(code, cb) {
+ let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
+ const r = await rpc('nc_get', { p_code: code }); if (r) { d = r.data; rev = r.rev; }
+ const pull = async () => { if (busy) return; const r = await rpc('nc_get', { p_code: code }).catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
+ const live = async () => { try { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); const sb = createClient(SUPA_URL, SUPA_KEY); ch = sb.channel('f' + (await sha('ch:' + normCode(code))).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
+ return {
+  exists: () => !!d,
+  start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
+  setMany: o => {
+   // garde-fou : l'appli ne touche jamais aux menus, à la liste ni aux plats
+   const bad = Object.keys(o).filter(p => !/^mx[a-z]*\./.test(p)); if (bad.length) { console.warn('Écriture refusée', bad); return Promise.resolve(); }
+   const ops = Object.entries(o).map(([p, v]) => v === undefined ? { p, d: true } : { p, v });
+   Object.entries(o).forEach(([p, v]) => v === undefined ? delPath(d, p) : setPath(d, p, v)); cb(structuredClone(d)); busy++;
+   q = q.then(() => { const prev = rev; return rpc('nc_patch', { p_code: code, p_ops: ops }).then(nr => { rev = nr !== prev + 1 ? -1 : nr; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }); })
+    .catch(() => toast('Pas de connexion : la dernière modification n’est pas enregistrée'))
+    .finally(() => { busy--; if (rev === -1) pull(); });
+   return q;
+  }
+ };
+}
+
+/* ---------- Outils repris de Menu Maison (lecture seule) ---------- */
+const low = s => String(s || '').trim().toLowerCase();
+const norm = t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ');
+const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return e + (a.length - i) + (b.length - j) <= 1; };
+const near = (x, y) => x === y || (x.length > 4 && y.startsWith(x)) || (y.length > 4 && x.startsWith(y)) || (Math.min(x.length, y.length) >= 4 && lev1(x, y));
+const wds = t => norm(t).split(' ').filter(w => w.length >= 3 && !/^\d/.test(w)).map(w => w.replace(/s$/, ''));
+const meal = k => (S?.menu || {})[k] || {};
+const plats = () => Object.entries(S?.plats || {}).map(([id, p]) => ({ id, ...p }));
+const platByName = n => plats().find(p => low(p.nom) === low(n));
+function fuzzyPlat(n, needIng) {
+ const t = wds(n); if (!t.length) return null; let best = null, bs = 0;
+ plats().forEach(p => { if (needIng && !p.ing?.length) return; const w = wds(p.nom); if (!w.length) return;
+  const inT = w.every(x => t.some(y => near(x, y))), inP = t.every(x => w.some(y => near(x, y))), ov = t.filter(x => w.some(y => near(x, y))).length, sc = ov / new Set([...t, ...w]).size;
+  if ((inT || (inP && sc > 0.5)) && sc > bs) { bs = sc; best = p; } });
+ return best;
+}
+const platFor = n => { const p = platByName(n); return p?.ing?.length ? p : (fuzzyPlat(n, true) || p); };
+const offS = (m, s) => m.out === true || m.out === s;
+const WRX = /(\d+(?:[.,]\d+)?)\s*(kg|grammes?|gr|g|cl|ml|l)(?![a-z])/i;
+const toG = (v, u) => { v = +String(v).replace(',', '.'); u = u.toLowerCase(); return u === 'kg' || u === 'l' ? v * 1000 : u === 'cl' ? v * 10 : v; };
+function prodW(n) { const m = n.match(/(\d+)\s*x\s*(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)(?![a-z])/i); if (m) return m[1] * toG(m[2], m[3]); const w = n.match(WRX); return w ? toG(w[1], w[2]) : 0; }
+function prodC(n) { let m = n.match(/(\d+)\s*x\s*\d+(?:[.,]\d+)?\s*(?:g|ml|cl)(?![a-z])/i); if (m) return +m[1]; m = n.match(/(\d+)\s*tranches/i); if (m) return +m[1]; m = n.match(/(?:^|\s)x\s*(\d+)(?![\d.,]*\s*(?:g|ml|cl|l)\b)/i); return m ? +m[1] : 0; }
+const NONFOOD = /hygi|entretien|beaute|bebe/;
+/* Tous les produits que le foyer achète : panier drive de référence, achats réguliers, habitudes, ingrédients des plats, liste en cours */
+function foyerProducts() {
+ const m = new Map(), add = (n, r, src) => { n = String(n || '').trim(); if (!n || n.length < 3) return; if (r && NONFOOD.test(norm(r))) return; const k = norm(n).replace(/\s+/g, ' ').trim(); if (!m.has(k)) m.set(k, { n, r: r || '', src }); };
+ (S?.lcl || []).forEach(x => add(x.n, x.r, 'drive'));
+ (S?.rec || []).forEach(x => add(x.n, x.r, 'régulier'));
+ (S?.hab || []).forEach(x => add(x.n, x.r, 'habitude'));
+ plats().forEach(p => (p.ing || []).forEach(g => add(g.n, g.r, 'plat')));
+ Object.values(S?.liste || {}).forEach(x => add(x.n || x.t, x.r, 'liste'));
+ return [...m.values()];
+}
+
+/* ---------- Passerelle pour macros.js et drive.js ---------- */
+let tab = LS.get('lm_tab') || 'jour';
+window.MM = {
+ standalone: true, get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
+ setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return CODE; } },
+ rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
+ sync: t => { if (tab !== 'drive' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
+};
+
+/* ---------- Écrans ---------- */
+const IC = {
+ jour: '<path d="M5 4h14v16H5z"/><path d="M9 4v16M12.5 9h3.5M12.5 13h3.5"/>',
+ prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
+ scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
+ drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
+ obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
+};
+const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TITLES = { jour: 'Journal', prog: 'Progrès', drive: 'Produits', obj: 'Objectifs' };
+
+function render() {
+ if (!S) return;
+ if (tab === 'scan') tab = 'jour';
+ let v;
+ try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
+ const who = window.MX?.who?.();
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1>${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}</header>${v}`;
+ document.querySelector('nav')?.remove();
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['drive', 'Produits'], ['obj', 'Objectifs']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
+ if (tab === 'drive') window.DR?.after?.(); else window.MX?.after?.();
+}
+
+function pinScreen(msg) {
+ document.querySelector('nav')?.remove();
+ const pre = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1] || '';
+ $('#app').innerHTML = `<div class="card lm-pin">
+  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 56)}</div>
+  <h2 style="text-transform:none;color:var(--txt);font-size:24px;margin:6px 0 4px">La MACRO</h2>
+  <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, branchées sur les menus de votre foyer.</p>
+  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer Menu Maison</label>
+  <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:20px;letter-spacing:.06em">
+  ${msg ? `<p style="color:#FF3B30;font-size:14px">${esc(msg)}</p>` : ''}
+  <button class="p big" data-lm="join" style="margin-top:12px">Se connecter</button>
+  <p class="mut" style="font-size:13px;margin-bottom:0">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p></div>`;
+}
+
+async function connect(c) {
+ c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
+ $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center">Connexion au foyer…</div>';
+ try {
+  store = await supaStore(c, d => { S = d || {}; render(); });
+  if (!store.exists()) { store = null; return pinScreen('Ce code ne correspond à aucun foyer Menu Maison.'); }
+  CODE = c; LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname);
+  store.start();
+ } catch (e) { pinScreen('Connexion impossible : vérifie le réseau. (' + e.message + ')'); }
+}
+
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-lm]'); if (!b) return;
+ const a = b.dataset.lm;
+ if (a === 'tab') { const t = b.dataset.t; if (t === 'scan') { window.MX?.scan?.(); return; } MM.go(t); }
+ else if (a === 'join') connect($('#lmcode').value);
+ else if (a === 'who') window.MX?.switchProfile?.();
+ else if (a === 'logout') { LS.del('lm_code'); location.reload(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lmcode') connect(e.target.value); });
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('DOMContentLoaded', () => {
+ const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
+ const c = fromHash || LS.get('lm_code');
+ c ? connect(c) : pinScreen();
+});
+})();
