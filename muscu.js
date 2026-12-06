@@ -55,6 +55,27 @@ const TPL = {
   info: 'Choisis tes séances : un pourcentage de ta charge de référence et un nombre de reps à réussir.' }
 };
 
+/* ---------- Import par lien : #muscu-import=<base64url JSON> (perfs + état d'un cycle) ---------- */
+let IMP = null;
+(() => { const m = location.hash.match(/^#muscu-import=([A-Za-z0-9_-]+)/); if (!m) return;
+ try { const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); IMP = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); localStorage.setItem('lm_tab', 'muscu'); } catch (e) { IMP = null; }
+ history.replaceState(null, '', location.pathname); })();
+function vImport() {
+ if (!IMP) return ''; const who = window.MX?.who?.() || '', okWho = !IMP.for || norm(IMP.for) === norm(who), pg = IMP.prog;
+ return `<div class="card mu-imp"><div class="mx-mh"><h3>Ajouter tes perfs</h3></div>
+ <p style="margin:6px 0">${(IMP.logs || []).length} perfs${pg ? ` et le cycle « ${esc(pg.name)} » (référence ${kg(pg.ref)} kg, cycle ${pg.cyc})` : ''} pour <b>${esc(IMP.for || who)}</b>.</p>
+ <div class="mu-il">${(IMP.logs || []).map(e => `<span>${e.reps} × ${kg(e.kg)} kg${e.l ? ` · ${esc(e.l)}` : ''}</span>`).join('')}</div>
+ ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
+}
+function doImport() {
+ const ops = {}, ids = []; const pg = IMP.prog;
+ let id = pg && (progs().find(p => norm(p.ex) === norm(pg.ex))?.id || uid());
+ (IMP.logs || []).forEach(e => { const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { ...e, prog: e.l ? id : undefined, ex: e.ex || pg?.ex }; });
+ if (pg) { const old = prog(id) || {}; ops[`mxm.${me()}.${id}`] = { acc: [], ...old, ...pg, id, created: old.created || new Date().toISOString(), undo: null }; delete DR[id]; }
+ Object.values(ops).forEach(v => v && Object.keys(v).forEach(k => v[k] === undefined && delete v[k]));
+ set(ops); toast(`${ids.length} perfs ajoutées`); IMP = null;
+}
+
 /* ---------- Saisie en cours (survit aux synchronisations) ---------- */
 const DR = {};
 const show = v => typeof v === 'number' ? kg(v) : v;
@@ -69,7 +90,7 @@ let chartEx = '';
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
- return (ps.length ? ps.map(vSession).join('') : vStart())
+ return vImport() + (ps.length ? ps.map(vSession).join('') : vStart())
   + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div>`
   + vRecords(L) + vChart(L) + vHist(L)
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
@@ -253,6 +274,8 @@ document.addEventListener('click', e => {
   }
   case 'rep': { const p = prog(id); if (!p) break; const d = draftOf(p); d.reps = Math.max(0, Math.round(num(d.reps)) + +b.dataset.d); rr(); break; }
   case 'done': validate(id); break;
+  case 'impok': doImport(); break;
+  case 'impno': IMP = null; rr(); break;
   case 'undo': undo(id); break;
   case 'deload': { const p = prog(id); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, ref: rnd(p.ref * 0.9, 0.5), fails: 0, i: 0, res: [] } }); delete DR[id]; toast('Référence baissée de 10 %'); } break; }
   case 'newmax': { const p = prog(id), v = num(b.dataset.v); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, max: v, ref: Math.round(v * (p.pct || 100)) / 100 } }); delete DR[id]; toast(`Max ${kg(v)} kg · référence ${kg(Math.round(v * (p.pct || 100)) / 100)} kg`); } break; }
@@ -278,5 +301,5 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { view, after: () => {}, logsOn: d => logs().some(e => e.d === d) };
+window.MU = { view, after: () => {}, logsOn: d => logs().some(e => e.d === d && !e.imp) };
 })();
