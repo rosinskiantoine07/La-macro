@@ -20,7 +20,7 @@ const MM = () => window.MM || null;
 const toast = m => MM()?.toast?.(m);
 const me = () => window.MX?.me?.() || '';
 const ico = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>', undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>' };
+const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>', undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>' };
 
 /* ---------- Calculs ---------- */
 const BAR = 20, PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -58,22 +58,38 @@ const TPL = {
 /* ---------- Import par lien : #muscu-import=<base64url JSON> (perfs + état d'un cycle) ---------- */
 let IMP = null;
 (() => { const m = location.hash.match(/^#muscu-import=([A-Za-z0-9_-]+)/); if (!m) return;
- try { const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); IMP = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); localStorage.setItem('lm_tab', 'muscu'); } catch (e) { IMP = null; }
+ try { const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/')); IMP = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0)))); localStorage.setItem('lm_tab', 'muscu'); localStorage.setItem('mu:imp', JSON.stringify(IMP)); } catch (e) { IMP = null; }
  history.replaceState(null, '', location.pathname); })();
+if (!IMP) { try { IMP = JSON.parse(localStorage.getItem('mu:imp')) || null; } catch (e) {} }
+const impDone = () => { IMP = null; try { localStorage.removeItem('mu:imp'); } catch (e) {} };
+const b64 = o => { const u = new TextEncoder().encode(JSON.stringify(o)); let b = ''; u.forEach(c => { b += String.fromCharCode(c); }); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const stepTxt = p => p.steps.map(s => `${s.pct} % × ${s.reps}`).join(', ');
+function share(id) {
+ const p = prog(id); if (!p) return;
+ const tpl = { name: p.name, ex: p.ex, pct: p.pct, steps: p.steps, inc: p.inc, rnd: p.rnd, perWeek: p.perWeek, acc: p.acc || [] };
+ const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', prog: tpl })}`;
+ const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans La MACRO avec ton max :`;
+ if (navigator.share) return navigator.share({ title: p.name, text, url }).catch(() => {});
+ location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
+}
 function vImport() {
- if (!IMP) return ''; const who = window.MX?.who?.() || '', okWho = !IMP.for || norm(IMP.for) === norm(who), pg = IMP.prog;
+ if (!IMP) return '';
+ if (IMP.share && IMP.prog) { const pg = IMP.prog; return `<div class="card mu-imp"><div class="mx-mh"><h3>Cycle partagé${IMP.from ? ` par ${esc(IMP.from)}` : ''}</h3></div>
+ <p style="margin:6px 0"><b>${esc(pg.name)}</b> · ${esc(pg.ex)}</p><p class="mut" style="margin:0">Référence = ${pg.pct} % de ton max · séances ${esc(stepTxt(pg))}${pg.inc ? ` · +${kg(pg.inc)} kg par cycle réussi` : ''}${(pg.acc || []).length ? ` · avec ${pg.acc.map(a => esc(a.ex)).join(', ')}` : ''}.</p>
+ <div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter avec mon max</button></div></div>`; } const who = window.MX?.who?.() || '', okWho = !IMP.for || norm(IMP.for) === norm(who), pg = IMP.prog;
  return `<div class="card mu-imp"><div class="mx-mh"><h3>Ajouter tes perfs</h3></div>
  <p style="margin:6px 0">${(IMP.logs || []).length} perfs${pg ? ` et le cycle « ${esc(pg.name)} » (référence ${kg(pg.ref)} kg, cycle ${pg.cyc})` : ''} pour <b>${esc(IMP.for || who)}</b>.</p>
  <div class="mu-il">${(IMP.logs || []).map(e => `<span>${e.reps} × ${kg(e.kg)} kg${e.l ? ` · ${esc(e.l)}` : ''}</span>`).join('')}</div>
  ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
 }
 function doImport() {
+ if (IMP.share && IMP.prog) { const pg = IMP.prog; impDone(); open({ isNew: true, p: { acc: [], ...structuredClone(pg), id: uid(), created: new Date().toISOString(), max: 0, ref: 0, i: 0, cyc: 1, res: [], fails: 0 } }); return; }
  const ops = {}, ids = []; const pg = IMP.prog;
  let id = pg && (progs().find(p => norm(p.ex) === norm(pg.ex))?.id || uid());
  (IMP.logs || []).forEach(e => { const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { ...e, prog: e.l ? id : undefined, ex: e.ex || pg?.ex }; });
  if (pg) { const old = prog(id) || {}; ops[`mxm.${me()}.${id}`] = { acc: [], ...old, ...pg, id, created: old.created || new Date().toISOString(), undo: null }; delete DR[id]; }
  Object.values(ops).forEach(v => v && Object.keys(v).forEach(k => v[k] === undefined && delete v[k]));
- set(ops); toast(`${ids.length} perfs ajoutées`); IMP = null;
+ set(ops); toast(`${ids.length} perfs ajoutées`); impDone();
 }
 
 /* ---------- Saisie en cours (survit aux synchronisations) ---------- */
@@ -120,7 +136,7 @@ function vSession(p) {
  <button class="p big" data-mu="done" data-id="${p.id}">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.ref + (res.concat(true).every(Boolean) ? p.inc : 0) }, 0) : loadOf(p, nx))} kg${nx === 0 ? ' (nouveau cycle si tout est réussi)' : ''}${prev ? ` · dernière séance : ${prev.reps} × ${kg(prev.kg)} kg le ${prev.d.slice(8)}/${prev.d.slice(5, 7)}` : ''}</p>
  ${(p.fails || 0) >= 2 ? `<div class="ban w" style="margin:10px 0 0">Deux cycles ratés d’affilée : baisse la référence de 10 % pour repartir. <button class="s" data-mu="deload" data-id="${p.id}" style="margin-top:8px">Baisser à ${kg(rnd(p.ref * 0.9, 0.5))} kg</button></div>` : ''}
- <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="edit" data-id="${p.id}">${ico(I.edit, 15)} Modifier le cycle</button>${undo ? `<button class="s" data-mu="undo" data-id="${p.id}">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}</div>
+ <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="edit" data-id="${p.id}">${ico(I.edit, 15)} Modifier le cycle</button><button class="s" data-mu="share" data-id="${p.id}">${ico(I.share, 15)} Partager</button>${undo ? `<button class="s" data-mu="undo" data-id="${p.id}">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}</div>
 </div>`;
 }
 
@@ -275,7 +291,8 @@ document.addEventListener('click', e => {
   case 'rep': { const p = prog(id); if (!p) break; const d = draftOf(p); d.reps = Math.max(0, Math.round(num(d.reps)) + +b.dataset.d); rr(); break; }
   case 'done': validate(id); break;
   case 'impok': doImport(); break;
-  case 'impno': IMP = null; rr(); break;
+  case 'impno': impDone(); rr(); break;
+  case 'share': share(id); break;
   case 'undo': undo(id); break;
   case 'deload': { const p = prog(id); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, ref: rnd(p.ref * 0.9, 0.5), fails: 0, i: 0, res: [] } }); delete DR[id]; toast('Référence baissée de 10 %'); } break; }
   case 'newmax': { const p = prog(id), v = num(b.dataset.v); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, max: v, ref: Math.round(v * (p.pct || 100)) / 100 } }); delete DR[id]; toast(`Max ${kg(v)} kg · référence ${kg(Math.round(v * (p.pct || 100)) / 100)} kg`); } break; }
