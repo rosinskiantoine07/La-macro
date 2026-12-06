@@ -1,0 +1,10 @@
+# Cloudflare : ce dépôt se déploie comme le serveur Strava de La MACRO (pas comme un site).
+# Le site La MACRO lui-même est servi par GitHub Pages.
+name = "la-macro-strava"
+main = "server/strava-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+APP_URL = "https://rosinskiantoine07.github.io/La-macro/"
+# STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET et SECRET : Cloudflare → Settings → Variables and Secrets.
