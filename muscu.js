@@ -247,13 +247,33 @@ function rShare(pr) {
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
 }
 
+
+/* ---------- Vidéos : liens directs (recherches YouTube ciblées : toujours à jour, ouvrent l'appli YouTube) ---------- */
+const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+const VIDS = [
+ { c: 'Pilates débutant', l: [['Pilates débutant, corps entier', 'Move With Nicole', 'en', 25, yt('Move With Nicole full body pilates for beginners')], ['Les bases du Pilates', 'Lottie Murphy', 'en', 20, yt('Lottie Murphy pilates beginners fundamentals')], ['Pilates au tapis, débutant', 'Jessica Valant', 'en', 20, yt('Jessica Valant beginner pilates mat workout')], ['Pilates débutant en français', 'YouTube', 'fr', 20, yt('pilates débutant séance complète français')]] },
+ { c: 'Fessiers & jambes', l: [['Pilates bas du corps', 'Move With Nicole', 'en', 15, yt('Move With Nicole lower body pilates')], ['Pilates fessiers', 'Rachel Lawrence', 'en', 20, yt('The Girl with the Pilates Mat glutes pilates')], ['Fessiers sans matériel', 'Sissy Mua', 'fr', 20, yt('Sissy Mua fessiers sans matériel')], ['Pilates fessiers en français', 'YouTube', 'fr', 20, yt('pilates fessiers séance français')], ['Défi fessiers 10 min (payant, essai)', 'Gaia', 'fr', 10, 'https://www.gaia.com/fr/video/pilates-defi-pour-le-fessier']] },
+ { c: 'Corps entier', l: [['Pilates 30 min corps entier', 'Move With Nicole', 'en', 30, yt('Move With Nicole 30 min full body pilates workout')], ['Pilates tonique', 'Lottie Murphy', 'en', 30, yt('Lottie Murphy full body pilates')], ['Bikini avec Sissy', 'Sissy Mua', 'fr', 25, yt('Sissy Mua bikini avec Sissy séance')], ['Séquence Pilates tonique (payant, essai)', 'Gaia', 'fr', 30, 'https://www.gaia.com/fr/video/sequence-pilates-tonique']] },
+ { c: 'Abdos & gainage', l: [['Pilates abdos', 'Lottie Murphy', 'en', 15, yt('Lottie Murphy pilates abs and core')], ['Abdos Pilates', 'Move With Nicole', 'en', 15, yt('Move With Nicole pilates abs workout')], ['Abdos sans matériel', 'Sissy Mua', 'fr', 15, yt('Sissy Mua abdos')]] },
+ { c: 'Étirements & détente', l: [['Pilates du matin, mobilité', 'Move With Nicole', 'en', 15, yt('Move With Nicole morning pilates')], ['Étirements après la séance', 'Lottie Murphy', 'en', 20, yt('Lottie Murphy pilates stretch')], ['Étirements complets en français', 'YouTube', 'fr', 15, yt('étirements complets séance guidée français')]] }
+];
+let vidCat = 0;
+function vVideos() {
+ const cat = VIDS[vidCat];
+ return `<div class="card" id="muvids"><div class="mx-mh"><h3>Vidéos</h3></div>
+ <p class="mut" style="margin:4px 0 0">Pilates, fessiers, abdos : touche une vidéo pour l’ouvrir dans YouTube, puis « Fait » pour la noter.</p>
+ <div class="chips">${VIDS.map((x, k) => `<button data-mu="vcat" data-v="${k}" class="${k === vidCat ? 'on' : ''}">${esc(x.c)}</button>`).join('')}</div>
+ ${cat.l.map(([t, ch, lg, mn, url], k) => `<div class="mu-v"><a class="grow" href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(t)}</b><small>${esc(ch)} · ${lg === 'fr' ? 'français' : 'anglais'} · ~${mn} min</small></a><button class="s" data-mu="vdone" data-k="${k}">Fait</button></div>`).join('')}
+ <p class="mut" style="font-size:12.5px;margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
+}
+
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
  return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
   + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
-  + vRecords(L) + vChart(L) + vHist(L)
+  + vVideos() + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
 }
@@ -439,6 +459,8 @@ document.addEventListener('click', e => {
   case 'saveprog': saveProg(); break;
   case 'rmprog': if (confirm('Supprimer ce cycle ? Tes perfs restent dans l’historique.')) { set({ [`mxm.${me()}.${SH.p.id}`]: undefined }); close(); toast('Cycle supprimé'); } break;
   case 'log': open({ mode: 'log', e: { ex: lastOf('')?.ex || '', sets: 1, reps: '', kg: '' } }); break;
+  case 'vcat': vidCat = +b.dataset.v; rr(); break;
+  case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
   case 'vid': { const l = logs().find(x => x.kind === 'v'); open({ mode: 'vid', e: { ex: l?.ex || '', min: l ? Math.round(l.dur / 60) : '' } }); break; }
   case 'savevid': { const x = SH.e; if (!x.ex) return toast('Indique le nom de la séance'); const m = Math.round(num(x.min)); if (!m) return toast('Indique la durée');
    set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: x.ex, kind: 'v', dur: m * 60 } }); close(); toast('Séance enregistrée'); break; }
