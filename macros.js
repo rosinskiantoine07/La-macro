@@ -497,6 +497,7 @@ const WD = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']
 const actOf = d => MM()?.S?.mxa?.[me]?.[d] || null;
 function isSport(d) {
  const o = peek(d).type; if (o) return o === 'sport';
+ if (window.MU?.logsOn?.(d)) return true;
  if (stravaOf(d).reduce((x, v) => x + (+v.dur || 0), 0) >= 20 * 60) return true;
  if ((P()?.train?.days || []).includes(parseYmd(d).getDay())) return true;
  const a = actOf(d); return !!(a && num(a.ex) >= 30);
@@ -1127,7 +1128,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) stra
 
 window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, get data() { return X; },
- who: () => P()?.name || '', ready: () => !!P(),
+ who: () => P()?.name || '', ready: () => !!P(), me: () => me,
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' })
 };

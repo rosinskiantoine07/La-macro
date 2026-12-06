@@ -86,7 +86,7 @@ window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return CODE; } },
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
- sync: t => { if (tab !== 'drive' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
+ sync: t => { if (tab !== 'drive' && tab !== 'muscu' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
 /* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
@@ -139,10 +139,11 @@ const IC = {
  prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
  scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
+ muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TITLES = { jour: 'Journal', prog: 'Progrès', drive: 'Produits', obj: 'Objectifs' };
+const TITLES = { jour: 'Journal', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
 
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
@@ -155,13 +156,13 @@ function render() {
  pending = false;
  if (tab === 'scan') tab = 'jour';
  let v;
- try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1>${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}</header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['drive', 'Produits'], ['obj', 'Objectifs']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
- if (tab === 'drive') window.DR?.after?.(); else window.MX?.after?.();
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['muscu', 'Muscu'], ['drive', 'Produits']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
+ if (tab === 'drive') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
 }
 
 function pinScreen(msg) {
