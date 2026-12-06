@@ -59,11 +59,48 @@ function load(id) {
  const x = { ...blank(), ...(d || {}) }; x.foods = FOODS; return x;
 }
 let X = me ? load(me) : { ...blank(), foods: FOODS };
-function save() {
+function saveLocal() {
  try { localStorage.setItem('mx:foods', JSON.stringify(FOODS)); if (me) { const { foods, profile, ...r } = X; localStorage.setItem(keyFor(me), JSON.stringify(r)); } }
  catch (e) { toast('Mémoire du téléphone pleine : exporte une sauvegarde (Objectifs)'); }
 }
-function useProfile(id) { me = id; try { localStorage.setItem(ME_K, id); } catch (e) {} X = load(id); }
+function save() { saveLocal(); clearTimeout(syncT); syncT = setTimeout(syncOut, 1200); }
+function useProfile(id) { me = id; try { localStorage.setItem(ME_K, id); } catch (e) {} X = load(id); SENT = {}; SYNC_S = null; }
+
+/* ---------- Journal partagé entre les appareils du même profil ----------
+   Les 28 derniers jours (format compact), les pesées, mensurations, favoris et repas enregistrés
+   vont dans le foyer sous mxj / mxw / mxu. L'historique complet reste sur chaque téléphone. */
+const SYNC_DAYS = 28;
+let syncT = 0, SENT = {}, SYNC_S = null;
+const packE = e => [e.id, e.meal, e.name, Math.round(e.grams * 10) / 10, ...['kcal', 'p', 'c', 'f'].map(k => Math.round((e.per100?.[k] || 0) * 10) / 10),
+ Object.fromEntries(Object.entries({ fid: e.foodId, pcs: e.pcs, ul: e.ul, q: e.quick ? 1 : 0, src: e.src, b: e.brand }).filter(([, v]) => v))];
+const unpackE = a => { const x = a[8] || {}; return { id: a[0], meal: a[1], name: a[2], grams: a[3], per100: { kcal: a[4], p: a[5], c: a[6], f: a[7] }, ...(x.fid ? { foodId: x.fid } : {}), ...(x.pcs ? { pcs: x.pcs, ul: x.ul } : {}), ...(x.q ? { quick: true } : {}), ...(x.src ? { src: x.src } : {}), ...(x.b ? { brand: x.b } : {}) }; };
+const packD = d => ({ e: (d.entries || []).map(packE), w: d.wl ?? (d.water ? d.water * 0.25 : 0), ...(d.type ? { t: d.type } : {}) });
+const packU = () => ({ favs: X.favs || [], meals: X.meals || {}, recent: (X.recent || []).slice(0, 30) });
+function syncOut() {
+ const m = MM(); if (!m?.setMany || !me || !P()) return;
+ const ops = {}, cut = addDays(today(), -SYNC_DAYS), rem = m.S?.mxj?.[me] || {};
+ Object.entries(X.days).forEach(([d, v]) => { if (d < cut) return; const pk = packD(v), js = JSON.stringify(pk); if (SENT['d' + d] === js) return; if (!v.entries?.length && !pk.w && !rem[d]) return; SENT['d' + d] = js; v.u = Date.now(); ops[`mxj.${me}.${d}`] = { ...pk, u: v.u }; });
+ Object.keys(rem).forEach(d => { if (d < cut) ops[`mxj.${me}.${d}`] = undefined; });
+ const w = JSON.stringify({ w: X.weights, m: X.meas || {} }); if (SENT.w !== w) { SENT.w = w; ops[`mxw.${me}`] = { w: X.weights, m: X.meas || {} }; }
+ const u = JSON.stringify(packU()); if (SENT.u !== u) { SENT.u = u; X.uu = Date.now(); ops[`mxu.${me}`] = { ...packU(), uu: X.uu }; }
+ if (Object.keys(ops).length) { saveLocal(); m.setMany(ops); }
+}
+function syncIn() {
+ const S = MM()?.S; if (!S || !me || SYNC_S === S) return; SYNC_S = S;
+ let ch = false;
+ Object.entries(S.mxj?.[me] || {}).forEach(([d, r]) => {
+  const l = X.days[d];
+  if (l && (l.u || 0) >= (r.u || 0)) return;
+  const old = Object.fromEntries((l?.entries || []).map(e => [e.id, e]));
+  X.days[d] = { entries: (r.e || []).map(a => { const e = unpackE(a); return old[e.id]?.parts ? { ...e, parts: old[e.id].parts } : e; }), wl: r.w || 0, ...(r.t ? { type: r.t } : {}), u: r.u };
+  SENT['d' + d] = JSON.stringify(packD(X.days[d])); ch = true;
+ });
+ const w = S.mxw?.[me]; if (w) { const nw = { ...X.weights, ...(w.w || {}) }, nm = { ...(X.meas || {}), ...(w.m || {}) }; if (JSON.stringify(nw) !== JSON.stringify(X.weights) || JSON.stringify(nm) !== JSON.stringify(X.meas || {})) { X.weights = nw; X.meas = nm; ch = true; } }
+ const u = S.mxu?.[me]; if (u && (u.uu || 0) > (X.uu || 0)) { X.favs = u.favs || []; X.meals = u.meals || {}; X.recent = u.recent || []; X.uu = u.uu; SENT.u = JSON.stringify(packU()); ch = true; }
+ if (ch) saveLocal();
+ // premier passage sur cet appareil : envoie ce qui manque
+ clearTimeout(syncT); syncT = setTimeout(syncOut, 1500);
+}
 try { navigator.storage?.persist?.(); } catch (e) {}
 const dayOf = d => X.days[d] || (X.days[d] = { entries: [], water: 0 });
 const peek = d => X.days[d] || { entries: [], water: 0 };
@@ -164,7 +201,21 @@ function dishParts(name, prof) {
   if (!r.cat && r.ug) { const pcs = Math.max(0.5, Math.round(g / r.ug * 2) / 2); return { n: r.n, cat: null, per100: r.per100, ug: r.ug, ul: r.ul, pcs, g: Math.round(pcs * r.ug) }; }
   return { n: r.n, cat: r.cat, per100: r.cat ? cooked(r.per100, r.cat) : r.per100, g };
  });
- return { name: pl.nom, parts, unknown };
+ // Le nom du plat annonce un ingrédient absent de sa fiche (ex. omelette sans œufs) : on l'ajoute avec une portion type
+ const has = re => parts.some(r => re.test(norm(r.n))) || pl.ing.some(g => re.test(norm(g.n)));
+ const dn = norm(pl.nom), added = [];
+ const MISS = [
+  [/omelette|oeuf/, /(^|[^b])oeufs?\b/, () => ({ n: 'Œufs (absents du plat)', per100: { kcal: 143, p: 12.6, c: 0.7, f: 9.5 }, ug: 55, ul: 'œuf', pcs: 2, g: 110 })],
+  [/\briz\b/, /\briz\b/, () => ({ n: 'Riz (absent du plat)', cat: 'riz', per100: cooked({ kcal: 355, p: 7.5, c: 78, f: 0.8 }, 'riz'), g: st.riz })],
+  [/pates|spaghetti|penne|tagliatelle|coquillette/, /pates?|spaghetti|penne|tagliatelle|coquillette|serpentini|macaroni/, () => ({ n: 'Pâtes (absentes du plat)', cat: 'pates', per100: cooked({ kcal: 355, p: 12.5, c: 71, f: 1.5 }, 'pates'), g: st.pates })],
+  [/frites|pommes? de terre|puree/, /frites?|pommes? de terre|grenaille|puree|rosti/, () => ({ n: 'Pommes de terre (absentes du plat)', cat: 'pdt', per100: { kcal: 80, p: 2, c: 17, f: 0.1 }, g: st.pdt })],
+  [/poulet/, /poulet|tenders|nugget/, () => ({ n: 'Poulet (absent du plat)', per100: { kcal: 110, p: 23.5, c: 0, f: 1.5 }, g: Math.round(120 * part) })],
+  [/steak|hache/, /steak|hache/, () => ({ n: 'Steak haché (absent du plat)', per100: { kcal: 125, p: 21, c: 0, f: 5 }, ug: 100, ul: 'steak', pcs: 1, g: 100 })],
+  [/jambon/, /jambon/, () => ({ n: 'Jambon (absent du plat)', per100: { kcal: 115, p: 20, c: 0.8, f: 3.5 }, ug: 40, ul: 'tranche', pcs: 1, g: 40 })],
+  [/fromage|raclette|tartiflette|croque/, /fromage|emmental|gruyere|mozzarella|cheddar|raclette|reblochon|parm|feta|mimolette|boursin/, () => ({ n: 'Fromage (absent du plat)', per100: { kcal: 380, p: 26, c: 0.5, f: 30 }, g: Math.round(30 * part) })],
+ ];
+ MISS.forEach(([inName, inIng, mk]) => { if (inName.test(dn) && !has(inIng)) { const r = { ...mk(), added: true }; parts.push(r); added.push(r.n.replace(/ \(.*$/, '')); } });
+ return { name: pl.nom, parts, unknown, added };
 }
 function partsNut(parts) {
  const tot = { kcal: 0, p: 0, c: 0, f: 0 }; let grams = 0;
@@ -300,6 +351,7 @@ function vPick(first) {
 function view(t) {
  if (!MM()?.S) return '<div class="card mut">Chargement…</div>';
  if (!P()) return vPick(true);
+ syncIn();
  if (MM().standalone) { sub = t || sub; return sub === 'jour' ? vJour() : sub === 'prog' ? vProg() : vObj(); }
  return `<div class="row" style="justify-content:space-between;margin:-4px 0 8px"><button class="s mx-who" data-mx="switch">${ico(I.user, 16)}${esc(P().name)}${ico(I.chev, 14)}</button><span class="mut">Pâtes ${P().starch?.pates ?? defStarch().pates} g · riz ${P().starch?.riz ?? defStarch().riz} g cuits</span></div>
  <div class="seg mx-seg">${[['jour', 'Journal'], ['prog', 'Progrès'], ['obj', 'Objectifs']].map(([k, l]) => `<button data-mx="sub" data-v="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
@@ -364,7 +416,7 @@ function vMenuDuJour(d) {
   const dn = dishNut(ml[s]); const added = d.entries.some(e => e.src === 'menu' && e.meal === mk && norm(e.name) === norm(dn?.name || ml[s]));
   let info;
   if (!dn || dn.missing) info = `<small>Pas d’ingrédients connus pour ce plat : ajoute-le à la main</small>`;
-  else { const mm = mac({ grams: dn.grams, per100: dn.per100 }); info = `<small>Ta portion ≈ ${fmt(mm.kcal)} kcal · P ${r0(mm.p)} · G ${r0(mm.c)} · L ${r0(mm.f)}${dn.unknown.length ? ' · incomplet' : ''}</small>`; }
+  else { const mm = mac({ grams: dn.grams, per100: dn.per100 }); info = `<small>Ta portion ≈ ${fmt(mm.kcal)} kcal · P ${r0(mm.p)} · G ${r0(mm.c)} · L ${r0(mm.f)}${dn.unknown.length || dn.added?.length ? ' · à vérifier' : ''}</small>`; }
   rows.push(`<div class="mx-dish"><div class="grow"><span class="mut">${lab}</span><b>${esc(ml[s])}</b>${info}</div>${added ? '<span class="mut">✓ Ajouté</span>' : `<button class="s" data-mx="menuadd" data-s="${s}">${dn && !dn.missing ? '＋ Portion' : '＋ Ajouter'}</button>`}</div>`);
  });
  if (!rows.length) return '';
@@ -615,9 +667,19 @@ function vObj() {
  <p class="mx-fine">Calcul Mifflin-St Jeor, une estimation à ajuster selon ta balance après 2–3 semaines. Ce n’est pas un avis médical.</p>
  ${vTrain()}
  ${vHealth()}
- <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Ton journal reste sur ce téléphone (il n’est pas partagé avec le foyer). Exporte-le de temps en temps ou pour changer de téléphone.</p>
+ ${vFoyer()}
+ <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
  <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div></div>
  <button class="big" data-mx="delp" style="color:#FF3B30;margin-top:4px">Supprimer le profil ${esc(P()?.name || '')}</button>`;
+}
+function vFoyer() {
+ const c = MM()?.supa?.code; if (!c) return '';
+ const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${location.origin}${location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
+ const n = Object.keys(profs()).length, menus = Object.keys(MM().S?.menu || {}).length;
+ return `<h2>Foyer</h2><div class="card"><div class="mx-kv"><span>Code du foyer</span><b class="lm-code-s">${esc(f)}</b></div>
+ <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${menus ? ' · menus Menu Maison reliés' : ''}</span><button class="s mx-ib" data-mx="cp" data-k="invite">${ico(I.copy, 15)}Lien d’invitation</button></div>
+ <p class="mx-fine">Envoie le lien à quelqu’un du foyer : il crée son profil et voit les mêmes menus et produits. Chacun a son journal dans son profil.</p>
+ <button class="s" data-lm="logout" style="color:var(--mut)">Changer de foyer</button></div>`;
 }
 function vTrain() {
  const tr = P()?.train || { days: [], pct: 10 }, b = targets(), n = tr.days.length;
@@ -738,6 +800,7 @@ function sheetDish() {
  <p class="mut" style="margin:0 0 4px">Portion de ${esc(P()?.name || 'ton profil')} : féculents selon ton profil, le reste en part ${PARTS.find(x => x[0] === (P()?.part || 1))?.[1].toLowerCase() || 'normale'}.</p>
  <div>${SH.parts.map((r, i) => r.ug ? `<div class="mx-dr"><span><b>${esc(r.n)}</b><small id="mxpg${i}">${fmt(r.g)} g</small></span><span class="mx-step sm"><button type="button" data-mx="dpc" data-i="${i}" data-d="-0.5" aria-label="Moins">−</button><input inputmode="decimal" data-pc="${i}" value="${nb(r.pcs)}" aria-label="Nombre"><button type="button" data-mx="dpc" data-i="${i}" data-d="0.5" aria-label="Plus">+</button><em>${esc(plural(r.pcs, r.ul))}</em></span></div>`
   : `<label class="mx-dr"><span><b>${esc(r.n)}</b><small>${r.cat ? 'féculent · poids cuit' : '&nbsp;'}</small></span><span class="mx-qin"><input type="number" inputmode="decimal" data-pi="${i}" value="${r.g}" aria-label="Grammes"><span>g</span></span></label>`).join('')}</div>
+ ${SH.added?.length ? `<div class="ban w" style="margin-top:10px">Absent de la fiche du plat dans Menu Maison : ${esc(SH.added.join(', ').toLowerCase())}. Ajouté avec une portion type, ajuste si besoin (ou mets 0).</div>` : ''}
  ${SH.unknown?.length ? `<p class="mx-fine">Pas compté (valeurs inconnues) : ${esc(SH.unknown.join(', '))}</p>` : ''}
  ${mealSeg(SH.meal, 'qmeal')}
  <div class="bar">${SH.entryId ? '<button data-mx="del" class="mx-del">Supprimer</button>' : ''}<button class="p" data-mx="dsave">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>`;
@@ -823,7 +886,7 @@ function submitForm(form) {
 function addMenu(s) {
  const m = MM(); const ml = m.meal(day); const dn = dishParts(ml[s], P()); const meal = s === 'midi' ? 'l' : 'd';
  if (!dn || dn.missing) { openSheet({ mode: 'add', meal, q: ml[s] }); return; }
- openSheet({ mode: 'dish', name: dn.name, parts: dn.parts, unknown: dn.unknown, meal });
+ openSheet({ mode: 'dish', name: dn.name, parts: dn.parts, unknown: dn.unknown, added: dn.added, meal });
 }
 
 /* ---------- Scanner ---------- */

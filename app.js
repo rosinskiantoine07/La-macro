@@ -119,6 +119,7 @@ let pending = false;
 function render() {
  if (!S) return;
  if (SANTE) return santeScreen();
+ if (newCode) return codeScreen();
  // ne pas effacer une saisie en cours si le foyer se synchronise
  const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
  pending = false;
@@ -139,12 +140,41 @@ function pinScreen(msg) {
  $('#app').innerHTML = `<div class="card lm-pin">
   <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 56)}</div>
   <h2 class="lm-t">La MACRO</h2>
-  <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, branchées sur les menus de votre foyer.</p>
-  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer Menu Maison</label>
+  <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, reliées aux menus de votre foyer.</p>
+  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer</label>
   <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:20px;letter-spacing:.06em">
   ${msg ? `<p style="color:#FF3B30;font-size:14px">${esc(msg)}</p>` : ''}
   <button class="p big" data-lm="join" style="margin-top:12px">Se connecter</button>
-  <p class="mut" style="font-size:13px;margin-bottom:0">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p></div>`;
+  <p class="mut" style="font-size:13px">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p>
+  <div class="lm-or"><span>Pas de code ?</span></div>
+  <button class="big" data-lm="create">Créer un foyer</button>
+  <p class="mut" style="font-size:13px;margin-bottom:0">Pour utiliser La MACRO seul ou avec ta famille. Le code de ce foyer marche aussi dans Menu Maison si vous voulez les menus plus tard.</p></div>`;
+}
+
+/* Nouveau foyer (sans Menu Maison) : même format, Menu Maison le complétera s'il est ouvert un jour avec ce code */
+const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map(x => A[x % A.length]).join(''); };
+async function createFoyer() {
+ $('#app').innerHTML = '<div class="card mut lm-pin">Création du foyer…</div>';
+ const z = n => String(n).padStart(2, '0'), d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+ const data = { plats: {}, menu: {}, liste: {}, rec: [], stock: {}, hab: [], debut: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, pret: null, v: 1, origin: 'la-macro' };
+ try {
+  let code = genCode(), tries = 0;
+  while (tries++ < 3) { const ex = await rpc('nc_get', { p_code: code }).catch(() => null); if (!ex) break; code = genCode(); }
+  await rpc('nc_create', { p_code: code, p_data: data });
+  newCode = code; await connect(code);
+ } catch (e) { pinScreen('Création impossible : vérifie la connexion. (' + e.message + ')'); }
+}
+let newCode = null;
+function codeScreen() {
+ const c = newCode, link = `${location.origin}${location.pathname}#rejoindre=${c}`;
+ document.querySelector('nav')?.remove();
+ $('#app').innerHTML = `<div class="card lm-pin"><h2 class="lm-t">Votre foyer est prêt</h2>
+ <p class="mut">Garde ce code : il sert à retrouver vos données et à inviter quelqu’un.</p>
+ <div class="lm-code">${esc(fmtCode(c))}</div>
+ <div class="row" style="margin:14px 0 6px"><button class="big" data-lm="copylink" style="flex:1">Copier le lien d’invitation</button></div>
+ <p class="mut" style="font-size:13px">La personne ouvre le lien et choisit son profil, ou tape le code dans La MACRO.</p>
+ <button class="p big" data-lm="go">Continuer</button></div>`;
+ window._lmLink = link;
 }
 
 async function connect(c) {
@@ -163,6 +193,9 @@ document.addEventListener('click', e => {
  const a = b.dataset.lm;
  if (a === 'tab') { const t = b.dataset.t; if (t === 'scan') { window.MX?.scan?.(); return; } MM.go(t); }
  else if (a === 'join') connect($('#lmcode').value);
+ else if (a === 'create') createFoyer();
+ else if (a === 'go') { newCode = null; render(); }
+ else if (a === 'copylink') { (navigator.clipboard?.writeText(window._lmLink) || Promise.reject()).then(() => toast('Lien copié : envoie-le par message')).catch(() => toast(window._lmLink)); }
  else if (a === 'who') window.MX?.switchProfile?.();
  else if (a === 'logout') { LS.del('lm_code'); location.reload(); }
 });

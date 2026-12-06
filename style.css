@@ -168,6 +168,9 @@ body .mx-qa label.dr-file+button{background:var(--fill)}
 .lm-pin{margin-top:10vh;text-align:center;padding:30px 22px}
 .lm-logo{color:var(--pri);display:grid;place-items:center}
 .lm-t{font:700 36px/1 var(--fd)!important;color:var(--txt)!important;margin:10px 0 6px!important}
+.lm-or{display:flex;align-items:center;gap:10px;margin:18px 0 12px;color:var(--mut);font-size:14px}.lm-or::before,.lm-or::after{content:"";flex:1;height:1px;background:var(--bd)}
+.lm-code{font:700 32px/1.1 var(--fd);letter-spacing:.06em;background:var(--pri2);color:var(--pri);border-radius:14px;padding:16px 10px;margin:12px 0 0;user-select:all;-webkit-user-select:all}
+.lm-code-s{font:700 19px var(--fd);letter-spacing:.05em;color:var(--pri)}
 .lm-pin #lmcode{text-align:center;font:600 24px var(--fd);letter-spacing:.08em}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}button:active{transform:none}}
