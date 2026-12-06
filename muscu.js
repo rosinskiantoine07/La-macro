@@ -20,7 +20,7 @@ const MM = () => window.MM || null;
 const toast = m => MM()?.toast?.(m);
 const me = () => window.MX?.me?.() || '';
 const ico = (d, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>', undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>' };
+const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', clock: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M10 3h4"/>', undo: '<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9a5 5 0 0 1 0 10h-2"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1"/>', upa: '<path d="M12 19V5M6 11l6-6 6 6"/>', trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>' };
 
 /* ---------- Calculs ---------- */
 const BAR = 20, PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
@@ -77,10 +77,11 @@ function vImport() {
  if (IMP.share && IMP.prog) { const pg = IMP.prog; return `<div class="card mu-imp"><div class="mx-mh"><h3>Cycle partagé${IMP.from ? ` par ${esc(IMP.from)}` : ''}</h3></div>
  <p style="margin:6px 0"><b>${esc(pg.name)}</b> · ${esc(pg.ex)}</p><p class="mut" style="margin:0">Référence = ${pg.pct} % de ton max · séances ${esc(stepTxt(pg))}${pg.inc ? ` · +${kg(pg.inc)} kg par cycle réussi` : ''}${(pg.acc || []).length ? ` · avec ${pg.acc.map(a => esc(a.ex)).join(', ')}` : ''}.</p>
  <div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter avec mon max</button></div></div>`; } const who = window.MX?.who?.() || '', okWho = !IMP.for || norm(IMP.for) === norm(who), pg = IMP.prog;
- return `<div class="card mu-imp"><div class="mx-mh"><h3>Ajouter tes perfs</h3></div>
- <p style="margin:6px 0">${(IMP.logs || []).length} perfs${pg ? ` et le cycle « ${esc(pg.name)} » (référence ${kg(pg.ref)} kg, cycle ${pg.cyc})` : ''} pour <b>${esc(IMP.for || who)}</b>.</p>
+ return `<div class="card mu-imp"><div class="mx-mh"><h3>${(IMP.logs || []).length ? 'Ajouter tes perfs' : 'Mettre à jour ton cycle'}</h3></div>
+ <p style="margin:6px 0">${(IMP.logs || []).length ? (IMP.logs.length + ' perfs' + (pg ? ' et le' : '')) : 'Le'}${pg ? ` et le cycle « ${esc(pg.name)} » (référence ${kg(pg.ref)} kg, cycle ${pg.cyc})` : ''} pour <b>${esc(IMP.for || who)}</b>.</p>
  <div class="mu-il">${(IMP.logs || []).map(e => `<span>${e.reps} × ${kg(e.kg)} kg${e.l ? ` · ${esc(e.l)}` : ''}</span>`).join('')}</div>
- ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
+ ${pg && !(IMP.logs || []).length ? `<p class="mut" style="margin:0">Ordre : ${pg.steps.map(s => `${esc(s.l)} (${s.reps} reps)`).join(' → ')}. Prochaine séance : ${esc(pg.steps[pg.i || 0].l)} à ${kg(loadOf(pg, pg.i || 0))} kg.</p>` : ''}
+ ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">${(IMP.logs || []).length ? 'Ajouter' : 'Mettre à jour'}</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
 }
 function doImport() {
  if (IMP.share && IMP.prog) { const pg = IMP.prog; impDone(); open({ isNew: true, p: { acc: [], ...structuredClone(pg), id: uid(), created: new Date().toISOString(), max: 0, ref: 0, i: 0, cyc: 1, res: [], fails: 0 } }); return; }
@@ -89,7 +90,7 @@ function doImport() {
  (IMP.logs || []).forEach(e => { const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { ...e, prog: e.l ? id : undefined, ex: e.ex || pg?.ex }; });
  if (pg) { const old = prog(id) || {}; ops[`mxm.${me()}.${id}`] = { acc: [], ...old, ...pg, id, created: old.created || new Date().toISOString(), undo: null }; delete DR[id]; }
  Object.values(ops).forEach(v => v && Object.keys(v).forEach(k => v[k] === undefined && delete v[k]));
- set(ops); toast(`${ids.length} perfs ajoutées`); impDone();
+ set(ops); toast(ids.length ? `${ids.length} perfs ajoutées` : 'Cycle mis à jour'); impDone();
 }
 
 /* ---------- Saisie en cours (survit aux synchronisations) ---------- */
@@ -134,7 +135,7 @@ function vSession(p) {
  ${(p.acc || []).length ? `<div class="mu-acc"><h4>Exercices complémentaires</h4>${p.acc.map((a, k) => { const l = lastOf(a.ex), x = d.acc[k] || {}; return `<div class="mu-ar"><div class="grow"><b>${esc(a.ex)}</b><small>${esc(a.tgt || '')}${l ? ` · dernière fois ${l.sets || 1} × ${l.reps} à ${kg(l.kg)} kg` : ''}</small></div>
   <input inputmode="numeric" aria-label="Séries" data-mi="as" data-id="${p.id}" data-k="${k}" value="${esc(x.sets)}"><span>×</span><input inputmode="numeric" aria-label="Reps" data-mi="ar" data-id="${p.id}" data-k="${k}" value="${esc(x.reps)}"><span>à</span><input inputmode="decimal" aria-label="Kilos" data-mi="ak" data-id="${p.id}" data-k="${k}" value="${esc(show(x.kg ?? ''))}"></div>`; }).join('')}</div>` : ''}
  <button class="p big" data-mu="done" data-id="${p.id}">Valider la séance</button>
- <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.ref + (res.concat(true).every(Boolean) ? p.inc : 0) }, 0) : loadOf(p, nx))} kg${nx === 0 ? ' (nouveau cycle si tout est réussi)' : ''}${prev ? ` · dernière séance : ${prev.reps} × ${kg(prev.kg)} kg le ${prev.d.slice(8)}/${prev.d.slice(5, 7)}` : ''}</p>
+ <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.ref + (p.up === 'cycle' || res.concat(true).every(Boolean) ? p.inc : 0) }, 0) : loadOf(p, nx))} kg${nx === 0 ? (p.up === 'cycle' ? ' (nouveau cycle)' : ' (nouveau cycle si tout est réussi)') : ''}${prev ? ` · dernière séance : ${prev.reps} × ${kg(prev.kg)} kg le ${prev.d.slice(8)}/${prev.d.slice(5, 7)}` : ''}</p>
  ${(p.fails || 0) >= 2 ? `<div class="ban w" style="margin:10px 0 0">Deux cycles ratés d’affilée : baisse la référence de 10 % pour repartir. <button class="s" data-mu="deload" data-id="${p.id}" style="margin-top:8px">Baisser à ${kg(rnd(p.ref * 0.9, 0.5))} kg</button></div>` : ''}
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="edit" data-id="${p.id}">${ico(I.edit, 15)} Modifier le cycle</button><button class="s" data-mu="share" data-id="${p.id}">${ico(I.share, 15)} Partager</button>${undo ? `<button class="s" data-mu="undo" data-id="${p.id}">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}</div>
 </div>`;
@@ -183,7 +184,7 @@ function validate(id) {
  let res = [...(p.res || []), ok], i = p.i + 1, cyc = p.cyc || 1, ref = p.ref, fails = p.fails || 0, msg = ok ? 'Séance validée' : `Séance notée : ${R}/${st.reps} reps`;
  if (i >= p.steps.length) {
   i = 0; cyc++;
-  if (res.every(Boolean)) { ref = Math.round((ref + p.inc) * 100) / 100; fails = 0; msg = `Cycle réussi ! Nouvelle référence : ${kg(ref)} kg`; }
+  if (p.up === 'cycle' || res.every(Boolean)) { ref = Math.round((ref + p.inc) * 100) / 100; fails = 0; msg = `Cycle terminé ! Nouvelle référence : ${kg(ref)} kg`; }
   else { fails++; msg = 'Cycle incomplet : on le refait avec la même charge'; }
   res = [];
  }
@@ -236,10 +237,11 @@ function draw() {
  <div class="mu-3"><label class="mu-f">Ton max (1 rep)<input inputmode="decimal" data-pf="max" value="${esc(p.max ? kg(p.max) : '')}" placeholder="120"></label><label class="mu-f">% du max<input inputmode="decimal" data-pf="pct" value="${esc(p.pct)}"></label><label class="mu-f">Référence (kg)<input inputmode="decimal" data-pf="ref" value="${esc(p.ref ? kg(p.ref) : '')}" placeholder="108"></label></div>
  <p class="mut" style="font-size:13px;margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
  <h4 class="mu-h4">Séances du cycle</h4>
- <div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
- ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}"><button class="s" data-mu="delstep" data-k="${k}" aria-label="Retirer" ${p.steps.length < 2 ? 'disabled' : ''}>${ico(I.x, 14)}</button></div>`).join('')}
+ <p class="mut" style="font-size:13px;margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
+ ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}"><button class="s" data-mu="${k ? 'upstep' : 'delstep'}" data-k="${k}" aria-label="${k ? 'Monter' : 'Retirer'}" ${!k && p.steps.length < 2 ? 'disabled' : ''}>${ico(k ? I.upa : I.x, 14)}</button></div>`).join('')}
  <button class="s" data-mu="addstep">${ico(I.plus, 14)} Ajouter une séance</button>
- <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg si réussi<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
+ <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
+ <label class="mu-f">Monter la charge<select data-pf="up"><option value="ok" ${p.up !== 'cycle' ? 'selected' : ''}>Seulement si toutes les séances sont réussies</option><option value="cycle" ${p.up === 'cycle' ? 'selected' : ''}>À chaque cycle terminé</option></select></label>
  <h4 class="mu-h4">Exercices complémentaires</h4>
  ${(p.acc || []).map((a, k) => `<div class="mu-st mu-st2"><input list="muex" data-ak="${k}" data-af="ex" value="${esc(a.ex)}" placeholder="Dips"><input data-ak="${k}" data-af="tgt" value="${esc(a.tgt)}" placeholder="3×10"><button class="s" data-mu="delacc" data-k="${k}" aria-label="Retirer">${ico(I.x, 14)}</button></div>`).join('') || '<p class="mut" style="margin:0 0 8px">Aucun pour l’instant (dips, triceps…).</p>'}
  <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un exercice</button>
@@ -249,7 +251,7 @@ function draw() {
 }
 function readProg() {
  const p = SH.p, el = $('#mus');
- el.querySelectorAll('[data-pf]').forEach(i => { const f = i.dataset.pf; p[f] = ['name', 'ex'].includes(f) ? i.value.trim() : num(i.value); });
+ el.querySelectorAll('[data-pf]').forEach(i => { const f = i.dataset.pf; p[f] = ['name', 'ex', 'up'].includes(f) ? i.value.trim() : num(i.value); });
  el.querySelectorAll('[data-sk]').forEach(i => { const s = p.steps[+i.dataset.sk]; if (s) s[i.dataset.sf2] = i.dataset.sf2 === 'l' ? i.value.trim() : num(i.value); });
  el.querySelectorAll('[data-ak]').forEach(i => { const a = p.acc[+i.dataset.ak]; if (a) a[i.dataset.af] = i.value.trim(); });
  p.i = Math.round(p.i || 0);
@@ -276,6 +278,7 @@ document.addEventListener('click', e => {
   case 'edit': { const p = prog(id); if (p) open({ p: structuredClone({ acc: [], ...p }) }); break; }
   case 'close': close(); break;
   case 'addstep': readProg(); SH.p.steps.push({ l: 'S' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
+  case 'upstep': { readProg(); const k = +b.dataset.k, st = SH.p.steps; [st[k - 1], st[k]] = [st[k], st[k - 1]]; draw(); break; }
   case 'delstep': readProg(); SH.p.steps.splice(+b.dataset.k, 1); draw(); break;
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
   case 'delacc': readProg(); SH.p.acc.splice(+b.dataset.k, 1); draw(); break;
