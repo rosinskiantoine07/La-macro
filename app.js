@@ -90,7 +90,22 @@ window.MM = {
 };
 
 /* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
-const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0' } }; })();
+const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0', w: parseWorkouts(q.get('w')) } }; })();
+/* Séances envoyées par le raccourci : « Type~Début~Durée~Valeur Unité » séparées par « ; »
+   Les formats varient selon la langue de l'iPhone : on reconnaît heures, durées et calories souplement. */
+function parseWorkouts(raw) {
+ if (!raw || /^\[/.test(raw)) return [];
+ const num = t => parseFloat(String(t).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0;
+ const secs = t => { t = String(t || '').trim(); let m;
+  if ((m = t.match(/^(\d+):(\d{2}):(\d{2})/))) return +m[1] * 3600 + +m[2] * 60 + +m[3];
+  if ((m = t.match(/^(\d+):(\d{2})$/))) return +m[1] * 60 + +m[2];
+  let s = 0, hit = false; t.replace(/([\d.,]+)\s*(h|heures?|hr|hours?)\b/gi, (_, n) => { s += num(n) * 3600; hit = true; }).replace(/([\d.,]+)\s*(min|minutes?|mn)\b/gi, (_, n) => { s += num(n) * 60; hit = true; }).replace(/([\d.,]+)\s*(s|sec|secondes?|seconds?)\b/gi, (_, n) => { s += num(n); hit = true; });
+  if (hit) return Math.round(s); const n = num(t); return n >= 600 ? Math.round(n) : Math.round(n * 60); };
+ return String(raw).split(';').map(x => x.split('~').map(y => y.trim())).filter(a => a[0]).slice(0, 12).map(([type, start, d, val]) => {
+  const tm = String(start || '').match(/(\d{1,2})\s*[:h]\s*(\d{2})/), k = String(val || '').match(/([\d\s\u00a0\u202f.,]+)\s*(kcal|cal|kilocal)/i);
+  return { name: type.slice(0, 40), type: type.slice(0, 40), start: tm ? `${tm[1].padStart(2, '0')}:${tm[2]}` : '', dur: secs(d), kcal: k ? Math.round(num(k[1])) : 0 };
+ });
+}
 let santeDone = false;
 /* Retour de la connexion Strava (#strava?c=…&p=…&t=…&n=… ou &err=…) */
 const STRAVA_RET = (() => { const h = location.hash; if (!h.startsWith('#strava')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), t: q.get('t'), n: q.get('n') || '', err: q.get('err') }; })();
@@ -111,10 +126,10 @@ function santeScreen() {
  const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis La MACRO → Objectifs.</div>'; return; }
  if (!santeDone) { santeDone = true; const z = n => String(n).padStart(2, '0'), t = new Date();
   store.setMany({ [`mxa.${p}.${ymdNow()}`]: { ...SANTE.v, at: `${z(t.getHours())}:${z(t.getMinutes())}` } }); }
- const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR');
+ const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR'), nw = SANTE.v.w.length;
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo">${svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 48)}</div><h2 class="lm-t">Activité envoyée</h2>
- <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
+ <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice${nw ? ` · ${nw} séance${nw > 1 ? 's' : ''}` : ''}, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
  <p class="mut" style="margin-bottom:0">Tu peux revenir dans La MACRO (écran d’accueil) : le Journal est à jour.</p></div>`;
 }
 

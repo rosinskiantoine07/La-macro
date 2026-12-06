@@ -519,7 +519,7 @@ function vActivity(eaten) {
  const act = a ? num(a.act) : 0, rest = a ? num(a.rest) : 0, spent = act + rest, bal = eaten - spent, sk = sv.reduce((x, v) => x + (v.kcal || 0), 0);
  return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${a ? `<button class="s mx-sync" data-mx="runsc">${a.at ? 'Santé ' + esc(String(a.at).slice(0, 5)) : 'Santé'}</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div>
  ${a ? `<div class="mx-act"><div><b>${fmt(act)}</b>kcal actives</div><div><b>${fmt(rest)}</b>kcal au repos</div><div><b>${fmt(num(a.steps))}</b>pas</div><div><b>${fmt(num(a.ex))}</b>min d’exercice</div></div>` : ''}
- ${sv.length ? `<div class="mx-runs">${sv.map(v => `<div class="mx-run"><span class="mx-rt2">${ico(sportIco(v.type), 20)}</span><span class="grow"><b>${esc(v.name)}</b><small>${[dur(v.dur), v.dist ? km(v.dist) : '', v.hr ? v.hr + ' bpm' : '', v.up > 30 ? '+' + v.up + ' m' : ''].filter(Boolean).join(' · ')}</small></span><b class="mx-rk">${v.kcal ? fmt(v.kcal) + ' kcal' : '—'}</b></div>`).join('')}</div>` : ''}
+ ${sv.length ? `<div class="mx-runs">${sv.map(v => `<div class="mx-run"><span class="mx-rt2">${ico(sportIco(v.type), 20)}</span><span class="grow"><b>${esc(v.name)}</b><small>${[v.src === 'sante' && v.start ? v.start : '', v.dur ? dur(v.dur) : '', v.dist ? km(v.dist) : '', v.hr ? v.hr + ' bpm' : '', v.up > 30 ? '+' + v.up + ' m' : ''].filter(Boolean).join(' · ')}</small></span><b class="mx-rk">${v.kcal ? fmt(v.kcal) + ' kcal' : '—'}</b></div>`).join('')}</div>` : ''}
  ${spent ? `<div class="mx-eq" style="margin-top:10px"><div><span>Dépensé aujourd’hui</span><b>${fmt(spent)} kcal</b></div>${eaten ? `<div><span>Bilan (mangé − dépensé)</span><b style="color:${bal > 0 ? 'var(--mc)' : 'var(--pri)'}">${bal > 0 ? '+' : '−'}${fmt(Math.abs(bal))} kcal</b></div>` : ''}</div>`
   : sk ? `<div class="mx-eq" style="margin-top:10px"><div><span>Séances du jour</span><b>${fmt(sk)} kcal</b></div></div>` : ''}
  <p class="mx-fine" style="margin-bottom:0">Les calories brûlées ne s’ajoutent pas à ton objectif : le coach tient déjà compte de ton activité réelle chaque lundi.</p></div>`;
@@ -528,7 +528,11 @@ function vActivity(eaten) {
 /* ---------- Strava (via le serveur La MACRO · Strava) ---------- */
 const stServer = () => (MM()?.S?.mxcfg?.strava || MM()?.stravaDefault || '').replace(/\/+$/, '');
 const stLink = () => MM()?.S?.mxst?.[me] || null;
-const stravaOf = d => (MM()?.S?.mxsa?.[me]?.[d] || []).slice().sort((a, b) => String(a.start).localeCompare(String(b.start)));
+const stravaOnly = d => MM()?.S?.mxsa?.[me]?.[d] || [];
+const healthW = d => (MM()?.S?.mxa?.[me]?.[d]?.w || []).map(w => ({ ...w, type: frType(w.type), src: 'sante' }));
+/* Séances du jour : Strava direct si relié, sinon celles envoyées par Santé (qui reçoit Strava, Apple Watch…) */
+const stravaOf = d => { const s = stravaOnly(d); return (s.length ? s : healthW(d)).slice().sort((a, b) => String(a.start).localeCompare(String(b.start))); };
+function frType(t) { const n = norm(t); return /course|run|footing|jog/.test(n) ? 'Run' : /velo|cycl|ride|bike|vtt/.test(n) ? 'Ride' : /natation|nage|swim/.test(n) ? 'Swim' : /marche|rando|walk|hike/.test(n) ? 'Walk' : t; }
 const dur = s => { s = +s || 0; const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
 const km = m => (Math.round(m / 100) / 10).toLocaleString('fr-FR') + ' km';
 function sportIco(t) {
@@ -594,17 +598,18 @@ let CP = {};
 const SC_NAME = 'La MACRO Santé';
 function vHealth() {
  const sp = MM()?.supa; if (!sp?.code) return '';
- const simple = `${location.origin}${location.pathname}#sante?c=${sp.code}&p=${me}&act=[Actives]&rest=[Repos]&steps=[Pas]&ex=[Exercice]`;
+ const simple = `${location.origin}${location.pathname}#sante?c=${sp.code}&p=${me}&act=[Actives]&rest=[Repos]&steps=[Pas]&ex=[Exercice]&w=[Séances]`;
  Object.assign(CP, { url: sp.url + '/rest/v1/rpc/nc_patch', key: sp.key, auth: 'Bearer ' + sp.key,
   body: `{"p_code":"${sp.code}","p_ops":[{"p":"mxa.${me}.[Jour]","v":{"act":"[Actives]","rest":"[Repos]","steps":"[Pas]","ex":"[Exercice]","at":"[Heure]"}}]}`, simple });
  const days = Object.keys(MM().S.mxa?.[me] || {}).sort(), last = days.at(-1), la = last && actOf(last);
  const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
  return `<h2 id="mxhealth">Apple Santé et Apple Watch</h2><div class="card">
- <p class="mut" style="margin-top:0">${la ? `Dernier envoi : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Seul un Raccourci iPhone peut lire Santé. Il se crée une fois, sur le téléphone de ${esc(P().name)}, en 3 étapes :</p>
+ <p class="mut" style="margin-top:0">${la ? `Dernier envoi : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Seul un Raccourci iPhone peut lire Santé. Il se crée une fois, sur le téléphone de ${esc(P().name)}. Pour Strava gratuitement : dans Strava, Réglages → Gérer les applis et appareils → Santé → « Envoyer vers Santé ».</p>
  <ol class="mx-steps">
  <li>App <b>Raccourcis</b> → <b>+</b>. Nomme-le exactement « ${SC_NAME} ».</li>
  <li>Ajoute 4 fois <b>Rechercher des échantillons de santé</b> (date de début : aujourd’hui), chacun suivi de <b>Calculer les statistiques</b> → Somme : <i>Énergie active</i>, <i>Énergie au repos</i>, <i>Nombre de pas</i>, <i>Minutes d’exercice</i>.</li>
- <li>Ajoute <b>Ouvrir les URL</b>, colle cette adresse, puis touche chaque mot entre crochets et remplace-le par le résultat correspondant.<div class="mx-kv"><span>Adresse à coller</span>${cb('simple', 'Copier')}</div><pre class="mx-pre">${esc(CP.simple)}</pre></li></ol>
+ <li><b>Tes séances</b> (Strava, Apple Watch…) : ajoute <b>Rechercher des échantillons de santé</b> → type <i>Entraînements</i>, date de début aujourd’hui. Puis <b>Répéter avec chaque élément</b> et, dedans, une action <b>Texte</b> : <code>[Type]~[Date de début]~[Durée]~[Valeur] [Unité]</code> (touche l’« Élément répété » et choisis chaque détail). Après la boucle : <b>Combiner le texte</b> avec le séparateur personnalisé <code>;</code>, puis <b>Encoder l’URL</b>.</li>
+ <li>Ajoute <b>Ouvrir les URL</b>, colle cette adresse, puis touche chaque mot entre crochets et remplace-le par le résultat correspondant ([Séances] = le texte encodé).<div class="mx-kv"><span>Adresse à coller</span>${cb('simple', 'Copier')}</div><pre class="mx-pre">${esc(CP.simple)}</pre></li></ol>
  <button class="p big mx-ib" data-mx="runsc" style="margin-top:12px">${ico(I.watch)}Mettre à jour depuis Santé</button>
  <p class="mx-fine">Le bouton lance le raccourci : il lit Santé, ouvre une page qui enregistre l’activité, puis tu reviens ici.</p>
  <details class="mx-adv"><summary>Mode automatique, sans ouvrir de page (avancé)</summary>
