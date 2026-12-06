@@ -297,3 +297,17 @@ a.mu-yt{display:block;text-align:center;background:var(--pri);color:#fff;text-de
 .mug-end .mug-c{text-align:center;align-items:center}.mug-end .mug-c p{color:#CFE7DA}.mug-end .mug-x{align-self:flex-start}.mug-end .mug-b .big:not(.p){background:rgba(255,255,255,.1);color:#fff}
 #mug.on~#murest{top:calc(66px + env(safe-area-inset-top));bottom:auto;background:#8FD3B0;color:#17211C}#mug.on~#murest button{background:rgba(23,33,28,.12);color:#17211C}
 #murest button{white-space:nowrap}body:has(#mug.on) #toast{top:calc(140px + env(safe-area-inset-top));bottom:auto;z-index:22}
+/* Pictogrammes d'exercices */
+.fig{display:block;color:var(--pri);overflow:visible}
+.fig line{stroke:currentColor;stroke-linecap:round}
+.fig line.bk{opacity:.45}
+.fig .hd{fill:currentColor}
+.fig .fl{stroke:#C9CEC4;stroke-width:2;fill:none;stroke-linecap:round}
+.fig .fp{fill:#DDE1D8}
+.fig .wt{fill:#17211C}
+.fig .bd{fill:none;stroke:#C98418;stroke-width:2}
+.mu-figbig{display:flex;justify-content:center;background:#F4F6F1;border-radius:16px;padding:8px;margin:4px 0 10px}
+.mu-th{flex:none;width:52px;height:52px;padding:4px;border-radius:12px;background:#F4F6F1;margin-right:10px;display:grid;place-items:center}
+.mu-li{display:flex;align-items:center;gap:8px}.mu-li .fig{flex:none}
+.mug-fig{align-self:center;margin-bottom:8px}.mug-fig .fig{color:#8FD3B0}.mug-fig .fig .fl{stroke:rgba(255,255,255,.18)}.mug-fig .fig .fp{fill:rgba(255,255,255,.12)}.mug-fig .fig .wt{fill:#F2F4EF}
+.mug-c h2{font-size:34px}

@@ -206,6 +206,7 @@ function rdraft(r) {
  return (RD[k] = { ex: r.days[r.i].ex.map(x => ({ kg: advice(x).kg, rs: Array(x.s).fill('') })) });
 }
 
+const fig = (n, z, a) => window.FIG?.svg?.(n, z, a) || '';
 /* ---------- Débutants : consignes de chaque exercice, remplacements, mode guidé ---------- */
 // [position, mouvement, à éviter]
 const HOW = {
@@ -333,7 +334,7 @@ function guideDraw() {
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>Exercice ${GD.k + 1}/${day.ex.length}</span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((GD.k + GD.j / x.s) / day.ex.length * 100)}%"></i></div>
- <div class="mug-c"><h2>${esc(x.ex)}</h2><p class="mug-s">Série ${GD.j + 1} sur ${x.s} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+ <div class="mug-c">${fig(x.ex, 190, true) ? `<div class="mug-fig">${fig(x.ex, 190, true)}</div>` : ''}<h2>${esc(x.ex)}</h2><p class="mug-s">Série ${GD.j + 1} sur ${x.s} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><b>${kg(GD.kg)}<small> kg</small></b><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
   <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><b>${GD.reps}</b><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
@@ -358,7 +359,7 @@ function vRoutine(r) {
  <p class="mut" style="font-size:13px;margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
-  <div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.ex)} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  <div class="row" style="align-items:flex-start">${fig(x.ex, 44, false) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, false)}</button>` : ''}<div class="grow"><b>${esc(x.ex)} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div></div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
@@ -375,7 +376,7 @@ function vPicker(has) {
  <p class="mu-lab">3. Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <p class="mu-lab">4. Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
- ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span>${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
+ ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
  <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
@@ -536,6 +537,7 @@ function draw() {
  if (SH.mode === 'how') {
   const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
   el.innerHTML = `<div class="mx-mh"><h3>${esc(x.ex)}</h3><button class="s" data-mu="close">Fermer</button></div>
+  ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
   <a class="big mu-yt" href="${esc(yt(x.ex + ' exercice technique'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
   <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
