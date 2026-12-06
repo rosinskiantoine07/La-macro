@@ -205,28 +205,175 @@ function rdraft(r) {
  const k = `${r.id}:${r.i}`; if (RD[k]) return RD[k];
  return (RD[k] = { ex: r.days[r.i].ex.map(x => ({ kg: advice(x).kg, rs: Array(x.s).fill('') })) });
 }
+
+/* ---------- Débutants : consignes de chaque exercice, remplacements, mode guidé ---------- */
+// [position, mouvement, à éviter]
+const HOW = {
+ 'Développé couché': ['Allongé, yeux sous la barre, omoplates serrées, pieds au sol.', 'Descends la barre au milieu de la poitrine, puis pousse vers le haut.', 'Ne décolle pas les fesses du banc et ne fais pas rebondir la barre.'],
+ 'Développé couché haltères': ['Allongé sur le banc, un haltère dans chaque main au niveau de la poitrine.', 'Pousse les haltères vers le haut, ils se rapprochent sans se toucher.', 'Ne laisse pas les coudes partir à 90° du corps : garde-les un peu rentrés.'],
+ 'Développé couché haltères au sol': ['Allongé au sol, genoux pliés, haltères au-dessus de la poitrine.', 'Descends jusqu’à ce que les coudes touchent doucement le sol, puis pousse.', 'Ne laisse pas tomber les coudes au sol.'],
+ 'Développé incliné haltères': ['Banc incliné à 30°, haltères à hauteur des épaules.', 'Pousse vers le haut et légèrement vers l’intérieur.', 'Ne cambre pas le bas du dos.'],
+ 'Développé militaire haltères': ['Assis ou debout, dos droit, haltères à hauteur des oreilles.', 'Pousse au-dessus de la tête, bras presque tendus.', 'Ne cambre pas : serre les abdos et les fessiers.'],
+ 'Développé militaire barre': ['Debout, barre sur le haut de la poitrine, mains un peu plus larges que les épaules.', 'Pousse la barre au-dessus de la tête en passant la tête légèrement en arrière.', 'Ne cambre pas le dos : abdos et fessiers serrés.'],
+ 'Écarté poulie': ['Debout entre deux poulies, un pas en avant, coudes légèrement fléchis.', 'Ramène les mains devant toi comme pour faire un câlin.', 'Ne plie pas les coudes pendant le mouvement.'],
+ 'Élévations latérales': ['Debout, un haltère léger dans chaque main le long du corps.', 'Monte les bras sur les côtés jusqu’à hauteur des épaules.', 'Ne balance pas le corps et ne monte pas plus haut que les épaules.'],
+ 'Extension triceps corde': ['Face à la poulie haute, coudes collés au corps.', 'Pousse la corde vers le bas en écartant les mains en fin de mouvement.', 'Ne bouge pas les coudes.'],
+ 'Extension triceps haltère': ['Assis, un haltère tenu à deux mains derrière la tête.', 'Tends les bras vers le plafond, puis redescends derrière la tête.', 'Garde les coudes pointés vers l’avant, pas écartés.'],
+ 'Dips sur chaise': ['Mains sur le bord d’une chaise stable, fesses dans le vide, jambes devant.', 'Plie les coudes vers l’arrière pour descendre, puis remonte.', 'Ne descends pas trop bas si l’épaule tire.'],
+ 'Pompes': ['Mains sous les épaules, corps gainé de la tête aux pieds.', 'Descends la poitrine près du sol, puis pousse.', 'Ne laisse pas tomber les hanches.'],
+ 'Pompes sur les genoux': ['Genoux au sol, mains sous les épaules, dos droit des genoux à la tête.', 'Descends la poitrine vers le sol, puis pousse.', 'Ne relève pas les fesses.'],
+ 'Pompes pieds surélevés': ['Pieds sur une chaise ou un canapé, mains au sol.', 'Descends la poitrine vers le sol, puis pousse.', 'Garde le corps gainé, sans creuser le dos.'],
+ 'Pompes piquées (pike)': ['En V inversé : mains au sol, fesses en l’air.', 'Plie les coudes pour amener la tête vers le sol, puis pousse.', 'Garde les fesses hautes pendant tout le mouvement.'],
+ 'Tirage vertical': ['Assis, cuisses bloquées, mains un peu plus larges que les épaules.', 'Tire la barre vers le haut de la poitrine en serrant les omoplates.', 'Ne te penche pas en arrière pour tirer.'],
+ 'Tirage vertical prise serrée': ['Assis, poignée serrée, cuisses bloquées.', 'Tire vers le haut de la poitrine, coudes près du corps.', 'Ne tire pas avec les bras seulement : pense à baisser les coudes.'],
+ 'Tirage élastique': ['Élastique accroché en hauteur (porte), un genou au sol.', 'Tire les mains vers la poitrine en serrant les omoplates.', 'Ne hausse pas les épaules.'],
+ 'Rowing assis poulie': ['Assis, pieds calés, dos droit, bras tendus.', 'Tire la poignée vers le nombril en serrant les omoplates.', 'Ne te balance pas d’avant en arrière.'],
+ 'Rowing haltère': ['Une main et un genou sur un banc, dos plat.', 'Tire l’haltère vers la hanche, coude près du corps.', 'Ne tourne pas le buste pour monter.'],
+ 'Rowing barre': ['Penché en avant à 45°, dos plat, genoux légèrement fléchis.', 'Tire la barre vers le bas du ventre.', 'Ne t’arrondis pas : si le dos s’arrondit, allège.'],
+ 'Rowing inversé sous une table': ['Allongé sous une table solide, mains sur le bord.', 'Tire la poitrine vers la table, corps gainé.', 'Vérifie que la table ne bascule pas.'],
+ 'Face pull': ['Poulie à hauteur du visage, corde en main.', 'Tire la corde vers le front en écartant les mains.', 'Ne prends pas trop lourd : c’est un exercice de contrôle.'],
+ 'Oiseau haltères': ['Penché en avant, dos plat, haltères légers sous la poitrine.', 'Écarte les bras sur les côtés jusqu’à hauteur des épaules.', 'Ne remonte pas le buste pendant le mouvement.'],
+ 'Y-T-W au sol': ['Allongé sur le ventre, front au sol.', 'Décolle les bras en forme de Y, puis T, puis W, en serrant les omoplates.', 'Ne force pas avec le bas du dos.'],
+ 'Superman': ['Allongé sur le ventre, bras tendus devant.', 'Décolle bras et jambes en même temps, tiens 1 seconde.', 'Regarde le sol pour ne pas tordre la nuque.'],
+ 'Curl biceps haltères': ['Debout, haltères le long du corps, paumes vers l’avant.', 'Plie les coudes pour monter les haltères vers les épaules.', 'Ne balance pas le corps et garde les coudes fixes.'],
+ 'Curl marteau': ['Debout, haltères le long du corps, paumes face à face.', 'Monte les haltères en gardant les pouces vers le haut.', 'Ne bouge pas les coudes.'],
+ 'Curl serviette (isométrique)': ['Debout sur une serviette, un bout dans chaque main.', 'Tire vers le haut en pliant les coudes à 90° et tiens.', 'Respire pendant l’effort.'],
+ 'Squat': ['Pieds largeur d’épaules, pointes légèrement ouvertes.', 'Descends comme pour t’asseoir, cuisses au moins parallèles au sol, puis remonte.', 'Ne laisse pas les genoux rentrer vers l’intérieur ni les talons décoller.'],
+ 'Squat gobelet': ['Un haltère tenu contre la poitrine, pieds largeur d’épaules.', 'Descends en gardant le buste droit, coudes entre les genoux.', 'Ne laisse pas les genoux rentrer.'],
+ 'Squat sumo haltère': ['Pieds très écartés, pointes ouvertes, haltère tenu à deux mains entre les jambes.', 'Descends droit en poussant les genoux vers l’extérieur.', 'Ne penche pas le buste en avant.'],
+ 'Squat sumo pulsé': ['Pieds très écartés, pointes ouvertes.', 'Descends en bas du squat et fais de petits rebonds sans remonter complètement.', 'Garde le dos droit.'],
+ 'Squat sauté': ['Pieds largeur d’épaules.', 'Descends en squat puis saute ; réceptionne-toi en douceur en pliant les genoux.', 'Ne retombe pas jambes tendues.'],
+ 'Presse à cuisses': ['Dos bien collé au dossier, pieds largeur d’épaules sur la plateforme.', 'Descends jusqu’à 90° aux genoux, puis pousse.', 'Ne verrouille pas les genoux en haut et ne décolle pas le bas du dos.'],
+ 'Presse à cuisses unilatérale': ['Un seul pied au milieu de la plateforme.', 'Descends lentement puis pousse avec cette jambe.', 'Ne laisse pas le genou partir vers l’intérieur.'],
+ 'Soulevé de terre roumain': ['Debout, barre contre les cuisses, genoux légèrement fléchis.', 'Pousse les fesses en arrière, la barre glisse le long des jambes jusqu’aux genoux, puis remonte.', 'Garde le dos plat : jamais arrondi.'],
+ 'Soulevé de terre roumain haltères': ['Debout, haltères devant les cuisses, genoux légèrement fléchis.', 'Pousse les fesses en arrière en gardant les haltères près des jambes, puis remonte.', 'Garde le dos plat.'],
+ 'Soulevé de terre roumain une jambe': ['Debout sur une jambe, haltère dans la main opposée.', 'Bascule le buste en avant, l’autre jambe part en arrière, puis remonte.', 'Va doucement : l’équilibre compte plus que la charge.'],
+ 'Leg curl': ['Allongé ou assis sur la machine, le boudin au-dessus des talons.', 'Plie les genoux pour ramener les talons vers les fesses.', 'Ne décolle pas les hanches.'],
+ 'Leg extension': ['Assis, dos collé, le boudin sur le bas des tibias.', 'Tends les jambes, tiens 1 seconde, redescends lentement.', 'Ne donne pas d’élan.'],
+ 'Mollets debout': ['Debout, avant des pieds sur une marche.', 'Monte sur la pointe des pieds le plus haut possible, puis descends sous la marche.', 'Ne rebondis pas en bas.'],
+ 'Mollets une jambe': ['Sur une marche, sur un pied, une main au mur.', 'Monte sur la pointe, puis descends lentement.', 'Fais toute l’amplitude.'],
+ 'Fentes haltères': ['Debout, un haltère dans chaque main.', 'Fais un grand pas en avant, descends le genou arrière près du sol, puis reviens.', 'Le genou avant ne doit pas rentrer vers l’intérieur.'],
+ 'Fentes arrière': ['Debout, mains sur les hanches.', 'Fais un pas en arrière et descends le genou arrière près du sol, puis reviens.', 'Garde le buste droit.'],
+ 'Fentes arrière haltères': ['Debout, un haltère dans chaque main.', 'Recule une jambe et descends, puis reviens.', 'Garde le buste droit.'],
+ 'Fentes marchées': ['Debout, mains sur les hanches.', 'Avance en fente, jambe après jambe.', 'Fais de grands pas et reste droit.'],
+ 'Fentes marchées haltères': ['Debout, un haltère dans chaque main.', 'Avance en fente, jambe après jambe.', 'Fais de grands pas et reste droit.'],
+ 'Fentes latérales': ['Debout, pieds serrés.', 'Fais un grand pas sur le côté et descends sur cette jambe, l’autre reste tendue.', 'Garde le talon de la jambe pliée au sol.'],
+ 'Fentes bulgares': ['Pied arrière posé sur un banc, pied avant un grand pas devant.', 'Descends le genou arrière vers le sol, puis remonte.', 'Penche légèrement le buste en avant pour cibler les fessiers.'],
+ 'Fentes bulgares (chaise)': ['Pied arrière posé sur une chaise, pied avant un grand pas devant.', 'Descends le genou arrière vers le sol, puis remonte.', 'Vérifie que la chaise ne glisse pas.'],
+ 'Step-up haltères': ['Face à un banc ou une marche haute, haltères en main.', 'Monte en poussant sur le talon de la jambe posée, puis redescends.', 'Ne pousse pas avec la jambe du bas.'],
+ 'Step-up sur chaise': ['Face à une chaise stable.', 'Monte en poussant sur le talon de la jambe posée, puis redescends.', 'Vérifie que la chaise ne bouge pas.'],
+ 'Hip thrust': ['Haut du dos contre un banc, barre sur les hanches (avec une mousse), pieds au sol.', 'Pousse les hanches vers le haut et serre les fessiers 1 seconde.', 'Ne cambre pas en haut : rentre le menton et le bassin.'],
+ 'Hip thrust haltère': ['Haut du dos contre le canapé, haltère sur les hanches.', 'Pousse les hanches vers le haut, serre les fessiers 1 seconde.', 'Ne cambre pas en haut.'],
+ 'Pont fessier': ['Allongé sur le dos, genoux pliés, pieds au sol.', 'Monte les hanches en serrant les fessiers, tiens 1 seconde.', 'Pousse dans les talons, pas dans les pointes.'],
+ 'Pont fessier élastique': ['Allongé, genoux pliés, élastique au-dessus des genoux.', 'Monte les hanches en écartant les genoux contre l’élastique.', 'Ne laisse pas les genoux se rapprocher.'],
+ 'Pont fessier une jambe': ['Allongé, un pied au sol, l’autre jambe tendue en l’air.', 'Monte les hanches avec la jambe au sol.', 'Garde le bassin bien horizontal.'],
+ 'Kickback fessier poulie': ['Face à la poulie basse, sangle à la cheville.', 'Pousse la jambe vers l’arrière en serrant le fessier.', 'Ne cambre pas le bas du dos.'],
+ 'Kickback élastique': ['À quatre pattes, élastique autour des pieds ou des genoux.', 'Pousse une jambe vers l’arrière et le haut.', 'Ne cambre pas : bassin stable.'],
+ 'Donkey kick': ['À quatre pattes, genou plié à 90°.', 'Monte le pied vers le plafond en serrant le fessier.', 'Ne tourne pas le bassin.'],
+ 'Donkey kick élastique': ['À quatre pattes, élastique au-dessus des genoux.', 'Monte le pied vers le plafond, genou plié.', 'Ne cambre pas.'],
+ 'Fire hydrant': ['À quatre pattes.', 'Monte le genou sur le côté en gardant la jambe pliée.', 'Ne bascule pas le buste.'],
+ 'Clamshell': ['Allongé sur le côté, genoux pliés, pieds collés.', 'Ouvre le genou du dessus comme une coquille, puis referme.', 'Ne laisse pas le bassin partir en arrière.'],
+ 'Clamshell élastique': ['Allongé sur le côté, élastique au-dessus des genoux, pieds collés.', 'Ouvre le genou du dessus contre l’élastique.', 'Garde le bassin immobile.'],
+ 'Abduction machine': ['Assis, dos collé, coussins à l’extérieur des genoux.', 'Écarte les jambes, tiens 1 seconde, reviens lentement.', 'Ne donne pas d’élan.'],
+ 'Abduction élastique': ['Debout ou assis, élastique au-dessus des genoux.', 'Écarte les genoux contre l’élastique et reviens lentement.', 'Contrôle le retour.'],
+ 'Chaise contre le mur': ['Dos contre le mur, cuisses parallèles au sol.', 'Tiens la position.', 'Les genoux restent au-dessus des chevilles.'],
+ 'Gainage': ['Sur les avant-bras et la pointe des pieds, corps droit.', 'Tiens en serrant les abdos et les fessiers.', 'Ne laisse pas les hanches tomber ni monter.'],
+ 'Gainage latéral': ['Sur un avant-bras, sur le côté, corps droit.', 'Tiens les hanches hautes.', 'Ne laisse pas la hanche tomber.'],
+ 'Mountain climbers': ['En position de pompe.', 'Ramène les genoux vers la poitrine l’un après l’autre, vite.', 'Garde les fesses basses.'],
+ 'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
+};
+// Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
+const ALT = [
+ [['Développé couché', 2.5], ['Développé couché haltères', 2], ['Développé incliné haltères', 2], ['Développé couché haltères au sol', 2], ['Pompes', 0], ['Pompes sur les genoux', 0], ['Pompes pieds surélevés', 0]],
+ [['Développé militaire haltères', 2], ['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
+ [['Extension triceps corde', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
+ [['Tirage vertical', 2.5], ['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0], ['Rowing inversé sous une table', 0]],
+ [['Rowing assis poulie', 2.5], ['Rowing haltère', 2], ['Rowing barre', 2.5], ['Rowing inversé sous une table', 0], ['Tirage élastique', 0]],
+ [['Face pull', 2.5], ['Oiseau haltères', 1], ['Y-T-W au sol', 0]],
+ [['Curl biceps haltères', 1], ['Curl marteau', 1]],
+ [['Squat', 2.5], ['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat sumo haltère', 2]],
+ [['Soulevé de terre roumain', 2.5], ['Soulevé de terre roumain haltères', 2], ['Soulevé de terre roumain une jambe', 1], ['Leg curl', 2.5]],
+ [['Hip thrust', 5], ['Hip thrust haltère', 2], ['Pont fessier', 0], ['Pont fessier élastique', 0], ['Pont fessier une jambe', 0]],
+ [['Fentes haltères', 2], ['Fentes bulgares', 1], ['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0], ['Fentes arrière haltères', 1], ['Fentes marchées haltères', 1], ['Fentes marchées', 0], ['Step-up haltères', 1], ['Step-up sur chaise', 0], ['Presse à cuisses unilatérale', 2.5], ['Fentes latérales', 0]],
+ [['Leg extension', 2.5], ['Squat sumo pulsé', 0]],
+ [['Mollets debout', 5], ['Mollets une jambe', 0]],
+ [['Abduction machine', 2.5], ['Abduction élastique', 0], ['Clamshell élastique', 0], ['Clamshell', 0], ['Fire hydrant', 0]],
+ [['Kickback fessier poulie', 1], ['Kickback élastique', 0], ['Donkey kick', 0], ['Donkey kick élastique', 0]],
+ [['Gainage', 0], ['Gainage latéral', 0], ['Mountain climbers', 0], ['Chaise contre le mur', 0]],
+ [['Crunch', 0], ['Superman', 0]],
+ [['Élévations latérales', 1]], [['Écarté poulie', 2.5], ['Pompes', 0]]
+];
+const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
+
+// Objectif : ajuste reps et repos du programme
+const GOALS = { muscle: 'Prendre du muscle', perte: 'Perdre du poids', tonif: 'Me tonifier' };
+function withGoal(pr, goal) {
+ if (goal === 'perte') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo += 2; x.hi += 3; } x.r = Math.max(30, Math.round(x.r * 0.6 / 15) * 15); }));
+ if (goal === 'tonif') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo = Math.max(x.lo, 10); x.hi = Math.max(x.hi, 15); } x.r = Math.min(x.r, 75); }));
+ pr.goal = goal; pr.name += goal !== 'muscle' ? ` · ${GOALS[goal].toLowerCase()}` : ''; return pr;
+}
+// Reps visées pour une série : un peu mieux que la dernière fois, sinon le bas de la fourchette
+function repTarget(x, j) {
+ const l = lastRt(x.ex), a = advice(x); if (!l || a.up) return x.lo;
+ const p = l.rs[j] ?? l.rs[l.rs.length - 1]; return Math.min(x.hi, Math.max(x.lo, p + 1));
+}
+
+/* Mode guidé : un exercice à la fois, plein écran */
+let GD = null;
+document.body.insertAdjacentHTML('beforeend', '<div id="mug" role="dialog" aria-modal="true" aria-label="Séance guidée"></div>');
+function guideOpen() { const r = RTN(); if (!r) return; const dr = rdraft(r); let k = dr.ex.findIndex(q => q.rs.some(v => !v)); if (k < 0) k = 0; const j = Math.max(0, dr.ex[k].rs.findIndex(v => !v)); GD = { k, j }; guideSet(); $('#mug').classList.add('on'); document.body.style.overflow = 'hidden'; guideDraw(); }
+function guideClose() { GD = null; $('#mug').classList.remove('on'); document.body.style.overflow = ''; MM()?.rerender?.(); }
+function guideSet() { const r = RTN(), x = r.days[r.i].ex[GD.k], q = rdraft(r).ex[GD.k]; GD.kg = num(q.kg) || (typeof q.kg === 'number' ? q.kg : 0); GD.reps = num(q.rs[GD.j]) || repTarget(x, GD.j); }
+function guideDraw() {
+ const r = RTN(); if (!r || !GD) return guideClose(); const day = r.days[r.i], el = $('#mug');
+ if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
+  el.innerHTML = `<div class="mug-in mug-end"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p></div>
+  <div class="mug-b"><button class="p big" data-mu="gsave">Enregistrer la séance</button><button class="big" data-mu="gback">Revenir à un exercice</button></div></div>`; return; }
+ const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = x.inc || 1;
+ el.innerHTML = `<div class="mug-in">
+ <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>Exercice ${GD.k + 1}/${day.ex.length}</span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
+ <div class="mug-bar"><i style="width:${Math.round((GD.k + GD.j / x.s) / day.ex.length * 100)}%"></i></div>
+ <div class="mug-c"><h2>${esc(x.ex)}</h2><p class="mug-s">Série ${GD.j + 1} sur ${x.s} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+  <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
+  ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><b>${kg(GD.kg)}<small> kg</small></b><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
+  <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><b>${GD.reps}</b><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
+  ${a.txt ? `<p class="mug-tip">${esc(a.txt)}</p>` : x.inc ? '<p class="mug-tip">Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
+ </div>
+ <div class="mug-b"><button class="p big" data-mu="gok">${ico(I.check || '<path d="m5 12.5 4.5 4.5L19 7.5"/>', 20)} Série faite</button>
+  <div class="row"><button class="big" data-mu="gskip">Passer l’exercice</button><button class="big" data-mu="gend">Terminer</button></div></div></div>`;
+}
+function guideNext(rest) {
+ const r = RTN(), day = r.days[r.i], x = day.ex[GD.k];
+ if (GD.j + 1 < x.s) GD.j++; else { GD.k++; GD.j = 0; }
+ if (GD.k >= day.ex.length) { GD.end = true; stopRest(); return guideDraw(); }
+ if (rest) startRest(x.r); guideSet(); guideDraw();
+}
+
 function vRoutine(r) {
  const day = r.days[r.i], dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[(r.i + 1) % r.days.length];
  return `<div class="card mu-s mu-r"><div class="mu-top">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(r.name)}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · environ ${Math.round(day.ex.reduce((t, x) => t + x.s * (x.r + 40), 0) / 60)} min</p></div>
+ <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance guidée' : 'Commencer la séance guidée'}</button>
+ <p class="mut" style="font-size:13px;margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
-  <div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.ex)}</b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
-  <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span></div></div>`; }).join('')}
+  <div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.ex)} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div></div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button><button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
 </div>`;
 }
 function vPicker(has) {
- const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = build(g, n, PK.eq);
+ const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = withGoal(build(g, n, PK.eq), PK.goal || 'muscle');
  if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">PPL, haut/bas, full body, bas du corps ciblé : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
- return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div>
- <p class="mut" style="margin:4px 0 10px">Pour débuter ou reprendre. Chaque séance donne les séries, les reps et le repos ; l’appli propose d’augmenter la charge quand tu fais le haut de la fourchette sur toutes les séries.</p>
- <div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
- <p class="mu-lab">Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mu-lab">Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
+ return `<div class="card"><div class="mx-mh"><h3>${has ? 'Programmes prêts' : 'Commencer en 1 minute'}</h3></div>
+ <p class="mut" style="margin:4px 0 6px">Réponds à 4 questions : l’appli prépare tes séances, te guide exercice par exercice et augmente la charge quand tu progresses.</p>
+ <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <p class="mu-lab">2. Ton programme</p><div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
+ <p class="mu-lab">3. Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <p class="mu-lab">4. Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span>${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
  <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
@@ -386,6 +533,15 @@ const close = () => { SH = null; $('#mum').classList.remove('on'); document.body
 const dl = `<datalist id="muex">${EXS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 function draw() {
  const el = $('#mus'); if (!SH) return;
+ if (SH.mode === 'how') {
+  const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
+  el.innerHTML = `<div class="mx-mh"><h3>${esc(x.ex)}</h3><button class="s" data-mu="close">Fermer</button></div>
+  ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
+  <a class="big mu-yt" href="${esc(yt(x.ex + ' exercice technique'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
+  <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
+  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(n)}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
+  return;
+ }
  if (SH.mode === 'vid') {
   const e = SH.e;
   el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
@@ -477,9 +633,23 @@ document.addEventListener('click', e => {
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
-  case 'pkshare': rShare(build(PK.g, PK.n, PK.eq)); break;
-  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = build(PK.g, PK.n, PK.eq); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, created: new Date().toISOString() } }); PK.open = false; toast('Programme lancé'); scrollTo(0, 0); break; }
+  case 'pkshare': rShare(withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle')); break;
+  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle'); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'rdone': rValidate(); break;
+  case 'go': guideOpen(); break;
+  case 'gclose': guideClose(); break;
+  case 'gkg': GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); guideDraw(); break;
+  case 'grep': GD.reps = Math.max(0, GD.reps + +b.dataset.d); guideDraw(); break;
+  case 'gok': { const r = RTN(), q = rdraft(r).ex[GD.k]; if (!GD.reps) return toast('Indique les reps faites'); q.rs[GD.j] = String(GD.reps); if (r.days[r.i].ex[GD.k].inc) q.kg = GD.kg; navigator.vibrate?.(30); guideNext(true); break; }
+  case 'gskip': GD.j = 1e3; guideNext(false); break;
+  case 'gend': GD.end = true; stopRest(); guideDraw(); break;
+  case 'gback': GD.end = false; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
+  case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); rValidate(); guideClose(); break; }
+  case 'rfill': { const r = RTN(), k = +b.dataset.k, x = r.days[r.i].ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
+  case 'how': { const r = RTN(), k = +b.dataset.k, x = r?.days[r.i].ex[k]; if (x) open({ mode: 'how', k, x }); break; }
+  case 'swap': { const r = RTN(), k = SH.k, [nm, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nm, inc };
+   delete RD[`${r.id}:${r.i}`]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
   case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
   case 'rstop': if (confirm('Arrêter ce programme ? Tes perfs restent dans l’historique.')) set({ [`mxr.${me()}`]: undefined }); break;
