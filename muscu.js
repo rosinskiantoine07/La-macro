@@ -47,8 +47,8 @@ const set = o => MM()?.setMany?.(o);
 
 const EXS = ['Développé couché', 'Squat', 'Soulevé de terre', 'Développé militaire', 'Développé incliné', 'Rowing barre', 'Tractions', 'Dips', 'Hip thrust', 'Presse à cuisses', 'Fentes', 'Curl biceps', 'Extension triceps', 'Élévations latérales', 'Écarté poulie'];
 const TPL = {
- nael: { name: 'Force 5/3/1 (Nael)', ex: 'Développé couché', pct: 90, steps: [{ l: '5+', pct: 85, reps: 8 }, { l: '3+', pct: 90, reps: 6 }, { l: '1+', pct: 95, reps: 3 }], inc: 2.5, rnd: 2.5, perWeek: 2,
-  info: 'Référence = 90 % de ton max. Séances à 85, 90 puis 95 % : vise 8, 6 puis 3 reps. Cycle réussi : +2,5 kg.' },
+ nael: { name: 'Force 5/3/1 (Nael)', ex: 'Développé couché', pct: 90, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '1+', pct: 95, reps: 1 }, { l: '3+', pct: 90, reps: 3 }], inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle',
+  info: 'Référence = 90 % de ton max. Séances 5+ à 85 %, 1+ à 95 %, 3+ à 90 % : au moins 5, 1 puis 3 reps, plus si tu peux. +2,5 kg à chaque cycle.' },
  wendler: { name: '5/3/1 classique', ex: 'Développé couché', pct: 90, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '3+', pct: 90, reps: 3 }, { l: '1+', pct: 95, reps: 1 }], inc: 2.5, rnd: 2.5, perWeek: 2,
   info: 'La version d’origine : 5, 3 puis 1 rep minimum, le « + » veut dire autant que possible.' },
  perso: { name: 'Mon cycle', ex: '', pct: 100, steps: [{ l: 'S1', pct: 75, reps: 8 }, { l: 'S2', pct: 80, reps: 6 }], inc: 2.5, rnd: 2.5, perWeek: 2,
@@ -125,7 +125,7 @@ function vSession(p) {
  <div class="mu-top">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(p.name)}</small><h3>${esc(p.ex)}</h3></div>
    <div class="mu-dots" aria-label="Séance ${p.i + 1} sur ${p.steps.length}">${p.steps.map((s, k) => `<i class="${k < p.i ? (res[k] ? 'ok' : 'ko') : k === p.i ? 'cur' : ''}">${esc(s.l)}</i>`).join('')}</div></div>
-  <div class="mu-load"><b>${kg(load)}</b><span>kg</span><em>×</em><b>${st.reps}</b><span>reps</span></div>
+  <div class="mu-load"><b>${kg(load)}</b><span>kg</span><em>×</em><b>${st.reps}${/\+$/.test(st.l) ? '+' : ''}</b><span>reps</span></div>
   <p>${esc(st.l)} · ${st.pct} % de ${kg(p.ref)} kg · cycle ${p.cyc || 1}, séance ${p.i + 1}/${p.steps.length}</p>
   ${plates(load) ? `<p class="mu-pl">${plates(load)} <span>(barre 20 kg)</span></p>` : ''}
  </div>
@@ -274,7 +274,7 @@ document.addEventListener('click', e => {
  const b = e.target.closest('[data-mu]'); if (!b) return;
  const a = b.dataset.mu, id = b.dataset.id, rr = () => MM()?.rerender?.();
  switch (a) {
-  case 'new': { const t = TPL[b.dataset.t]; open({ isNew: true, p: { id: uid(), created: new Date().toISOString(), name: t.name, ex: t.ex, max: 0, pct: t.pct, ref: 0, steps: t.steps.map(s => ({ ...s })), inc: t.inc, rnd: t.rnd, perWeek: t.perWeek, acc: [], i: 0, cyc: 1, res: [], fails: 0 } }); break; }
+  case 'new': { const t = TPL[b.dataset.t]; open({ isNew: true, p: { up: t.up || 'ok', id: uid(), created: new Date().toISOString(), name: t.name, ex: t.ex, max: 0, pct: t.pct, ref: 0, steps: t.steps.map(s => ({ ...s })), inc: t.inc, rnd: t.rnd, perWeek: t.perWeek, acc: [], i: 0, cyc: 1, res: [], fails: 0 } }); break; }
   case 'edit': { const p = prog(id); if (p) open({ p: structuredClone({ acc: [], ...p }) }); break; }
   case 'close': close(); break;
   case 'addstep': readProg(); SH.p.steps.push({ l: 'S' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
