@@ -153,8 +153,41 @@ const PROGS = {
  h: { 2: ['Full body', 'fullA', 'fullB'], 3: ['PPL', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'upA', 'lowA', 'upB', 'lowB'], 5: ['PPL + Haut / Bas', 'push', 'pull', 'legs', 'upB', 'lowB'], 6: ['PPL × 2', 'push', 'pull', 'legs', 'pushB', 'pullB', 'legsB'] },
  f: { 2: ['Bas + Haut', 'fGlute', 'fUp'], 3: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad'], 4: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess'], 5: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess', 'fUni'] }
 };
-const build = (g, n) => { const [nm, ...k] = PROGS[g][n]; return { name: `${nm} · ${n} séances/sem.`, g, n, days: k.map(x => structuredClone(DAYS[x])) }; };
-let PK = { g: 'h', n: 3, open: false };
+/* Variantes à la maison : haltères + élastique, ou sans matériel (poids du corps, progression en reps ou en temps) */
+const Y = (ex, s, lo, hi, inc = 0, r = 60, u) => X(ex, s, lo, hi, inc, r, u);
+const HOME = {
+ H: {
+  push: dy('Push · pecs, épaules, triceps', Y('Pompes', 3, 8, 15, 0, 90), Y('Développé couché haltères au sol', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Élévations latérales', 3, 12, 15, 1), Y('Extension triceps haltère', 3, 10, 15, 1)),
+  pull: dy('Pull · dos, biceps', Y('Rowing haltère', 4, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Oiseau haltères', 3, 12, 15, 1), Y('Curl biceps haltères', 3, 10, 12, 1), Y('Curl marteau', 2, 10, 12, 1)),
+  legs: dy('Legs · jambes', Y('Squat gobelet', 4, 8, 12, 2, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Fentes bulgares', 3, 8, 12, 1, 90), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Mollets une jambe', 3, 12, 20)),
+  up: dy('Haut du corps', Y('Pompes', 3, 8, 15, 0, 90), Y('Rowing haltère', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Curl biceps haltères', 2, 10, 12, 1), Y('Extension triceps haltère', 2, 10, 15, 1)),
+  low: dy('Bas du corps', Y('Squat gobelet', 4, 8, 12, 2, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Mollets une jambe', 3, 12, 20), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  fGlute: dy('Bas du corps · fessiers, ischios', Y('Hip thrust haltère', 4, 10, 15, 2, 90), Y('Soulevé de terre roumain haltères', 3, 10, 12, 2, 90), Y('Fentes bulgares', 3, 8, 12, 1), Y('Abduction élastique', 3, 15, 25, 0, 45), Y('Kickback élastique', 3, 15, 20, 0, 45)),
+  fUp: dy('Haut du corps', Y('Pompes sur les genoux', 3, 8, 15), Y('Rowing haltère', 3, 10, 12, 1), Y('Développé militaire haltères', 3, 10, 12, 1), Y('Élévations latérales', 3, 12, 15, 0.5, 45), Y('Gainage', 3, 30, 45, 0, 45, 's')),
+  fQuad: dy('Bas du corps · cuisses, fessiers', Y('Squat gobelet', 4, 10, 15, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Step-up sur chaise', 3, 10, 12, 1), Y('Squat sumo haltère', 3, 12, 15, 2), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's')),
+  fFess: dy('Fessiers + abdos', Y('Pont fessier élastique', 4, 15, 20, 0, 45), Y('Clamshell élastique', 3, 15, 20, 0, 30), Y('Donkey kick élastique', 3, 15, 20, 0, 30), Y('Crunch', 3, 15, 20, 0, 30), Y('Gainage', 3, 30, 45, 0, 30, 's')),
+  fUni: dy('Bas du corps · unilatéral', Y('Fentes bulgares', 4, 8, 12, 1, 90), Y('Soulevé de terre roumain une jambe', 3, 8, 12, 1), Y('Pont fessier une jambe', 3, 10, 15), Y('Fentes latérales', 3, 10, 12, 1), Y('Abduction élastique', 3, 15, 25, 0, 45))
+ },
+ P: {
+  push: dy('Push · pecs, épaules, triceps', Y('Pompes', 4, 8, 20, 0, 90), Y('Pompes pieds surélevés', 3, 6, 15, 0, 90), Y('Pompes piquées (pike)', 3, 6, 12), Y('Dips sur chaise', 3, 8, 15), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  pull: dy('Pull · dos, biceps', Y('Rowing inversé sous une table', 4, 6, 15, 0, 90), Y('Superman', 3, 12, 20, 0, 45), Y('Y-T-W au sol', 3, 8, 12, 0, 45), Y('Curl serviette (isométrique)', 3, 20, 40, 0, 45, 's'), Y('Gainage latéral', 3, 20, 45, 0, 45, 's')),
+  legs: dy('Legs · jambes', Y('Squat', 4, 15, 25, 0, 60), Y('Fentes bulgares (chaise)', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's')),
+  up: dy('Haut du corps', Y('Pompes', 4, 8, 20, 0, 90), Y('Rowing inversé sous une table', 4, 6, 15, 0, 90), Y('Pompes piquées (pike)', 3, 6, 12), Y('Dips sur chaise', 3, 8, 15), Y('Superman', 3, 12, 20, 0, 45)),
+  low: dy('Bas du corps', Y('Squat', 4, 15, 25), Y('Fentes arrière', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  fGlute: dy('Bas du corps · fessiers, ischios', Y('Pont fessier', 4, 15, 25, 0, 45), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Donkey kick', 3, 15, 20, 0, 30), Y('Fire hydrant', 3, 15, 20, 0, 30), Y('Fentes arrière', 3, 10, 15)),
+  fUp: dy('Haut du corps', Y('Pompes sur les genoux', 3, 8, 15), Y('Dips sur chaise', 3, 8, 12), Y('Superman', 3, 12, 15, 0, 45), Y('Mountain climbers', 3, 20, 40, 0, 30, 's'), Y('Gainage', 3, 30, 45, 0, 30, 's')),
+  fQuad: dy('Bas du corps · cuisses, fessiers', Y('Squat', 4, 15, 25), Y('Squat sumo pulsé', 3, 15, 20, 0, 45), Y('Fentes marchées', 3, 10, 15), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's'), Y('Squat sauté', 3, 8, 15, 0, 60)),
+  fFess: dy('Fessiers + abdos', Y('Clamshell', 3, 15, 25, 0, 30), Y('Donkey kick', 3, 15, 20, 0, 30), Y('Pont fessier', 3, 20, 30, 0, 30), Y('Crunch', 3, 15, 20, 0, 30), Y('Gainage', 3, 30, 45, 0, 30, 's')),
+  fUni: dy('Bas du corps · unilatéral', Y('Fentes bulgares (chaise)', 4, 10, 15), Y('Step-up sur chaise', 3, 12, 15), Y('Pont fessier une jambe', 3, 12, 15, 0, 45), Y('Fentes latérales', 3, 10, 15), Y('Fire hydrant', 3, 15, 20, 0, 30))
+ }
+};
+const PROGS_HOME = {
+ h: { 2: ['Haut / Bas', 'up', 'low'], 3: ['PPL', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'up', 'low', 'up', 'low'], 5: ['PPL + Haut / Bas', 'push', 'pull', 'legs', 'up', 'low'], 6: ['PPL × 2', 'push', 'pull', 'legs', 'push', 'pull', 'legs'] },
+};
+const EQ = { salle: 'en salle', H: 'maison · haltères + élastique', P: 'maison · sans matériel' };
+const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] = (home && g === 'h' ? PROGS_HOME : PROGS)[g][n], src = home ? HOME[eq] : DAYS;
+ return { name: `${nm} · ${n} séances/sem.${home ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g, n, eq, days: k.map(x => structuredClone(src[x])) }; };
+let PK = { g: 'h', n: 3, eq: 'salle', open: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
 function lastRt(ex) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length); }
@@ -180,22 +213,23 @@ function vRoutine(r) {
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
   <div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.ex)}</b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
-  <div class="mu-sets">${x.inc || x.u !== 's' ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span></div></div>`; }).join('')}
+  <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span></div></div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button><button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
 </div>`;
 }
 function vPicker(has) {
- const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = build(g, n);
+ const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = build(g, n, PK.eq);
  if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">PPL, haut/bas, full body, bas du corps ciblé : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
  return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div>
  <p class="mut" style="margin:4px 0 10px">Pour débuter ou reprendre. Chaque séance donne les séries, les reps et le repos ; l’appli propose d’augmenter la charge quand tu fais le haut de la fourchette sur toutes les séries.</p>
  <div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
+ <p class="mu-lab">Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <p class="mu-lab">Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span>${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
- <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
 function rValidate() {
@@ -218,7 +252,7 @@ function view() {
  const ps = progs(), L = logs();
  const r = RTN();
  return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
-  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div>`
+  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
   + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
@@ -280,7 +314,7 @@ function vHist(L) {
  if (!L.length) return '';
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
- return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(e.ex)}</b><small>${e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
+ return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(e.ex)}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
 }
 
 /* ---------- Actions ---------- */
@@ -332,6 +366,15 @@ const close = () => { SH = null; $('#mum').classList.remove('on'); document.body
 const dl = `<datalist id="muex">${EXS.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
 function draw() {
  const el = $('#mus'); if (!SH) return;
+ if (SH.mode === 'vid') {
+  const e = SH.e;
+  el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
+  <label class="mu-f">Nom<input data-vf="ex" value="${esc(e.ex)}" placeholder="Fitaya fessiers, Pilates, Zumba…" autocomplete="off"></label>
+  <label class="mu-f">Durée (min)<input inputmode="numeric" data-vf="min" value="${esc(e.min)}" placeholder="30"></label>
+  <p class="mut" style="font-size:13.5px">Elle compte comme jour de sport pour tes objectifs du jour.</p>
+  <button class="p big" data-mu="savevid">Enregistrer</button>`;
+  return;
+ }
  if (SH.mode === 'log') {
   const e = SH.e, est = e1rm(num(e.kg), num(e.reps));
   el.innerHTML = `<div class="mx-mh"><h3>Noter une perf</h3><button class="s" data-mu="close">Fermer</button></div>${dl}
@@ -396,6 +439,9 @@ document.addEventListener('click', e => {
   case 'saveprog': saveProg(); break;
   case 'rmprog': if (confirm('Supprimer ce cycle ? Tes perfs restent dans l’historique.')) { set({ [`mxm.${me()}.${SH.p.id}`]: undefined }); close(); toast('Cycle supprimé'); } break;
   case 'log': open({ mode: 'log', e: { ex: lastOf('')?.ex || '', sets: 1, reps: '', kg: '' } }); break;
+  case 'vid': { const l = logs().find(x => x.kind === 'v'); open({ mode: 'vid', e: { ex: l?.ex || '', min: l ? Math.round(l.dur / 60) : '' } }); break; }
+  case 'savevid': { const x = SH.e; if (!x.ex) return toast('Indique le nom de la séance'); const m = Math.round(num(x.min)); if (!m) return toast('Indique la durée');
+   set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: x.ex, kind: 'v', dur: m * 60 } }); close(); toast('Séance enregistrée'); break; }
   case 'savelog': {
    const x = SH.e; if (!x.ex) return toast('Indique l’exercice'); const R = Math.round(num(x.reps)); if (!R) return toast('Indique le nombre de reps');
    const K = num(x.kg), ob = best(x.ex), eid = uid();
@@ -408,8 +454,9 @@ document.addEventListener('click', e => {
   case 'pkopen': PK.open = true; rr(); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
-  case 'pkshare': rShare(build(PK.g, PK.n)); break;
-  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = build(PK.g, PK.n); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, created: new Date().toISOString() } }); PK.open = false; toast('Programme lancé'); scrollTo(0, 0); break; }
+  case 'pkeq': PK.eq = b.dataset.v; rr(); break;
+  case 'pkshare': rShare(build(PK.g, PK.n, PK.eq)); break;
+  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = build(PK.g, PK.n, PK.eq); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, created: new Date().toISOString() } }); PK.open = false; toast('Programme lancé'); scrollTo(0, 0); break; }
   case 'rdone': rValidate(); break;
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
   case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
@@ -436,6 +483,7 @@ document.addEventListener('input', e => {
   else { const x = d.acc[+t.dataset.k] = d.acc[+t.dataset.k] || {}; x[{ as: 'sets', ar: 'reps', ak: 'kg' }[f]] = t.value; }
   return;
  }
+ if (t.dataset.vf && SH?.mode === 'vid') { SH.e[t.dataset.vf] = t.value; return; }
  if (t.dataset.sf && SH?.mode === 'log') { SH.e[t.dataset.sf] = t.value; const est = e1rm(num(SH.e.kg), num(SH.e.reps)), el = $('#muest'); if (el && est) el.innerHTML = `Max estimé : <b>${kg(est)} kg</b>`; return; }
  if ((t.dataset.pf === 'max' || t.dataset.pf === 'pct') && SH?.p) {
   const el = $('#mus'), mx = num(el.querySelector('[data-pf="max"]').value), pc = num(el.querySelector('[data-pf="pct"]').value);

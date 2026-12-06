@@ -260,3 +260,6 @@ body.kb #mum .sheet{border-radius:22px;max-height:calc(var(--vvh,100vh) - 12px);
 .mu-pd ul{list-style:none;margin:0 0 8px;padding:0}.mu-pd li{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:4px 0;color:var(--mut)}.mu-pd li span:first-child{color:var(--txt)}
 .mu-tip{font-size:13.5px;margin:0 0 4px}
 .mu-sets{gap:5px}.mu-sets input{width:46px}.mu-sets label{margin-right:4px}.mu-sets label input{width:60px}.mu-sets>.mut{font-size:13px}
+.mu-eq button{font-size:13px;padding:8px 4px}
+.mu-vid{display:flex;align-items:center;justify-content:center;gap:7px;background:var(--card);margin:-4px 0 12px;font-size:15px}
+.mu-sets input::placeholder{font-size:13px;letter-spacing:-.02em}
