@@ -42,7 +42,7 @@ const progs = () => Object.values(S().mxm?.[me()] || {}).filter(p => p && p.id &
 const prog = id => S().mxm?.[me()]?.[id];
 const logs = () => Object.entries(S().mxml?.[me()] || {}).filter(([, e]) => e && e.ex).map(([id, e]) => ({ id, ...e })).sort((a, b) => (b.d + b.t).localeCompare(a.d + a.t));
 const lastOf = ex => logs().find(e => norm(e.ex) === norm(ex));
-const best = ex => logs().filter(e => norm(e.ex) === norm(ex)).reduce((m, e) => Math.max(m, e1rm(e.kg, e.reps)), 0);
+const best = ex => logs().filter(e => e.u !== 's').filter(e => norm(e.ex) === norm(ex)).reduce((m, e) => Math.max(m, e1rm(e.kg, e.reps)), 0);
 const set = o => MM()?.setMany?.(o);
 
 const EXS = ['Développé couché', 'Squat', 'Soulevé de terre', 'Développé militaire', 'Développé incliné', 'Rowing barre', 'Tractions', 'Dips', 'Hip thrust', 'Presse à cuisses', 'Fentes', 'Curl biceps', 'Extension triceps', 'Élévations latérales', 'Écarté poulie'];
@@ -74,6 +74,9 @@ function share(id) {
 }
 function vImport() {
  if (!IMP) return '';
+ if (IMP.share && IMP.routine) { const pr = IMP.routine; return `<div class="card mu-imp"><div class="mx-mh"><h3>Programme partagé${IMP.from ? ` par ${esc(IMP.from)}` : ''}</h3></div>
+ <p style="margin:6px 0"><b>${esc(pr.name)}</b></p><p class="mut" style="margin:0">${pr.days.map((x, k) => `${k + 1}. ${esc(x.n)}`).join('<br>')}</p>
+ <div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Suivre ce programme</button></div></div>`; }
  if (IMP.share && IMP.prog) { const pg = IMP.prog; return `<div class="card mu-imp"><div class="mx-mh"><h3>Cycle partagé${IMP.from ? ` par ${esc(IMP.from)}` : ''}</h3></div>
  <p style="margin:6px 0"><b>${esc(pg.name)}</b> · ${esc(pg.ex)}</p><p class="mut" style="margin:0">Référence = ${pg.pct} % de ton max · séances ${esc(stepTxt(pg))}${pg.inc ? ` · +${kg(pg.inc)} kg par cycle réussi` : ''}${(pg.acc || []).length ? ` · avec ${pg.acc.map(a => esc(a.ex)).join(', ')}` : ''}.</p>
  <div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">Ajouter avec mon max</button></div></div>`; } const who = window.MX?.who?.() || '', okWho = !IMP.for || norm(IMP.for) === norm(who), pg = IMP.prog;
@@ -84,6 +87,7 @@ function vImport() {
  ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">${(IMP.logs || []).length ? 'Ajouter' : 'Mettre à jour'}</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
 }
 function doImport() {
+ if (IMP.share && IMP.routine) { const pr = IMP.routine; impDone(); if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) return MM()?.rerender?.(); set({ [`mxr.${me()}`]: { ...structuredClone(pr), id: uid(), i: 0, created: new Date().toISOString() } }); toast('Programme ajouté'); return; }
  if (IMP.share && IMP.prog) { const pg = IMP.prog; impDone(); open({ isNew: true, p: { acc: [], ...structuredClone(pg), id: uid(), created: new Date().toISOString(), max: 0, ref: 0, i: 0, cyc: 1, res: [], fails: 0 } }); return; }
  const ops = {}, ids = []; const pg = IMP.prog;
  let id = pg && (progs().find(p => norm(p.ex) === norm(pg.ex))?.id || uid());
@@ -104,12 +108,119 @@ function draftOf(p) {
 
 /* ---------- Écran ---------- */
 let chartEx = '';
+
+/* ---------- Programmes prêts (débutants) : PPL, haut/bas, full body, bas du corps ciblé ----------
+   mxr.<profil> = { id, name, g, n, days:[{n, ex:[{ex, s, lo, hi, inc, u?, r}]}], i, undo }
+   Double progression : quand toutes les séries atteignent le haut de la fourchette, on monte la charge. */
+const X = (ex, s, lo, hi, inc, r = 90, u) => ({ ex, s, lo, hi, inc, r, ...(u ? { u } : {}) });
+const EXL = {
+ bench: X('Développé couché', 4, 6, 10, 2.5, 150), inclDb: X('Développé incliné haltères', 3, 8, 12, 2, 120), ohpDb: X('Développé militaire haltères', 3, 8, 12, 2, 120),
+ ohp: X('Développé militaire barre', 4, 6, 10, 2.5, 150), benchDb: X('Développé couché haltères', 3, 8, 12, 2, 120), fly: X('Écarté poulie', 3, 12, 15, 2.5, 60),
+ lat: X('Élévations latérales', 3, 12, 15, 1, 60), tri: X('Extension triceps corde', 3, 10, 15, 2.5, 60),
+ pull: X('Tirage vertical', 4, 8, 12, 2.5, 120), pullC: X('Tirage vertical prise serrée', 3, 10, 12, 2.5, 90), rowC: X('Rowing assis poulie', 3, 8, 12, 2.5, 90),
+ rowDb: X('Rowing haltère', 3, 8, 12, 2, 90), row: X('Rowing barre', 4, 6, 10, 2.5, 150), face: X('Face pull', 3, 12, 15, 2.5, 60), rear: X('Oiseau haltères', 3, 12, 15, 1, 60),
+ curl: X('Curl biceps haltères', 3, 10, 12, 1, 60), ham: X('Curl marteau', 3, 10, 12, 1, 60),
+ squat: X('Squat', 4, 6, 10, 2.5, 180), rdl: X('Soulevé de terre roumain', 3, 8, 10, 2.5, 150), press: X('Presse à cuisses', 3, 10, 12, 5, 120),
+ lcurl: X('Leg curl', 3, 10, 15, 2.5, 60), lext: X('Leg extension', 3, 12, 15, 2.5, 60), calf: X('Mollets debout', 3, 12, 15, 5, 60), lunge: X('Fentes haltères', 3, 10, 12, 2, 90),
+ hip: X('Hip thrust', 4, 8, 12, 5, 120), plank: X('Gainage', 3, 30, 60, 0, 60, 's'),
+ gob: X('Squat gobelet', 4, 8, 12, 2, 120), rdlDb: X('Soulevé de terre roumain haltères', 3, 8, 12, 2, 120), bulg: X('Fentes bulgares', 3, 8, 12, 1, 90),
+ abd: X('Abduction machine', 3, 12, 20, 2.5, 60), walk: X('Fentes marchées haltères', 3, 10, 12, 1, 90), bridge: X('Pont fessier', 3, 12, 15, 5, 60),
+ kick: X('Kickback fessier poulie', 3, 12, 15, 1, 60), step: X('Step-up haltères', 3, 10, 12, 1, 90), pressU: X('Presse à cuisses unilatérale', 3, 10, 12, 2.5, 90),
+ crunch: X('Crunch', 3, 12, 20, 0, 45)
+};
+const dy = (n, ...k) => ({ n, ex: k.map(x => typeof x === 'string' ? { ...EXL[x] } : x) });
+const set2 = (x, s, lo, hi) => ({ ...EXL[x], s, lo, hi });
+const DAYS = {
+ push: dy('Push · pecs, épaules, triceps', 'bench', 'inclDb', 'ohpDb', 'lat', 'tri'),
+ pull: dy('Pull · dos, biceps', 'pull', 'rowC', 'rowDb', 'face', 'curl'),
+ legs: dy('Legs · jambes', 'squat', 'rdl', 'press', 'lcurl', 'calf'),
+ pushB: dy('Push B · épaules, pecs', 'ohp', 'benchDb', 'fly', 'lat', 'tri'),
+ pullB: dy('Pull B · dos épais, biceps', 'row', 'pullC', 'rear', 'ham', 'face'),
+ legsB: dy('Legs B · jambes, gainage', set2('press', 4, 8, 12), 'lunge', 'lext', 'lcurl', 'plank'),
+ upA: dy('Haut du corps A', 'bench', 'row', 'ohpDb', set2('pull', 3, 8, 12), set2('curl', 2, 10, 12), set2('tri', 2, 10, 15)),
+ upB: dy('Haut du corps B', 'inclDb', set2('pull', 3, 8, 12), set2('rowC', 3, 10, 12), 'lat', set2('ham', 2, 10, 12), set2('tri', 2, 10, 15)),
+ lowA: dy('Bas du corps A', 'squat', 'rdl', 'lcurl', 'calf', 'plank'),
+ lowB: dy('Bas du corps B', set2('press', 4, 8, 12), set2('hip', 3, 8, 12), 'lunge', 'lext', 'calf'),
+ fullA: dy('Full body A', set2('squat', 3, 6, 10), set2('bench', 3, 6, 10), set2('pull', 3, 8, 12), set2('lat', 2, 12, 15), 'plank'),
+ fullB: dy('Full body B', 'rdl', 'ohpDb', 'rowDb', set2('press', 2, 10, 12), set2('curl', 2, 10, 12)),
+ fGlute: dy('Bas du corps · fessiers, ischios', 'hip', 'rdlDb', 'bulg', 'lcurl', 'abd'),
+ fQuad: dy('Bas du corps · cuisses, fessiers', 'gob', set2('press', 3, 10, 15), 'walk', 'lext', 'calf'),
+ fFess: dy('Fessiers + abdos', 'bridge', 'kick', 'step', set2('abd', 3, 15, 20), set2('plank', 3, 30, 45)),
+ fUni: dy('Bas du corps · unilatéral', set2('bulg', 4, 8, 12), 'pressU', set2('hip', 3, 10, 12), 'lcurl', 'abd'),
+ fUp: dy('Haut du corps', set2('pull', 3, 10, 12), set2('benchDb', 3, 8, 12), set2('rowC', 3, 10, 12), 'lat', set2('tri', 2, 12, 15), 'crunch')
+};
+const PROGS = {
+ h: { 2: ['Full body', 'fullA', 'fullB'], 3: ['PPL', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'upA', 'lowA', 'upB', 'lowB'], 5: ['PPL + Haut / Bas', 'push', 'pull', 'legs', 'upB', 'lowB'], 6: ['PPL × 2', 'push', 'pull', 'legs', 'pushB', 'pullB', 'legsB'] },
+ f: { 2: ['Bas + Haut', 'fGlute', 'fUp'], 3: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad'], 4: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess'], 5: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess', 'fUni'] }
+};
+const build = (g, n) => { const [nm, ...k] = PROGS[g][n]; return { name: `${nm} · ${n} séances/sem.`, g, n, days: k.map(x => structuredClone(DAYS[x])) }; };
+let PK = { g: 'h', n: 3, open: false };
+const RTN = () => S().mxr?.[me()] || null;
+const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
+function lastRt(ex) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length); }
+function advice(x) {
+ const l = lastRt(x.ex); if (!l) return { kg: '', txt: '', first: 1 };
+ const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
+ const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
+ if (top && x.inc && l.kg) return { kg: Math.round((l.kg + x.inc) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + x.inc)} kg.`, up: 1 };
+ if (top && !x.inc) return { kg: l.kg || '', txt: `${base} Tout au max : ajoute des reps ou ralentis la descente.` };
+ if (low && l.kg && l.kg - x.inc > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - x.inc)} kg.` };
+ return { kg: l.kg || '', txt: `${base} Garde la charge et gagne des reps.` };
+}
+const RD = {};
+function rdraft(r) {
+ const k = `${r.id}:${r.i}`; if (RD[k]) return RD[k];
+ return (RD[k] = { ex: r.days[r.i].ex.map(x => ({ kg: advice(x).kg, rs: Array(x.s).fill('') })) });
+}
+function vRoutine(r) {
+ const day = r.days[r.i], dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[(r.i + 1) % r.days.length];
+ return `<div class="card mu-s mu-r"><div class="mu-top">
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(r.name)}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
+  <p>${day.ex.length} exercices · environ ${Math.round(day.ex.reduce((t, x) => t + x.s * (x.r + 40), 0) / 60)} min</p></div>
+ ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
+ ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
+  <div class="row" style="align-items:flex-start"><div class="grow"><b>${esc(x.ex)}</b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  <div class="mu-sets">${x.inc || x.u !== 's' ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span></div></div>`; }).join('')}
+ <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
+ <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
+ <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button><button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
+</div>`;
+}
+function vPicker(has) {
+ const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = build(g, n);
+ if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">PPL, haut/bas, full body, bas du corps ciblé : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
+ return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div>
+ <p class="mut" style="margin:4px 0 10px">Pour débuter ou reprendre. Chaque séance donne les séries, les reps et le repos ; l’appli propose d’augmenter la charge quand tu fais le haut de la fourchette sur toutes les séries.</p>
+ <div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
+ <p class="mu-lab">Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
+ <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
+ ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span>${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
+ <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
+}
+function rValidate() {
+ const r = RTN(); if (!r) return; const day = r.days[r.i], dr = rdraft(r), D = today(), t = hm(), ops = {}, ids = [];
+ day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
+  const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}) }; });
+ if (!ids.length) return toast('Note au moins une série');
+ ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, undo: { i: r.i, ids, d: D } };
+ set(ops); delete RD[`${r.id}:${r.i}`]; toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
+}
+function rShare(pr) {
+ const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
+ const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans La MACRO :`;
+ if (navigator.share) return navigator.share({ title: pr.name, text, url }).catch(() => {});
+ location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
+}
+
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
- return vImport() + (ps.length ? ps.map(vSession).join('') : vStart())
+ const r = RTN();
+ return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
   + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div>`
   + vRecords(L) + vChart(L) + vHist(L)
+  + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
 }
 const tplButtons = () => `<div class="mu-tpl">${Object.entries(TPL).map(([k, t]) => `<button data-mu="new" data-t="${k}"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></button>`).join('')}</div>`;
@@ -169,7 +280,7 @@ function vHist(L) {
  if (!L.length) return '';
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
- return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(e.ex)}</b><small>${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
+ return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(e.ex)}</b><small>${e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
 }
 
 /* ---------- Actions ---------- */
@@ -294,6 +405,16 @@ document.addEventListener('click', e => {
   case 'rep': { const p = prog(id); if (!p) break; const d = draftOf(p); d.reps = Math.max(0, Math.round(num(d.reps)) + +b.dataset.d); rr(); break; }
   case 'done': validate(id); break;
   case 'impok': doImport(); break;
+  case 'pkopen': PK.open = true; rr(); break;
+  case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
+  case 'pkn': PK.n = +b.dataset.v; rr(); break;
+  case 'pkshare': rShare(build(PK.g, PK.n)); break;
+  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = build(PK.g, PK.n); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, created: new Date().toISOString() } }); PK.open = false; toast('Programme lancé'); scrollTo(0, 0); break; }
+  case 'rdone': rValidate(); break;
+  case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
+  case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
+  case 'rstop': if (confirm('Arrêter ce programme ? Tes perfs restent dans l’historique.')) set({ [`mxr.${me()}`]: undefined }); break;
+  case 'rshare': { const r = RTN(); if (r) rShare(r); break; }
   case 'impno': impDone(); rr(); break;
   case 'share': share(id); break;
   case 'undo': undo(id); break;
@@ -301,13 +422,14 @@ document.addEventListener('click', e => {
   case 'newmax': { const p = prog(id), v = num(b.dataset.v); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, max: v, ref: Math.round(v * (p.pct || 100)) / 100 } }); delete DR[id]; toast(`Max ${kg(v)} kg · référence ${kg(Math.round(v * (p.pct || 100)) / 100)} kg`); } break; }
   case 'del': if (confirm('Supprimer cette perf ?')) set({ [`mxml.${me()}.${id}`]: undefined }); break;
   case 'chart': chartEx = b.dataset.v; rr(); break;
-  case 'rest': startRest(180); break;
+  case 'rest': startRest(+b.dataset.s || 180); break;
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
   case 'reststop': stopRest(); break;
  }
 });
 document.addEventListener('input', e => {
  const t = e.target;
+ if (t.dataset.ri) { const r = RTN(); if (!r) return; const q = rdraft(r).ex[+t.dataset.k]; if (!q) return; if (t.dataset.ri === 'kg') q.kg = t.value; else q.rs[+t.dataset.j] = t.value; return; }
  if (t.dataset.mi) {
   const p = prog(t.dataset.id); if (!p) return; const d = draftOf(p), f = t.dataset.mi;
   if (f === 'kg' || f === 'reps') d[f] = t.value;
