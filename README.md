@@ -7,14 +7,16 @@ Suivi des calories et des macros pour le foyer, branché sur **Menu Maison** (m�
 - **Produits** : tous les produits que le foyer achète (panier drive, achats réguliers, ingrédients des plats). On ajoute une commande drive en photo (lecture du texte sur le téléphone) ou en collant le texte, puis l'appli cherche les valeurs exactes dans Open Food Facts. Les valeurs validées sont partagées dans le foyer.
 - **Progrès** : calories par jour, moyennes, tendance du poids, mensurations.
 - **Objectifs** : calcul Mifflin-St Jeor, jours sport / repos, coach du lundi (dépense réelle), Apple Santé et Apple Watch via un Raccourci iPhone.
+- **Strava** : séances et calories synchronisées via un petit serveur Cloudflare (voir `server/STRAVA.md`).
+- **Foyer** : on rejoint un foyer Menu Maison avec son code, ou on en crée un (lien d'invitation).
 
 ## Données
 - Lecture seule des menus, plats et listes de Menu Maison.
-- Écriture uniquement sous `mxp` (profils), `mxa` (activité Apple Santé) et `mxprod` (produits analysés) — garde-fou dans `app.js`.
+- Écriture uniquement sous les chemins `mx…` : `mxp` profils, `mxj`/`mxw`/`mxu` journal synchronisé (4 semaines), `mxa` Apple Santé, `mxst`/`mxsa` Strava, `mxprod` produits, `mxcfg` réglages — garde-fou dans `app.js`.
 - Journal, pesées et mensurations : sur le téléphone de chacun (export / import dans Objectifs).
 
 ## Fichiers
-`index.html` · `base.css` (style de Menu Maison) · `app.js` (connexion au foyer, navigation) · `macros.js` (journal, objectifs, progrès) · `drive.js` (produits, photo de commande) · `sw.js` (hors connexion) · `manifest.webmanifest` · `icons/`
+`index.html` · `style.css` · `fonts/` (Barlow, licence OFL) · `app.js` (connexion au foyer, navigation) · `macros.js` (journal, objectifs, progrès) · `drive.js` (produits, photo de commande) · `sw.js` (hors connexion) · `server/` (serveur Strava) · `manifest.webmanifest` · `icons/`
 
 ## Mise en ligne
 GitHub → Settings → Pages → Branch `main`, dossier `/ (root)`. L'appli est alors à `https://<compte>.github.io/la-macro/`. Sur iPhone : Safari → Partager → « Sur l'écran d'accueil ».

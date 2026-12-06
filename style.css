@@ -139,6 +139,13 @@ body .mx-pp{color:var(--pri);font-size:18px}
 body .mx-sync{background:var(--pri2);color:var(--pri);font-weight:600}
 body .mx-link{background:var(--card)}
 
+/* Séances Strava */
+.mx-runs{display:grid;gap:2px;margin-top:6px}
+.mx-run{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd)}.mx-run:last-child{border-bottom:0}
+.mx-rt2{width:38px;height:38px;border-radius:12px;background:#FCE9DF;color:#E2531B;display:grid;place-items:center;flex:none}
+.mx-run b{display:block;font-weight:600}.mx-run small{color:var(--mut);font-size:13px}
+body .mx-rk{font:700 18px var(--fd);white-space:nowrap}
+
 /* Eau : bouteilles de 0,5 L */
 body .mx-water .mx-mh span b{font-size:20px;color:var(--wa)}
 body .mx-cups{gap:8px}

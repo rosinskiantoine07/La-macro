@@ -352,6 +352,7 @@ function view(t) {
  if (!MM()?.S) return '<div class="card mut">Chargement…</div>';
  if (!P()) return vPick(true);
  syncIn();
+ if (stLink()?.t && !stLink().bad) setTimeout(() => stravaSync(false), 900);
  if (MM().standalone) { sub = t || sub; return sub === 'jour' ? vJour() : sub === 'prog' ? vProg() : vObj(); }
  return `<div class="row" style="justify-content:space-between;margin:-4px 0 8px"><button class="s mx-who" data-mx="switch">${ico(I.user, 16)}${esc(P().name)}${ico(I.chev, 14)}</button><span class="mut">Pâtes ${P().starch?.pates ?? defStarch().pates} g · riz ${P().starch?.riz ?? defStarch().riz} g cuits</span></div>
  <div class="seg mx-seg">${[['jour', 'Journal'], ['prog', 'Progrès'], ['obj', 'Objectifs']].map(([k, l]) => `<button data-mx="sub" data-v="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
@@ -496,6 +497,7 @@ const WD = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [0, 'D']
 const actOf = d => MM()?.S?.mxa?.[me]?.[d] || null;
 function isSport(d) {
  const o = peek(d).type; if (o) return o === 'sport';
+ if (stravaOf(d).reduce((x, v) => x + (+v.dur || 0), 0) >= 20 * 60) return true;
  if ((P()?.train?.days || []).includes(parseYmd(d).getDay())) return true;
  const a = actOf(d); return !!(a && num(a.ex) >= 30);
 }
@@ -508,22 +510,92 @@ function targetsFor(d) {
 
 /* ---------- Activité Apple Santé / Apple Watch (envoyée par un Raccourci) ---------- */
 function vActivity(eaten) {
- const a = actOf(day), any = !!MM()?.S?.mxa?.[me];
- if (!a && any) return day === today() ? `<div class="card mx-mh" style="align-items:center"><h3>Activité</h3><button class="s mx-ib mx-sync" data-mx="runsc">Mettre à jour depuis Santé</button></div>` : '';
- if (!a) return `<button class="card mx-link" data-mx="sub" data-v="obj" data-to="mxhealth">${ico(I.watch)}<span class="grow"><b>Relier Apple Santé et l’Apple Watch</b><br><span class="mut">Calories brûlées, pas et exercice affichés ici</span></span>${ico(I.chev, 14)}</button>`;
- const act = num(a.act), rest = num(a.rest), spent = act + rest, bal = eaten - spent;
- return `<div class="card"><div class="mx-mh"><h3>Activité</h3><button class="s mx-ib mx-sync" data-mx="runsc">${a.at ? 'Mise à jour ' + esc(String(a.at).slice(0, 5)) : 'Mettre à jour'}</button></div>
- <div class="mx-act"><div><b>${fmt(act)}</b>kcal actives</div><div><b>${fmt(rest)}</b>kcal au repos</div><div><b>${fmt(num(a.steps))}</b>pas</div><div><b>${fmt(num(a.ex))}</b>min d’exercice</div></div>
- ${spent ? `<div class="mx-eq" style="margin-top:10px"><div><span>Dépensé aujourd’hui</span><b>${fmt(spent)} kcal</b></div>${eaten ? `<div><span>Bilan (mangé − dépensé)</span><b style="color:${bal > 0 ? 'var(--mc)' : '#34C759'}">${bal > 0 ? '+' : '−'}${fmt(Math.abs(bal))} kcal</b></div>` : ''}</div>` : ''}
+ const a = actOf(day), any = !!MM()?.S?.mxa?.[me], sv = stravaOf(day), linked = !!stLink();
+ if (!a && !sv.length) {
+  if (day !== today()) return '';
+  if (any || linked) return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${any ? `<button class="s mx-sync" data-mx="runsc">Santé</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div><p class="mut" style="margin:6px 0 0">Pas encore d’activité aujourd’hui.</p></div>`;
+  return `<button class="card mx-link" data-mx="sub" data-v="obj" data-to="mxsport">${ico(I.watch)}<span class="grow"><b>Relier Strava, Apple Santé ou l’Apple Watch</b><br><span class="mut">Séances, calories brûlées et pas affichés ici</span></span>${ico(I.chev, 14)}</button>`;
+ }
+ const act = a ? num(a.act) : 0, rest = a ? num(a.rest) : 0, spent = act + rest, bal = eaten - spent, sk = sv.reduce((x, v) => x + (v.kcal || 0), 0);
+ return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${a ? `<button class="s mx-sync" data-mx="runsc">${a.at ? 'Santé ' + esc(String(a.at).slice(0, 5)) : 'Santé'}</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div>
+ ${a ? `<div class="mx-act"><div><b>${fmt(act)}</b>kcal actives</div><div><b>${fmt(rest)}</b>kcal au repos</div><div><b>${fmt(num(a.steps))}</b>pas</div><div><b>${fmt(num(a.ex))}</b>min d’exercice</div></div>` : ''}
+ ${sv.length ? `<div class="mx-runs">${sv.map(v => `<div class="mx-run"><span class="mx-rt2">${ico(sportIco(v.type), 20)}</span><span class="grow"><b>${esc(v.name)}</b><small>${[dur(v.dur), v.dist ? km(v.dist) : '', v.hr ? v.hr + ' bpm' : '', v.up > 30 ? '+' + v.up + ' m' : ''].filter(Boolean).join(' · ')}</small></span><b class="mx-rk">${v.kcal ? fmt(v.kcal) + ' kcal' : '—'}</b></div>`).join('')}</div>` : ''}
+ ${spent ? `<div class="mx-eq" style="margin-top:10px"><div><span>Dépensé aujourd’hui</span><b>${fmt(spent)} kcal</b></div>${eaten ? `<div><span>Bilan (mangé − dépensé)</span><b style="color:${bal > 0 ? 'var(--mc)' : 'var(--pri)'}">${bal > 0 ? '+' : '−'}${fmt(Math.abs(bal))} kcal</b></div>` : ''}</div>`
+  : sk ? `<div class="mx-eq" style="margin-top:10px"><div><span>Séances du jour</span><b>${fmt(sk)} kcal</b></div></div>` : ''}
  <p class="mx-fine" style="margin-bottom:0">Les calories brûlées ne s’ajoutent pas à ton objectif : le coach tient déjà compte de ton activité réelle chaque lundi.</p></div>`;
 }
+
+/* ---------- Strava (via le serveur La MACRO · Strava) ---------- */
+const stServer = () => (MM()?.S?.mxcfg?.strava || MM()?.stravaDefault || '').replace(/\/+$/, '');
+const stLink = () => MM()?.S?.mxst?.[me] || null;
+const stravaOf = d => (MM()?.S?.mxsa?.[me]?.[d] || []).slice().sort((a, b) => String(a.start).localeCompare(String(b.start)));
+const dur = s => { s = +s || 0; const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+const km = m => (Math.round(m / 100) / 10).toLocaleString('fr-FR') + ' km';
+function sportIco(t) {
+ t = String(t || '');
+ if (/Run|Walk|Hike/.test(t)) return '<circle cx="14" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 2v4M7 12l3-3.5h4l2 3 3 1M11 8.5 9.5 15"/>';
+ if (/Ride|Cycl|Bike/.test(t)) return '<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="m6 16 4-7h5l3 7M10 9 8.5 6H7M15 9l-3 7"/>';
+ if (/Swim/.test(t)) return '<path d="M3 17c2 0 2-1.5 4.5-1.5S9.5 17 12 17s2.5-1.5 4.5-1.5S18.5 17 21 17M3 21c2 0 2-1.5 4.5-1.5S9.5 21 12 21s2.5-1.5 4.5-1.5S18.5 21 21 21"/><circle cx="16" cy="7" r="1.8"/><path d="m6 13 5-5 3 3"/>';
+ return '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>';
+}
+let stBusy = false, stLast = 0;
+async function stravaSync(force) {
+ const srv = stServer(), L = stLink(), m = MM(); if (!srv || !L?.t || !m?.setMany || stBusy) return;
+ if (!force && Date.now() - stLast < 10 * 60e3) return;
+ stBusy = true; stLast = Date.now();
+ try {
+  const known = Object.keys(m.S?.mxsa?.[me] || {}).sort(), cut = addDays(today(), -SYNC_DAYS);
+  const from = !force && known.length ? addDays(known.at(-1), -2) : cut;
+  const after = Math.floor(parseYmd(from < cut ? cut : from).getTime() / 1000);
+  const r = await fetch(srv + '/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: L.t, after }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { if (j.relink) await m.setMany({ [`mxst.${me}.bad`]: true }); if (force) toast(j.error || 'Strava ne répond pas'); return; }
+  const by = {}; (j.acts || []).forEach(a => { const d = String(a.start || '').slice(0, 10); if (d >= cut) (by[d] = by[d] || []).push(a); });
+  const ops = {}, cur = m.S?.mxsa?.[me] || {};
+  Object.entries(by).forEach(([d, l]) => { if (JSON.stringify(cur[d]) !== JSON.stringify(l)) ops[`mxsa.${me}.${d}`] = l; });
+  Object.keys(cur).forEach(d => { if (d < cut) ops[`mxsa.${me}.${d}`] = undefined; });
+  ops[`mxst.${me}`] = { ...L, ...(j.t ? { t: j.t } : {}), last: new Date().toISOString(), bad: false };
+  await m.setMany(ops);
+  if (force) { const n = (j.acts || []).length; toast(n ? `Strava : ${n} séance${n > 1 ? 's' : ''} sur 4 semaines` : 'Strava : aucune séance récente'); }
+ } catch (e) { if (force) toast('Strava ne répond pas : vérifie la connexion'); }
+ finally { stBusy = false; }
+}
+function vSport() {
+ const srv = stServer(), L = stLink(), app = location.origin + location.pathname;
+ const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
+ let h = `<h2 id="mxsport">Strava</h2><div class="card">`;
+ if (!srv) {
+  if (!CP.secret) CP.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); CP.appurl = app;
+  if (!CP.worker) fetch('server/strava-worker.js').then(r => r.ok ? r.text() : '').then(t => { CP.worker = t; }).catch(() => {});
+  h += `<p class="mut" style="margin-top:0">Strava exige un petit serveur à toi pour garder sa clé secrète. Gratuit, à installer une seule fois pour tout le foyer (15 min, plus simple sur ordinateur).</p>
+  <ol class="mx-steps">
+  <li><b>Cloudflare</b> : crée un compte gratuit sur <b>dash.cloudflare.com</b>, puis Workers → <b>Create</b> → « Hello world », nomme-le <i>la-macro-strava</i> et <b>Deploy</b>. Ensuite <b>Edit code</b> : remplace tout par le code du serveur, puis <b>Deploy</b>.<div class="mx-kv"><span>Code du serveur</span>${cb('worker', 'Copier')}</div><div class="mx-kv"><span>Ton adresse ressemble à</span><code>la-macro-strava.<i>toi</i>.workers.dev</code></div></li>
+  <li><b>Strava</b> : sur <b>strava.com/settings/api</b>, crée une appli « La MACRO ». Site web : l’adresse de La MACRO. <i>Authorization Callback Domain</i> : l’adresse Cloudflare sans https://.<div class="mx-kv"><span>Adresse de La MACRO</span>${cb('appurl', 'Copier')}</div></li>
+  <li><b>Cloudflare</b> → ton Worker → Settings → <b>Variables and Secrets</b> : ajoute <code>STRAVA_CLIENT_ID</code> et <code>STRAVA_CLIENT_SECRET</code> (donnés par Strava), <code>SECRET</code> et <code>APP_URL</code>.<div class="mx-kv"><span>SECRET (généré pour toi)</span>${cb('secret', 'Copier')}</div><div class="mx-kv"><span>APP_URL</span>${cb('appurl', 'Copier')}</div></li>
+  <li>Colle ici l’adresse du serveur :<div class="row" style="margin-top:6px"><input id="mxsrv" inputmode="url" placeholder="https://la-macro-strava.toi.workers.dev" autocomplete="off"><button class="p" data-mx="stsrv">OK</button></div></li></ol>`;
+ } else if (!L?.t) {
+  h += `<p class="mut" style="margin-top:0">Tes séances Strava (course, vélo, muscu…) avec leurs calories arrivent toutes seules dans le Journal et passent le jour en « jour sport ».</p>
+  <button class="p big mx-ib" data-mx="stlink">Connecter Strava</button>
+  <p class="mx-fine" style="margin-bottom:0">Strava ouvre sa page d’autorisation, puis te ramène ici.</p>`;
+ } else {
+  const last = L.last ? new Date(L.last) : null;
+  h += `<div class="mx-kv"><span>Compte</span><b>${esc(L.n || 'Strava')}</b></div>
+  <div class="mx-kv"><span>Dernière synchro</span><span>${last ? esc(last.toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })) : 'jamais'}</span></div>
+  ${L.bad ? '<div class="ban w" style="margin-top:10px">L’accès Strava a été retiré ou a expiré : reconnecte Strava.</div><button class="p big" data-mx="stlink">Reconnecter Strava</button>' : '<button class="p big mx-ib" data-mx="stsync" style="margin-top:12px">Synchroniser maintenant</button>'}
+  <button class="s" data-mx="stoff" style="margin-top:10px;color:var(--mut)">Déconnecter Strava</button>
+  <p class="mx-fine" style="margin-bottom:0">Synchro automatique à l’ouverture de l’appli (toutes les 10 min au plus). Les 4 dernières semaines sont gardées.</p>`;
+ }
+ h += `<p class="mx-fine" style="margin-bottom:0">Une nouvelle appli Strava n’accepte qu’un compte au départ : pour connecter une 2e personne, augmente la limite dans les réglages API de Strava.</p></div>`;
+ return h;
+}
+
 let CP = {};
 const SC_NAME = 'La MACRO Santé';
 function vHealth() {
  const sp = MM()?.supa; if (!sp?.code) return '';
  const simple = `${location.origin}${location.pathname}#sante?c=${sp.code}&p=${me}&act=[Actives]&rest=[Repos]&steps=[Pas]&ex=[Exercice]`;
- CP = { url: sp.url + '/rest/v1/rpc/nc_patch', key: sp.key, auth: 'Bearer ' + sp.key,
-  body: `{"p_code":"${sp.code}","p_ops":[{"p":"mxa.${me}.[Jour]","v":{"act":"[Actives]","rest":"[Repos]","steps":"[Pas]","ex":"[Exercice]","at":"[Heure]"}}]}`, simple };
+ Object.assign(CP, { url: sp.url + '/rest/v1/rpc/nc_patch', key: sp.key, auth: 'Bearer ' + sp.key,
+  body: `{"p_code":"${sp.code}","p_ops":[{"p":"mxa.${me}.[Jour]","v":{"act":"[Actives]","rest":"[Repos]","steps":"[Pas]","ex":"[Exercice]","at":"[Heure]"}}]}`, simple });
  const days = Object.keys(MM().S.mxa?.[me] || {}).sort(), last = days.at(-1), la = last && actOf(last);
  const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
  return `<h2 id="mxhealth">Apple Santé et Apple Watch</h2><div class="card">
@@ -566,6 +638,14 @@ function vMeas() {
  ${withHist.length ? `<div class="chips" style="margin-top:12px">${withHist.map(([k, l]) => `<button data-mx="mk" data-k="${k}" class="${msel === k ? 'on' : ''}">${l}</button>`).join('')}</div><div class="mx-fig" id="mxmc" style="height:160px"><svg></svg></div>` : ''}
  <p class="mx-fine" style="margin-bottom:0">Le matin, au même endroit, ruban à plat sans serrer. Toutes les 2 à 4 semaines suffit.</p></div>`;
 }
+function vSportWeek() {
+ const ds = Array.from({ length: 7 }, (_, i) => addDays(today(), -i)), acts = ds.flatMap(d => stravaOf(d)), hs = ds.map(actOf).filter(Boolean);
+ if (!acts.length && !hs.length) return '';
+ const t = acts.reduce((x, a) => x + (+a.dur || 0), 0), k = acts.reduce((x, a) => x + (+a.kcal || 0), 0), dkm = acts.reduce((x, a) => x + (+a.dist || 0), 0);
+ const steps = hs.length ? hs.reduce((x, a) => x + num(a.steps), 0) / hs.length : 0;
+ return `<div class="card"><div class="mx-mh"><h3>Sport sur 7 jours</h3><span>${acts.length} séance${acts.length > 1 ? 's' : ''}</span></div>
+ <div class="mx-act"><div><b>${dur(t)}</b>d’effort</div><div><b>${fmt(k)}</b>kcal en séance</div><div><b>${dkm ? km(dkm) : '—'}</b>distance</div><div><b>${steps ? fmt(steps) : '—'}</b>pas / jour</div></div></div>`;
+}
 function rowsFor(n) { return Array.from({ length: n }, (_, i) => { const d = addDays(today(), i - n + 1), e = peek(d).entries; return { d, n: e.length, t: totals(e) }; }); }
 function vProg() {
  const rows = rowsFor(range), lg = rows.filter(r => r.n), T = targets();
@@ -575,6 +655,7 @@ function vProg() {
  return `<div class="seg" style="margin-bottom:10px">${[[7, '7 jours'], [30, '30 jours']].map(([n, l]) => `<button data-mx="range" data-n="${n}" class="${range === n ? 'on' : ''}">${l}</button>`).join('')}</div>
  <div class="card"><div class="mx-mh"><h3>Calories par jour</h3><span>objectif ${fmt(T.kcal)}</span></div>
  ${lg.length ? `<div class="mx-fig" id="mxk"><svg></svg></div>` : `<p class="mut">Rien de noté sur cette période pour l’instant.</p>`}</div>
+ ${vSportWeek()}
  <div class="card"><div class="mx-mh"><h3>Moyennes</h3><span>${lg.length} jour${lg.length > 1 ? 's' : ''} noté${lg.length > 1 ? 's' : ''}</span></div>
  <div class="mx-stats"><div><b>${fmt(avg('kcal'))}</b>kcal / jour</div><div><b>${streak} j</b>série en cours</div></div>${bars({ p: avg('p'), c: avg('c'), f: avg('f') }, T)}</div>
  <div class="card"><div class="mx-mh"><h3>Poids</h3><span>${W.length ? 'dernière pesée ' + kg(+W.at(-1)[1]) + ' kg' : ''}</span></div>
@@ -666,6 +747,7 @@ function vObj() {
  <button class="p big" data-mx="apply">Enregistrer mes objectifs</button>
  <p class="mx-fine">Calcul Mifflin-St Jeor, une estimation à ajuster selon ta balance après 2–3 semaines. Ce n’est pas un avis médical.</p>
  ${vTrain()}
+ ${vSport()}
  ${vHealth()}
  ${vFoyer()}
  <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
@@ -967,8 +1049,17 @@ document.addEventListener('click', e => {
   case 'tpct': setProfile(me, { ...P(), train: { days: [], ...(P().train || {}), pct: +b.dataset.v } }); break;
   case 'capply': { const pl = coachPlan(coachData()); setProfile(me, { ...P(), targets: pl.t, coach: { last: today(), tdee: Math.round(coachData().tdee), from: pl.cur, to: pl.kcal } }); toast(pl.kcal === pl.cur ? 'Objectifs confirmés' : `Nouvel objectif : ${fmt(pl.kcal)} kcal`); break; }
   case 'ckeep': { const cd = coachData(); setProfile(me, { ...P(), coach: { ...(P().coach || {}), last: today(), tdee: Math.round(cd.tdee || 0) || P().coach?.tdee } }); toast('Objectifs gardés jusqu’au prochain bilan'); break; }
+  case 'stsync': stravaSync(true); break;
+  case 'stlink': { const c = MM()?.supa?.code; const r = `${location.origin}${location.pathname}#strava?c=${c}&p=${me}`; location.href = `${stServer()}/connect?r=${encodeURIComponent(r)}`; break; }
+  case 'stoff': { const L = stLink(); if (delArm !== 'st') { delArm = 'st'; setTimeout(() => { if (delArm === 'st') delArm = null; }, 3000); toast('Touche encore pour déconnecter Strava'); break; } delArm = null;
+   fetch(stServer() + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: L?.t }) }).catch(() => {});
+   MM().setMany({ [`mxst.${me}`]: undefined, [`mxsa.${me}`]: undefined }); toast('Strava déconnecté'); break; }
+  case 'stsrv': { let u = ($('#mxsrv')?.value || '').trim().replace(/\/+$/, ''); if (!u) break; if (!/^https?:\/\//.test(u)) u = 'https://' + u;
+   fetch(u + '/').then(r => r.json()).then(j => { if (j.service !== 'La MACRO · Strava') throw 0; if (!j.ok) { toast('Serveur trouvé, mais il manque : ' + (j.missing || []).join(', ')); return; } MM().setMany({ 'mxcfg.strava': u }); toast('Serveur Strava relié pour tout le foyer'); })
+    .catch(() => toast('Adresse injoignable : vérifie-la (elle finit par .workers.dev)')); break; }
   case 'runsc': location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME); break;
-  case 'cp': { const t = CP[b.dataset.k] || ''; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copié')).catch(() => { prompt0(t); }); break; }
+  case 'cp': if (b.dataset.k === 'worker' && !CP.worker) { toast('Préparation… touche encore Copier dans 1 seconde'); fetch('server/strava-worker.js').then(r => r.text()).then(t => { CP.worker = t; return navigator.clipboard.writeText(t); }).then(() => toast('Code du serveur copié')).catch(() => { toast('Copie impossible : ouvre server/strava-worker.js sur GitHub'); }); break; }
+  {  const t = CP[b.dataset.k] || ''; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copié')).catch(() => { prompt0(t); }); break; }
   case 'save': saveEntry(); break;
   case 'del': { undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) }; const dd = d(day); dd.entries = dd.entries.filter(x => x.id !== SH.entryId); save(); closeSheet(); rerender(); undoToast('Supprimé'); break; }
   case 'editfood': { const f = X.foods[SH.food.id]; openSheet({ mode: 'form', meal: SH.meal, form: { ...f, kcal: f.per100.kcal, p: f.per100.p, c: f.per100.c, f: f.per100.f } }); break; }
@@ -1026,7 +1117,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mxf') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'mxqf') { e.preventDefault(); saveQuick(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); if (e.key === 'Enter' && e.target.id === 'mxean') lookup(e.target.value); if (e.key === 'Enter' && e.target.id === 'mxq' && SH?.q?.trim()) document.querySelector('[data-mx="offsearch"]')?.click(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) stopScan(); else if (SH?.mode === 'scan') startScan(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) stravaSync(false); if (document.hidden) stopScan(); else if (SH?.mode === 'scan') startScan(); });
 
 window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, get data() { return X; },

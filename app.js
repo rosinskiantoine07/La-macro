@@ -83,7 +83,7 @@ function foyerProducts() {
 /* ---------- Passerelle pour macros.js et drive.js ---------- */
 let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
- standalone: true, get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
+ standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return CODE; } },
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (tab !== 'drive' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
@@ -92,6 +92,20 @@ window.MM = {
 /* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
 const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0' } }; })();
 let santeDone = false;
+/* Retour de la connexion Strava (#strava?c=…&p=…&t=…&n=… ou &err=…) */
+const STRAVA_RET = (() => { const h = location.hash; if (!h.startsWith('#strava')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), t: q.get('t'), n: q.get('n') || '', err: q.get('err') }; })();
+let stDone = false;
+function stravaScreen() {
+ const r = STRAVA_RET, ok = r.t && /^p[a-z0-9]+$/i.test(r.p || '');
+ if (ok && !stDone) { stDone = true; store.setMany({ [`mxst.${r.p}`]: { t: r.t, n: r.n, at: new Date().toISOString(), bad: false } }); }
+ const why = { refus: 'Tu as refusé l’accès sur Strava.', scope: 'Coche « Voir les données de tes activités » sur la page Strava.', limite: 'L’appli Strava du foyer n’accepte qu’un compte : augmente sa limite dans les réglages API de Strava.', echange: 'Strava n’a pas validé la connexion : vérifie la clé secrète et l’identifiant dans Cloudflare.' }[r.err] || 'Connexion interrompue, réessaie.';
+ document.querySelector('nav')?.remove();
+ $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo" style="color:${ok ? 'var(--pri)' : '#B4372C'}">${svg(ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M6 6l12 12M18 6 6 18"/>', 48)}</div>
+ <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
+ <p class="mut">${ok ? `Compte ${esc(r.n || 'Strava')} relié au profil ${esc(S?.mxp?.[r.p]?.name || '')}. Tes séances arrivent dans le Journal.` : esc(why)}</p>
+ <button class="p big" data-lm="stdone">Continuer</button>
+ <p class="mut" style="font-size:13px;margin-bottom:0">Si tu utilises La MACRO depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
+}
 const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function santeScreen() {
  const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis La MACRO → Objectifs.</div>'; return; }
@@ -115,10 +129,11 @@ const IC = {
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TITLES = { jour: 'Journal', prog: 'Progrès', drive: 'Produits', obj: 'Objectifs' };
 
-let pending = false;
+let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
  if (!S) return;
  if (SANTE) return santeScreen();
+ if (STRAVA_RET && stravaShown) return stravaScreen();
  if (newCode) return codeScreen();
  // ne pas effacer une saisie en cours si le foyer se synchronise
  const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
@@ -183,7 +198,7 @@ async function connect(c) {
  try {
   store = await supaStore(c, d => { S = d || {}; render(); });
   if (!store.exists()) { store = null; return pinScreen('Ce code ne correspond à aucun foyer Menu Maison.'); }
-  CODE = c; if (!SANTE) { LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname); }
+  CODE = c; if (!SANTE && !STRAVA_RET) { LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname); }
   store.start();
  } catch (e) { pinScreen('Connexion impossible : vérifie le réseau. (' + e.message + ')'); }
 }
@@ -195,6 +210,7 @@ document.addEventListener('click', e => {
  else if (a === 'join') connect($('#lmcode').value);
  else if (a === 'create') createFoyer();
  else if (a === 'go') { newCode = null; render(); }
+ else if (a === 'stdone') { stravaShown = false; history.replaceState(null, '', location.pathname); tab = 'jour'; render(); }
  else if (a === 'copylink') { (navigator.clipboard?.writeText(window._lmLink) || Promise.reject()).then(() => toast('Lien copié : envoie-le par message')).catch(() => toast(window._lmLink)); }
  else if (a === 'who') window.MX?.switchProfile?.();
  else if (a === 'logout') { LS.del('lm_code'); location.reload(); }
@@ -205,6 +221,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('DOMContentLoaded', () => {
  if (SANTE?.c) return connect(SANTE.c);
+ if (STRAVA_RET?.c) return connect(STRAVA_RET.c);
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
  const c = fromHash || LS.get('lm_code');
  c ? connect(c) : pinScreen();
