@@ -89,6 +89,21 @@ window.MM = {
  sync: t => { if (tab !== 'drive' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
+/* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
+const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0' } }; })();
+let santeDone = false;
+const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+function santeScreen() {
+ const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis La MACRO → Objectifs.</div>'; return; }
+ if (!santeDone) { santeDone = true; const z = n => String(n).padStart(2, '0'), t = new Date();
+  store.setMany({ [`mxa.${p}.${ymdNow()}`]: { ...SANTE.v, at: `${z(t.getHours())}:${z(t.getMinutes())}` } }); }
+ const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR');
+ document.querySelector('nav')?.remove();
+ $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo">${svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 48)}</div><h2 class="lm-t">Activité envoyée</h2>
+ <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
+ <p class="mut" style="margin-bottom:0">Tu peux revenir dans La MACRO (écran d’accueil) : le Journal est à jour.</p></div>`;
+}
+
 /* ---------- Écrans ---------- */
 const IC = {
  jour: '<path d="M5 4h14v16H5z"/><path d="M9 4v16M12.5 9h3.5M12.5 13h3.5"/>',
@@ -100,8 +115,13 @@ const IC = {
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TITLES = { jour: 'Journal', prog: 'Progrès', drive: 'Produits', obj: 'Objectifs' };
 
+let pending = false;
 function render() {
  if (!S) return;
+ if (SANTE) return santeScreen();
+ // ne pas effacer une saisie en cours si le foyer se synchronise
+ const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
+ pending = false;
  if (tab === 'scan') tab = 'jour';
  let v;
  try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : (window.MX ? MX.view(tab) : ''); }
@@ -118,7 +138,7 @@ function pinScreen(msg) {
  const pre = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1] || '';
  $('#app').innerHTML = `<div class="card lm-pin">
   <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 56)}</div>
-  <h2 style="text-transform:none;color:var(--txt);font-size:24px;margin:6px 0 4px">La MACRO</h2>
+  <h2 class="lm-t">La MACRO</h2>
   <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, branchées sur les menus de votre foyer.</p>
   <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer Menu Maison</label>
   <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:20px;letter-spacing:.06em">
@@ -133,7 +153,7 @@ async function connect(c) {
  try {
   store = await supaStore(c, d => { S = d || {}; render(); });
   if (!store.exists()) { store = null; return pinScreen('Ce code ne correspond à aucun foyer Menu Maison.'); }
-  CODE = c; LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname);
+  CODE = c; if (!SANTE) { LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname); }
   store.start();
  } catch (e) { pinScreen('Connexion impossible : vérifie le réseau. (' + e.message + ')'); }
 }
@@ -146,10 +166,12 @@ document.addEventListener('click', e => {
  else if (a === 'who') window.MX?.switchProfile?.();
  else if (a === 'logout') { LS.del('lm_code'); location.reload(); }
 });
+document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lmcode') connect(e.target.value); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('DOMContentLoaded', () => {
+ if (SANTE?.c) return connect(SANTE.c);
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
  const c = fromHash || LS.get('lm_code');
  c ? connect(c) : pinScreen();
