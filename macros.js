@@ -567,7 +567,8 @@ function vSport() {
  if (!srv) {
   if (!CP.secret) CP.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); CP.appurl = app;
   if (!CP.worker) fetch('server/strava-worker.js').then(r => r.ok ? r.text() : '').then(t => { CP.worker = t; }).catch(() => {});
-  h += `<p class="mut" style="margin-top:0">Strava exige un petit serveur à toi pour garder sa clé secrète. Gratuit, à installer une seule fois pour tout le foyer (15 min, plus simple sur ordinateur).</p>
+  h += `<div class="ban" style="margin-top:0"><b>Sans abonnement Strava :</b> dans l’appli Strava, Réglages → Gérer les applis et appareils → Santé → « Envoyer vers Santé ». Tes séances et leurs calories arrivent alors par le raccourci Apple Santé ci-dessous. Gratuit, rien d’autre à faire.</div>
+  <p class="mut">Liaison directe (abonnement Strava obligatoire depuis juin 2026 pour créer l’appli API) : un petit serveur garde la clé secrète de Strava. À installer une seule fois pour le foyer.</p>
   <ol class="mx-steps">
   <li><b>Cloudflare</b> : crée un compte gratuit sur <b>dash.cloudflare.com</b>, puis Workers → <b>Create</b> → « Hello world », nomme-le <i>la-macro-strava</i> et <b>Deploy</b>. Ensuite <b>Edit code</b> : remplace tout par le code du serveur, puis <b>Deploy</b>.<div class="mx-kv"><span>Code du serveur</span>${cb('worker', 'Copier')}</div><div class="mx-kv"><span>Ton adresse ressemble à</span><code>la-macro-strava.<i>toi</i>.workers.dev</code></div></li>
   <li><b>Strava</b> : sur <b>strava.com/settings/api</b>, crée une appli « La MACRO ». Site web : l’adresse de La MACRO. <i>Authorization Callback Domain</i> : l’adresse Cloudflare sans https://.<div class="mx-kv"><span>Adresse de La MACRO</span>${cb('appurl', 'Copier')}</div></li>
