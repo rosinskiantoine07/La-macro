@@ -311,3 +311,7 @@ a.mu-yt{display:block;text-align:center;background:var(--pri);color:#fff;text-de
 .mu-li{display:flex;align-items:center;gap:8px}.mu-li .fig{flex:none}
 .mug-fig{align-self:center;margin-bottom:8px}.mug-fig .fig{color:#8FD3B0}.mug-fig .fig .fl{stroke:rgba(255,255,255,.18)}.mug-fig .fig .fp{fill:rgba(255,255,255,.12)}.mug-fig .fig .wt{fill:#F2F4EF}
 .mug-c h2{font-size:34px}
+.mu-dur{display:flex;gap:6px;margin-top:12px;overflow-x:auto;scrollbar-width:none}.mu-dur::-webkit-scrollbar{display:none}
+.mu-dur button{flex:none;background:rgba(255,255,255,.08);color:#CFE7DA;border-radius:999px;padding:7px 12px;font-size:13.5px}.mu-dur button.on{background:#8FD3B0;color:var(--txt);font-weight:600}
+.mug-t{font:600 14px var(--fd);color:#8FD3B0;margin-left:8px;font-variant-numeric:tabular-nums}
+.mu-dur{flex-wrap:wrap}
