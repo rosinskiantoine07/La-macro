@@ -46,3 +46,5 @@ Une appli API Strava neuve n'accepte qu'un seul compte (« Single Player Mode »
 - La clé secrète Strava ne quitte jamais Cloudflare.
 - Le jeton enregistré dans le foyer est chiffré : sans la variable `SECRET`, il est illisible.
 - **Déconnecter Strava** dans La MACRO révoque l'accès chez Strava.
+
+_Dernière vérification du déploiement : 6 décembre 2026._
