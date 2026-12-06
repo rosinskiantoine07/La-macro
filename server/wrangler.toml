@@ -1,0 +1,11 @@
+# Configuration Cloudflare du serveur Strava de La MACRO
+# (déployé automatiquement depuis GitHub : dossier racine « server »)
+name = "la-macro-strava"
+main = "strava-worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+APP_URL = "https://rosinskiantoine07.github.io/La-macro/"
+# STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET et SECRET se règlent dans Cloudflare :
+# Settings → Variables and Secrets (jamais dans ce fichier public).

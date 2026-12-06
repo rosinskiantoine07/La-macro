@@ -5,6 +5,9 @@ Strava impose de garder la clé secrète de son API sur un serveur. Ce dossier c
 À faire **une seule fois pour tout le foyer**, de préférence sur un ordinateur (15 minutes).
 
 ## 1. Créer le serveur sur Cloudflare
+**Le plus simple : depuis GitHub.** Dans Cloudflare, va dans Workers & Pages, puis Create, puis **Continue with GitHub**. Choisis le dépôt `La-macro` et indique `server` comme dossier racine (*Root directory* ou *Path*). La configuration `wrangler.toml` est déjà prête, et `APP_URL` est déjà rempli.
+
+**Ou à la main :**
 1. Crée un compte gratuit sur https://dash.cloudflare.com.
 2. Va dans **Workers & Pages**, puis **Create**, puis **Create Worker**. Nomme-le `la-macro-strava` et touche **Deploy**.
 3. Touche **Edit code**. Efface tout, colle le contenu de `strava-worker.js`, puis touche **Deploy**.
@@ -26,7 +29,7 @@ Dans Cloudflare, ouvre ton Worker, puis **Settings**, puis **Variables and Secre
 | `STRAVA_CLIENT_ID` | le Client ID de Strava | Text |
 | `STRAVA_CLIENT_SECRET` | le Client Secret de Strava | Secret |
 | `SECRET` | une longue suite de caractères au hasard (La MACRO en génère une) | Secret |
-| `APP_URL` | `https://rosinskiantoine07.github.io/La-macro/` | Text |
+| `APP_URL` | `https://rosinskiantoine07.github.io/La-macro/` (déjà mis par `wrangler.toml` si déployé depuis GitHub) | Text |
 
 Pour vérifier : l'adresse du Worker ouverte dans un navigateur doit afficher `"ok": true`.
 
