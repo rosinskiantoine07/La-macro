@@ -225,6 +225,19 @@ function rdraft(r) {
 }
 
 const fig = (n, z, a) => window.FIG?.svg?.(n, z, a) || '';
+
+/* Noms affichés : en français clair (le nom d'origine reste la clé des perfs) */
+const LBL = {
+ 'Donkey kick': 'Ruade arrière à quatre pattes', 'Donkey kick élastique': 'Ruade arrière à quatre pattes (élastique)',
+ 'Fire hydrant': 'Genou sur le côté à quatre pattes', 'Clamshell': 'Ouverture de genou allongée sur le côté', 'Clamshell élastique': 'Ouverture de genou sur le côté (élastique)',
+ 'Kickback élastique': 'Jambe tendue en arrière (élastique)', 'Kickback fessier poulie': 'Jambe tendue en arrière à la poulie',
+ 'Mountain climbers': 'Genoux à la poitrine en planche', 'Pompes piquées (pike)': 'Pompes en V, fesses en l’air', 'Y-T-W au sol': 'Bras en Y, T puis W, allongé sur le ventre',
+ 'Superman': 'Superman : bras et jambes décollés sur le ventre', 'Face pull': 'Tirage corde vers le visage', 'Step-up sur chaise': 'Montée sur chaise', 'Step-up haltères': 'Montée sur banc avec haltères',
+ 'Hip thrust': 'Hip thrust : pont des fessiers sur banc', 'Hip thrust haltère': 'Pont des fessiers sur canapé avec haltère', 'Squat sumo pulsé': 'Squat jambes écartées, petits rebonds',
+ 'Leg curl': 'Leg curl (arrière des cuisses)', 'Leg extension': 'Leg extension (avant des cuisses)', 'Gainage': 'Gainage (planche)', 'Curl serviette (isométrique)': 'Biceps avec une serviette (tenir)'
+};
+const nm = x => LBL[x] || x;
+const enOf = x => LBL[x] ? x.replace(/ (élastique|haltère|haltères|poulie|sur chaise)$/, '').replace(/ \(.*\)$/, '') : '';
 /* ---------- Débutants : consignes de chaque exercice, remplacements, mode guidé ---------- */
 // [position, mouvement, à éviter]
 const HOW = {
@@ -287,18 +300,18 @@ const HOW = {
  'Pont fessier élastique': ['Allongé, genoux pliés, élastique au-dessus des genoux.', 'Monte les hanches en écartant les genoux contre l’élastique.', 'Ne laisse pas les genoux se rapprocher.'],
  'Pont fessier une jambe': ['Allongé, un pied au sol, l’autre jambe tendue en l’air.', 'Monte les hanches avec la jambe au sol.', 'Garde le bassin bien horizontal.'],
  'Kickback fessier poulie': ['Face à la poulie basse, sangle à la cheville.', 'Pousse la jambe vers l’arrière en serrant le fessier.', 'Ne cambre pas le bas du dos.'],
- 'Kickback élastique': ['À quatre pattes, élastique autour des pieds ou des genoux.', 'Pousse une jambe vers l’arrière et le haut.', 'Ne cambre pas : bassin stable.'],
- 'Donkey kick': ['À quatre pattes, genou plié à 90°.', 'Monte le pied vers le plafond en serrant le fessier.', 'Ne tourne pas le bassin.'],
- 'Donkey kick élastique': ['À quatre pattes, élastique au-dessus des genoux.', 'Monte le pied vers le plafond, genou plié.', 'Ne cambre pas.'],
- 'Fire hydrant': ['À quatre pattes.', 'Monte le genou sur le côté en gardant la jambe pliée.', 'Ne bascule pas le buste.'],
- 'Clamshell': ['Allongé sur le côté, genoux pliés, pieds collés.', 'Ouvre le genou du dessus comme une coquille, puis referme.', 'Ne laisse pas le bassin partir en arrière.'],
- 'Clamshell élastique': ['Allongé sur le côté, élastique au-dessus des genoux, pieds collés.', 'Ouvre le genou du dessus contre l’élastique.', 'Garde le bassin immobile.'],
+ 'Kickback élastique': ['À quatre pattes, élastique autour des pieds.', 'Tends une jambe vers l’arrière et un peu vers le haut, comme pour repousser quelque chose avec le talon, puis reviens.', 'Ne creuse pas le dos : la jambe monte jusqu’à hauteur des fesses, pas plus.'],
+ 'Donkey kick': ['À quatre pattes : mains sous les épaules, genoux sous les hanches, dos plat comme une table.', 'Garde un genou plié à angle droit et pousse la plante du pied vers le plafond, comme pour laisser une empreinte de pied au plafond. Serre la fesse en haut 1 seconde, redescends sans poser le genou. Toutes les reps d’un côté, puis l’autre.', 'Ne creuse pas le dos et ne tourne pas le bassin : la jambe monte seulement jusqu’à hauteur du dos.'],
+ 'Donkey kick élastique': ['À quatre pattes, élastique au-dessus des genoux (ou sous le pied qui travaille).', 'Genou plié à angle droit, pousse la plante du pied vers le plafond contre l’élastique, serre la fesse 1 seconde, redescends doucement.', 'Ne creuse pas le dos : le bassin reste à plat.'],
+ 'Fire hydrant': ['À quatre pattes : mains sous les épaules, genoux sous les hanches.', 'Garde le genou plié et monte-le sur le côté, comme un chien près d’une borne, jusqu’à hauteur de la hanche. Redescends sans poser le genou. Toutes les reps d’un côté, puis l’autre.', 'Les épaules et les bras ne bougent pas : seule la jambe s’ouvre. Si le buste penche, monte moins haut.'],
+ 'Clamshell': ['Allongé sur le côté, tête sur le bras, genoux pliés devant toi, talons collés.', 'Garde les pieds collés et ouvre le genou du dessus comme une coquille qui s’ouvre, puis referme lentement.', 'Le bassin ne bascule pas en arrière : pose la main libre sur la hanche pour le sentir.'],
+ 'Clamshell élastique': ['Allongé sur le côté, élastique au-dessus des genoux, talons collés.', 'Ouvre le genou du dessus contre l’élastique, tiens 1 seconde, referme lentement.', 'Garde le bassin immobile.'],
  'Abduction machine': ['Assis, dos collé, coussins à l’extérieur des genoux.', 'Écarte les jambes, tiens 1 seconde, reviens lentement.', 'Ne donne pas d’élan.'],
  'Abduction élastique': ['Debout ou assis, élastique au-dessus des genoux.', 'Écarte les genoux contre l’élastique et reviens lentement.', 'Contrôle le retour.'],
  'Chaise contre le mur': ['Dos contre le mur, cuisses parallèles au sol.', 'Tiens la position.', 'Les genoux restent au-dessus des chevilles.'],
  'Gainage': ['Sur les avant-bras et la pointe des pieds, corps droit.', 'Tiens en serrant les abdos et les fessiers.', 'Ne laisse pas les hanches tomber ni monter.'],
  'Gainage latéral': ['Sur un avant-bras, sur le côté, corps droit.', 'Tiens les hanches hautes.', 'Ne laisse pas la hanche tomber.'],
- 'Mountain climbers': ['En position de pompe.', 'Ramène les genoux vers la poitrine l’un après l’autre, vite.', 'Garde les fesses basses.'],
+ 'Mountain climbers': ['En haut d’une pompe : bras tendus, mains sous les épaules, corps droit.', 'Ramène un genou vers la poitrine, repose le pied et change de jambe, comme si tu courais sur place, à ton rythme.', 'Les fesses ne montent pas : le corps reste à plat comme une planche.'],
  'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
@@ -356,7 +369,7 @@ function guideDraw() {
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
- <div class="mug-c">${fig(x.ex, 190, true) ? `<div class="mug-fig">${fig(x.ex, 190, true)}</div>` : ''}<h2>${esc(x.ex)}</h2><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+ <div class="mug-c">${fig(x.ex, 190, true) ? `<div class="mug-fig">${fig(x.ex, 190, true)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><b>${kg(GD.kg)}<small> kg</small></b><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
   <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><b>${GD.reps}</b><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
@@ -388,7 +401,7 @@ function vRoutine(r) {
  <p class="mut" style="font-size:13px;margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
-  <div class="row" style="align-items:flex-start">${fig(x.ex, 44, false) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, false)}</button>` : ''}<div class="grow"><b>${esc(x.ex)} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  <div class="row" style="align-items:flex-start">${fig(x.ex, 44, false) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, false)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div></div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
@@ -406,7 +419,7 @@ function vPicker(has) {
  <p class="mu-lab">4. Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
- ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(x.ex)}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
+ ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
  <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
@@ -490,7 +503,7 @@ function vRecords(L) {
  return `<div class="card"><div class="mx-mh"><h3>Records</h3></div><div class="mu-rec">${ex.slice(0, 8).map(x => {
   const es = L.filter(e => norm(e.ex) === norm(x)), b = es.reduce((a, e) => e1rm(e.kg, e.reps) > e1rm(a.kg, a.reps) ? e : a, es[0]), h = es.reduce((a, e) => e.kg > a.kg ? e : a, es[0]);
   const pg = progs().find(p => norm(p.ex) === norm(x)), est = e1rm(b.kg, b.reps);
-  return `<div class="mu-rr"><div class="grow"><b>${esc(x)}</b><small>Plus lourd : ${h.reps} × ${kg(h.kg)} kg · meilleure série : ${b.reps} × ${kg(b.kg)} kg</small>${pg && pg.max && est > pg.max ? `<button class="s" data-mu="newmax" data-id="${pg.id}" data-v="${est}" style="margin-top:6px">Passer mon max à ${kg(est)} kg</button>` : ''}</div><span><b>${kg(est)}</b><small>max estimé</small></span></div>`; }).join('')}</div>
+  return `<div class="mu-rr"><div class="grow"><b>${esc(nm(x))}</b><small>Plus lourd : ${h.reps} × ${kg(h.kg)} kg · meilleure série : ${b.reps} × ${kg(b.kg)} kg</small>${pg && pg.max && est > pg.max ? `<button class="s" data-mu="newmax" data-id="${pg.id}" data-v="${est}" style="margin-top:6px">Passer mon max à ${kg(est)} kg</button>` : ''}</div><span><b>${kg(est)}</b><small>max estimé</small></span></div>`; }).join('')}</div>
  <p class="mut" style="font-size:13px;margin:8px 0 0">Max estimé avec la formule d’Epley (charge × (1 + reps/30)).</p></div>`;
 }
 function vChart(L) {
@@ -512,7 +525,7 @@ function vHist(L) {
  if (!L.length) return '';
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
- return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(e.ex)}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
+ return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
 }
 
 /* ---------- Actions ---------- */
@@ -566,12 +579,13 @@ function draw() {
  const el = $('#mus'); if (!SH) return;
  if (SH.mode === 'how') {
   const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
-  el.innerHTML = `<div class="mx-mh"><h3>${esc(x.ex)}</h3><button class="s" data-mu="close">Fermer</button></div>
+  el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
+  ${enOf(x.ex) ? `<p class="mut" style="margin:-4px 0 8px;font-size:13.5px">Dans les vidéos : « ${esc(enOf(x.ex))} »</p>` : ''}
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
-  <a class="big mu-yt" href="${esc(yt(x.ex + ' exercice technique'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
+  <a class="big mu-yt" href="${esc(yt((enOf(x.ex) || x.ex) + ' exercice comment faire'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
   <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
-  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(n)}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
+  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
  if (SH.mode === 'vid') {
@@ -682,8 +696,8 @@ document.addEventListener('click', e => {
   case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); rValidate(); guideClose(); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x }); break; }
-  case 'swap': { const r = RTN(), k = SH.k, [nm, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nm, inc };
-   delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm}`); if (GD) { guideSet(); guideDraw(); } break; }
+  case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
+   delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
   case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
   case 'rstop': if (confirm('Arrêter ce programme ? Tes perfs restent dans l’historique.')) set({ [`mxr.${me()}`]: undefined }); break;

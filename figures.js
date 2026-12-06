@@ -38,7 +38,8 @@ const P = {
  crunch: [{ h: [14, 84], n: [23, 86], p: [48, 87], k: [62, 70], f: [72, 89], e: [18, 78], w: [12, 80] }, { h: [24, 70], n: [30, 77], p: [48, 87], k: [62, 70], f: [72, 89], e: [26, 64], w: [20, 68] }],
  quad: [{ h: [80, 58], n: [72, 64], p: [40, 64], k: [40, 88], f: [24, 88], k2: [40, 88], f2: [24, 88], e: [72, 76], w: [72, 88] }, { h: [80, 58], n: [72, 64], p: [40, 64], k: [40, 88], f: [24, 88], k2: [24, 58], f2: [24, 40], e: [72, 76], w: [72, 88] }],
  kick: [{ h: [80, 58], n: [72, 64], p: [40, 64], k: [40, 88], f: [24, 88], k2: [40, 88], f2: [24, 88], e: [72, 76], w: [72, 88] }, { h: [80, 58], n: [72, 64], p: [40, 64], k: [40, 88], f: [24, 88], k2: [22, 58], f2: [4, 56], e: [72, 76], w: [72, 88] }],
- hydrant: [{ h: [50, 40], n: [50, 48], p: [50, 60], k: [44, 88], f: [44, 88], k2: [56, 88], f2: [56, 88], e: [42, 70], w: [40, 88], e2: [58, 70], w2: [60, 88] }, { h: [50, 40], n: [50, 48], p: [50, 60], k: [44, 88], f: [44, 88], k2: [76, 62], f2: [78, 82], e: [42, 70], w: [40, 88], e2: [58, 70], w2: [60, 88] }],
+ hydrant: [{ h: [50, 36], n: [50, 47], p: [50, 57], m: [38, 50], m2: [62, 50], q: [42, 60], q2: [58, 60], e: [38, 70], w: [38, 88], e2: [62, 70], w2: [62, 88], k: [42, 88], f: [42, 91], k2: [58, 88], f2: [58, 91] }, { h: [50, 36], n: [50, 47], p: [50, 57], m: [38, 50], m2: [62, 50], q: [42, 60], q2: [58, 60], e: [38, 70], w: [38, 88], e2: [62, 70], w2: [62, 88], k: [42, 88], f: [42, 91], k2: [80, 58], f2: [84, 74] }],
+ hydrantOld: [{ h: [50, 40], n: [50, 48], p: [50, 60], k: [44, 88], f: [44, 88], k2: [56, 88], f2: [56, 88], e: [42, 70], w: [40, 88], e2: [58, 70], w2: [60, 88] }, { h: [50, 40], n: [50, 48], p: [50, 60], k: [44, 88], f: [44, 88], k2: [76, 62], f2: [78, 82], e: [42, 70], w: [40, 88], e2: [58, 70], w2: [60, 88] }],
  clam: [{ h: [12, 76], n: [20, 80], p: [48, 84], k: [64, 72], f: [48, 88], k2: [64, 70], f2: [48, 86], e: [24, 70], w: [16, 68] }, { h: [12, 76], n: [20, 80], p: [48, 84], k: [64, 72], f: [48, 88], k2: [60, 54], f2: [48, 86], e: [24, 70], w: [16, 68] }],
  abd: [{ h: [50, 24], n: [50, 33], p: [50, 60], k: [44, 60], f: [42, 88], k2: [56, 60], f2: [58, 88], e: [42, 46], w: [40, 58], e2: [58, 46], w2: [60, 58] }, { h: [50, 24], n: [50, 33], p: [50, 60], k: [32, 62], f: [24, 88], k2: [68, 62], f2: [76, 88], e: [42, 46], w: [40, 58], e2: [58, 46], w2: [60, 58] }],
  calf: [{ h: [50, 12], n: [50, 21], p: [50, 50], k: [51, 69], f: [50, 82], e: [51, 35], w: [52, 49] }, { h: [50, 6], n: [50, 15], p: [50, 44], k: [51, 63], f: [52, 79], e: [51, 29], w: [52, 43] }],
@@ -68,7 +69,7 @@ const MAP = {
  'Clamshell': ['clam'], 'Clamshell élastique': ['clam', 'o'], 'Abduction machine': ['abd'], 'Abduction élastique': ['abd', 'o'], 'Chaise contre le mur': ['wall', 'm'],
  'Gainage': ['plank'], 'Gainage latéral': ['plank'], 'Mountain climbers': ['climb'], 'Crunch': ['crunch']
 };
-const SEG = [['n', 'p', 3.4], ['p', 'k2', 3], ['k2', 'f2', 3], ['e2', 'w2', 2.6], ['n', 'e2', 2.6], ['p', 'k', 3.2], ['k', 'f', 3.2], ['n', 'e', 2.8], ['e', 'w', 2.8]];
+const SEG = [['m', 'm2', 3.2], ['q', 'q2', 3.4], ['n', 'p', 3.4], ['p', 'k2', 3], ['k2', 'f2', 3], ['e2', 'w2', 2.6], ['n', 'e2', 2.6], ['p', 'k', 3.2], ['k', 'f', 3.2], ['n', 'e', 2.8], ['e', 'w', 2.8]];
 const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
 const AN = (attr, a, b, dur) => a === b ? '' : `<animate attributeName="${attr}" values="${a};${b};${a}" keyTimes="0;.5;1" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keySplines=".45 0 .55 1;.45 0 .55 1"/>`;
 function svg(name, size = 96, anim = true) {
@@ -87,8 +88,13 @@ function svg(name, size = 96, anim = true) {
  const W = x1 - x0, H = y1 - y0, S = Math.max(W, H), vx = x0 - (S - W) / 2, vy = y0 - (S - H) / 2;
  g += `<path d="M${Math.round(vx + 3)} 90.5H${Math.round(vx + S - 3)}" class="fl"/>`;
  // corps
- SEG.forEach(([a, b, w]) => { if (!A[a] || !A[b]) return; const xa = A[a], xb = A[b], ya = at(a, 'B'), yb = at(b, 'B');
-  g += `<line x1="${xa[0]}" y1="${xa[1]}" x2="${xb[0]}" y2="${xb[1]}" stroke-width="${w}" class="${/2$/.test(a + b) && (a.length > 1 || b.length > 1) ? 'bk' : ''}">${AN('x1', xa[0], ya[0], d)}${AN('y1', xa[1], ya[1], d)}${AN('x2', xb[0], yb[0], d)}${AN('y2', xb[1], yb[1], d)}</line>`; });
+ // vue de dos : jambes et bras partent des hanches / épaules (q, m) plutôt que d'un point central
+ const root = (a, b) => (a === 'p' && A.q ? (b === 'k2' ? 'q2' : 'q') : a === 'n' && A.m && (b === 'e' || b === 'e2') ? (b === 'e2' ? 'm2' : 'm') : a);
+ const segs = SEG.map(([a, b, w]) => [root(a, b), b, w]).filter(([a, b]) => A[a] && A[b] && !(a === 'n' && b === 'p' && A.q && 0));
+ const mv = ([a, b]) => String(A[a]) !== String(B0[a]) || String(A[b]) !== String(B0[b]);
+ const nMove = segs.filter(mv).length, focus = nMove > 0 && nMove <= 3;
+ segs.forEach(([a, b, w]) => { const xa = A[a], xb = A[b], ya = at(a, 'B'), yb = at(b, 'B');
+  g += `<line x1="${xa[0]}" y1="${xa[1]}" x2="${xb[0]}" y2="${xb[1]}" stroke-width="${w}" class="${focus && mv([a, b]) ? 'mv' : !A.q && /2$/.test(a + b) && (a.length > 1 || b.length > 1) ? 'bk' : ''}">${AN('x1', xa[0], ya[0], d)}${AN('y1', xa[1], ya[1], d)}${AN('x2', xb[0], yb[0], d)}${AN('y2', xb[1], yb[1], d)}</line>`; });
  const h = A.h, hb = at('h', 'B');
  g += `<circle cx="${h[0]}" cy="${h[1]}" r="6" class="hd">${AN('cx', h[0], hb[0], d)}${AN('cy', h[1], hb[1], d)}</circle>`;
  // charge dans la main

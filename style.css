@@ -315,3 +315,4 @@ a.mu-yt{display:block;text-align:center;background:var(--pri);color:#fff;text-de
 .mu-dur button{flex:none;background:rgba(255,255,255,.08);color:#CFE7DA;border-radius:999px;padding:7px 12px;font-size:13.5px}.mu-dur button.on{background:#8FD3B0;color:var(--txt);font-weight:600}
 .mug-t{font:600 14px var(--fd);color:#8FD3B0;margin-left:8px;font-variant-numeric:tabular-nums}
 .mu-dur{flex-wrap:wrap}
+.fig line.mv{stroke:#C98418;opacity:1}.mug-fig .fig line.mv{stroke:#F2B65A}
