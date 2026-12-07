@@ -463,7 +463,7 @@ function view() {
  const ps = progs(), L = logs();
  const r = RTN();
  return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
-  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
+  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="restpick">${ico(I.clock)} Repos ${restLab(restDef())}</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
   + vVideos() + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
@@ -546,7 +546,7 @@ function validate(id) {
  }
  if (e1rm(K, R) > oldBest && oldBest) msg += ' · nouveau record';
  ops[`mxm.${me()}.${id}`] = { ...p, i, cyc, ref, res, fails, undo: { ...before, ids, d: D } };
- set(ops); delete DR[id]; toast(msg); startRest(180, true);
+ set(ops); delete DR[id]; toast(msg); startRest(restDef(), true);
 }
 function undo(id) {
  const p = prog(id); if (!p?.undo) return; const u = p.undo, ops = {};
@@ -557,9 +557,14 @@ function undo(id) {
 
 /* ---------- Minuteur de repos (hors de l'écran pour survivre aux rafraîchissements) ---------- */
 let RT = null;
+// Durée de repos choisie par l'utilisateur (gardée sur cet appareil)
+const REST_OPTS = [30, 45, 60, 90, 120, 150, 180, 240, 300];
+const restDef = () => { const v = +localStorage.getItem('mxrest'); return v >= 10 && v <= 1800 ? v : 180; };
+const restSave = s => { try { localStorage.setItem('mxrest', String(s)); } catch (e) {} };
+const restLab = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${p2(s % 60)}` : `${s / 60} min`;
 function startRest(s, soft, lab) {
  if (soft && RT) return; clearInterval(RT?.iv); const end = Date.now() + s * 1000;
- let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="rest30">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
+ let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick();
 }
 function tick() {
@@ -586,6 +591,15 @@ function draw() {
   <a class="big mu-yt" href="${esc(yt((enOf(x.ex) || x.ex) + ' exercice comment faire'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
   <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
   ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
+  return;
+ }
+ if (SH.mode === 'rest') {
+  const v = SH.s, m = Math.floor(v / 60), sec = v % 60;
+  el.innerHTML = `<div class="mx-mh"><h3>Temps de repos</h3><button class="s" data-mu="close">Fermer</button></div>
+  <div class="chips" style="flex-wrap:wrap">${REST_OPTS.map(o => `<button class="${o === v ? 'on' : ''}" data-mu="restset" data-s="${o}">${restLab(o)}</button>`).join('')}</div>
+  <div class="row" style="gap:8px"><label class="mu-f grow">Minutes<input inputmode="numeric" data-rf="m" value="${m}"></label><label class="mu-f grow">Secondes<input inputmode="numeric" data-rf="s" value="${sec}"></label></div>
+  <p class="mut" style="font-size:13.5px">Ce temps est gardé et se lance aussi après chaque séance validée. Pendant le repos, ajuste avec −30 s / +30 s.</p>
+  <button class="p big" data-mu="restgo">Lancer ${restLab(v)}</button>`;
   return;
  }
  if (SH.mode === 'vid') {
@@ -711,12 +725,17 @@ document.addEventListener('click', e => {
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
+  case 'restm30': if (RT) { RT.end = Math.max(Date.now() + 1000, RT.end - 30000); tick(); } break;
+  case 'restpick': open({ mode: 'rest', s: restDef() }); break;
+  case 'restset': SH.s = +b.dataset.s; draw(); break;
+  case 'restgo': { const s = Math.min(1800, Math.max(10, Math.round(SH.s || 0))); restSave(s); close(); startRest(s); rr(); break; }
   case 'reststop': stopRest(); break;
  }
 });
 document.addEventListener('input', e => {
  const t = e.target;
  if (t.dataset.ri) { const r = RTN(); if (!r) return; const q = rdraft(r).ex[+t.dataset.k]; if (!q) return; if (t.dataset.ri === 'kg') q.kg = t.value; else q.rs[+t.dataset.j] = t.value; return; }
+ if (t.dataset.rf && SH?.mode === 'rest') { const box = t.closest('.sheet'), m = num(box.querySelector('[data-rf="m"]').value), s = num(box.querySelector('[data-rf="s"]').value); SH.s = Math.round(m * 60 + s); const g = box.querySelector('[data-mu="restgo"]'); if (g) g.textContent = `Lancer ${restLab(Math.min(1800, Math.max(10, SH.s)))}`; box.querySelectorAll('[data-mu="restset"]').forEach(c => c.classList.toggle('on', +c.dataset.s === SH.s)); return; }
  if (t.dataset.mi) {
   const p = prog(t.dataset.id); if (!p) return; const d = draftOf(p), f = t.dataset.mi;
   if (f === 'kg' || f === 'reps') d[f] = t.value;
