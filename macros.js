@@ -227,21 +227,32 @@ function dishNut(name, prof = P()) { const d = dishParts(name, prof); if (!d || 
 
 /* ---------- Open Food Facts ---------- */
 const OFF = 'https://world.openfoodfacts.org';
-const OFF_FIELDS = 'code,product_name,product_name_fr,brands,nutriments,serving_quantity,serving_size';
+const OFF_FIELDS = 'code,product_name,product_name_fr,product_name_en,generic_name_fr,generic_name,abbreviated_product_name,brands,quantity,nutriments,serving_quantity,serving_size';
 function offToFood(p, code) {
  const n = p.nutriments || {};
- const kc = n['energy-kcal_100g'] ?? (n['energy_100g'] != null ? n['energy_100g'] / 4.184 : null);
+ // calories : kcal, sinon kJ, sinon recalculées depuis les macros
+ const mp = ['proteins_100g', 'carbohydrates_100g', 'fat_100g'].every(k => n[k] != null);
+ const kj = n['energy-kj_100g'] ?? n['energy_100g'];
+ const kc = n['energy-kcal_100g'] ?? (kj != null ? kj / 4.184 : mp ? num(n.proteins_100g) * 4 + num(n.carbohydrates_100g) * 4 + num(n.fat_100g) * 9 : null);
  return {
-  id: 'off-' + (code || p.code), name: String(p.product_name_fr || p.product_name || '').trim(), brand: String(p.brands || '').split(',')[0].trim(),
+  id: 'off-' + (code || p.code), name: String(p.product_name_fr || p.product_name || p.product_name_en || p.generic_name_fr || p.generic_name || p.abbreviated_product_name || '').trim(), brand: String(p.brands || '').split(',')[0].trim(),
   barcode: String(code || p.code || ''), per100: { kcal: num(kc), p: num(n.proteins_100g), c: num(n.carbohydrates_100g), f: num(n.fat_100g) },
   serving: num(p.serving_quantity), servingLabel: String(p.serving_size || '').slice(0, 40), src: 'off', missing: kc == null
  };
 }
+const codeVars = c => { const v = [c]; if (c.length === 12) v.push('0' + c); if (c.length === 13 && c[0] === '0') v.push(c.slice(1)); if (c.length === 14 && c[0] === '0') v.push(c.slice(1)); return v; };
 async function offProduct(code) {
- const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(code)}.json?fields=${OFF_FIELDS}`);
- if (r.status === 404) return null;
- if (!r.ok) throw new Error('Open Food Facts ne répond pas (' + r.status + ')');
- const j = await r.json(); return j.status === 1 && j.product ? offToFood(j.product, code) : null;
+ // essaie aussi l'autre écriture du même code (12 ou 13 chiffres) ; garde la fiche la plus complète
+ let best = null;
+ for (const c of codeVars(code)) {
+  const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(c)}.json?fields=${OFF_FIELDS}`);
+  if (r.status === 404) continue;
+  if (!r.ok) { if (best) break; throw new Error('Open Food Facts ne répond pas (' + r.status + ')'); }
+  const j = await r.json(); if (j.status !== 1 || !j.product) continue;
+  const f = { ...offToFood(j.product, code), id: 'off-' + code, barcode: code };
+  if (f.name && !f.missing) return f; if (!best) best = f;
+ }
+ return best;
 }
 async function offSearch(q) {
  const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&fields=${OFF_FIELDS}`);
@@ -267,7 +278,19 @@ function fpFoods0(m) {
  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 const getFood = id => X.foods[id] || BASE.find(f => f.id === id) || (String(id).startsWith('fp:') ? fpFoods().find(f => f.id === id) : null);
-const byBarcode = c => Object.values(X.foods).find(f => f.barcode && f.barcode === c);
+function byBarcode(c) {
+ const vs = codeVars(String(c || '')); if (!vs[0]) return null;
+ const mine = Object.values(X.foods).find(f => f.barcode && vs.includes(f.barcode)); if (mine) return mine;
+ const S = MM()?.S || {};
+ for (const v of vs) { const b = S.mxbc?.[v]; if (b?.per100) return { id: 'off-' + v, name: b.name, brand: b.brand || '', barcode: v, per100: { ...b.per100 }, serving: b.serving || 0, servingLabel: b.servingLabel || '', src: 'foyer' }; }
+ const fp = Object.entries(S.mxprod || {}).find(([, p]) => p.barcode && vs.includes(p.barcode) && p.per100 && p.ok !== false);
+ return fp ? { id: 'off-' + fp[1].barcode, name: fp[1].name, brand: fp[1].brand || '', barcode: fp[1].barcode, per100: { ...fp[1].per100 }, serving: fp[1].serving || 0, servingLabel: fp[1].servingLabel || '', src: 'foyer' } : null;
+}
+// chaque produit trouvé ou saisi est partagé avec le foyer : le prochain scan (de n'importe qui) le reconnaît, même hors connexion
+function shareBC(f) {
+ const c = String(f?.barcode || ''); if (!c || !f.per100 || !f.name || MM()?.S?.mxbc?.[c]?.per100) return;
+ MM()?.setMany?.({ ['mxbc.' + c]: { name: f.name.slice(0, 80), brand: f.brand || '', per100: { ...f.per100 }, serving: f.serving || 0, servingLabel: f.servingLabel || '', at: today() } });
+}
 const mealNow = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 10.5 ? 'b' : h < 15 ? 'l' : h < 18 ? 's' : 'd'; };
 const dLabel = d => d === today() ? 'Aujourd’hui' : d === addDays(today(), -1) ? 'Hier' : d === addDays(today(), 1) ? 'Demain' : parseYmd(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -803,6 +826,7 @@ const mealSeg = (v, act) => `<div class="seg" style="margin:10px 0">${MEALS.map(
 function drawSheet() {
  const s = $('#mxs'); if (!SH) return;
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter · ' + MN[SH.meal]) + `<input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
+  ${SH.bind ? `<div class="ban w" style="margin-top:8px">Code-barres ${esc(SH.bind.code)} ${esc(SH.bind.why)}. Cherche-le par son nom (ou un produit très proche) : touche-le et il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Ou recopier l’étiquette</button></div>` : ''}
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
@@ -955,11 +979,21 @@ async function lookup(code) {
  const st = $('#mxst'); if (st) st.textContent = 'Recherche du produit ' + code + '…';
  try {
   const f = await offProduct(code);
-  if (f && f.name && !f.missing) { X.foods[f.id] = strip(f); save(); return pick(f); }
-  openSheet({ ...SH, mode: 'form', form: { barcode: code, name: f?.name || '', brand: f?.brand || '', note: f ? 'Ce produit n’a pas ses valeurs nutritionnelles dans Open Food Facts : recopie-les depuis l’emballage.' : 'Produit inconnu d’Open Food Facts : recopie les valeurs de l’étiquette, il sera reconnu au prochain scan.' } });
+  if (f && f.name && !f.missing) { X.foods[f.id] = strip(f); save(); shareBC(f); return pick(f); }
+  bindSearch({ code, name: f?.name || '', brand: f?.brand || '', why: f ? 'sans valeurs nutritionnelles dans Open Food Facts' : 'inconnu d’Open Food Facts' });
  } catch (e) {
   openSheet({ ...SH, mode: 'form', form: { barcode: code, note: 'Pas de connexion à Open Food Facts : saisis les valeurs de l’étiquette.' } });
  }
+}
+/* Produit introuvable : on cherche par son nom (drive du foyer, aliments courants, Open Food Facts) et on relie le code-barres au produit choisi. */
+function bindSearch(b) {
+ const q = [b.name, b.name && b.brand && !norm(b.name).includes(norm(b.brand)) ? b.brand : ''].filter(Boolean).join(' ');
+ openSheet({ mode: 'add', meal: SH?.meal || (day === today() ? mealNow() : 'l'), q, bind: b });
+ if (q) setTimeout(() => document.querySelector('[data-mx="offsearch"]')?.click(), 50);
+}
+function bindFood(f, b) {
+ const food = { id: 'off-' + b.code, name: b.name || f.name, brand: b.brand || f.brand || '', barcode: b.code, per100: { ...f.per100 }, serving: f.serving || 0, servingLabel: f.servingLabel || '', src: 'moi' };
+ X.foods[food.id] = food; save(); shareBC(food); toast('Code-barres retenu pour les prochains scans'); return food;
 }
 function submitForm(form) {
  const fd = Object.fromEntries(new FormData(form)); const name = String(fd.name || '').trim(); if (!name) return toast('Donne un nom au produit');
@@ -970,7 +1004,7 @@ function submitForm(form) {
  X.foods[id] = food;
  // met à jour les lignes déjà notées avec ce produit
  if (SH.form.id) Object.values(X.days).forEach(d => d.entries.forEach(e => { if (e.foodId === id) { e.name = food.name; e.per100 = { ...food.per100 }; } }));
- save(); rerender(); pick(food, SH.meal);
+ save(); shareBC(food); rerender(); pick(food, SH.meal);
 }
 function addMenu(s) {
  const m = MM(); const ml = m.meal(day); const dn = dishParts(ml[s], P()); const meal = s === 'midi' ? 'l' : 'd';
@@ -1025,7 +1059,8 @@ document.addEventListener('click', e => {
   case 'scan': openSheet({ mode: 'scan', meal: SH?.meal || (day === today() ? mealNow() : 'l') }); break;
   case 'create': openSheet({ mode: 'form', meal: SH?.meal || mealNow(), form: { name: SH?.q || '' } }); break;
   case 'close': closeSheet(); break;
-  case 'pick': { const id = b.dataset.f; const f = getFood(id) || SH?.off?.find(x => x.id === id); if (f) pick(f); break; }
+  case 'pick': { const id = b.dataset.f; let f = getFood(id) || SH?.off?.find(x => x.id === id); if (f && SH?.bind) f = bindFood(f, SH.bind); if (f) pick(f); break; }
+  case 'bindform': { const bd = SH.bind; openSheet({ mode: 'form', meal: SH.meal, form: { barcode: bd.code, name: bd.name, brand: bd.brand, note: 'Recopie les valeurs pour 100 g du dos de l’emballage : le produit sera reconnu au prochain scan, pour tout le foyer.' } }); break; }
   case 'offsearch': {
    const q = (SH.q || '').trim(); if (!q || busy) break; busy = true; $('#mxl').innerHTML = list();
    offSearch(q).then(r => { if (!SH) return; SH.off = r; if (!r.length) toast('Aucun produit trouvé en ligne'); }).catch(() => toast('Open Food Facts ne répond pas, réessaie plus tard'))
