@@ -458,3 +458,4 @@ button svg{vertical-align:-4px}
 .tf-pl{display:flex;gap:10px;align-items:center}.tf-pl .grow b{display:block}
 .tf-pl button.on{background:var(--pri2);color:var(--pri)}
 .tf-list li .grow{min-width:0;overflow-wrap:anywhere}
+.mu-low{margin:4px 0 8px}.mu-low.on{background:var(--pri2);color:var(--pri)}
