@@ -396,9 +396,9 @@ function vRoutine(r) {
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(r.name)}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   <div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
- ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:13px;margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
+ ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance guidée' : 'Commencer la séance guidée'}</button>
- <p class="mut" style="font-size:13px;margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
   <div class="row" style="align-items:flex-start">${fig(x.ex, 44, false) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, false)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
@@ -420,7 +420,7 @@ function vPicker(has) {
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
- <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
 function rValidate() {
@@ -455,7 +455,7 @@ function vVideos() {
  <p class="mut" style="margin:4px 0 0">Pilates, fessiers, abdos : touche une vidéo pour l’ouvrir dans YouTube, puis « Fait » pour la noter.</p>
  <div class="chips">${VIDS.map((x, k) => `<button data-mu="vcat" data-v="${k}" class="${k === vidCat ? 'on' : ''}">${esc(x.c)}</button>`).join('')}</div>
  ${cat.l.map(([t, ch, lg, mn, url], k) => `<div class="mu-v"><a class="grow" href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(t)}</b><small>${esc(ch)} · ${lg === 'fr' ? 'français' : 'anglais'} · ~${mn} min</small></a><button class="s" data-mu="vdone" data-k="${k}">Fait</button></div>`).join('')}
- <p class="mut" style="font-size:12.5px;margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
+ <p class="mut" style="font-size:var(--t-xs);margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
 }
 
 function view() {
@@ -504,7 +504,7 @@ function vRecords(L) {
   const es = L.filter(e => norm(e.ex) === norm(x)), b = es.reduce((a, e) => e1rm(e.kg, e.reps) > e1rm(a.kg, a.reps) ? e : a, es[0]), h = es.reduce((a, e) => e.kg > a.kg ? e : a, es[0]);
   const pg = progs().find(p => norm(p.ex) === norm(x)), est = e1rm(b.kg, b.reps);
   return `<div class="mu-rr"><div class="grow"><b>${esc(nm(x))}</b><small>Plus lourd : ${h.reps} × ${kg(h.kg)} kg · meilleure série : ${b.reps} × ${kg(b.kg)} kg</small>${pg && pg.max && est > pg.max ? `<button class="s" data-mu="newmax" data-id="${pg.id}" data-v="${est}" style="margin-top:6px">Passer mon max à ${kg(est)} kg</button>` : ''}</div><span><b>${kg(est)}</b><small>max estimé</small></span></div>`; }).join('')}</div>
- <p class="mut" style="font-size:13px;margin:8px 0 0">Max estimé avec la formule d’Epley (charge × (1 + reps/30)).</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Max estimé avec la formule d’Epley (charge × (1 + reps/30)).</p></div>`;
 }
 function vChart(L) {
  const ex = exList(L).filter(x => new Set(L.filter(e => norm(e.ex) === norm(x) && e.kg > 0).map(e => e.d)).size >= 2); if (!ex.length) return '';
@@ -519,7 +519,7 @@ function vChart(L) {
  <svg class="mu-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Max estimé ${esc(chartEx)}, de ${kg(vs[0])} à ${kg(vs[vs.length - 1])} kg">
   <line x1="${pad}" x2="${W - pad}" y1="${H - pad}" y2="${H - pad}" class="ax"/><polyline points="${xy.map(p => p.join(',')).join(' ')}"/>${xy.map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k === xy.length - 1 ? 4.5 : 3}"/>`).join('')}
   <text x="${pad}" y="11">${kg(hi)} kg</text><text x="${pad}" y="${H - 1}" class="d">${dd(pts[0][0])}</text><text x="${W - pad}" y="${H - 1}" class="d" text-anchor="end">${dd(pts[pts.length - 1][0])}</text></svg>
- <p class="mut" style="font-size:13px;margin:4px 0 0">Max estimé de la meilleure série de chaque jour.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Max estimé de la meilleure série de chaque jour.</p></div>`;
 }
 function vHist(L) {
  if (!L.length) return '';
@@ -580,12 +580,12 @@ function draw() {
  if (SH.mode === 'how') {
   const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
   el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
-  ${enOf(x.ex) ? `<p class="mut" style="margin:-4px 0 8px;font-size:13.5px">Dans les vidéos : « ${esc(enOf(x.ex))} »</p>` : ''}
+  ${enOf(x.ex) ? `<p class="mut" style="margin:-4px 0 8px;font-size:var(--t-s)">Dans les vidéos : « ${esc(enOf(x.ex))} »</p>` : ''}
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
   <a class="big mu-yt" href="${esc(yt((enOf(x.ex) || x.ex) + ' exercice comment faire'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
-  <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
-  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
+  <p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
+  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:var(--t-xs);margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
  if (SH.mode === 'vid') {
@@ -593,7 +593,7 @@ function draw() {
   el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
   <label class="mu-f">Nom<input data-vf="ex" value="${esc(e.ex)}" placeholder="Fitaya fessiers, Pilates, Zumba…" autocomplete="off"></label>
   <label class="mu-f">Durée (min)<input inputmode="numeric" data-vf="min" value="${esc(e.min)}" placeholder="30"></label>
-  <p class="mut" style="font-size:13.5px">Elle compte comme jour de sport pour tes objectifs du jour.</p>
+  <p class="mut" style="font-size:var(--t-s)">Elle compte comme jour de sport pour tes objectifs du jour.</p>
   <button class="p big" data-mu="savevid">Enregistrer</button>`;
   return;
  }
@@ -611,9 +611,9 @@ function draw() {
  <label class="mu-f">Nom<input data-pf="name" value="${esc(p.name)}"></label>
  <label class="mu-f">Exercice principal<input list="muex" data-pf="ex" value="${esc(p.ex)}" placeholder="Développé couché" autocomplete="off"></label>
  <div class="mu-3"><label class="mu-f">Ton max (1 rep)<input inputmode="decimal" data-pf="max" value="${esc(p.max ? kg(p.max) : '')}" placeholder="120"></label><label class="mu-f">% du max<input inputmode="decimal" data-pf="pct" value="${esc(p.pct)}"></label><label class="mu-f">Référence (kg)<input inputmode="decimal" data-pf="ref" value="${esc(p.ref ? kg(p.ref) : '')}" placeholder="108"></label></div>
- <p class="mut" style="font-size:13px;margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
  <h4 class="mu-h4">Séances du cycle</h4>
- <p class="mut" style="font-size:13px;margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
+ <p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
  ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}"><button class="s" data-mu="${k ? 'upstep' : 'delstep'}" data-k="${k}" aria-label="${k ? 'Monter' : 'Retirer'}" ${!k && p.steps.length < 2 ? 'disabled' : ''}>${ico(k ? I.upa : I.x, 14)}</button></div>`).join('')}
  <button class="s" data-mu="addstep">${ico(I.plus, 14)} Ajouter une séance</button>
  <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>

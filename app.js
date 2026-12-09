@@ -119,7 +119,7 @@ function stravaScreen() {
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
  <p class="mut">${ok ? `Compte ${esc(r.n || 'Strava')} relié au profil ${esc(S?.mxp?.[r.p]?.name || '')}. Tes séances arrivent dans le Journal.` : esc(why)}</p>
  <button class="p big" data-lm="stdone">Continuer</button>
- <p class="mut" style="font-size:13px;margin-bottom:0">Si tu utilises La MACRO depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises La MACRO depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
 }
 const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function santeScreen() {
@@ -172,14 +172,14 @@ function pinScreen(msg) {
   <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 56)}</div>
   <h2 class="lm-t">La MACRO</h2>
   <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, reliées aux menus de votre foyer.</p>
-  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer</label>
-  <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:20px;letter-spacing:.06em">
-  ${msg ? `<p style="color:#FF3B30;font-size:14px">${esc(msg)}</p>` : ''}
+  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:var(--t-s);margin-bottom:4px">Code du foyer</label>
+  <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:min(calc(20*var(--u)),27px);letter-spacing:.06em">
+  ${msg ? `<p style="color:#FF3B30;font-size:var(--t-s)">${esc(msg)}</p>` : ''}
   <button class="p big" data-lm="join" style="margin-top:12px">Se connecter</button>
-  <p class="mut" style="font-size:13px">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p>
+  <p class="mut" style="font-size:var(--t-s)">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p>
   <div class="lm-or"><span>Pas de code ?</span></div>
   <button class="big" data-lm="create">Créer un foyer</button>
-  <p class="mut" style="font-size:13px;margin-bottom:0">Pour utiliser La MACRO seul ou avec ta famille. Le code de ce foyer marche aussi dans Menu Maison si vous voulez les menus plus tard.</p></div>`;
+  <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Pour utiliser La MACRO seul ou avec ta famille. Le code de ce foyer marche aussi dans Menu Maison si vous voulez les menus plus tard.</p></div>`;
 }
 
 /* Nouveau foyer (sans Menu Maison) : même format, Menu Maison le complétera s'il est ouvert un jour avec ce code */
@@ -203,7 +203,7 @@ function codeScreen() {
  <p class="mut">Garde ce code : il sert à retrouver vos données et à inviter quelqu’un.</p>
  <div class="lm-code">${esc(fmtCode(c))}</div>
  <div class="row" style="margin:14px 0 6px"><button class="big" data-lm="copylink" style="flex:1">Copier le lien d’invitation</button></div>
- <p class="mut" style="font-size:13px">La personne ouvre le lien et choisit son profil, ou tape le code dans La MACRO.</p>
+ <p class="mut" style="font-size:var(--t-s)">La personne ouvre le lien et choisit son profil, ou tape le code dans La MACRO.</p>
  <button class="p big" data-lm="go">Continuer</button></div>`;
  window._lmLink = link;
 }
