@@ -560,14 +560,14 @@ let RT = null;
 function startRest(s, soft, lab) {
  if (soft && RT) return; clearInterval(RT?.iv); const end = Date.now() + s * 1000;
  let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="rest30">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
- RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick();
+ RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
  if (!RT) return; const left = Math.max(0, Math.round((RT.end - Date.now()) / 1000)), el = $('#murest'); if (!el) return;
  el.querySelector('span').textContent = `${RT.lab} ${Math.floor(left / 60)}:${p2(left % 60)}`;
  if (!left) { stopRest(); navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
 }
-function stopRest() { clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
+function stopRest() { if (RT && RT.end > Date.now() + 1000) window.NATIVE?.restCancel(); clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
 
 /* ---------- Feuille : cycle ou perf libre ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="mum" role="dialog" aria-modal="true"><div class="sheet" id="mus"></div></div>');

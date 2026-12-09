@@ -604,6 +604,10 @@ function vHealth() {
   body: `{"p_code":"${sp.code}","p_ops":[{"p":"mxa.${me}.[Jour]","v":{"act":"[Actives]","rest":"[Repos]","steps":"[Pas]","ex":"[Exercice]","at":"[Heure]"}}]}`, simple });
  const days = Object.keys(MM().S.mxa?.[me] || {}).sort(), last = days.at(-1), la = last && actOf(last);
  const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
+ if (window.NATIVE) return `<h2 id="mxhealth">Apple Santé et Apple Watch</h2><div class="card">
+ <p class="mut" style="margin-top:0">${la ? `Dernière mise à jour : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Calories actives, pas, minutes d’exercice et séances de l’Apple Watch arrivent tout seuls dans le Journal, à chaque ouverture de l’app.</p>
+ <button class="p big mx-ib" data-mx="hksync">${ico(I.watch)}${la?.src === 'healthkit' ? 'Mettre à jour maintenant' : 'Relier Apple Santé'}</button>
+ <p class="mx-fine">Les données d’Apple Santé restent entre ton iPhone et ton foyer : jamais de publicité, jamais revendues.</p></div>`;
  return `<h2 id="mxhealth">Apple Santé et Apple Watch</h2><div class="card">
  <p class="mut" style="margin-top:0">${la ? `Dernier envoi : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Seul un Raccourci iPhone peut lire Santé. Il se crée une fois, sur le téléphone de ${esc(P().name)}. Pour Strava gratuitement : dans Strava, Réglages → Gérer les applis et appareils → Santé → « Envoyer vers Santé ».</p>
  <ol class="mx-steps">
@@ -987,6 +991,7 @@ async function startScan() {
  const v = $('#mxv'), st = $('#mxst'); if (!v) return;
  if (!navigator.mediaDevices?.getUserMedia) { st.textContent = 'Caméra indisponible ici : tape les chiffres ou utilise une photo.'; return; }
  const done = code => { if (!SH || SH.mode !== 'scan') return; navigator.vibrate?.(60); stopScan(); lookup(code); };
+ if (window.NATIVE) { st.textContent = 'Ouverture du scanner…'; const code = await NATIVE.scan(); if (code) return done(code); st.textContent = 'Scan annulé : tape les chiffres ou réessaie.'; return; }
  try {
   if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats?.() || []).includes('ean_13')) {
    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
@@ -1093,6 +1098,7 @@ document.addEventListener('click', e => {
    gone[`mxp.${me}`] = undefined; MM()?.setMany?.(gone);
    try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(ME_K); } catch (e) {}
    me = ''; closeSheet(); rerender(); scrollTo(0, 0); toast('Profil et données supprimés'); break; }
+  case 'hksync': NATIVE?.health.sync(me).then(v => { if (v) { toast('Apple Santé à jour'); rerender(); } }).catch(() => toast('Apple Santé n’a pas répondu : vérifie l’accès dans Réglages → Santé → Accès aux données')); break;
   case 'ean': lookup($('#mxean')?.value); break;
   case 'range': range = +b.dataset.n; rerender(); break;
   case 'weight': { const v = num($('#mxw')?.value); if (v < 30 || v > 300) return toast('Poids entre 30 et 300 kg'); X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); rerender(); toast('Poids noté'); break; }
