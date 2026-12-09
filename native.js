@@ -1,4 +1,4 @@
-/* La MACRO — passerelle vers les fonctions natives de l'iPhone, active seulement dans l'app iOS (Capacitor).
+/* Toque & Fonte — passerelle vers les fonctions natives de l'iPhone, active seulement dans l'app iOS (Capacitor).
    Dans le navigateur (GitHub Pages), window.NATIVE vaut null et l'app garde son fonctionnement web.
    Les extensions natives sont appelées par leur nom (registerPlugin), sans outil de compilation. */
 (() => {
@@ -30,7 +30,7 @@ window.NATIVE = {
  async restAt(endMs, text) {
   try { const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
    await Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {});
-   await Notif.schedule({ notifications: [{ id: 7001, title: 'La MACRO', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+   await Notif.schedule({ notifications: [{ id: 7001, title: 'Toque & Fonte', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
   } catch (e) {}
  },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },

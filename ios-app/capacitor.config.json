@@ -1,6 +1,6 @@
 {
   "appId": "fr.lamacro.app",
-  "appName": "La MACRO",
+  "appName": "Toque & Fonte",
   "webDir": "www",
   "ios": {
     "contentInset": "never",
