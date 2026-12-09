@@ -2,7 +2,8 @@
    L'utilisateur choisit 1 à 3 plats pour la semaine, l'app les répartit sur 5 jours,
    calcule les quantités pour chaque profil du foyer et remplit la liste de courses.
    Données du foyer (synchronisées) :
-     mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', who: [ids des profils] }
+     mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
+     mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates']   goûts
      mxl.<id>     = { n, q }            articles ajoutés à la main
      mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
 (() => {
@@ -56,11 +57,14 @@ const FILTRES = [['tout', 'Tous'], ['leger', 'Légers'], ['vege', 'Végétariens
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', part: +p?.part || 1 })).filter(p => p.name);
+const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', part: +p?.part || 1, nogo: Array.isArray(p?.nogo) ? p.nogo : [] })).filter(p => p.name);
+/* Goûts : ce que chacun ne mange pas */
+const GOUTS = [['poisson', 'Pas de poisson'], ['viande', 'Pas de viande'], ['pates', 'Pas de pâtes']];
+const refus = (d, who) => profils().filter(p => who.includes(p.id) && p.nogo.some(t => d.tags.includes(t))).map(p => p.name);
 function plan() {
  const wk = weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', who: who.length ? who : ps.map(p => p.id) };
+ return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', who: who.length ? who : ps.map(p => p.id) };
 }
 const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
 
@@ -70,12 +74,14 @@ function slots(pl) {
  const out = []; pl.d.forEach((id, i) => { const c = Math.floor(n / k) + (i < n % k ? 1 : 0); for (let j = 0; j < c; j++) out.push(id); });
  return out;
 }
+/* Soirs légers : portion du soir réduite. Auto = le soir ne dépasse pas ~450 kcal la portion. */
+const soirF = (pl, d) => pl.c !== 'both' || pl.l === 'non' ? 1 : pl.l === 'oui' ? 0.75 : Math.min(1, 450 / d.kcal);
 const factor = pl => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + p.part, 0) || 1;
 
 /* Liste de courses calculée */
 function needs(pl) {
  const f = factor(pl), tot = {};
- slots(pl).forEach(id => { const d = byId(id); for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f; });
+ slots(pl).forEach((id, i) => { const d = byId(id), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
  return Object.entries(tot).map(([n, g]) => ({ k: slug(n), n, q: qty(n, g), r: ING[n][2] }));
 }
 function qty(n, g) {
@@ -114,15 +120,18 @@ function view() {
   <div class="row" style="margin-top:12px"><button class="grow" data-rp="pick">Changer les plats</button><button class="p grow" data-rp="go-courses">${svg(IC.cart)} Ma liste</button></div></div>`;
   h += `<h2>Répartition</h2><div class="card tf-week">${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
-   return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
+   return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir${so && soirF(pl, byId(so)) < 1 ? ` · léger, ${Math.round(byId(so).kcal * soirF(pl, byId(so)))} kcal` : ''}</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
   }).join('')}</div>`;
  }
  h += `<h2>Réglages de la semaine</h2><div class="card">
   <p class="tf-lab">Repas préparés à l’avance</p>
   <div class="seg" role="group" aria-label="Repas préparés"><button data-rp="c" data-v="midi" class="${pl.c === 'midi' ? 'on' : ''}" aria-pressed="${pl.c === 'midi'}">Midis (5)</button><button data-rp="c" data-v="both" class="${pl.c === 'both' ? 'on' : ''}" aria-pressed="${pl.c === 'both'}">Midis et soirs (10)</button></div>
+  ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
   ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Quantités calculées pour ${String(Math.round(f * 10) / 10).replace('.', ',')} portion${f > 1 ? 's' : ''} par repas. La portion de chacun se règle dans ses objectifs.</p>` : ''}
  </div>`;
+ if (ps.length) h += `<h2>Goûts de chacun</h2><div class="card">${ps.map(p => `<p class="tf-lab">${esc(p.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>`).join('')}
+  <p class="mut" style="font-size:var(--t-s);margin:10px 0 0">Les plats qui ne plaisent pas à quelqu’un passent en bas de la liste, avec son prénom.</p></div>`;
  return h;
 }
 
@@ -143,13 +152,13 @@ function courses() {
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
 function sheet() {
- const L = PLATS.filter(d => F === 'tout' || (F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F)));
+ const who = plan().who, L = PLATS.filter(d => F === 'tout' || (F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length}/3 choisis. Les quantités sont pour une portion standard.</p>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
   <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id); return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${svg(IC.clock, 14)} ${d.min} min${d.tags.includes('leger') ? ' · léger' : ''}</small></span></button></li>`; }).join('')}</ul>
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${svg(IC.clock, 14)} ${d.min} min${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 let lastFocus = null;
@@ -161,7 +170,7 @@ function openPick() {
 function closePick() { $('#rpm')?.remove(); SEL = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
-function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, who: pl.who, ...ch }); }
+function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, who: pl.who, ...ch }); }
 
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
@@ -172,6 +181,8 @@ document.addEventListener('click', async e => {
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if (SEL.length < 3) SEL.push(id); else m?.toast?.('3 plats maximum : retire-en un d’abord'); sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
+ else if (a === 'l') setPlan({ l: b.dataset.v });
+ else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
