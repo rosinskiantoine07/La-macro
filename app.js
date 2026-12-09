@@ -161,7 +161,7 @@ function render() {
  const who = window.MX?.who?.();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['muscu', 'Muscu'], ['drive', 'Produits']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Sections">${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['muscu', 'Muscu'], ['drive', 'Produits']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
  if (tab === 'drive') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
 }
 
@@ -242,4 +242,28 @@ window.addEventListener('DOMContentLoaded', () => {
  const c = fromHash || LS.get('lm_code');
  c ? connect(c) : pinScreen();
 });
+})();
+
+// Accessibilité des fenêtres (feuilles du bas) : quand l'une s'ouvre, VoiceOver et le clavier y entrent ;
+// quand elle se ferme, on revient sur le bouton qui l'a ouverte. Échap ferme la fenêtre.
+(() => {
+ const opened = new Map();
+ const sel = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+ const watch = new MutationObserver(ms => ms.forEach(m => {
+  const d = m.target; if (d.getAttribute?.('role') !== 'dialog') return;
+  const on = d.classList.contains('on');
+  if (on && !opened.has(d)) {
+   opened.set(d, document.activeElement);
+   setTimeout(() => { if (d.contains(document.activeElement)) return; const f = d.querySelector('h3,h2') || d.querySelector(sel); if (!f) return; if (!f.matches(sel)) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }, 60);
+  } else if (!on && opened.has(d)) {
+   const back = opened.get(d); opened.delete(d);
+   if (back && document.contains(back) && !document.querySelector('[role="dialog"].on')) back.focus({ preventScroll: true });
+  }
+ }));
+ watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = [...document.querySelectorAll('[role="dialog"].on')].pop(); if (!d) return;
+  d.querySelector('[aria-label="Fermer"]')?.click();
+ });
 })();
