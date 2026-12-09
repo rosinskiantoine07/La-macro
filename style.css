@@ -37,6 +37,7 @@
  --t-l:min(calc(18*var(--u)),36px);   /* titres de bloc, valeurs */
  --ink:#17211C;       /* surfaces sombres (carte du jour, séance) : restent sombres en mode sombre */
  --onp:#FFFFFF;       /* texte sur la couleur principale */
+ --warn:#9A5F0B;      /* ambre lisible en texte (4,9:1) ; --mc reste pour les barres */
  --seg:#E4E6DF;
  --navbg:rgba(249,250,247,.9);
  color-scheme:light;
@@ -125,7 +126,7 @@ body .mx-h4{font:600 var(--t-s) var(--fu);color:var(--mut)}
 
 /* La carte du jour */
 body .mx-hero{background:var(--ink);color:#F2F4EF;padding:20px 18px;border-radius:22px;
- --mp:#EE8A7C;--mc:#EDBB5C;--mf:#8DB1E4;--mut:#A3ADA5;--bd:rgba(255,255,255,.14)}
+ --mp:#EE8A7C;--mc:#EDBB5C;--mf:#8DB1E4;--mut:#A3ADA5;--bd:rgba(255,255,255,.14);--warn:#EDBB5C}
 body .mx-hero .mx-ring .t{stroke:rgba(255,255,255,.1)}
 body .mx-hero .mx-ring .v{stroke:#8FD3B0}
 body .mx-hero .mx-ring .v.over{stroke:#EE8A7C}
@@ -341,10 +342,14 @@ body .mx-hero{container-type:inline-size}
 body .mx-qa{grid-template-columns:repeat(auto-fit,minmax(min(100%,9em),1fr))}
 body .mx-mh{flex-wrap:wrap;column-gap:10px}
 
+/* Cibles tactiles : les petits boutons gardent leur look mais se touchent sur au moins 44 × 44 pt (recommandation Apple) */
+button.s,.mx-x,.mu-del,.mu-q,.mx-step.sm button,.mu-st .s,.mu-rb,.mx-date .s{position:relative}
+button.s::after,.mx-x::after,.mu-del::after,.mu-q::after,.mx-step.sm button::after,.mu-st .s::after,.mu-rb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+
 /* Mode sombre : suit le réglage de l'iPhone. Même idée de carnet, papier nuit et encre claire. */
 @media (prefers-color-scheme:dark){
  :root{--bg:#0E1411;--card:#18201C;--txt:#E6EBE6;--mut:#A0AAA2;--bd:#2B352F;--pri:#7FC9A3;--pri2:#1C3229;--fill:#232D28;--seg:#1F2823;
-  --navbg:rgba(20,27,23,.88);--ink:#1F2B25;--onp:#0E1411;--wa:#6BB8DC;--mp:#EE8A7C;--mc:#EDBB5C;--mf:#8DB1E4;color-scheme:dark}
+  --navbg:rgba(20,27,23,.88);--warn:#EDBB5C;--ink:#1F2B25;--onp:#0E1411;--wa:#6BB8DC;--mp:#EE8A7C;--mc:#EDBB5C;--mf:#8DB1E4;color-scheme:dark}
  body .mx-hero,.mu-top{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
  .card{box-shadow:none}
  .ban.w{background:#3A2418;color:#F3B48E}

@@ -521,7 +521,7 @@ function vActivity(eaten) {
  return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${a ? `<button class="s mx-sync" data-mx="runsc">${a.at ? 'Santé ' + esc(String(a.at).slice(0, 5)) : 'Santé'}</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div>
  ${a ? `<div class="mx-act"><div><b>${fmt(act)}</b>kcal actives</div><div><b>${fmt(rest)}</b>kcal au repos</div><div><b>${fmt(num(a.steps))}</b>pas</div><div><b>${fmt(num(a.ex))}</b>min d’exercice</div></div>` : ''}
  ${sv.length ? `<div class="mx-runs">${sv.map(v => `<div class="mx-run"><span class="mx-rt2">${ico(sportIco(v.type), 20)}</span><span class="grow"><b>${esc(v.name)}</b><small>${[v.src === 'sante' && v.start ? v.start : '', v.dur ? dur(v.dur) : '', v.dist ? km(v.dist) : '', v.hr ? v.hr + ' bpm' : '', v.up > 30 ? '+' + v.up + ' m' : ''].filter(Boolean).join(' · ')}</small></span><b class="mx-rk">${v.kcal ? fmt(v.kcal) + ' kcal' : '—'}</b></div>`).join('')}</div>` : ''}
- ${spent ? `<div class="mx-eq" style="margin-top:10px"><div><span>Dépensé aujourd’hui</span><b>${fmt(spent)} kcal</b></div>${eaten ? `<div><span>Bilan (mangé − dépensé)</span><b style="color:${bal > 0 ? 'var(--mc)' : 'var(--pri)'}">${bal > 0 ? '+' : '−'}${fmt(Math.abs(bal))} kcal</b></div>` : ''}</div>`
+ ${spent ? `<div class="mx-eq" style="margin-top:10px"><div><span>Dépensé aujourd’hui</span><b>${fmt(spent)} kcal</b></div>${eaten ? `<div><span>Bilan (mangé − dépensé)</span><b style="color:${bal > 0 ? 'var(--warn)' : 'var(--pri)'}">${bal > 0 ? '+' : '−'}${fmt(Math.abs(bal))} kcal</b></div>` : ''}</div>`
   : sk ? `<div class="mx-eq" style="margin-top:10px"><div><span>Séances du jour</span><b>${fmt(sk)} kcal</b></div></div>` : ''}
  <p class="mx-fine" style="margin-bottom:0">Les calories brûlées ne s’ajoutent pas à ton objectif : le coach tient déjà compte de ton activité réelle chaque lundi.</p></div>`;
 }
@@ -661,14 +661,14 @@ function vProg() {
  const W = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1), tr = trend(), tn = trendAt(tr, today()), tw = trendAt(tr, addDays(today(), -7));
  return `<div class="seg" style="margin-bottom:10px">${[[7, '7 jours'], [30, '30 jours']].map(([n, l]) => `<button data-mx="range" data-n="${n}" class="${range === n ? 'on' : ''}">${l}</button>`).join('')}</div>
  <div class="card"><div class="mx-mh"><h3>Calories par jour</h3><span>objectif ${fmt(T.kcal)}</span></div>
- ${lg.length ? `<div class="mx-fig" id="mxk"><svg></svg></div>` : `<p class="mut">Rien de noté sur cette période pour l’instant.</p>`}</div>
+ ${lg.length ? `<div class="mx-fig" id="mxk" role="img" aria-label="${esc(`Calories sur ${range} jours : moyenne ${fmt(avg('kcal'))} kcal par jour pour un objectif de ${fmt(T.kcal)}, ${lg.filter(r => r.t.kcal > T.kcal).length} jour${lg.filter(r => r.t.kcal > T.kcal).length > 1 ? 's' : ''} au-dessus sur ${lg.length} noté${lg.length > 1 ? 's' : ''}.`)}"><svg></svg></div>` : `<p class="mut">Rien de noté sur cette période pour l’instant.</p>`}</div>
  ${vSportWeek()}
  <div class="card"><div class="mx-mh"><h3>Moyennes</h3><span>${lg.length} jour${lg.length > 1 ? 's' : ''} noté${lg.length > 1 ? 's' : ''}</span></div>
  <div class="mx-stats"><div><b>${fmt(avg('kcal'))}</b>kcal / jour</div><div><b>${streak} j</b>série en cours</div></div>${bars({ p: avg('p'), c: avg('c'), f: avg('f') }, T)}</div>
  <div class="card"><div class="mx-mh"><h3>Poids</h3><span>${W.length ? 'dernière pesée ' + kg(+W.at(-1)[1]) + ' kg' : ''}</span></div>
  ${tn != null ? `<div class="mx-stats" style="margin-bottom:10px"><div><b>${kg(tn)} kg</b>tendance</div><div><b>${tw != null && W.length > 1 ? kg(tn - tw, true) + ' kg' : '—'}</b>sur 7 jours</div></div>` : ''}
  <div class="row"><input id="mxw" inputmode="decimal" placeholder="Poids du jour (kg)" value="${X.weights[today()] ?? ''}"><button class="p" data-mx="weight">Noter</button></div>
- ${W.length > 1 ? `<div class="mx-fig" id="mxwc"><svg></svg></div>` : '<p class="mx-fine">Pèse-toi le matin à jeun, idéalement chaque jour : la tendance gomme les variations d’eau et de repas.</p>'}${W.length > 1 ? '<p class="mx-fine" style="margin-bottom:0">Points : pesées. Ligne : tendance, ce qui compte vraiment.</p>' : ''}</div>
+ ${W.length > 1 ? `<div class="mx-fig" id="mxwc" role="img" aria-label="${esc(`Poids : ${W.length} pesées, de ${kg(+W[0][1])} kg à ${kg(+W.at(-1)[1])} kg${tn != null ? `, tendance actuelle ${kg(tn)} kg` : ''}.`)}"><svg></svg></div>` : '<p class="mx-fine">Pèse-toi le matin à jeun, idéalement chaque jour : la tendance gomme les variations d’eau et de repas.</p>'}${W.length > 1 ? '<p class="mx-fine" style="margin-bottom:0">Points : pesées. Ligne : tendance, ce qui compte vraiment.</p>' : ''}</div>
  ${vMeas()}`;
 }
 function drawCharts() {

@@ -243,3 +243,11 @@ window.addEventListener('DOMContentLoaded', () => {
  c ? connect(c) : pinScreen();
 });
 })();
+
+// Boutons à choix (7 jours / 30 jours, repas, jours de sport, durées…) : VoiceOver annonce lequel est sélectionné.
+(() => {
+ const SEL = '.seg button,.chips button,.mx-type button,.mx-wd button,.mu-dur button,.mx-seg button';
+ let t = 0;
+ const mark = () => { t = 0; document.querySelectorAll(SEL).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
+ new MutationObserver(() => { if (!t) t = requestAnimationFrame(mark); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+})();
