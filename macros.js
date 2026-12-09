@@ -759,7 +759,9 @@ function vObj() {
  ${vFoyer()}
  <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
  <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div></div>
- <button class="big" data-mx="delp" style="color:#FF3B30;margin-top:4px">Supprimer le profil ${esc(P()?.name || '')}</button>`;
+ <button class="big" data-mx="delp" style="color:#FF3B30;margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
+ <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>
+ <p class="mx-fine">Valeurs nutritionnelles des produits : <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base libre (licence ODbL). <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>`;
 }
 function vFoyer() {
  const c = MM()?.supa?.code; if (!c) return '';
@@ -1084,8 +1086,13 @@ document.addEventListener('click', e => {
    useProfile(id); closeSheet(); sub = 'obj'; rerender(); scrollTo(0, 0); toast(`Profil ${nm} créé : règle tes portions et tes objectifs`); break; }
   case 'part': G.part = +b.dataset.v; savePortions(); toast('Portion enregistrée'); break;
   case 'delp': {
-   if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 3000); return toast('Appuie encore pour supprimer ce profil (son journal sur ce téléphone est gardé)'); }
-   delArm = null; MM()?.setMany?.({ [`mxp.${me}`]: undefined }); me = ''; try { localStorage.removeItem(ME_K); } catch (e) {} closeSheet(); rerender(); scrollTo(0, 0); break; }
+   if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 4000); return toast('Appuie encore pour tout effacer : profil, journal, pesées, séances et liens Strava / Santé de ce profil, ici et dans le foyer'); }
+   // Suppression complète (exigée par Apple, règle 5.1.1) : toutes les données synchronisées du profil + celles de ce téléphone
+   delArm = null; const S0 = MM()?.S || {}, gone = {};
+   Object.keys(S0).filter(k => /^mx[a-z]*$/.test(k) && S0[k] && typeof S0[k] === 'object' && me in S0[k]).forEach(k => { gone[`${k}.${me}`] = undefined; });
+   gone[`mxp.${me}`] = undefined; MM()?.setMany?.(gone);
+   try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(ME_K); } catch (e) {}
+   me = ''; closeSheet(); rerender(); scrollTo(0, 0); toast('Profil et données supprimés'); break; }
   case 'ean': lookup($('#mxean')?.value); break;
   case 'range': range = +b.dataset.n; rerender(); break;
   case 'weight': { const v = num($('#mxw')?.value); if (v < 30 || v > 300) return toast('Poids entre 30 et 300 kg'); X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); rerender(); toast('Poids noté'); break; }
