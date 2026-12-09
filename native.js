@@ -1,0 +1,61 @@
+/* La MACRO — passerelle vers les fonctions natives de l'iPhone, active seulement dans l'app iOS (Capacitor).
+   Dans le navigateur (GitHub Pages), window.NATIVE vaut null et l'app garde son fonctionnement web.
+   Les extensions natives sont appelées par leur nom (registerPlugin), sans outil de compilation. */
+(() => {
+'use strict';
+const C = window.Capacitor;
+if (!C?.isNativePlatform?.()) { window.NATIVE = null; return; }
+const P = n => C.registerPlugin(n);
+const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar');
+document.documentElement.classList.add('native');
+
+// Vibrations → retour haptique d'iPhone (navigator.vibrate n'existe pas sur iOS)
+navigator.vibrate = pattern => { const ms = Array.isArray(pattern) ? pattern[0] : pattern; (ms >= 150 ? Haptics.notification({ type: 'SUCCESS' }) : Haptics.impact({ style: ms >= 50 ? 'MEDIUM' : 'LIGHT' })).catch(() => {}); return true; };
+// Feuille de partage native
+navigator.share = d => Share.share({ title: d.title, text: d.text, url: d.url, dialogTitle: d.title });
+
+// Barre d'état : suit le mode clair / sombre
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const bar = () => StatusBar.setStyle({ style: dark.matches ? 'DARK' : 'LIGHT' }).catch(() => {});
+bar(); dark.addEventListener?.('change', bar);
+
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const sum = async (dataType, start, end) => { const r = await Health.queryAggregated({ dataType, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' }); return Math.round((r.samples || []).reduce((a, s) => a + (+s.value || 0), 0)); };
+
+window.NATIVE = {
+ platform: 'ios',
+ // Scanner de codes-barres d'Apple (plein écran). Renvoie le code, ou '' si annulé.
+ async scan() { try { const r = await Scanner.scanBarcode({ hint: 17, scanInstructions: 'Vise le code-barres du produit', scanButton: false }); return String(r?.ScanResult || '').replace(/\D/g, ''); } catch (e) { return ''; } },
+ // Notification à la fin du repos, même si l'app est en arrière-plan
+ async restAt(endMs, text) {
+  try { const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
+   await Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {});
+   await Notif.schedule({ notifications: [{ id: 7001, title: 'La MACRO', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+  } catch (e) {}
+ },
+ restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },
+ health: {
+  async available() { try { return !!(await Health.isAvailable()).available; } catch (e) { return false; } },
+  // Lit l'activité du jour dans Apple Santé et l'écrit au même endroit que l'ancien Raccourci (mxa.<profil>.<jour>)
+  async sync(profile) {
+   if (!/^p[a-z0-9]+$/i.test(profile || '')) return null;
+   await Health.requestAuthorization({ read: ['calories', 'basalCalories', 'steps', 'exerciseTime', 'workouts', 'weight'] });
+   const now = new Date(), start = new Date(now); start.setHours(0, 0, 0, 0);
+   const [act, rest, steps, ex] = await Promise.all(['calories', 'basalCalories', 'steps', 'exerciseTime'].map(t => sum(t, start, now).catch(() => 0)));
+   let w = [];
+   try { const r = await Health.queryWorkouts({ startDate: start.toISOString(), endDate: now.toISOString() });
+    w = (r.workouts || []).slice(0, 12).map(x => ({ name: String(x.workoutType || 'Séance').slice(0, 40), type: String(x.workoutType || '').slice(0, 40), start: x.startDate ? new Date(x.startDate).toTimeString().slice(0, 5) : '', dur: Math.round(+x.duration || 0), kcal: Math.round(+x.totalEnergyBurned || 0) })); } catch (e) {}
+   const v = { act: String(act), rest: String(rest), steps: String(steps), ex: String(ex), w, at: now.toTimeString().slice(0, 5), src: 'healthkit' };
+   await window.MM?.setMany?.({ [`mxa.${profile}.${ymd(now)}`]: v });
+   try { localStorage.setItem('mx:hk:' + profile, '1'); } catch (e) {}
+   return v;
+  }
+ }
+};
+
+// Au retour dans l'app : resynchronise Apple Santé pour le profil qui l'a activé
+App.addListener('appStateChange', s => {
+ if (!s.isActive) return; const me = (() => { try { return localStorage.getItem('mx:me'); } catch (e) { return null; } })();
+ if (me && localStorage.getItem('mx:hk:' + me)) window.NATIVE.health.sync(me).then(() => window.MM?.rerender?.()).catch(() => {});
+});
+})();
