@@ -3,6 +3,7 @@
    calcule les quantités pour chaque profil du foyer et remplit la liste de courses.
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
+     mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
      mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates']   goûts
      mxl.<id>     = { n, q }            articles ajoutés à la main
      mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
@@ -14,7 +15,7 @@ const MM = () => window.MM;
 const S = () => MM()?.S || {};
 const z = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
-const slug = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const slug = s => String(s).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 
 /* Ingrédients : kcal et protéines pour 100 g cru (table Ciqual arrondie), rayon, poids d'une unité si vendu à la pièce */
 const ING = {
@@ -64,7 +65,7 @@ const refus = (d, who) => profils().filter(p => who.includes(p.id) && p.nogo.som
 function plan() {
  const wk = weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', who: who.length ? who : ps.map(p => p.id) };
+ return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), who: who.length ? who : ps.map(p => p.id) };
 }
 const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
 
@@ -79,11 +80,22 @@ const soirF = (pl, d) => pl.c !== 'both' || pl.l === 'non' ? 1 : pl.l === 'oui' 
 const factor = pl => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + p.part, 0) || 1;
 
 /* Liste de courses calculée */
-function needs(pl) {
- const f = factor(pl), tot = {};
- slots(pl).forEach((id, i) => { const d = byId(id), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
- return Object.entries(tot).map(([n, g]) => ({ k: slug(n), n, q: qty(n, g), r: ING[n][2] }));
+/* Besoin brut par ingrédient (grammes), plats déjà cuisinés exclus */
+function besoin(pl, seul) {
+ const f = factor(pl), tot = {}, cuit = pl.k || [];
+ slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; const d = byId(id), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
+ return tot;
 }
+/* À acheter = besoin − ce qui est déjà au placard */
+function needs(pl) {
+ const st = stock();
+ return Object.entries(besoin(pl)).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([, g]) => g > 0.5)
+  .map(([n, g]) => ({ k: slug(n), n, g, q: qty(n, g), r: ING[n][2] }));
+}
+/* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
+const stock = () => S().mxst || {};
+const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard']];
+const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : 'placard';
 function qty(n, g) {
  const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
@@ -93,7 +105,7 @@ function liste() {
  const pl = plan(), chk = S().mxlc?.[pl.wk] || {};
  const auto = needs(pl).map(x => ({ ...x, ok: !!chk[x.k] }));
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: 'Ajouts', ok: !!chk['m-' + id] }));
- return { pl, items: [...auto, ...man] };
+ return { pl, chk, items: [...auto, ...man] };
 }
 const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r}\n${L.map(x => `- ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
@@ -116,7 +128,7 @@ function view() {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis 1 à 3 plats.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>`;
  } else {
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; return `<div class="tf-pl"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
   <div class="row" style="margin-top:12px"><button class="grow" data-rp="pick">Changer les plats</button><button class="p grow" data-rp="go-courses">${svg(IC.cart)} Ma liste</button></div></div>`;
   h += `<h2>Répartition</h2><div class="card tf-week">${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -139,14 +151,23 @@ function view() {
 function courses() {
  const { pl, items } = liste(), rest = items.filter(x => !x.ok).length;
  let h = `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>`;
- if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
+ if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
+ else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r); if (!L.length) return '';
   return `<div class="card tf-rayon"><h3>${r}</h3><ul class="tf-list">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : ''}</li>`).join('')}</ul></div>`; }).join('') + '</div>';
+ if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
  if (rest) h += `<h2>Faire mes courses</h2><div class="card"><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
   <div class="tf-drives">${DRIVES.map(([n], i) => `<button data-rp="drive" data-i="${i}">${n}</button>`).join('')}</div>
   <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></div>`;
- return h;
+ return h + placard();
+}
+function placard() {
+ const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0);
+ let h = `<h2>Mon placard${st.length ? ` · ${st.length}` : ''}</h2>`;
+ if (!st.length) return h + `<div class="card"><p class="mut" style="margin:0;font-size:var(--t-s)">Coche tes courses puis « Courses terminées » : les produits arrivent ici. Quand tu cuisines un plat, ses ingrédients sont retirés tout seuls, et ce qui reste n’est plus remis sur la liste.</p></div>`;
+ return h + '<div class="tf-cols">' + ZONES.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length) return '';
+  return `<div class="card tf-rayon"><h3>${l}</h3><ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul></div>`; }).join('') + '</div>';
 }
 
 /* ---------- Feuille de choix des plats ---------- */
@@ -170,7 +191,7 @@ function openPick() {
 function closePick() { $('#rpm')?.remove(); SEL = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
-function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, who: pl.who, ...ch }); }
+function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
 
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
@@ -182,6 +203,10 @@ document.addEventListener('click', async e => {
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
+ else if (a === 'cuit') cuisiner(b.dataset.id);
+ else if (a === 'fini') ranger();
+ else if (a === 'unst') m?.setMany?.({ [`mxst.${b.dataset.k}`]: undefined });
+ else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % 3][0] }); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
@@ -199,6 +224,23 @@ document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
 });
+/* Courses terminées : ce qui est coché part au placard, les coches sont remises à zéro */
+function ranger() {
+ const { pl, items } = liste(), st = stock(), o = {};
+ items.filter(x => x.ok).forEach(x => {
+  if (x.id) { o[`mxl.${x.id}`] = undefined; return; }
+  const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
+ });
+ o[`mxlc.${pl.wk}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
+}
+/* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
+function cuisiner(id) {
+ const pl = plan(), st = stock(), on = pl.k.includes(id), need = besoin({ ...pl, k: [] }, id), o = {};
+ for (const n in need) { const k = slug(n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
+  if (on) o[`mxst.${k}`] = { n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
+ o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: on ? pl.k.filter(x => x !== id) : [...pl.k, id] };
+ MM()?.setMany?.(o); MM()?.toast?.(on ? 'Annulé : ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard');
+}
 function addItem() {
  const i = $('#rpadd'), v = (i?.value || '').trim(); if (!v) return i?.focus();
  const m = v.match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|l|cl|ml|x)?))?$/i);
@@ -206,5 +248,5 @@ function addItem() {
  setTimeout(() => $('#rpadd')?.focus(), 50);
 }
 
-window.RP = { view, courses, PLATS, ING, needs, slots, weekKey };
+window.RP = { view, courses, PLATS, ING, needs, besoin, slots, weekKey };
 })();
