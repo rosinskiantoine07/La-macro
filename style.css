@@ -346,6 +346,22 @@ body .mx-mh{flex-wrap:wrap;column-gap:10px}
 button.s,.mx-x,.mu-del,.mu-q,.mx-step.sm button,.mu-st .s,.mu-rb,.mx-date .s{position:relative}
 button.s::after,.mx-x::after,.mu-del::after,.mu-q::after,.mx-step.sm button::after,.mu-st .s::after,.mu-rb::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 
+/* Accueil du premier lancement */
+.lm-wel{max-width:440px;margin:0 auto;padding:calc(8vh + env(safe-area-inset-top)) 4px 24px;text-align:center}
+.lm-wel .lm-logo{width:104px;height:104px;margin:0 auto 6px;border-radius:30px;background:var(--ink);color:#8FD3B0}
+.lm-wel h1.lm-t{font:700 min(calc(44*var(--u)),58px)/1 var(--fd)!important;margin:14px 0 6px!important}
+.lm-sub{color:var(--mut);margin:0 0 26px;font-size:var(--t-l)}
+.lm-feat{list-style:none;margin:0 0 28px;padding:0;text-align:left;display:grid;gap:16px}
+.lm-feat li{display:flex;gap:14px;align-items:flex-start}
+.lm-feat b{display:block;font-weight:600}.lm-feat li>span:last-child{color:var(--mut);font-size:var(--t-m);line-height:1.4}.lm-feat b{color:var(--txt);font-size:var(--t-b)}
+.lm-has{margin:14px 0 0;text-align:left;background:var(--card);border-radius:16px;padding:4px 16px}
+.lm-has[open]{padding-bottom:16px}
+.lm-has summary{text-align:center;padding:12px 0;list-style:none}.lm-has summary::-webkit-details-marker{display:none}
+.lm-has label{display:block;font-size:var(--t-s);margin:4px 0 6px}
+.lm-has #lmcode{text-align:center;font:600 min(calc(22*var(--u)),30px) var(--fd);letter-spacing:.08em;margin-bottom:10px}
+.lm-err{color:#C0392B;font-size:var(--t-s);margin:0 0 10px}
+.lm-legal{color:var(--mut);font-size:var(--t-xs);margin:22px 8px 0}.lm-legal a,.mx-fine a{color:var(--pri)}
+
 /* Mode sombre : suit le réglage de l'iPhone. Même idée de carnet, papier nuit et encre claire. */
 @media (prefers-color-scheme:dark){
  :root{--bg:#0E1411;--card:#18201C;--txt:#E6EBE6;--mut:#A0AAA2;--bd:#2B352F;--pri:#7FC9A3;--pri2:#1C3229;--fill:#232D28;--seg:#1F2823;
@@ -358,6 +374,7 @@ button.s::after,.mx-x::after,.mu-del::after,.mu-q::after,.mx-step.sm button::aft
  .mx-rt2{background:#3A2418}
  body .mx-cup{background:#16252C;border-color:#2F4F5E}body .mx-cup::before{background:#2F4F5E}
  .mu-figbig,.mu-th{background:#202A25}
+ .lm-err{color:#F08A7E}
  .fig .fl{stroke:#3A453F}.fig .fp{fill:#2A3530}.fig .wt{fill:#E6EBE6}
  .seg button.on{box-shadow:none;background:#2E3A33}
  #toast{box-shadow:0 8px 24px rgba(0,0,0,.5)}
