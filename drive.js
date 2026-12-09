@@ -1,4 +1,4 @@
-/* La MACRO — onglet Produits
+/* Toque & Fonte — onglet Produits
    Les produits que le foyer achète vraiment : lus dans Menu Maison (panier drive, achats réguliers,
    ingrédients des plats) et ajoutés depuis une photo de la commande drive (lecture du texte sur le téléphone).
    Valeurs exactes cherchées dans Open Food Facts, vérifiées par vous, partagées dans le foyer (S.mxprod). */

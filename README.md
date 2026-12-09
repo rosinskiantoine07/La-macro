@@ -1,4 +1,4 @@
-# La MACRO
+# Toque & Fonte
 
 Suivi des calories et des macros pour le foyer, branché sur **Menu Maison** (même code foyer).
 

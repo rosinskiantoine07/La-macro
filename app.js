@@ -1,4 +1,4 @@
-/* La MACRO — coquille de l'appli
+/* Toque & Fonte — coquille de l'appli
    Se connecte au foyer Menu Maison (même code) : lit menus, plats et produits du drive,
    et n'écrit QUE sous les chemins « mx… » (profils, activité, produits analysés). */
 (() => {
@@ -86,10 +86,10 @@ window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return CODE; } },
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
- sync: t => { if (tab !== 'drive' && tab !== 'muscu' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
+ sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
-/* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
+/* ---------- Activité envoyée par le Raccourci « Toque & Fonte Santé » (#sante?c=…&p=…&act=…) ---------- */
 const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0', w: parseWorkouts(q.get('w')) } }; })();
 /* Séances envoyées par le raccourci : « Type~Début~Durée~Valeur Unité » séparées par « ; »
    Les formats varient selon la langue de l'iPhone : on reconnaît heures, durées et calories souplement. */
@@ -119,18 +119,18 @@ function stravaScreen() {
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
  <p class="mut">${ok ? `Compte ${esc(r.n || 'Strava')} relié au profil ${esc(S?.mxp?.[r.p]?.name || '')}. Tes séances arrivent dans le Journal.` : esc(why)}</p>
  <button class="p big" data-lm="stdone">Continuer</button>
- <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises La MACRO depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises Toque & Fonte depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
 }
 const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function santeScreen() {
- const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis La MACRO → Objectifs.</div>'; return; }
+ const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis Toque & Fonte → Objectifs.</div>'; return; }
  if (!santeDone) { santeDone = true; const z = n => String(n).padStart(2, '0'), t = new Date();
   store.setMany({ [`mxa.${p}.${ymdNow()}`]: { ...SANTE.v, at: `${z(t.getHours())}:${z(t.getMinutes())}` } }); }
  const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR'), nw = SANTE.v.w.length;
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo">${svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 48)}</div><h2 class="lm-t">Activité envoyée</h2>
  <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice${nw ? ` · ${nw} séance${nw > 1 ? 's' : ''}` : ''}, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
- <p class="mut" style="margin-bottom:0">Tu peux revenir dans La MACRO (écran d’accueil) : le Journal est à jour.</p></div>`;
+ <p class="mut" style="margin-bottom:0">Tu peux revenir dans Toque & Fonte (écran d’accueil) : le Journal est à jour.</p></div>`;
 }
 
 /* ---------- Écrans ---------- */
@@ -140,10 +140,34 @@ const IC = {
  scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
  muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+ repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
+ courses: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TITLES = { jour: 'Journal', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
+const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
+const NAV = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
+const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
+/* Repas : les 7 prochains jours du menu du foyer (lecture seule dans cette version) */
+function repasView() {
+ const z = n => String(n).padStart(2, '0'), rows = [];
+ for (let i = 0; i < 7; i++) {
+  const d = new Date(); d.setDate(d.getDate() + i); const k = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, m = MM.meal(k);
+  const slot = (s, l) => MM.offS(m, s) ? `<span class="tf-slot mut"><small>${l}</small>Dehors</span>` : `<span class="tf-slot"><small>${l}</small>${m[s] ? esc(String(m[s])) : '<em class="mut">À choisir</em>'}</span>`;
+  rows.push(`<div class="tf-day"><b>${i === 0 ? 'Aujourd’hui' : i === 1 ? 'Demain' : JOURS[d.getDay()]}</b>${slot('midi', 'Midi')}${slot('soir', 'Soir')}</div>`);
+ }
+ const np = MM.plats().length;
+ return `<h2>Les 7 prochains jours</h2><div class="card tf-week">${rows.join('')}</div>
+ <h2>Plats</h2><div class="card"><p style="margin:0">${np ? `${np} plat${np > 1 ? 's' : ''} enregistré${np > 1 ? 's' : ''} dans le foyer.` : 'Aucun plat enregistré pour l’instant.'}</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le choix des plats de la semaine et les portions arrivent dans la prochaine version.</p></div>`;
+}
+/* Courses : la liste du foyer, puis les produits de référence (drive) */
+function coursesView() {
+ const L = Object.values(S?.liste || {}).map(x => ({ n: x.n || x.t || '', q: x.q || x.r || '', ok: !!(x.ok || x.c || x.done) })).filter(x => x.n);
+ const todo = L.filter(x => !x.ok);
+ const list = L.length ? `<ul class="tf-list">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${esc(x.n)}</span>${x.q ? `<small class="mut">${esc(String(x.q))}</small>` : ''}</li>`).join('')}</ul>` : '<p class="mut" style="margin:0">La liste est vide.</p>';
+ return `<h2>Ma liste${todo.length ? ` · ${todo.length} à acheter` : ''}</h2><div class="card">${list}</div>${window.DR ? DR.view() : ''}`;
+}
 
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
@@ -155,14 +179,15 @@ function render() {
  const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
  pending = false;
  if (tab === 'scan') tab = 'jour';
+ if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ try { v = tab === 'repas' ? repasView() : tab === 'courses' ? coursesView() : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['muscu', 'Muscu'], ['drive', 'Produits']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
- if (tab === 'drive') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${NAV.map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="tab" data-t="scan" aria-label="Ajouter un aliment">${svg(IC.plus, 26)}</button></nav>`);
+ if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
 }
 
 function pinScreen(msg) {
@@ -176,7 +201,7 @@ function pinScreen(msg) {
  ];
  $('#app').innerHTML = `<div class="lm-wel">
   <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
-  <h1 class="lm-t">La MACRO</h1>
+  <h1 class="lm-t">Toque & Fonte</h1>
   <p class="lm-sub">Calories, protéines et muscu, sans prise de tête.</p>
   <ul class="lm-feat">${F.map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <button class="p big" data-lm="create">Commencer</button>
