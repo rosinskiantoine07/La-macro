@@ -109,7 +109,7 @@ function foyerProducts() {
 let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
- setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
+ setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
  tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }

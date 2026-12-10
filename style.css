@@ -648,3 +648,9 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 body:has(#murest) #mug .mug-bar{margin-bottom:62px}
 /* Grand texte iPhone : les choix passent à la ligne au lieu d'élargir la page (Safari rétrécissait alors tout l'écran) */
 .seg{flex-wrap:wrap}.seg button{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+/* Import de recette par lien */
+.tf-imp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;width:100%;margin-top:10px;background:var(--seg);color:var(--txt);padding:12px;border-radius:14px;font-weight:600}
+.tf-imp small{flex-basis:100%;text-align:center;font-weight:400;color:var(--mut);font-size:var(--t-s)}
+.tf-impok{background:rgba(31,107,76,.1);border-radius:12px;padding:10px 12px;font-size:var(--t-s);margin:8px 0}
+.tf-impmsg{color:var(--warn,#9A5B00);font-size:var(--t-s);margin:8px 0 0}
+#rptxt{border-radius:12px;padding:10px;font:inherit;font-size:var(--t-b);border:1px solid var(--line,#D8DDD5);background:var(--card)}
