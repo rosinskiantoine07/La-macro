@@ -566,7 +566,7 @@ function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
- return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
+ const rd = restDef(); return `<button id="mufab" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 22)}<span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>` + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
   + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><div class="mu-rq"><span>${ico(I.clock, 16)} Repos</span><div class="chips">${REST_OPTS.map(o => `<button class="${o === restDef() ? 'on' : ''}" data-mu="restgo" data-s="${o}" aria-label="Lancer un repos de ${restLab(o)}">${restLab(o)}</button>`).join('')}</div></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`
   + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
