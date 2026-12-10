@@ -6,7 +6,7 @@
 const C = window.Capacitor;
 if (!C?.isNativePlatform?.()) { window.NATIVE = null; return; }
 const P = n => C.registerPlugin(n);
-const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar');
+const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar'), Purchases = P('Purchases');
 document.documentElement.classList.add('native');
 
 // Vibrations → retour haptique d'iPhone (navigator.vibrate n'existe pas sur iOS)
@@ -34,6 +34,20 @@ window.NATIVE = {
   } catch (e) {}
  },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },
+ /* Abonnement Toque & Fonte+ : achats intégrés Apple via RevenueCat (règle 3.1.1 : aucun autre moyen de paiement dans l'app) */
+ store: {
+  ready: false,
+  async configure(apiKey, userId) { if (!apiKey) return false; try { await Purchases.configure({ apiKey, appUserID: userId || null }); this.ready = true; return true; } catch (e) { return false; } },
+  async offering() { try { const r = await Purchases.getOfferings(); return r?.current || null; } catch (e) { return null; } },
+  async buy(pkg) { const r = await Purchases.purchasePackage({ aPackage: pkg }); return r?.customerInfo || null; },
+  async restore() { const r = await Purchases.restorePurchases(); return r?.customerInfo || null; },
+  async info() { try { const r = await Purchases.getCustomerInfo(); return r?.customerInfo || null; } catch (e) { return null; } },
+  // Code créateur : simple attribution (l'influenceur est payé à part) ; la réduction passe par une offre Apple
+  async creator(code) { try { await Purchases.setAttributes({ creator_code: code }); } catch (e) {} },
+  // Codes d'offre Apple (cadeau, influenceur) : feuille de saisie officielle d'Apple
+  async redeem() { try { await Purchases.presentCodeRedemptionSheet(); } catch (e) {} },
+  async manage() { try { const i = await this.info(); if (i?.managementURL) window.open(i.managementURL, '_blank'); } catch (e) {} }
+ },
  health: {
   async available() { try { return !!(await Health.isAvailable()).available; } catch (e) { return false; } },
   // Lit l'activité du jour dans Apple Santé et l'écrit au même endroit que l'ancien Raccourci (mxa.<profil>.<jour>)

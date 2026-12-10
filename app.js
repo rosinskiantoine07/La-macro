@@ -161,6 +161,7 @@ function render() {
  if (tab === 'drive') tab = 'courses';
  let v;
  try { v = tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : '') + (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+  if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'jour' && window.RP) { const c = RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
