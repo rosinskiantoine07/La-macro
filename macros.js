@@ -1141,7 +1141,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) stra
 
 window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, get data() { return X; },
- who: () => P()?.name || '', ready: () => !!P(), me: () => me,
+ who: () => P()?.name || '', ready: () => !!P(), me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' })
 };
