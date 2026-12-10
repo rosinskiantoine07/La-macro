@@ -4,6 +4,7 @@
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
+     mxp.<profil>.pdj = 'sucre' | 'sale'  petit-déjeuner préféré
      mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates']   goûts
      mxl.<id>     = { n, q }            articles ajoutés à la main
      mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
@@ -203,6 +204,7 @@ document.addEventListener('click', async e => {
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
+ else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
  else if (a === 'unst') m?.setMany?.({ [`mxst.${b.dataset.k}`]: undefined });
@@ -248,5 +250,44 @@ function addItem() {
  setTimeout(() => $('#rpadd')?.focus(), 50);
 }
 
-window.RP = { view, courses, PLATS, ING, needs, besoin, slots, weekKey };
+
+/* ---------- Journée type du coach : petit-déjeuner, midi, collation, soir pour tenir kcal et protéines ---------- */
+const PDJ = {
+ sucre: [['Porridge : flocons d’avoine, lait et banane', 450, 20], ['Fromage blanc 0 %, granola et fruits rouges', 380, 28], ['Pancakes protéinés : œufs, avoine et banane', 420, 26]],
+ sale: [['Œufs brouillés, pain complet et avocat', 480, 24], ['Tartines complètes, jambon et fromage frais', 400, 28], ['Omelette de 3 œufs et pain complet', 420, 27]]
+};
+const COLL = [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30], ['Deux œufs durs et tomates cerises', 170, 13], ['Tartine au beurre de cacahuète', 250, 9], ['Poignée d’amandes et une banane', 260, 7]];
+function journee() {
+ const m = MM(), me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return '';
+ const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return '';
+ const part = +prof.part || 1, pl = plan(), sl = slots(pl), wd = new Date().getDay(), doy = Math.floor(Date.now() / 864e5);
+ const nogo = Array.isArray(prof.nogo) ? prof.nogo : [];
+ const ok = d => !nogo.some(x => d.tags.includes(x));
+ let midi = null, soir = null;
+ if (wd >= 1 && wd <= 5 && pl.who.includes(me)) { const i = wd - 1; midi = pl.c === 'both' ? sl[i * 2] : sl[i]; soir = pl.c === 'both' ? sl[i * 2 + 1] : null; }
+ const light = PLATS.filter(d => d.tags.includes('leger') && ok(d)), any = PLATS.filter(ok);
+ const row = (lab, nom, kcal, p, note) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note });
+ const rows = [];
+ const dm = midi ? byId(midi) : any[doy % any.length], ds = soir ? byId(soir) : light[(doy + 1) % light.length] || any[(doy + 3) % any.length];
+ const fs = soir ? soirF(pl, ds) : 1;
+ const lunch = row('Midi', dm.nom, dm.kcal * part, dm.p * part, midi ? 'plat préparé' : 'idée'), dinner = row('Soir', ds.nom, ds.kcal * part * fs, ds.p * part * fs, soir ? (fs < 1 ? 'plat préparé, portion légère' : 'plat préparé') : 'idée légère');
+ const style = prof.pdj === 'sale' ? 'sale' : 'sucre';
+ let rest = T - lunch.kcal - dinner.kcal, restP = Pt - lunch.p - dinner.p;
+ const L = PDJ[style], b = L[doy % L.length], bf = Math.max(0.7, Math.min(1.5, (rest * 0.55) / b[1]));
+ const brk = row('Petit-déjeuner', b[0], b[1] * bf, b[2] * bf, bf > 1.1 ? 'portion généreuse' : bf < 0.9 ? 'petite portion' : '');
+ rest -= brk.kcal; restP -= brk.p;
+ rows.push(brk, lunch);
+ /* Collations : en priorité les plus riches en protéines s'il en manque, sinon les plus simples */
+ const C = [...COLL].sort((x, y) => restP > 15 ? y[2] / y[1] - x[2] / x[1] : x[1] - y[1]);
+ for (const c of C) { if (rest < 120) break; if (c[1] > rest + 80) continue; rows.push(row('Collation', c[0], c[1], c[2], '')); rest -= c[1]; restP -= c[2]; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
+ rows.push(dinner);
+ const tk = rows.reduce((a, r) => a + r.kcal, 0), tp = rows.reduce((a, r) => a + r.p, 0);
+ return `<div class="card tf-coach"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Ta journée type</h3>
+  <div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div></div>
+  <ul class="tf-day-l">${rows.map(r => `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b></li>`).join('')}</ul>
+  <p class="tf-tot">Total : <b>${tk.toLocaleString('fr-FR')} kcal</b> sur ${Math.round(T).toLocaleString('fr-FR')} · <b>${tp} g</b> de protéines sur ${Math.round(Pt)} g</p>
+  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Note ce que tu manges vraiment avec le bouton +.</p></div>`;
+}
+
+window.RP = { journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey };
 })();

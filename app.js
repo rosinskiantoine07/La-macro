@@ -160,7 +160,8 @@ function render() {
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : '') + (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ try { v = tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : '') + (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+  if (tab === 'jour' && window.RP) { const c = RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
