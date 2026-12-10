@@ -34,7 +34,7 @@ const ING = {
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
 const HYG = /lessive|papier (toilette|wc|hygien)|essuie|sopalin|mouchoir|shampo|apres.?shampo|gel douche|douche|dentifrice|brosse a dent|bain de bouche|deodorant|eponge|sac poubelle|poubelle|couche|lingette|nettoy|javel|vaisselle|lave.?vaisselle|pastille|adoucissant|coton|rasoir|mousse a raser|savon|litiere|croquette|patee|ampoule|\bpiles?\b|serviette|tampon|protege|creme (mains|visage|hydrat)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect|detartr|degraiss|sac congelation|film alimentaire|aluminium|papier cuisson|allumette|bougie|filtre a cafe/;
-const BOIS = /\beau\b|eau (minerale|gazeuse|de source)|cristaline|evian|vittel|volvic|badoit|perrier|\bjus\b|nectar|soda|cola|limonade|ice tea|the glace|sirop|boisson|smoothie|biere|\bvin\b|vin (rouge|blanc|rose)|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|\bcafe\b|capsules?|dosettes?|\bthe\b|infusion|tisane|lait (d.avoine|d.amande|de soja|de riz)/;
+const BOIS = /\beau\b|eau (minerale|gazeuse|de source)|cristaline|evian|vittel|volvic|badoit|perrier|\bjus\b|nectar|soda|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirop|boisson|smoothie|biere|\bvin\b|vin (rouge|blanc|rose)|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|\bcafe\b|capsules?|dosettes?|\bthe\b|infusion|tisane|lait (d.avoine|d.amande|de soja|de riz)/;
 const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const famille = n => { const t = nrm0(n); return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
@@ -233,8 +233,8 @@ function placard() {
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
   return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
- h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter au placard</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter au placard">${svg(IC.plus)}</button></div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit. Touche le nom de la zone pour le déplacer.</p></div>`;
+ h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Touche le nom de la zone d’un produit pour le déplacer.</p></div>`;
  return h;
 }
 
@@ -298,6 +298,15 @@ document.addEventListener('input', e => {
  c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
 });
 let lastFocus = null;
+/* Partage de secours (navigateur intégré, ancien iPhone) : Messages, e-mail ou copie */
+function shareSheet(t) {
+ lastFocus = document.activeElement; const u = encodeURIComponent(t);
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt">
+  <div class="row" style="justify-content:space-between;align-items:center"><h3 id="rpmt" style="margin:0">Partager la liste</h3><button class="s" data-rp="close">Fermer</button></div>
+  <textarea id="rpsh" readonly rows="8" style="width:100%;margin:10px 0;font:inherit;font-size:var(--t-s);border-radius:12px;padding:10px;box-sizing:border-box">${esc(t)}</textarea>
+  <div class="row" style="gap:8px;flex-wrap:wrap"><a class="tf-shb" href="sms:&body=${u}">Messages</a><a class="tf-shb" href="mailto:?subject=${encodeURIComponent('Liste de courses')}&body=${u}">E-mail</a><button class="tf-shb" data-rp="sharecopy">Copier</button></div></div></div>`);
+ $('#rpm [data-rp=close]')?.focus();
+}
 function openPick() {
  SEL = [...plan().d]; lastFocus = document.activeElement;
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
@@ -348,7 +357,8 @@ document.addEventListener('click', async e => {
  else if (a === 'add') addItem();
  else if (a === 'del') m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined });
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
- else if (a === 'share') { const t = 'Liste de courses\n\n' + texte(liste().items); if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else if (await copy(t)) m?.toast?.('Liste copiée'); }
+ else if (a === 'share') { const t = 'Liste de courses\n\n' + (texte(liste().items) || 'Rien à acheter pour l’instant.'); if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text: t }); } catch (e) { if (e?.name !== 'AbortError') shareSheet(t); } } else shareSheet(t); }
+ else if (a === 'sharecopy') { const ta = $('#rpsh'); ta?.select(); let ok = await copy(ta?.value || ''); if (!ok) { try { ok = document.execCommand('copy'); } catch (e) {} } m?.toast?.(ok ? 'Liste copiée' : 'Sélectionne le texte et copie-le'); }
  else if (a === 'drive') { const [n, u] = DRIVES[+b.dataset.i]; const ok = await copy(texte(liste().items)); m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); window.open(u, '_blank', 'noopener'); }
 });
 document.addEventListener('change', e => {
@@ -389,6 +399,7 @@ function cuisiner(id) {
 }
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
+ if (/surgel|congel/.test(nrm0(n))) return 'congel';
  const f = famille(n); if (f) return zoneDef(f);
  const ing = Object.keys(ING).find(k => slug(k) === slug(n) || nrm0(n).includes(nrm0(k).split(' ')[0])); if (ing) return zoneDef(ING[ing][2]);
  return /surgel|glace|congel/.test(nrm0(n)) ? 'congel' : /lait|yaourt|skyr|fromage|creme|beurre|oeuf|jambon|poulet|viande|poisson|saumon|steak|salade|legume|fruit/.test(nrm0(n)) ? 'frigo' : 'placard';
@@ -398,9 +409,9 @@ function addStock() {
  let n = v, g = 1, u = 1; const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
  if (mm) { n = mm[0]; const q = parseFloat(mm[1].replace(',', '.')), un = (mm[2] || '').toLowerCase(); if (un) { u = 0; g = q * ({ kg: 1000, l: 1000, cl: 10, ml: 1, g: 1 }[un]); } else g = q; }
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing && !u) n = ing; if (ing && u && ING[ing][3]) { n = ing; g = g * ING[ing][3]; u = 0; }
- const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
- MM()?.setMany?.({ [`mxst.${k}`]: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } });
- MM()?.toast?.(`Rangé : ${n}`); setTimeout(() => document.getElementById('rpst')?.focus(), 60);
+ const k = slug(n), cur = stock()[k], zc = ZF !== 'tout' ? ZF : ''; n = n.charAt(0).toUpperCase() + n.slice(1);
+ MM()?.setMany?.({ [`mxst.${k}`]: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } });
+ MM()?.toast?.(`Rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[zc || cur?.z || stockGuess(n)] || ''} : ${n}`); setTimeout(() => document.getElementById('rpst')?.focus(), 60);
 }
 /* Ce qu'il reste à la maison pour un article (même nom, ou mot principal commun) */
 const MOTS = t => nrm0(t).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !/^(les|des|aux|une|pour|avec|sans|bio)$/.test(w)).map(w => w.replace(/s$/, ''));

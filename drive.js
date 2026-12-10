@@ -40,7 +40,7 @@ function view() {
  if (!MX()?.ready()) return MX().view('jour');
  const ps = products(), n = st => ps.filter(p => p.st === st).length, todo = ps.filter(p => (p.st === 'none' || p.st === 'avg') && !p.fp?.no).length;
  let h = `<div class="card"><div class="mx-mh"><h3>Ce que vous mangez vraiment</h3></div>
- <p class="mut" style="margin-top:0">Prends en photo ta commande drive (capture d’écran de l’appli Leclerc, panier ou ticket) : je repère les produits et je cherche leurs valeurs exactes.</p>
+ <p class="mut" style="margin-top:0">Prends en photo ta commande drive (capture d’écran de ton appli drive, panier ou ticket) : je repère les produits et je cherche leurs valeurs exactes.</p>
  <div class="mx-qa" style="margin:0"><label class="p mx-ib dr-file">${ic(I.photo)}Photo de la commande<input type="file" id="drimg" accept="image/*" multiple></label><button class="mx-ib" data-dr="paste">${ic(I.paste)}Coller le texte</button></div>
  <div id="drst" class="mx-st" role="status">${busy ? esc(busy) : ''}</div>
  <div class="mx-stats" style="margin-top:4px"><div><b>${ps.length}</b>produits du foyer</div><div><b>${n('exact')}</b>valeurs exactes</div></div>
@@ -87,7 +87,7 @@ async function readPhotos(files) {
 }
 let cur = 0;
 
-/* Repère les noms de produits dans le texte d'une commande Leclerc */
+/* Repère les noms de produits dans le texte d'une commande drive */
 const SKIP = /total|tva|livraison|retrait|commande|panier|pay[ée]|carte|remise|economis|quantit|prix|ajout|supprim|fid[ée]lit|ticket|caisse|magasin|drive|leclerc|merci|date|heure|client|code|article|sous.?total|promo|bon d|frais|offert|mode de|€\s*\/|\/\s*kg|\/\s*l\b|^\s*x?\d+\s*$|rayon|cr[ée]neau|modifier|disponib|r[ée]capitulatif|substitu/i;
 // adresses, avoirs, en-têtes et mentions du bon de commande (pas des produits)
 const NOPROD = /\b(rue|avenue|av\.|bd|boulevard|chemin|all[ée]e|impasse|route|quai|lieu.?dit|parc d|zone|zac|za|zi|cedex|bp|cs)\b|\b\d{5}\b|distribution|hypermarch|supermarch|\b(sas|sarl|sa|eurl|siret|siren|rcs|naf|ape)\b|t[ée]l[ée]phone|\bt[ée]l\b|adresse|ci-dessous|ci-dessus|\bsur \d|\bpage\b|\bavoirs?\b|rembours|annul|\b(m|mme|mr|mlle)\.? [a-z]|monsieur|madame|factur|n[°o] ?\d|www|https?:|@|e-?mail|bonjour|conditions|cgv|horaire|ouvert|r[ée]f[ée]rence|\bref\b|\bean\b|signature|consigne|emballage|sac(s)? (de caisse|cabas)|points?\b|solde|montant|r[èe]glement|esp[èe]ces|rendu|net [àa] payer|[àa] payer|preparat|pr[ée]par[ée]|vendeur|op[ée]rateur|terminal|transaction|autoris|contrat|garantie|service client/i;
