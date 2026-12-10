@@ -321,6 +321,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-favb{margin:0 0 4px}.mx-favb.on{color:#FF9500}
 .mx-meas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}.mx-meas label{display:grid;gap:3px;font-size:var(--t-s);color:var(--mut)}.mx-meas small{font-size:var(--t-xs);min-height:14px}
 .mx-coach{box-shadow:inset 3px 0 0 var(--pri)}
+.mx-mr>label{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.mx-mr>label>span{display:flex;flex-direction:column;min-width:0}.mx-mr input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--pri)}
 .mx-st{min-height:20px;font-size:var(--t-s);color:var(--mut);margin:6px 0}
 .mx-file{position:relative;overflow:hidden;display:block;text-align:center}.mx-file input{position:absolute;inset:0;opacity:0;font-size:0}
 .mx-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mx-form label{display:grid;gap:4px;font-size:var(--t-s);color:var(--mut)}.mx-form .w{grid-column:1/-1}
@@ -813,10 +814,12 @@ function drawSheet() {
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
   <div class="row"><input id="mxean" inputmode="numeric" placeholder="Ou tape les chiffres" autocomplete="off"><button class="p" data-mx="ean">OK</button></div>
-  <label class="mx-file" style="margin-top:8px"><button tabindex="-1" style="width:100%;pointer-events:none">Lire depuis une photo</button><input type="file" id="mxph" accept="image/*"></label>
+  <label class="mx-file" style="margin-top:8px"><button tabindex="-1" style="width:100%;pointer-events:none">Lire depuis une photo</button><input type="file" id="mxph" accept="image/*" multiple></label>
+  <p class="mx-fine">Plusieurs produits ? Prends-les ensemble en photo, codes-barres visibles : je les lis tous et tu les ajoutes en une fois.</p>
   <p class="mx-fine">Produits trouvés dans Open Food Facts, la base libre et collaborative. Chaque produit scanné reste ensuite disponible sans connexion.</p>`;
   startScan();
  }
+ else if (SH.mode === 'multi') s.innerHTML = sheetMulti();
  else if (SH.mode === 'qty') s.innerHTML = sheetQty();
  else if (SH.mode === 'dish') s.innerHTML = sheetDish();
  else if (SH.mode === 'savemeal') { const es = peek(day).entries.filter(e => e.meal === SH.meal), t = totals(es);
@@ -976,7 +979,9 @@ function submitForm(form) {
  X.foods[id] = food;
  // met à jour les lignes déjà notées avec ce produit
  if (SH.form.id) Object.values(X.days).forEach(d => d.entries.forEach(e => { if (e.foodId === id) { e.name = food.name; e.per100 = { ...food.per100 }; } }));
- save(); rerender(); pick(food, SH.meal);
+ save(); rerender();
+ const back = SH.ret; if (back) { const it = back.items.find(x => x.code === bc); if (it) Object.assign(it, { st: 'ok', food, on: true, g: food.serving || 100 }); return openSheet(back); }
+ pick(food, SH.meal);
 }
 function addMenu(s) {
  const m = MM(); const ml = m.meal(day); const dn = dishParts(ml[s], P()); const meal = s === 'midi' ? 'l' : 'd';
@@ -992,31 +997,119 @@ async function startScan() {
  if (!navigator.mediaDevices?.getUserMedia) { st.textContent = 'Caméra indisponible ici : tape les chiffres ou utilise une photo.'; return; }
  const done = code => { if (!SH || SH.mode !== 'scan') return; navigator.vibrate?.(60); stopScan(); lookup(code); };
  if (window.NATIVE) { st.textContent = 'Ouverture du scanner…'; const code = await NATIVE.scan(); if (code) return done(code); st.textContent = 'Scan annulé : tape les chiffres ou réessaie.'; return; }
+ // après le 1er code, on continue ~1 s pour attraper les autres produits visibles dans le cadre
+ const seen = new Set(); let wait = 0;
+ const hit = codes => { if (!SH || SH.mode !== 'scan') return; const n = seen.size; codes.forEach(c => c && seen.add(c)); if (seen.size === n) return;
+  if (!wait) { navigator.vibrate?.(60); wait = setTimeout(() => { if (!SH || SH.mode !== 'scan') return; stopScan(); found([...seen]); }, 1000); }
+  if (st) st.textContent = seen.size > 1 ? `${seen.size} codes-barres lus…` : 'Code-barres lu…'; };
  try {
   if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats?.() || []).includes('ean_13')) {
    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
    if (!SH || SH.mode !== 'scan') return stopScan();
    v.srcObject = stream; await v.play();
    const det = new BarcodeDetector({ formats: FORMATS });
-   const loop = async () => { if (!stream) return; try { const r = await det.detect(v); if (r[0]?.rawValue) return done(r[0].rawValue); } catch (e) {} scanTimer = setTimeout(loop, 180); };
+   const loop = async () => { if (!stream) return; try { hit((await det.detect(v)).map(r => r.rawValue)); } catch (e) {} scanTimer = setTimeout(loop, 180); };
    loop();
   } else {
    st.textContent = 'Préparation du lecteur…'; await loadZX(); if (!SH || SH.mode !== 'scan') return;
-   const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E]);
+   const hints = new Map(); hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, zxFormats());
    zx = new ZXing.BrowserMultiFormatReader(hints, 250);
-   await zx.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, v, r => { if (r) done(r.getText()); });
+   await zx.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, v, r => { if (r) hit([r.getText()]); });
    st.textContent = 'Vise le code-barres…';
   }
  } catch (e) { if (st) st.textContent = e?.name === 'NotAllowedError' ? 'Accès à la caméra refusé : autorise-le dans les réglages, ou tape les chiffres.' : 'Caméra indisponible : tape les chiffres ou utilise une photo.'; }
 }
 function stopScan() { clearTimeout(scanTimer); if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } if (zx) { try { zx.reset(); } catch (e) {} zx = null; } }
-async function fromPhoto(file) {
- const st = $('#mxst'); if (st) st.textContent = 'Lecture de la photo…';
+const zxFormats = () => [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E];
+// un seul code : fiche quantité comme avant ; plusieurs : liste pour tout ajouter d'un coup
+function found(codes) {
+ codes = [...new Set(codes.map(c => String(c || '').replace(/\D/g, '')).filter(c => c.length >= 6))];
+ if (codes.length === 1) return lookup(codes[0]);
+ if (codes.length > 1) multi(codes);
+}
+
+/* Lecture de tous les codes-barres d'une photo.
+   ZXing ne rend qu'un code par passe : on masque chaque code trouvé et on relit, à l'endroit puis tourné d'un quart de tour,
+   sur la photo entière puis sur 4 morceaux qui se chevauchent (petits codes lointains). */
+function zxAll(lum, w, h) {
+ const rd = new ZXing.MultiFormatReader(), out = [];
+ rd.setHints(new Map([[ZXing.DecodeHintType.POSSIBLE_FORMATS, zxFormats()], [ZXing.DecodeHintType.TRY_HARDER, true]]));
+ for (let k = 0; k < 12; k++) {
+  let r; try { r = rd.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(lum, w, h)))); } catch (e) { break; }
+  out.push(r.getText());
+  const p = r.getResultPoints() || []; if (!p.length) break;
+  const xs = p.map(q => q.getX()), ys = p.map(q => q.getY()), bw = Math.max(...xs) - Math.min(...xs) || 40, pad = bw * .2 + 6;
+  const x0 = Math.max(0, Math.floor(Math.min(...xs) - pad)), x1 = Math.min(w, Math.ceil(Math.max(...xs) + pad)), y0 = Math.max(0, Math.floor(Math.min(...ys) - bw * .8)), y1 = Math.min(h, Math.ceil(Math.max(...ys) + bw * .8));
+  for (let y = y0; y < y1; y++) lum.fill(255, y * w + x0, y * w + x1);
+ }
+ return out;
+}
+function rot90(lum, w, h) { const o = new Uint8ClampedArray(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) o[x * h + (h - 1 - y)] = lum[y * w + x]; return o; }
+function crop(bmp, sx, sy, sw, sh, max) {
+ const sc = Math.min(1, max / Math.max(sw, sh)), c = document.createElement('canvas'); c.width = Math.round(sw * sc); c.height = Math.round(sh * sc);
+ c.getContext('2d', { willReadFrequently: true }).drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height); return c;
+}
+function views(bmp) {
+ const W = bmp.width, H = bmp.height, out = [crop(bmp, 0, 0, W, H, 1600)];
+ if (Math.max(W, H) > 1600) { const tw = Math.round(W * .6), th = Math.round(H * .6); [[0, 0], [W - tw, 0], [0, H - th], [W - tw, H - th]].forEach(([x, y]) => out.push(crop(bmp, x, y, tw, th, 1400))); }
+ return out;
+}
+async function codesIn(file) {
+ const bmp = await createImageBitmap(file), vs = views(bmp), set = new Set();
+ if ('BarcodeDetector' in window) { try { const det = new BarcodeDetector({ formats: FORMATS }); for (const c of vs) (await det.detect(c)).forEach(r => set.add(r.rawValue)); } catch (e) {} }
+ if (set.size < 2) { // pas de lecteur natif (iPhone) ou peu de résultats : ZXing en complément
+  await loadZX();
+  for (const c of vs) {
+   const w = c.width, h = c.height, d = c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, lum = new Uint8ClampedArray(w * h);
+   for (let i = 0, j = 0; i < lum.length; i++, j += 4) lum[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+   const r = rot90(lum, w, h); zxAll(lum, w, h).forEach(x => set.add(x)); zxAll(r, h, w).forEach(x => set.add(x));
+   await new Promise(ok => setTimeout(ok)); // laisse l'écran respirer entre deux morceaux
+  }
+ }
+ bmp.close?.(); return [...set];
+}
+async function fromPhoto(files) {
+ const st = $('#mxst'); stopScan(); if (st) st.textContent = files.length > 1 ? 'Lecture des photos…' : 'Lecture de la photo…';
  try {
-  if ('BarcodeDetector' in window) { try { const r = await new BarcodeDetector({ formats: FORMATS }).detect(await createImageBitmap(file)); if (r[0]) return lookup(r[0].rawValue); } catch (e) {} }
-  await loadZX(); const url = URL.createObjectURL(file);
-  try { const r = await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url); return lookup(r.getText()); } finally { URL.revokeObjectURL(url); }
+  const all = []; for (const f of files) all.push(...await codesIn(f));
+  if (!all.length) throw 0;
+  found(all);
  } catch (e) { if (st) st.textContent = 'Code-barres illisible sur cette photo : rapproche-toi ou tape les chiffres.'; }
+}
+
+/* ---------- Plusieurs produits d'un coup ---------- */
+function multi(codes) {
+ const S = { mode: 'multi', meal: SH?.meal || (day === today() ? mealNow() : 'l'), items: codes.map(code => ({ code, st: 'load', on: true, g: 100 })) };
+ openSheet(S);
+ S.items.forEach(async (it, i) => {
+  const known = byBarcode(it.code);
+  if (known) Object.assign(it, { st: 'ok', food: known, g: known.serving || 100 });
+  else try {
+   const f = await offProduct(it.code);
+   if (f && f.name && !f.missing) { X.foods[f.id] = strip(f); save(); Object.assign(it, { st: 'ok', food: f, g: f.serving || 100 }); }
+   else Object.assign(it, { st: 'new', on: false, name: f?.name || '', brand: f?.brand || '', note: f ? 'Ce produit n’a pas ses valeurs nutritionnelles dans Open Food Facts : recopie-les depuis l’emballage.' : 'Produit inconnu d’Open Food Facts : recopie les valeurs de l’étiquette, il sera reconnu au prochain scan.' });
+  } catch (e) { Object.assign(it, { st: 'new', on: false, note: 'Pas de connexion à Open Food Facts : saisis les valeurs de l’étiquette.' }); }
+  if (SH === S) { const r = $('#mxmr' + i); if (r) r.outerHTML = multiRow(it, i); const b = $('#mxmb'); if (b) b.outerHTML = multiBtn(); }
+ });
+}
+function multiRow(it, i) {
+ if (it.st === 'load') return `<div class="mx-dr" id="mxmr${i}"><span><b>Recherche…</b><small>${esc(it.code)}</small></span></div>`;
+ if (it.st !== 'ok') return `<div class="mx-dr" id="mxmr${i}"><span><b>${esc(it.name || 'Produit inconnu')}</b><small>${esc(it.code)} · valeurs à saisir</small></span><button class="s" data-mx="mform" data-i="${i}">Saisir</button></div>`;
+ const f = it.food;
+ return `<div class="mx-dr mx-mr" id="mxmr${i}"><label><input type="checkbox" data-mo="${i}" ${it.on ? 'checked' : ''}><span><b>${esc(f.name)}</b><small id="mxmk${i}">${esc(f.brand ? f.brand + ' · ' : '')}${fmt(mac({ grams: it.g, per100: f.per100 }).kcal)} kcal</small></span></label><span class="mx-qin"><input type="number" inputmode="decimal" min="0" data-mg="${i}" value="${r0(it.g)}" aria-label="Grammes"><span>g</span></span></div>`;
+}
+const multiBtn = () => { const n = SH.items.filter(x => x.st === 'ok' && x.on).length; return `<button class="p" id="mxmb" data-mx="msave" ${n ? '' : 'disabled'}>${n > 1 ? `Ajouter les ${n} produits` : n ? 'Ajouter le produit' : 'Ajouter'}</button>`; };
+function sheetMulti() {
+ return head(`${SH.items.length} produits trouvés`) + `<p class="mut" style="margin-top:-4px">Vérifie les quantités puis ajoute tout d’un coup. Décoche ce que tu ne veux pas noter.</p>`
+  + `<div>${SH.items.map(multiRow).join('')}</div>${mealSeg(SH.meal, 'qmeal')}<div class="bar">${multiBtn()}</div>`;
+}
+function saveMulti() {
+ const its = SH.items.filter(x => x.st === 'ok' && x.on && x.g > 0); if (!its.length) return toast('Rien à ajouter');
+ undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
+ const d = dayOf(day), meal = SH.meal;
+ its.forEach(({ food: f, g }) => { if (f.id && !X.foods[f.id]) X.foods[f.id] = strip(f); d.entries.push({ id: uid(), meal, foodId: f.id || null, name: f.name, brand: f.brand || '', grams: g, per100: { ...f.per100 } }); remember(f.id); });
+ const left = SH.items.filter(x => x.st !== 'ok').length;
+ save(); closeSheet(); rerender(); toast(`${its.length} produit${its.length > 1 ? 's' : ''} ajouté${its.length > 1 ? 's' : ''} · ${MN[meal]}` + (left ? ` (${left} à saisir non ajouté${left > 1 ? 's' : ''})` : ''));
 }
 
 /* ---------- Événements ---------- */
@@ -1046,6 +1139,8 @@ document.addEventListener('click', e => {
   case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; drawSheet(); break;
   case 'quick': openSheet({ mode: 'quick', meal: SH?.meal || mealNow(), q: { name: SH?.q || '' } }); break;
   case 'qsave': saveQuick(); break;
+  case 'msave': saveMulti(); break;
+  case 'mform': { const it = SH.items[+b.dataset.i]; openSheet({ mode: 'form', meal: SH.meal, ret: SH, form: { barcode: it.code, name: it.name || '', brand: it.brand || '', note: it.note } }); break; }
   case 'fav': { const id = SH.food.id; SH.grams = num($('#mxg')?.value) || SH.grams; X.favs = (X.favs || []).includes(id) ? X.favs.filter(x => x !== id) : [id, ...(X.favs || [])];
    if (!getFood(id) && !SH.food.base && !SH.food.fp) FOODS[id] = strip(SH.food); save(); drawSheet(); break; }
   case 'savemeal': openSheet({ mode: 'savemeal', meal: b.dataset.m }); break;
@@ -1117,6 +1212,7 @@ document.addEventListener('input', e => {
  if (t.id === 'mxq') { SH.q = t.value; SH.off = null; clearTimeout(qT); qT = setTimeout(() => { const l = $('#mxl'); if (l) l.innerHTML = list(); }, 120); }
  else if (t.id === 'mxpc') { const u = unitOf(SH.food); SH.pcs = num(t.value); const g = SH.pcs * u.g; $('#mxpv').innerHTML = prev(SH.food, g); $('#mxpl').textContent = `${plural(SH.pcs, u.l)} · ${fmt(g)} g`; document.querySelectorAll('#mxs [data-mx="pcs"]').forEach(c => c.classList.toggle('on', +c.dataset.v === SH.pcs)); }
  else if (t.dataset.pc != null && SH?.mode === 'dish') { const r = SH.parts[+t.dataset.pc]; r.pcs = num(t.value); r.g = Math.round(r.pcs * r.ug); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); const sm = $('#mxpg' + t.dataset.pc); if (sm) sm.textContent = fmt(r.g) + ' g'; }
+ else if (t.dataset.mg != null && SH?.mode === 'multi') { const i = +t.dataset.mg, it = SH.items[i]; it.g = num(t.value); const k = $('#mxmk' + i); if (k) k.textContent = (it.food.brand ? it.food.brand + ' · ' : '') + fmt(mac({ grams: it.g, per100: it.food.per100 }).kcal) + ' kcal'; }
  else if (t.id === 'mxg') { SH.grams = num(t.value); $('#mxpv').innerHTML = prev(SH.food, SH.grams); document.querySelectorAll('#mxs .chips button').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.g - SH.grams) < .5)); }
  else if (t.dataset.pi != null && SH?.mode === 'dish') { SH.parts[+t.dataset.pi].g = Math.round(num(t.value)); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); }
  else if (t.dataset.st) { readGoals(); clearTimeout(stT); stT = setTimeout(savePortions, 500); }
@@ -1129,7 +1225,8 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
  const t = e.target;
- if (t.id === 'mxph' && t.files[0]) fromPhoto(t.files[0]);
+ if (t.id === 'mxph' && t.files.length) { const fs = [...t.files]; t.value = ''; fromPhoto(fs); }
+ else if (t.dataset?.mo != null && SH?.mode === 'multi') { SH.items[+t.dataset.mo].on = t.checked; const b = $('#mxmb'); if (b) b.outerHTML = multiBtn(); }
  else if (t.dataset?.g) { readGoals(); updGoals(); }
  else if (t.id === 'mximp' && t.files[0]) {
   t.files[0].text().then(txt => { const j = JSON.parse(txt); const d = j.data || j; if (!d || typeof d !== 'object' || !d.days) throw 0; X = { ...blank(), ...d }; save(); rerender(); toast('Journal importé'); }).catch(() => toast('Fichier non reconnu'));
