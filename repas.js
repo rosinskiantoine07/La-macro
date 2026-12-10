@@ -6,7 +6,7 @@
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
      mxpl.<id> = { nom, ing: { ingrédient: grammes } }   plats créés par le foyer
      mxp.<profil>.pdj = 'sucre' | 'sale'  petit-déjeuner préféré
-     mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates']   goûts
+     mxp.<profil>.nogo / .non / .aime     goûts (régimes, aliments refusés, aliments adorés)
      mxl.<id>     = { n, q }            articles ajoutés à la main
      mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
 (() => {
@@ -67,10 +67,18 @@ const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['leger', 'Légers'], 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
-const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', part: +p?.part || 1, nogo: Array.isArray(p?.nogo) ? p.nogo : [] })).filter(p => p.name);
-/* Goûts : ce que chacun ne mange pas */
-const GOUTS = [['poisson', 'Pas de poisson'], ['viande', 'Pas de viande'], ['pates', 'Pas de pâtes']];
-const refus = (d, who) => profils().filter(p => who.includes(p.id) && p.nogo.some(t => d.tags.includes(t))).map(p => p.name);
+const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : [];
+const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) })).filter(p => p.name);
+/* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
+   mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
+const GOUTS = [['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
+const LAIT = /yaourt|creme|fromage|feta|lait(?! de coco)|beurre/;
+const nrm = t => slug(t).replace(/-/g, ' ');
+/* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */
+const touche = (d, mot) => { const w = nrm(mot).replace(/s$/, ''); if (w.length < 3) return false; return [d.nom, ...Object.keys(d.ing)].some(x => nrm(x).includes(w)); };
+const bloque = (p, d) => p.nogo.some(t => t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
+const refus = (d, who) => profils().filter(p => who.includes(p.id) && bloque(p, d)).map(p => p.name);
+const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some(m => touche(d, m))).map(p => p.name);
 function plan() {
  const wk = weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
@@ -123,6 +131,7 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
  cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
@@ -154,8 +163,13 @@ function view() {
   ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Quantités calculées pour ${String(Math.round(f * 10) / 10).replace('.', ',')} portion${f > 1 ? 's' : ''} par repas. La portion de chacun se règle dans ses objectifs.</p>` : ''}
  </div>`;
- if (ps.length) h += `<h2>Goûts de chacun</h2><div class="card">${ps.map(p => `<p class="tf-lab">${esc(p.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>`).join('')}
-  <p class="mut" style="font-size:var(--t-s);margin:10px 0 0">Les plats qui ne plaisent pas à quelqu’un passent en bas de la liste, avec son prénom.</p></div>`;
+ if (ps.length) h += `<h2>Goûts de chacun</h2>${ps.map(p => `<div class="card tf-gout"><h3>${esc(p.name)}</h3>
+  <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
+  ${[['non', 'N’aime pas', 'Ex. champignons, courgettes'], ['aime', 'Adore', 'Ex. poulet, patate douce']].map(([k, l, ph]) => `<p class="tf-lab">${l}</p>
+  <div class="tf-tags">${p[k].map((m, i) => `<span class="tf-tag ${k}">${esc(m)}<button class="tf-x" data-rp="rmgout" data-id="${esc(p.id)}" data-k="${k}" data-i="${i}" aria-label="Retirer ${esc(m)}">${svg(IC.x, 14)}</button></span>`).join('')}</div>
+  <div class="row"><input id="rpg-${k}-${esc(p.id)}" list="rping" placeholder="${ph}" autocomplete="off" enterkeyhint="done" aria-label="${l} (${esc(p.name)})"><button class="p" data-rp="addgout" data-id="${esc(p.id)}" data-k="${k}" aria-label="Ajouter">${svg(IC.plus)}</button></div>`).join('')}
+ </div>`).join('')}<datalist id="rping">${Object.keys(ING).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+  <p class="mut" style="font-size:var(--t-s);margin:-4px 2px 12px">Les plats qui ne plaisent pas à quelqu’un passent en bas de la liste, avec son prénom. Ceux qu’il adore passent en haut, et le tirage au sort les choisit plus souvent.</p>`;
  return h;
 }
 
@@ -185,13 +199,15 @@ function placard() {
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
 function sheet() {
- const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
+ const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
+  <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
   <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id); return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : ''}</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
   <button class="big" data-rp="new" style="margin-top:10px">${svg(IC.plus)} Créer mon plat</button>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
@@ -251,6 +267,12 @@ document.addEventListener('click', async e => {
  else if (a === 'unst') m?.setMany?.({ [`mxst.${b.dataset.k}`]: undefined });
  else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % 3][0] }); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
+ else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
+ else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
+ else if (a === 'rand') { const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.includes(d.id) && !refus(d, who).length);
+  if (!L.length) return m?.toast?.(b.dataset.v === 'mine' ? 'Tous tes plats sont déjà choisis' : 'Plus aucun plat qui plaise à tout le monde');
+  const pool = L.flatMap(d => fans(d, who).length ? [d, d, d] : [d]), d = pool[Math.floor(Math.random() * pool.length)];
+  SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
@@ -266,7 +288,14 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
+ if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
 });
+function addGout(id, k) {
+ const inp = document.getElementById(`rpg-${k}-${id}`), v = (inp?.value || '').trim().slice(0, 40), p = profils().find(x => x.id === id);
+ if (!p || !v) return; if (p[k].some(x => nrm(x) === nrm(v))) { inp.value = ''; return; }
+ MM()?.setMany?.({ [`mxp.${id}.${k}`]: [...p[k], v] }); MM()?.toast?.(k === 'non' ? `${p.name} n’aime pas : ${v}` : `${p.name} adore : ${v}`);
+ setTimeout(() => document.getElementById(`rpg-${k}-${id}`)?.focus(), 60);
+}
 /* Courses terminées : ce qui est coché part au placard, les coches sont remises à zéro */
 function ranger() {
  const { pl, items } = liste(), st = stock(), o = {};
@@ -302,8 +331,8 @@ function journee() {
  const m = MM(), me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return '';
  const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return '';
  const part = +prof.part || 1, pl = plan(), sl = slots(pl), wd = new Date().getDay(), doy = Math.floor(Date.now() / 864e5);
- const nogo = Array.isArray(prof.nogo) ? prof.nogo : [];
- const ok = d => !nogo.some(x => d.tags.includes(x));
+ const pf = profils().find(x => x.id === me) || { nogo: [], non: [], aime: [] };
+ const ok = d => !bloque(pf, d);
  let midi = null, soir = null;
  if (wd >= 1 && wd <= 5 && pl.who.includes(me)) { const i = wd - 1; midi = pl.c === 'both' ? sl[i * 2] : sl[i]; soir = pl.c === 'both' ? sl[i * 2 + 1] : null; }
  const light = allPlats().filter(d => d.tags.includes('leger') && ok(d)), any = allPlats().filter(ok);

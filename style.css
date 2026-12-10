@@ -510,3 +510,10 @@ button svg{vertical-align:-4px}
 .tfu-card .mut{margin:4px 0 10px;font-size:var(--t-s)}
 .tfu-card button{width:100%}
 @media (prefers-reduced-motion:reduce){.tfu-spot{transition:none}}
+.tf-gout h3{margin:0 0 10px}
+.tf-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.tf-tags:empty{display:none}
+.tf-tag{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;font-size:var(--t-s);background:var(--pri2);color:var(--pri)}
+.tf-tag.non{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--txt)}
+.tf-tag .tf-x{min-width:32px;min-height:32px;background:none;box-shadow:none;padding:0}
+.tf-yes{display:block;color:var(--pri);font-size:var(--t-s)}
+.tf-rand{margin:10px 0 0;gap:8px;flex-wrap:wrap}.tf-rand button{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
