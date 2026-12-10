@@ -23,8 +23,8 @@ const rpc = (f, b) => fetch(`${SUPA_URL}/rest/v1/rpc/${f}`, { method: 'POST', he
  .then(async r => { if (!r.ok) throw new Error((await r.text()).slice(0, 160)); return r.json(); });
 /* ---------- Serveur Toque & Forme : comptes (code reçu par e-mail) et foyers protégés ----------
    Tant que TF_URL est vide, l'app reste sur l'ancien espace par code. Voir server/supabase/LISEZMOI.md */
-const TF_URL = '';
-const TF_KEY = '';
+const TF_URL = 'https://byiiqvrbcjozbvryfnbs.supabase.co';
+const TF_KEY = 'sb_publishable_wjCMNX9Mn3y_ZsGSWf9G8w_2gIgnbXn';
 const TF = !!(TF_URL && TF_KEY);
 let SESS = (() => { try { return JSON.parse(LS.get('tf_sess')) || null; } catch (e) { return null; } })(), FOYER = LS.get('tf_foyer') || null, EMAIL = '';
 const authCall = (path, body) => fetch(`${TF_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
