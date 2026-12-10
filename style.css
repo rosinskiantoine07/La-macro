@@ -598,3 +598,4 @@ nav .tf-plus.on{background:var(--pri);color:var(--onp);box-shadow:0 0 0 4px rgba
 .mu-tplg{margin-top:8px;padding:10px 12px;background:var(--fill);border-radius:14px}.mu-tplg summary h3{font-size:var(--t-b)}.mu-tpl button.on{outline:2px solid var(--pri)}
 .seg.mu-goals{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.seg.mu-goals button{min-height:44px}
 .mu-vers button{background:rgba(127,140,133,.22);color:inherit}
+.tf-ok .tf-okl{padding-left:20px;margin:8px 0 12px}.tf-ok .tf-okl li{margin:4px 0}
