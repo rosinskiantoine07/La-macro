@@ -627,3 +627,4 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 .mu-pd ul{margin:0;padding:0 14px 10px 56px}
 .mu-cyx{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
 .mu-cysum{margin:12px 0 10px;padding:12px 14px;border-radius:14px;background:var(--pri2)}.mu-cysum b{display:block;color:var(--pri)}.mu-cysum span{display:block;font-size:var(--t-s);color:var(--txt);margin-top:3px}
+.mu-accs button small{color:var(--mut);margin-left:4px;font-weight:400}

@@ -572,6 +572,15 @@ function view() {
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? vStart().replace('<h3>Cycles de force</h3>', '<h3>Nouveau cycle de force</h3>') : '');
 }
+/* Exercices complémentaires proposés selon le mouvement du cycle */
+const ACCS = {
+ 'Squat': [['Presse à cuisses', '3×10'], ['Fentes bulgares', '3×8'], ['Leg extension', '3×12'], ['Leg curl', '3×12'], ['Soulevé de terre roumain', '3×8'], ['Mollets debout', '3×15'], ['Gainage', '3×45 s']],
+ 'Développé couché': [['Développé incliné haltères', '3×10'], ['Écarté poulie', '3×12'], ['Dips sur chaise', '3×10'], ['Pompes', '3×max'], ['Extension triceps corde', '3×12'], ['Rowing haltère', '3×10'], ['Face pull', '3×15']],
+ 'Soulevé de terre': [['Soulevé de terre roumain', '3×8'], ['Rowing barre', '3×8'], ['Tirage vertical', '3×10'], ['Hip thrust', '3×10'], ['Leg curl', '3×12'], ['Kettlebell swing', '3×15'], ['Gainage', '3×45 s']],
+ 'Développé militaire barre': [['Développé militaire haltères', '3×10'], ['Élévations latérales', '3×15'], ['Face pull', '3×15'], ['Oiseau haltères', '3×15'], ['Extension triceps corde', '3×12'], ['Pompes piquées (pike)', '3×8']],
+ _: [['Tirage vertical', '3×10'], ['Rowing haltère', '3×10'], ['Fentes haltères', '3×10'], ['Gainage', '3×45 s'], ['Curl biceps haltères', '3×12'], ['Extension triceps corde', '3×12']]
+};
+ACCS['Développé militaire'] = ACCS['Développé militaire barre'];
 const TPLG = [['v4', 'Vagues de 4 semaines', ['4 semaines', 'Intermédiaire', '1 séance/sem.'], 'Une séance lourde par semaine sur le mouvement choisi : 5 reps, puis 3, puis 1, puis une semaine légère. +5 kg à chaque cycle.'],
  ['b6', 'Blocs vers un record', ['6 semaines', 'Intermédiaire', '1 séance/sem.'], 'Volume, puis force, puis pic : tu finis par une tentative de record. Réussi, ton max monte.'],
  ['sp', 'Spécialisation', ['3 semaines', 'Avancé', '4 séances/sem.'], 'Un seul mouvement travaillé 4 fois par semaine. Très dur : seulement avec au moins 1 an de pratique régulière.']];
@@ -739,8 +748,9 @@ function draw() {
  <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
  <label class="mu-f">Monter la charge<select data-pf="up"><option value="ok" ${p.up !== 'cycle' ? 'selected' : ''}>Seulement si toutes les séances sont réussies</option><option value="cycle" ${p.up === 'cycle' ? 'selected' : ''}>À chaque cycle terminé</option></select></label>
  <h4 class="mu-h4">Exercices complémentaires</h4>
- ${(p.acc || []).map((a, k) => `<div class="mu-st mu-st2"><input list="muex" data-ak="${k}" data-af="ex" value="${esc(a.ex)}" placeholder="Dips"><input data-ak="${k}" data-af="tgt" value="${esc(a.tgt)}" placeholder="3×10"><button class="s" data-mu="delacc" data-k="${k}" aria-label="Retirer">${ico(I.x, 14)}</button></div>`).join('') || '<p class="mut" style="margin:0 0 8px">Aucun pour l’instant (dips, triceps…).</p>'}
- <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un exercice</button>
+${(() => { const have = new Set((p.acc || []).map(a => a.ex)), L = (ACCS[p.ex] || ACCS._).filter(([e]) => !have.has(e)); return L.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Suggestions pour ${esc(nm(p.ex || 'ce cycle'))} : touche pour ajouter.</p><div class="chips mu-accs" style="flex-wrap:wrap;margin-bottom:10px">${L.map(([e, t]) => `<button class="s" data-mu="addsug" data-e="${esc(e)}" data-t="${esc(t)}">${ico(I.plus, 13)} ${esc(nm(e))} <small>${esc(t)}</small></button>`).join('')}</div>` : ''; })()}
+ ${(p.acc || []).map((a, k) => `<div class="mu-st mu-st2"><input list="muex" data-ak="${k}" data-af="ex" value="${esc(a.ex)}" placeholder="Dips"><input data-ak="${k}" data-af="tgt" value="${esc(a.tgt)}" placeholder="3×10"><button class="s" data-mu="delacc" data-k="${k}" aria-label="Retirer">${ico(I.x, 14)}</button></div>`).join('') || ''}
+ <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un autre exercice</button>
  ${SH.isNew ? '' : `<label class="mu-f" style="margin-top:14px">Prochaine séance<select data-pf="i">${p.steps.map((s, k) => `<option value="${k}" ${k === p.i ? 'selected' : ''}>${esc(s.l)} · ${s.pct} % × ${s.reps}</option>`).join('')}</select></label>`}
  <button class="p big" data-mu="saveprog" style="margin-top:16px">${SH.isNew ? 'Créer le cycle' : 'Enregistrer'}</button>
  ${SH.isNew ? '' : '<button class="big mu-rm" data-mu="rmprog">Supprimer ce cycle</button>'}`;
@@ -778,6 +788,7 @@ document.addEventListener('click', e => {
   case 'addstep': readProg(); SH.p.steps.push({ l: 'Sem. ' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
   case 'upstep': { readProg(); const k = +b.dataset.k, st = SH.p.steps; [st[k - 1], st[k]] = [st[k], st[k - 1]]; draw(); break; }
   case 'delstep': readProg(); SH.p.steps.splice(+b.dataset.k, 1); draw(); break;
+  case 'addsug': readProg(); SH.p.acc.push({ ex: b.dataset.e, tgt: b.dataset.t }); draw(); break;
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
   case 'delacc': readProg(); SH.p.acc.splice(+b.dataset.k, 1); draw(); break;
   case 'saveprog': saveProg(); break;
