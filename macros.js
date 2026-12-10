@@ -545,7 +545,9 @@ function vActivity(eaten) {
  if (!a && !sv.length) {
   if (day !== today()) return '';
   if (any || linked) return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${any ? `<button class="s mx-sync" data-mx="runsc">Santé</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div><p class="mut" style="margin:6px 0 0">Pas encore d’activité aujourd’hui.</p></div>`;
-  return `<button class="card mx-link" data-mx="sub" data-v="obj" data-to="mxsport">${ico(I.watch)}<span class="grow"><b>Relier Strava, Apple Santé ou l’Apple Watch</b><br><span class="mut">Séances, calories brûlées et pas affichés ici</span></span>${ico(I.chev, 14)}</button>`;
+  // Raccourcis et réglage Strava manuel retirés (Antoine, 10/12/2026) : Santé et Strava seront reliés directement dans l'app iPhone
+  if (!window.NATIVE) return '';
+  return `<button class="card mx-link" data-mx="sub" data-v="obj" data-to="mxhealth">${ico(I.watch)}<span class="grow"><b>Relier Apple Santé ou l’Apple Watch</b><br><span class="mut">Séances, calories brûlées et pas affichés ici</span></span>${ico(I.chev, 14)}</button>`;
  }
  const act = a ? num(a.act) : 0, rest = a ? num(a.rest) : 0, spent = act + rest, bal = eaten - spent, sk = sv.reduce((x, v) => x + (v.kcal || 0), 0);
  return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${a ? `<button class="s mx-sync" data-mx="runsc">${a.at ? 'Santé ' + esc(String(a.at).slice(0, 5)) : 'Santé'}</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div>
@@ -597,6 +599,7 @@ async function stravaSync(force) {
 }
 function vSport() {
  const srv = stServer(), L = stLink(), app = location.origin + location.pathname;
+ if (!L) return ''; // plus de mode d'emploi Strava / Cloudflare : la liaison directe viendra dans l'app
  const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
  let h = `<h2 id="mxsport">Strava</h2><div class="card">`;
  if (!srv) {
@@ -638,6 +641,7 @@ function vHealth() {
  <p class="mut" style="margin-top:0">${la ? `Dernière mise à jour : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Calories actives, pas, minutes d’exercice et séances de l’Apple Watch arrivent tout seuls dans le Journal, à chaque ouverture de l’app.</p>
  <button class="p big mx-ib" data-mx="hksync">${ico(I.watch)}${la?.src === 'healthkit' ? 'Mettre à jour maintenant' : 'Relier Apple Santé'}</button>
  <p class="mx-fine">Les données d’Apple Santé restent entre ton iPhone et ton foyer : jamais de publicité, jamais revendues.</p></div>`;
+ return ''; // version web : plus de Raccourci à créer
  return `<h2 id="mxhealth">Apple Santé et Apple Watch</h2><div class="card">
  <p class="mut" style="margin-top:0">${la ? `Dernier envoi : ${esc(dLabel(last))}${la.at ? ' à ' + esc(String(la.at).slice(0, 5)) : ''}. ` : ''}Seul un Raccourci iPhone peut lire Santé. Il se crée une fois, sur le téléphone de ${esc(P().name)}. Pour Strava gratuitement : dans Strava, Réglages → Gérer les applis et appareils → Santé → « Envoyer vers Santé ».</p>
  <ol class="mx-steps">

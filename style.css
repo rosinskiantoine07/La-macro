@@ -517,3 +517,17 @@ button svg{vertical-align:-4px}
 .tf-tag .tf-x{min-width:32px;min-height:32px;background:none;box-shadow:none;padding:0}
 .tf-yes{display:block;color:var(--pri);font-size:var(--t-s)}
 .tf-rand{margin:10px 0 0;gap:8px;flex-wrap:wrap}.tf-rand button{flex:1 1 140px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+/* Fiche recette */
+.tf-lib li{display:flex;gap:6px;align-items:stretch}.tf-lib li>button[data-rp=tog]{flex:1;min-width:0}
+.tf-lib li .tf-del{position:static;transform:none;align-self:center}.tf-lib li:has(.tf-del)>button:first-child{padding-right:12px}
+.tf-lib .tf-rec{width:auto;flex:none;flex-direction:column;gap:2px;justify-content:center;padding:8px 10px;font-size:min(var(--t-s),14px);color:var(--pri)}
+.tf-mq{display:block;color:var(--mut)}.tf-mq.ok{color:var(--pri)}
+.tf-dispo{display:flex;gap:8px;align-items:flex-start;margin:12px 0 4px;padding:12px 14px;border-radius:14px;font-size:var(--t-s);line-height:1.4}
+.tf-dispo svg{flex:none;margin-top:1px}.tf-dispo.ok{background:var(--pri2);color:var(--pri)}.tf-dispo.w{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--txt)}
+h4.tf-lab{margin:16px 0 6px}
+.tf-ing{list-style:none;margin:0;padding:0}
+.tf-ing li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.tf-ing li b{text-align:right;white-space:nowrap}.tf-ing li small{grid-column:1/-1;font-size:var(--t-s);color:var(--pri)}
+.tf-ing li.manque small{color:var(--warn)}
+.tf-steps{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
+.tf-link{background:none;border:0;padding:0;box-shadow:none;font:inherit;font-weight:600;color:var(--txt);text-align:left;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px;display:block}

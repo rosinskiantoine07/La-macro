@@ -59,6 +59,23 @@ function mkPlat(id, nom, tags, min, ing) {
 const autoTags = ing => { const n = Object.keys(ing), t = [];
  if (n.some(x => ING[x]?.[2] === 'Boucherie')) t.push('viande'); if (n.some(x => ING[x]?.[2] === 'Poissonnerie' || x === 'Thon au naturel')) t.push('poisson');
  if (!t.length) t.push('vege'); if (n.includes('Pâtes')) t.push('pates'); return t; };
+/* Étapes des plats prêts (cuisson pour plusieurs portions, à garder 4 jours au frigo) */
+const ETAPES = {
+ curry: ['Lance le riz dans une grande casserole d’eau salée.', 'Dans une sauteuse, fais revenir l’oignon émincé dans l’huile, puis le poulet en dés 5 minutes.', 'Ajoute les poivrons en lanières et 1 c. à c. de curry, remue 2 minutes.', 'Verse le lait de coco, laisse mijoter 10 minutes à feu doux.', 'Répartis riz et curry dans les boîtes.'],
+ bolo: ['Fais revenir l’oignon et la carotte râpée 5 minutes.', 'Ajoute le bœuf haché, fais-le dorer en l’émiettant.', 'Verse les tomates concassées, sale, poivre, laisse mijoter 15 minutes.', 'Cuis les pâtes al dente, égoutte.', 'Mélange pâtes et sauce, parsème de fromage dans chaque boîte.'],
+ chili: ['Fais revenir l’oignon et les poivrons en dés.', 'Ajoute le bœuf, fais dorer, puis 1 c. à c. de cumin et un peu de piment.', 'Verse tomates et haricots rouges rincés, mijote 20 minutes.', 'Pendant ce temps, cuis le riz.', 'Répartis riz et chili dans les boîtes.'],
+ saumon: ['Cuis le riz.', 'Fais cuire le brocoli 6 minutes à la vapeur ou à l’eau, il doit rester croquant.', 'Saisis les pavés de saumon 4 minutes de chaque côté à la poêle.', 'Mets riz, brocoli et saumon dans les boîtes, un filet de sauce soja.'],
+ dinde: ['Préchauffe le four à 200 °C. Coupe les patates douces en cubes, huile et sel, 25 minutes au four.', 'Cuis les haricots verts 8 minutes à l’eau salée.', 'Coupe la dinde en lanières, saisis-la 6 à 8 minutes à la poêle.', 'Répartis le tout dans les boîtes.'],
+ dahl: ['Fais revenir l’oignon émincé avec 1 c. à c. de curry et de cumin.', 'Ajoute les lentilles rincées, les tomates et le lait de coco, plus un verre d’eau.', 'Laisse mijoter 20 minutes en remuant, ajoute les épinards à la fin.', 'Cuis le riz et répartis.'],
+ wok: ['Cuis les pâtes (nouilles ou spaghetti) et égoutte.', 'Saisis le poulet en lanières à feu vif dans l’huile, 5 minutes.', 'Ajoute poivrons, courgettes et carottes en bâtonnets, 5 minutes.', 'Ajoute les pâtes et la sauce soja, mélange 1 minute.'],
+ gratin: ['Préchauffe le four à 200 °C. Cuis les pâtes 2 minutes de moins que indiqué.', 'Mélange pâtes, thon émietté, tomates et crème.', 'Verse dans un plat, couvre de fromage râpé.', '20 minutes au four, puis répartis dans les boîtes.'],
+ cabillaud: ['Cuis les pommes de terre épluchées 20 minutes à l’eau salée, écrase-les avec un filet d’huile.', 'Cuis les haricots verts 8 minutes.', 'Fais cuire le cabillaud 10 minutes au four à 180 °C ou à la vapeur.', 'Répartis dans les boîtes.'],
+ bowl: ['Cuis le quinoa 12 minutes, égoutte.', 'Fais rôtir courgettes et poivrons en dés 20 minutes au four à 200 °C, ou poêle-les.', 'Rince les pois chiches.', 'Monte les bowls : quinoa, légumes, pois chiches, feta émiettée, un filet d’huile.'],
+ omelette: ['Cuis les pommes de terre en rondelles à la poêle 15 minutes.', 'Ajoute courgettes et épinards, 5 minutes.', 'Bats les œufs avec le fromage, sel, poivre, verse sur les légumes.', 'Couvre et cuis 10 minutes à feu doux, coupe en parts.'],
+ wraps: ['Coupe le poulet en lanières, saisis-le 6 minutes avec un peu d’épices.', 'Émince les poivrons.', 'Mélange le yaourt grec avec sel, poivre et un peu de citron.', 'Garnis les tortillas au dernier moment : sauce, poulet, poivrons, fromage.'],
+ hachis: ['Cuis les pommes de terre 20 minutes et écrase-les en purée.', 'Fais revenir oignon et carotte râpée, puis le bœuf haché.', 'Mets la viande au fond du plat, la purée dessus, le fromage.', '20 minutes au four à 200 °C, puis répartis.'],
+ soupe: ['Coupe tous les légumes en dés, le poulet en morceaux.', 'Fais revenir l’oignon, ajoute légumes, poulet et 1,5 l d’eau avec un bouillon.', 'Laisse cuire 25 minutes.', 'Ajoute les petites pâtes 8 minutes avant la fin.']
+};
 const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
 const byId = id => allPlats().find(x => x.id === id);
@@ -131,6 +148,7 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
  cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
@@ -147,7 +165,7 @@ function view() {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>`;
  } else {
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><button class="tf-link" data-rp="rec" data-id="${id}">${esc(d.nom)}</button><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
   <div class="row" style="margin-top:12px"><button class="grow" data-rp="pick">Changer les plats</button><button class="p grow" data-rp="go-courses">${svg(IC.cart)} Ma liste</button></div></div>`;
   h += `<h2>Répartition</h2><div class="card tf-week">${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -206,10 +224,32 @@ function sheet() {
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
-  <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id); return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
+  <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small><small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
   <button class="big" data-rp="new" style="margin-top:10px">${svg(IC.plus)} Créer mon plat</button>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
+}
+/* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
+let REC = null;
+function besoinPlat(d) {
+ const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl), st = stock();
+ const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, have = st[slug(nom)]?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
+ return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
+}
+function recette() {
+ const s = $('#rpm .sheet'), d = byId(REC?.id); if (!s || !d) return;
+ const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[d.id] || [], on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
+ s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
+  <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne plaît pas à ${esc(no.join(', '))}</span>` : ''}</p></div>
+  <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
+  <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portions` : ''}</h4>
+  <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
+  ${et.length ? `<h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
+  ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
+}
+function openRec(id, from) {
+ if (from === 'view') { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); }
+ REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
 }
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null;
@@ -239,7 +279,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { $('#rpm')?.remove(); SEL = null; NEW = null; lastFocus?.focus?.(); }
+function closePick() { $('#rpm')?.remove(); SEL = null; NEW = null; REC = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -251,7 +291,9 @@ document.addEventListener('click', async e => {
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'new') { NEW = { nom: '', rows: [{ n: '', g: '' }, { n: '', g: '' }, { n: '', g: '' }] }; sheetNew(); $('#rpnom')?.focus(); }
- else if (a === 'back') { NEW = null; sheet(); }
+ else if (a === 'back') { NEW = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
+ else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
+ else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else SEL.push(id); recette(); }
  else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
