@@ -51,7 +51,7 @@ const EXS = ['Développé couché', 'Squat', 'Soulevé de terre', 'Développé m
 /* Cycles de force (un cycle par mouvement : chacun progresse à son rythme). Les pourcentages sont ceux d'une « charge de référence » (pct % du max). */
 const W4 = [{ l: 'Sem. 1 · 5+', pct: 85, reps: 5 }, { l: 'Sem. 2 · 3+', pct: 90, reps: 3 }, { l: 'Sem. 3 · 1+', pct: 95, reps: 1 }, { l: 'Sem. 4 · léger', pct: 60, reps: 5 }];
 const B6 = [{ l: 'Sem. 1 · volume', pct: 70, reps: 8 }, { l: 'Sem. 2 · volume', pct: 75, reps: 6 }, { l: 'Sem. 3 · force', pct: 80, reps: 5 }, { l: 'Sem. 4 · force', pct: 85, reps: 3 }, { l: 'Sem. 5 · pic', pct: 90, reps: 2 }, { l: 'Sem. 6 · record', pct: 100, reps: 1 }];
-const SP = (d) => [0, d, d * 2].flatMap((u, w) => [[6, 70], [5, 75], [4, 80], [3, 85]].map(([r, pc], k) => ({ l: `S${w + 1} · ${['6×6', '7×5', '8×4', '10×3'][k]}`, pct: pc + u, reps: r })));
+const SP = (d) => [0, d, d * 2].flatMap((u, w) => [[6, 70], [5, 75], [4, 80], [3, 85]].map(([r, pc], k) => ({ l: `Sem. ${w + 1} · ${['6×6', '7×5', '8×4', '10×3'][k]}`, pct: pc + u, reps: r })));
 const TPL = {
  v4sq: { name: 'Vagues 4 semaines · squat', ex: 'Squat', pct: 90, steps: W4, inc: 5, rnd: 2.5, perWeek: 1, up: 'cycle', info: '4 semaines : 5, 3 puis 1 rep lourde (« + » = autant que possible), puis une semaine légère. +5 kg par cycle.' },
  v4bp: { name: 'Vagues 4 semaines · développé couché', ex: 'Développé couché', pct: 90, steps: W4, inc: 2.5, rnd: 2.5, perWeek: 1, up: 'cycle', info: 'Même principe, plus lent sur le couché : +2,5 kg par cycle (ou +1,25 kg avec petits disques).' },
@@ -757,7 +757,7 @@ function saveProg() {
  if (!p.ex) return toast('Indique l’exercice principal');
  if (!p.ref && p.max) p.ref = Math.round(p.max * (p.pct || 100)) / 100;
  if (!p.ref) return toast('Indique ton max ou ta charge de référence');
- p.steps = p.steps.filter(s => s.pct > 0 && s.reps > 0).map((s, k) => ({ l: s.l || 'S' + (k + 1), pct: s.pct, reps: Math.round(s.reps) }));
+ p.steps = p.steps.filter(s => s.pct > 0 && s.reps > 0).map((s, k) => ({ l: s.l || 'Sem. ' + (k + 1), pct: s.pct, reps: Math.round(s.reps) }));
  if (!p.steps.length) return toast('Ajoute au moins une séance');
  p.acc = (p.acc || []).filter(a => a.ex); p.inc = p.inc || 0; p.rnd = p.rnd || 2.5; p.name = p.name || p.ex;
  if (p.i >= p.steps.length) p.i = 0;
@@ -775,7 +775,7 @@ document.addEventListener('click', e => {
   case 'new': { const t = TPL[b.dataset.t]; open({ isNew: true, p: { up: t.up || 'ok', id: uid(), created: new Date().toISOString(), name: t.name, ex: t.ex, max: 0, pct: t.pct, ref: 0, steps: t.steps.map(s => ({ ...s })), inc: t.inc, rnd: t.rnd, perWeek: t.perWeek, acc: [], i: 0, cyc: 1, res: [], fails: 0 } }); break; }
   case 'edit': { const p = prog(id); if (p) open({ p: structuredClone({ acc: [], ...p }) }); break; }
   case 'close': close(); break;
-  case 'addstep': readProg(); SH.p.steps.push({ l: 'S' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
+  case 'addstep': readProg(); SH.p.steps.push({ l: 'Sem. ' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
   case 'upstep': { readProg(); const k = +b.dataset.k, st = SH.p.steps; [st[k - 1], st[k]] = [st[k], st[k - 1]]; draw(); break; }
   case 'delstep': readProg(); SH.p.steps.splice(+b.dataset.k, 1); draw(); break;
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
