@@ -52,7 +52,8 @@ function view() {
   <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
 const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.DRIVES || [];
  h += `<h2>${svg(IC.wave, 18)} Muscu</h2><div class="card">
-  <p class="tf-lab" style="margin-top:0">Repos entre les séries, par défaut</p>${seg('rest', String(rest), [['60', '1 min'], ['90', '1 min 30'], ['120', '2 min'], ['180', '3 min'], ['240', '4 min']], 'Repos par défaut')}
+  <p class="tf-lab" style="margin-top:0">Repos entre les séries, par défaut</p>${seg('rest', String(rest), [['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['150', '2:30'], ['180', '3:00'], ['240', '4:00']], 'Repos par défaut')}
+  <label class="row" style="gap:8px;align-items:center;margin-top:8px;font-size:var(--t-s)"><span class="mut">Autre durée</span><input id="rg-rest" inputmode="numeric" enterkeyhint="done" placeholder="ex. 2:45" value="${[60, 90, 120, 150, 180, 240].includes(rest) ? '' : `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}" style="width:96px" aria-label="Autre durée de repos, en minutes et secondes"></label>
   <p class="tf-lab">Progression des charges</p>${seg('petits', p.petits ? '1' : '0', [['0', '+2,5 kg'], ['1', '+1,25 kg (petits disques)']], 'Progression')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">+1,25 kg si ta salle a des disques de 0,625 kg : utile pour le développé couché et le développé militaire.</p></div>`;
  h += `<h2>${svg(IC.cart, 18)} Courses</h2><div class="card">
@@ -101,8 +102,10 @@ document.addEventListener('click', e => {
  else if (a === 'delacc') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Appuie encore : tout sera effacé'; setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Supprimer mon compte'; }, 4000); return; } m?.tf?.deleteAccount?.().catch(err => m?.toast?.('Suppression impossible : ' + err.message)); }
  else if (a === 'tuto') { m?.go?.('jour'); setTimeout(() => window.TU?.start?.(), 200); }
 });
+const restLibre = v => { const t = String(v || '').trim(), m = t.match(/^(\d{1,2})\s*[:h'.,m]\s*(\d{1,2})?/), n = m ? +m[1] * 60 + (+m[2] || 0) : +t > 0 ? (+t <= 10 ? +t * 60 : +t) : 0; return n >= 10 && n <= 900 ? Math.round(n) : 0; };
+document.addEventListener('change', e => { if (e.target.id === 'rg-rest') { const n = restLibre(e.target.value); if (!n) return window.MM?.toast?.('Durée entre 0:10 et 15:00, par ex. 2:45'); try { localStorage.setItem('mxrest', String(n)); } catch (x) {} window.MM?.rerender?.(); window.MM?.toast?.(`Repos par défaut : ${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`); return; } });
 document.addEventListener('change', e => { const k = e.target.dataset?.rgt; if (!k) return; const p = get(); if (p.rap[k]) { p.rap[k] = e.target.value; put(p); reminders(p); } });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rg-nom') document.querySelector('[data-rg=nom]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-foyer') document.querySelector('[data-rg=foyer]')?.click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rg-rest') e.target.blur(); if (e.key === 'Enter' && e.target.id === 'rg-nom') document.querySelector('[data-rg=nom]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-foyer') document.querySelector('[data-rg=foyer]')?.click(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply());
 
 window.RG = { view, apply, get };

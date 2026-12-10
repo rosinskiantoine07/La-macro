@@ -567,7 +567,7 @@ function view() {
  const ps = progs(), L = logs();
  const r = RTN();
  const rd = restDef(); return `<button id="mufab" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 22)}<span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>` + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
-  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><div class="mu-rq"><span>${ico(I.clock, 16)} Repos</span><div class="chips">${REST_OPTS.map(o => `<button class="${o === restDef() ? 'on' : ''}" data-mu="restgo" data-s="${o}" aria-label="Lancer un repos de ${restLab(o)}">${restLab(o)}</button>`).join('')}</div></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`
+  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><div class="mu-rq"><span>${ico(I.clock, 16)} Repos</span><div class="chips">${[...new Set([...REST_OPTS, restDef()])].sort((a, b) => a - b).map(o => `<button class="${o === restDef() ? 'on' : ''}" data-mu="restgo" data-s="${o}" aria-label="Lancer un repos de ${restLab(o)}">${restLab(o)}</button>`).join('')}</div></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`
   + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle de force</h3></div><p class="mut" style="margin-top:4px">Un cycle par mouvement : chacun progresse à son rythme (squat et soulevé de terre +5 kg, couché +2,5 kg, militaire +1,25 kg).</p>${tplButtons()}</div>` : '');
@@ -663,7 +663,7 @@ function undo(id) {
 /* ---------- Minuteur de repos (hors de l'écran pour survivre aux rafraîchissements) ---------- */
 let RT = null;
 // Durée de repos choisie par l'utilisateur (gardée sur cet appareil)
-const REST_OPTS = [30, 60, 90, 120, 180, 300];
+const REST_OPTS = [30, 60, 90, 120, 150, 180, 300];
 const restDef = () => { const v = +localStorage.getItem('mxrest'); return v >= 10 && v <= 1800 ? v : 180; };
 const restSave = s => { try { localStorage.setItem('mxrest', String(s)); } catch (e) {} };
 const restLab = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
