@@ -215,7 +215,7 @@ function courses() {
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
  if (rest) h += `<details class="card tf-det" data-ray="_drv" ${SHUT.has('_drv') ? '' : 'open'}><summary><h3>Faire mes courses en drive</h3></summary><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
-  <div class="tf-drives">${DRIVES.map(([n], i) => `<button data-rp="drive" data-i="${i}">${n}</button>`).join('')}</div>
+  <div class="tf-drives">${(() => { const f = window.RG?.get?.().drive; const L = DRIVES.map((d, i) => [d[0], i]); if (f != null && DRIVES[f]) L.unshift(L.splice(f, 1)[0]); return L.map(([n, i]) => `<button data-rp="drive" data-i="${i}" class="${i === f ? 'p tf-fav' : ''}">${n}</button>`).join(''); })()}</div>
   <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></details>`;
  return h;
 }
@@ -460,5 +460,5 @@ function journee() {
   <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Note ce que tu manges vraiment avec le bouton +.</p></div>`;
 }
 
-window.RP = { journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { DRIVES, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

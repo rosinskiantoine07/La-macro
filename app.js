@@ -137,7 +137,7 @@ function santeScreen() {
 const IC = {
  jour: '<path d="M5 4h14v16H5z"/><path d="M9 4v16M12.5 9h3.5M12.5 13h3.5"/>',
  prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
- scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
+ reg: '<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M5 12h3M12 12h7"/><circle cx="10" cy="12" r="2.2"/>', scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
  muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
  repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
@@ -146,7 +146,7 @@ const IC = {
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
+const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
 const NAV = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
@@ -160,15 +160,15 @@ function render() {
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+ try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.RP) { const c = RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${NAV.map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="tab" data-t="scan" aria-label="Ajouter un aliment">${svg(IC.plus, 26)}</button></nav>`);
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${NAV.map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus ${tab === 'reglages' ? 'on' : ''}" data-lm="tab" data-t="reglages" aria-label="Réglages et personnalisation"${tab === 'reglages' ? ' aria-current="page"' : ''}>${svg(IC.reg, 26)}</button></nav>`);
  if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.TU?.maybe?.(tab);
 }

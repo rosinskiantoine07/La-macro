@@ -24,6 +24,8 @@ const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6
 
 /* ---------- Calculs ---------- */
 const BAR = 20, PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+// petits disques (réglage) : progression de 1,25 kg au lieu de 2,5 kg sur les barres et machines
+const INC = x => { let sm = false; try { sm = JSON.parse(localStorage.getItem('tf_prefs') || '{}').petits; } catch (e) {} return sm && x.inc >= 2.5 ? x.inc / 2 : x.inc; };
 const rnd = (x, r) => Math.round(x / (r || 2.5)) * (r || 2.5);
 const loadOf = (p, i) => rnd(p.ref * (p.steps[i]?.pct || 0) / 100, p.rnd);
 // max estimé (Epley) : 100 kg × 6 reps ≈ 120 kg
@@ -195,9 +197,9 @@ function advice(x) {
  const l = lastRt(x.ex); if (!l) return { kg: '', txt: '', first: 1 };
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
- if (top && x.inc && l.kg) return { kg: Math.round((l.kg + x.inc) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + x.inc)} kg.`, up: 1 };
+ if (top && x.inc && l.kg) return { kg: Math.round((l.kg + INC(x)) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + INC(x))} kg.`, up: 1 };
  if (top && !x.inc) return { kg: l.kg || '', txt: `${base} Tout au max : ajoute des reps ou ralentis la descente.` };
- if (low && l.kg && l.kg - x.inc > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - x.inc)} kg.` };
+ if (low && l.kg && l.kg - INC(x) > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - INC(x))} kg.` };
  return { kg: l.kg || '', txt: `${base} Garde la charge et gagne des reps.` };
 }
 
@@ -378,7 +380,7 @@ function guideDraw() {
  if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
   el.innerHTML = `<div class="mug-in mug-end"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p></div>
   <div class="mug-b"><button class="p big" data-mu="gsave">Enregistrer la séance</button><button class="big" data-mu="gback">Revenir à un exercice</button></div></div>`; return; }
- const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = x.inc || 1;
+ const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = INC(x) || 1;
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>

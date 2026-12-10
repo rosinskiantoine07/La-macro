@@ -16,7 +16,8 @@ navigator.share = d => Share.share({ title: d.title, text: d.text, url: d.url, d
 
 // Barre d'état : suit le mode clair / sombre
 const dark = matchMedia('(prefers-color-scheme: dark)');
-const bar = () => StatusBar.setStyle({ style: dark.matches ? 'DARK' : 'LIGHT' }).catch(() => {});
+let forced = null; // réglage Thème de l'app : null = comme l'iPhone
+const bar = () => StatusBar.setStyle({ style: (forced ?? dark.matches) ? 'DARK' : 'LIGHT' }).catch(() => {});
 bar(); dark.addEventListener?.('change', bar);
 
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -31,6 +32,15 @@ window.NATIVE = {
   try { const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
    await Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {});
    await Notif.schedule({ notifications: [{ id: 7001, title: 'Toque & Forme', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+  } catch (e) {}
+ },
+ theme(isDark) { forced = isDark; bar(); },
+ // Rappels choisis dans Réglages : chaque jour (ou chaque samedi) à heure fixe. ids 7100-7199
+ async reminders(list) {
+  try { await Notif.cancel({ notifications: [0, 1, 2, 3, 4, 5].map(i => ({ id: 7100 + i })) }).catch(() => {});
+   if (!list.length) return;
+   const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
+   await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { on: { hour: r.hour, minute: r.minute, ...(r.weekday ? { weekday: r.weekday } : {}) }, allowWhileIdle: true } })) });
   } catch (e) {}
  },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },

@@ -1,0 +1,107 @@
+/* Toque & Forme — Réglages et personnalisation (bouton « + » de la barre d'onglets)
+   Apparence, animations, vibrations, rappels, noms (profil et foyer), aide. Réglages gardés sur ce téléphone (tf_prefs). */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MM = () => window.MM;
+const DEF = { theme: 'auto', motion: 'auto', vib: true, rap: { repas: '', seance: '', courses: '' } };
+const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs')) || {}; return { ...DEF, ...p, rap: { ...DEF.rap, ...(p.rap || {}) } }; } catch (e) { return { ...DEF, rap: { ...DEF.rap } }; } };
+const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
+const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+ sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+ bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+ user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+ help: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="16.8" r=".6" fill="currentColor"/>',
+ cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
+ eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+ heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+ data: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
+ wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>'
+};
+
+/* Applique le thème et les animations (appelé au démarrage, avant le premier affichage) */
+function apply(p = get()) {
+ const h = document.documentElement;
+ h.classList.toggle('th-dark', p.theme === 'sombre'); h.classList.toggle('th-light', p.theme === 'clair');
+ h.classList.toggle('no-motion', p.motion === 'off'); h.classList.toggle('gros', !!p.gros);
+ const dark = p.theme === 'sombre' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+ document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = dark ? '#0E1411' : '#F1F2ED'; m.removeAttribute('media'); });
+ window.NATIVE?.theme?.(dark);
+}
+apply();
+// vibrations coupées : navigator.vibrate ne fait plus rien
+const vib0 = navigator.vibrate?.bind(navigator);
+navigator.vibrate = (...a) => get().vib && vib0 ? vib0(...a) : false;
+// animations réduites : les figures d'exercices restent sur leur position de départ
+new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
+
+const seg = (k, v, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([x, l]) => `<button data-rg="${k}" data-v="${x}" class="${v === x ? 'on' : ''}" aria-pressed="${v === x}">${l}</button>`).join('')}</div>`;
+const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste de la semaine (samedi)', '10:00']];
+
+function view() {
+ const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
+ let h = `<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Comme l’iPhone'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}
+  <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
+  <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de l’iPhone (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
+ h += `<h2>${svg(IC.bell, 18)} Rappels</h2><div class="card">${RAP.map(([k, l, d]) => `<div class="tf-rap"><label class="grow" for="rg-${k}">${l}</label><input type="time" id="rg-${k}" data-rgt="${k}" value="${esc(p.rap[k] || '')}" aria-label="Heure : ${l}"><button class="s ${p.rap[k] ? 'on' : ''}" data-rg="rap" data-k="${k}" data-d="${d}" aria-pressed="${!!p.rap[k]}">${p.rap[k] ? 'Activé' : 'Activer'}</button></div>`).join('')}
+  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
+const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.DRIVES || [];
+ h += `<h2>${svg(IC.wave, 18)} Muscu</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Repos entre les séries, par défaut</p>${seg('rest', String(rest), [['60', '1 min'], ['90', '1 min 30'], ['120', '2 min'], ['180', '3 min'], ['240', '4 min']], 'Repos par défaut')}
+  <p class="tf-lab">Progression des charges</p>${seg('petits', p.petits ? '1' : '0', [['0', '+2,5 kg'], ['1', '+1,25 kg (petits disques)']], 'Progression')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">+1,25 kg si ta salle a des disques de 0,625 kg : utile pour le développé couché et le développé militaire.</p></div>`;
+ h += `<h2>${svg(IC.cart, 18)} Courses</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Mon drive</p><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Mon drive">${drives.map(([n], i) => `<button data-rg="drive" data-v="${i}" class="${p.drive === i ? 'on' : ''}" aria-pressed="${p.drive === i}">${n}</button>`).join('')}</div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Il passe en premier dans « Faire mes courses ». Les soirs légers et les personnes de la semaine se règlent dans Repas.</p></div>`;
+ h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans l’iPhone, et VoiceOver lit chaque bouton.</p></div>`;
+ h += `<h2>${svg(IC.heart, 18)} Santé et Strava</h2><div class="card"><p style="margin:0">${window.NATIVE ? 'Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.' : 'Bientôt : connexion directe à Apple Santé et à Strava dans l’app iPhone, sans réglage.'}</p></div>`;
+ h += `<h2>${svg(IC.user, 18)} Noms</h2><div class="card">
+  <label class="tf-lab" for="rg-nom" style="margin-top:0;display:block">Mon prénom</label><div class="row"><input id="rg-nom" maxlength="30" value="${esc(prof.name || '')}" autocomplete="given-name" enterkeyhint="done"><button class="p" data-rg="nom">OK</button></div>
+  ${boss ? `<label class="tf-lab" for="rg-foyer" style="display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
+   : `<p class="tf-lab">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
+  <button class="s" style="margin-top:12px" data-lm="tab" data-t="obj">Objectifs, portions et foyer</button></div>`;
+ h += `<h2>${svg(IC.data, 18)} Mes données</h2><div class="card tf-aide">
+  <button class="s" data-mx="export">Exporter mon historique</button>
+  <button class="s" data-lm="tab" data-t="obj">Gérer le foyer et les profils</button>
+  ${window.AB ? '<button class="s" data-lm="tab" data-t="obj">Mon abonnement</button>' : ''}
+  <button class="s tf-dang" data-mx="delp">Supprimer mon profil et mes données</button></div>`;
+ h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card tf-aide">
+  <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
+  <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
+  <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions</a></div>`;
+ return h;
+}
+
+function reminders(p = get()) {
+ const N = window.NATIVE; if (!N?.reminders) return;
+ const L = []; RAP.forEach(([k, l], i) => { const t = p.rap[k]; if (!t) return; const [hh, mm] = t.split(':').map(Number);
+  L.push({ id: 7100 + i, body: k === 'repas' ? 'As-tu noté tes repas d’aujourd’hui ?' : k === 'seance' ? 'C’est l’heure de ta séance. Ouvre ton programme.' : 'Prépare ta semaine : choisis tes plats, la liste se fait toute seule.', hour: hh, minute: mm, weekday: k === 'courses' ? 7 : null }); });
+ N.reminders(L);
+}
+
+document.addEventListener('click', e => {
+ const b = e.target.closest('[data-rg]'); if (!b) return;
+ const a = b.dataset.rg, p = get(), m = MM();
+ if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
+ else if (a === 'vib') { p.vib = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.vib) navigator.vibrate?.(30); }
+ else if (a === 'rap') { const k = b.dataset.k, inp = document.getElementById('rg-' + k); p.rap[k] = p.rap[k] ? '' : (inp?.value || b.dataset.d); put(p); reminders(p); m?.rerender?.(); m?.toast?.(p.rap[k] ? `Rappel activé à ${p.rap[k].replace(':', ' h ')}` : 'Rappel désactivé'); }
+ else if (a === 'nom') { const v = ($('#rg-nom')?.value || '').trim().slice(0, 30), me = window.MX?.me?.(); if (!v || !me) return; m?.setMany?.({ [`mxp.${me}.name`]: v }); m?.toast?.('Prénom enregistré'); }
+ else if (a === 'foyer') { const v = ($('#rg-foyer')?.value || '').trim().slice(0, 40), me = window.MX?.me?.(), fy = m?.S?.mxfoyer || {}; if (fy.owner && fy.owner !== me) return; m?.setMany?.({ 'mxfoyer.nom': v || undefined, ...(fy.owner ? {} : { 'mxfoyer.owner': me }) }); m?.toast?.('Nom du foyer enregistré'); }
+ else if (a === 'rest') { try { localStorage.setItem('mxrest', b.dataset.v); } catch (e) {} m?.rerender?.(); m?.toast?.('Repos par défaut enregistré'); }
+ else if (a === 'petits' || a === 'gros') { p[a] = b.dataset.v === '1'; put(p); m?.rerender?.(); }
+ else if (a === 'drive') { const i = +b.dataset.v; p.drive = p.drive === i ? null : i; put(p); m?.rerender?.(); }
+ else if (a === 'tuto') { m?.go?.('jour'); setTimeout(() => window.TU?.start?.(), 200); }
+});
+document.addEventListener('change', e => { const k = e.target.dataset?.rgt; if (!k) return; const p = get(); if (p.rap[k]) { p.rap[k] = e.target.value; put(p); reminders(p); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rg-nom') document.querySelector('[data-rg=nom]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-foyer') document.querySelector('[data-rg=foyer]')?.click(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply());
+
+window.RG = { view, apply, get };
+})();

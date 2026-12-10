@@ -16,7 +16,7 @@
   { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Choisis <b>tes plats</b> de la semaine, autant que tu veux. Tu cuisines le dimanche, l’app répartit les repas et calcule la portion de chacun.' },
   { t: 'courses', sel: 'nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon. Coche, puis « Courses terminées » : tout part au placard.' },
   { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Réponds à <b>4 questions</b> : ton programme est prêt. Note tes charges, l’app les augmente quand tu progresses.' },
-  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment. C’est tout !', btn: 'Choisir mes plats' }
+  { t: 'jour', sel: 'header .lm-scan', h: 'Le scanner', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres, en haut de chaque écran. Le bouton rond en bas ouvre tes <b>réglages</b> : thème, rappels, noms.', btn: 'Choisir mes plats' }
  ];
  const KEY = () => 'tf_tuto.' + (window.MX?.me?.() || '');
  const seen = () => { try { return !!localStorage.getItem(KEY()); } catch (e) { return true; } };
@@ -82,7 +82,9 @@
   if (!el || !sp || !bub) return;
   const r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) + 14;
   Object.assign(sp.style, { width: d + 'px', height: d + 'px', left: (r.left + r.width / 2 - d / 2) + 'px', top: (r.top + r.height / 2 - d / 2) + 'px' });
-  bub.style.bottom = (innerHeight - r.top + d / 2 - r.height / 2 + 16) + 'px';
+  // cible en haut de l'écran (scanner) : la bulle passe dessous
+  if (r.top < innerHeight / 2) { bub.style.bottom = 'auto'; bub.style.top = (r.top + r.height / 2 + d / 2 + 16) + 'px'; }
+  else { bub.style.top = 'auto'; bub.style.bottom = (innerHeight - r.top + d / 2 - r.height / 2 + 16) + 'px'; }
  }
  addEventListener('resize', () => { if (step > 0) place(); });
 
