@@ -1,5 +1,5 @@
 /* Toque & Fonte — Repas (meal prep de la semaine) et Courses
-   L'utilisateur choisit 1 à 3 plats pour la semaine, l'app les répartit sur 5 jours,
+   L'utilisateur choisit autant de plats qu'il veut pour la semaine, l'app les répartit sur 5 jours,
    calcule les quantités pour chaque profil du foyer et remplit la liste de courses.
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
@@ -80,7 +80,8 @@ const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
 
 /* Répartition : chaque plat occupe des repas consécutifs (on cuisine le dimanche, on mange chaque plat 2 ou 3 fois) */
 function slots(pl) {
- const n = pl.c === 'both' ? 10 : 5, k = pl.d.length; if (!k) return [];
+ // chaque plat a au moins un repas : au-delà de 5 (ou 10) plats, les repas en plus vont au week-end ou au congélateur
+ const k = pl.d.length, n = Math.max(pl.c === 'both' ? 10 : 5, k); if (!k) return [];
  const out = []; pl.d.forEach((id, i) => { const c = Math.floor(n / k) + (i < n % k ? 1 : 0); for (let j = 0; j < c; j++) out.push(id); });
  return out;
 }
@@ -134,7 +135,7 @@ function view() {
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
  let h = `<h2>Semaine du ${per}</h2>`;
  if (!pl.d.length) {
-  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis 1 à 3 plats.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
+  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>`;
  } else {
   h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
@@ -143,6 +144,8 @@ function view() {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
    return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir${so && soirF(pl, byId(so)) < 1 ? ` · léger, ${Math.round(byId(so).kcal * soirF(pl, byId(so)))} kcal` : ''}</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
   }).join('')}</div>`;
+  const base = pl.c === 'both' ? 10 : 5, plus = [...new Set(sl.slice(base))];
+  if (plus.length) h += `<div class="card"><p class="tf-lab" style="margin-top:0">En plus cette semaine</p><p style="margin:0">${plus.map(id => esc(byId(id).nom)).join(', ')}</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Une portion de chaque, pour le week-end ou à mettre au congélateur.</p></div>`;
  }
  h += `<h2>Réglages de la semaine</h2><div class="card">
   <p class="tf-lab">Repas préparés à l’avance</p>
@@ -185,7 +188,7 @@ function sheet() {
  const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
-  <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length}/3 choisis. Les quantités sont pour une portion standard.</p>
+  <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
   <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id); return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : ''}</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
@@ -236,9 +239,9 @@ document.addEventListener('click', async e => {
  else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
-  const id = Date.now().toString(36); m?.setMany?.({ [`mxpl.${id}`]: { nom: NEW.nom.trim(), ing } }); NEW = null; F = 'mine'; if (SEL.length < 3) SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36); m?.setMany?.({ [`mxpl.${id}`]: { nom: NEW.nom.trim(), ing } }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { m?.setMany?.({ [`mxpl.${b.dataset.id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + b.dataset.id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé'); }
- else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if (SEL.length < 3) SEL.push(id); else m?.toast?.('3 plats maximum : retire-en un d’abord'); sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
+ else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else SEL.push(id); sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
