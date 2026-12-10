@@ -26,10 +26,10 @@ const rpc = (f, b) => fetch(`${SUPA_URL}/rest/v1/rpc/${f}`, { method: 'POST', he
 const TF_URL = 'https://byiiqvrbcjozbvryfnbs.supabase.co';
 const TF_KEY = 'sb_publishable_wjCMNX9Mn3y_ZsGSWf9G8w_2gIgnbXn';
 const TF = !!(TF_URL && TF_KEY);
-let SESS = (() => { try { return JSON.parse(LS.get('tf_sess')) || null; } catch (e) { return null; } })(), FOYER = LS.get('tf_foyer') || null, EMAIL = '';
+let SESS = (() => { try { return JSON.parse(LS.get('tf_sess') || sessionStorage.getItem('tf_sess')) || null; } catch (e) { return null; } })(), FOYER = LS.get('tf_foyer') || null, EMAIL = '';
 const authCall = (path, body) => fetch(`${TF_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'erreur ' + r.status); return j; });
-const saveSess = j => { SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; LS.set('tf_sess', JSON.stringify(SESS)); };
+const saveSess = j => { SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; const keep = LS.get('tf_keep') !== '0'; if (keep) LS.set('tf_sess', JSON.stringify(SESS)); else { LS.del('tf_sess'); try { sessionStorage.setItem('tf_sess', JSON.stringify(SESS)); } catch (e) {} } };
 let refreshing = null;
 async function tfToken() {
  if (!SESS) throw new Error('non connecté');
@@ -284,6 +284,7 @@ function otpScreen(msg) {
   <label class="mut" for="tfotp">Code reçu par e-mail</label>
   <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" placeholder="123456">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+  <label class="tf-chk tf-keep"><input type="checkbox" id="tfkeep" ${LS.get('tf_keep') !== '0' ? 'checked' : ''}> Rester connecté sur cet appareil</label>
   <button class="p big" data-lm="tfverify">Me connecter</button>
   <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
  setTimeout(() => $('#tfotp')?.focus(), 50);
@@ -295,6 +296,7 @@ async function tfSend() {
 }
 async function tfVerify() {
  const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
+ const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
  try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
 }
 const oldCode = () => LS.get('lm_code');
@@ -336,7 +338,7 @@ async function tfInvite() {
  const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${location.origin}${location.pathname}#rejoindre=${c}`;
  return { code: c.replace(/(.{5})(?=.)/, '$1-'), link };
 }
-function tfLogout(silent) { LS.del('tf_sess'); LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) location.reload(); }
+function tfLogout(silent) { LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) location.reload(); }
 async function tfDelete() { await trpc('tf_delete_account'); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
