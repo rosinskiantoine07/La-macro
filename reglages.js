@@ -71,7 +71,8 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.DRIVES 
   <button class="s" data-mx="export">Exporter mon historique</button>
   <button class="s" data-lm="tab" data-t="obj">Gérer le foyer et les profils</button>
   ${window.AB ? '<button class="s" data-lm="tab" data-t="obj">Mon abonnement</button>' : ''}
-  <button class="s tf-dang" data-mx="delp">Supprimer mon profil et mes données</button></div>`;
+  <button class="s tf-dang" data-mx="delp">Supprimer mon profil et mes données</button>
+  ${MM()?.tf ? '<button class="s tf-dang" data-rg="delacc">Supprimer mon compte</button>' : ''}</div>`;
  h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card tf-aide">
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
@@ -97,6 +98,7 @@ document.addEventListener('click', e => {
  else if (a === 'rest') { try { localStorage.setItem('mxrest', b.dataset.v); } catch (e) {} m?.rerender?.(); m?.toast?.('Repos par défaut enregistré'); }
  else if (a === 'petits' || a === 'gros') { p[a] = b.dataset.v === '1'; put(p); m?.rerender?.(); }
  else if (a === 'drive') { const i = +b.dataset.v; p.drive = p.drive === i ? null : i; put(p); m?.rerender?.(); }
+ else if (a === 'delacc') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Appuie encore : tout sera effacé'; setTimeout(() => { b.dataset.arm = ''; b.textContent = 'Supprimer mon compte'; }, 4000); return; } m?.tf?.deleteAccount?.().catch(err => m?.toast?.('Suppression impossible : ' + err.message)); }
  else if (a === 'tuto') { m?.go?.('jour'); setTimeout(() => window.TU?.start?.(), 200); }
 });
 document.addEventListener('change', e => { const k = e.target.dataset?.rgt; if (!k) return; const p = get(); if (p.rap[k]) { p.rap[k] = e.target.value; put(p); reminders(p); } });
