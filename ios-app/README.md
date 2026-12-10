@@ -26,7 +26,7 @@ Le site GitHub Pages continue de marcher comme avant. Dans l'app iOS, `native.js
 4. Dans Xcode, cible **App** → **Signing & Capabilities** : choisir ton équipe (Team). Vérifier que **HealthKit** apparaît (sinon « + Capability » → HealthKit).
 5. Brancher l'iPhone, le choisir en haut, bouton ▶ : l'app s'installe. Tester : scan, Apple Santé (Objectifs → Relier Apple Santé), chrono de repos app fermée, mode sombre, texte agrandi.
 6. Sur [App Store Connect](https://appstoreconnect.apple.com) : **Mes apps → +** → nouvelle app, identifiant `fr.lamacro.app`, nom « Toque & Forme » (s'il est pris : « Toque & Forme – Calories & Muscu »).
-7. Remplir la fiche : description, mots-clés, captures (iPhone 6,9 pouces), URL de confidentialité `https://rosinskiantoine07.github.io/La-macro/confidentialite.html`, URL d'assistance, catégorie **Santé et forme**, questionnaire d'âge.
+7. Remplir la fiche : description, mots-clés, captures (iPhone 6,9 pouces), URL de confidentialité `https://rosinskiantoine07.github.io/La-macro/confidentialite.html`, URL d'assistance `https://rosinskiantoine07.github.io/La-macro/conditions.html` (contact : toqueforme@gmail.com), catégorie **Santé et forme**, questionnaire d'âge.
 8. **Confidentialité de l'app** : données de santé, de forme, prénom, historique d'achats ; liées à l'utilisateur ; pas de pistage ; usage : fonctionnement de l'app.
 9. **Abonnements** : voir la section ci-dessous.
 10. **Notes pour la revue** : donner un code d'espace de démonstration (créé avec Commencer, avec un profil rempli) et expliquer que l'app fonctionne sans compte Menu Maison.
