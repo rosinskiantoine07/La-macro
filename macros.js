@@ -131,7 +131,8 @@ const BASE = [
  ['Chocolat noir 70 %',570,8,33,43,20,'2 carreaux'],['Miel',330,0.4,82,0,10,'1 c. à café'],['Sucre',400,0,100,0,5,'1 morceau'],
  ['Whey (protéine en poudre)',380,78,6,5,30,'1 dose'],['Houmous',280,8,11,21,30,''],['Pizza',250,11,30,9,150,'1 part'],
  ['Jus d’orange',45,0.7,10,0.1,200,'1 verre'],['Soda sucré',42,0,10.6,0,330,'1 canette'],['Bière',43,0.4,3.5,0,250,'1 demi'],['Vin rouge',85,0.1,0.3,0,125,'1 verre'],
-].map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'b' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true }));
+].map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'b' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true }))
+ .concat((window.ALIM || []).map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'a' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true })));
 
 /* ---------- Valeurs des produits du drive (pour 100 g) ----------
    [motif dans le nom, kcal, prot, gluc, lip, poids du paquet si absent du nom, poids d'une pièce]  */
@@ -254,10 +255,29 @@ async function offProduct(code) {
  }
  return best;
 }
-async function offSearch(q) {
- const r = await fetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&fields=${OFF_FIELDS}`);
+/* Recherche en ligne : le moteur rapide d'Open Food Facts (search-a-licious) d'abord, l'ancien en secours.
+   Résultats gardés 7 jours sur le téléphone : la même recherche revient tout de suite. */
+const OFFQ = (() => { try { return JSON.parse(localStorage.getItem('mx:offq')) || {}; } catch (e) { return {}; } })();
+const tfetch = (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).finally(() => clearTimeout(t)); };
+async function offFast(q) {
+ const r = await tfetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=fr&page_size=40&fields=${OFF_FIELDS}`, 6000);
+ if (!r.ok) throw new Error('Recherche indisponible (' + r.status + ')');
+ const j = await r.json(); return (j.hits || []).map(p => offToFood(p, p.code)).filter(f => f.name && !f.missing);
+}
+async function offSlow(q) {
+ const r = await tfetch(`${OFF}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=30&fields=${OFF_FIELDS}`, 12000);
  if (!r.ok) throw new Error('Recherche indisponible (' + r.status + ')');
  const j = await r.json(); return (j.products || []).map(p => offToFood(p, p.code)).filter(f => f.name && !f.missing);
+}
+async function offSearch(q) {
+ const k = norm(q).trim(), c = OFFQ[k]; if (c && Date.now() - c.t < 7 * 864e5) return c.r;
+ let r; try { r = await offFast(q); if (!r.length) r = await offSlow(q); } catch (e) { r = await offSlow(q); }
+ // les produits dont le nom contient tous les mots cherchés d'abord
+ const w = k.split(/\s+/).filter(Boolean), sc = f => { const s = norm(f.name + ' ' + f.brand); return w.filter(x => s.includes(x)).length * 2 + (norm(f.name).startsWith(w[0] || '') ? 1 : 0); };
+ r = r.map((f, i) => ({ f, s: sc(f), i })).sort((a, b) => b.s - a.s || a.i - b.i).map(o => o.f).slice(0, 30);
+ OFFQ[k] = { t: Date.now(), r }; const ks = Object.keys(OFFQ); if (ks.length > 60) ks.sort((a, b) => OFFQ[a].t - OFFQ[b].t).slice(0, ks.length - 60).forEach(x => delete OFFQ[x]);
+ try { localStorage.setItem('mx:offq', JSON.stringify(OFFQ)); } catch (e) {}
+ return r;
 }
 
 /* ---------- État de l'écran ---------- */
@@ -928,6 +948,14 @@ function mealRows(ms) {
  if (!ms.length) return '';
  return `<div class="mx-h4">Repas enregistrés</div>` + ms.map(([id, m]) => { const t = totals(m.items); return `<div class="mx-sm"><button class="mx-fr" data-mx="usemeal" data-id="${esc(id)}"><span><b>${esc(m.name)}</b><small>${m.items.length} aliment${m.items.length > 1 ? 's' : ''} · P ${r0(t.p)} · G ${r0(t.c)} · L ${r0(t.f)}</small></span><span>${fmt(t.kcal)} <small>kcal</small></span></button><button class="mx-x" data-mx="delmeal" data-id="${esc(id)}" aria-label="Retirer ce repas">×</button></div>`; }).join('');
 }
+/* Recherche en ligne : lancée toute seule quand on arrête de taper, ou par le bouton */
+let oT = 0;
+function runOff(silent) {
+ const q = (SH?.q || '').trim(); if (!q || busy) return; busy = true; const l0 = $('#mxl'); if (l0) l0.innerHTML = list();
+ offSearch(q).then(r => { if (!SH || (SH.q || '').trim() !== q) return; SH.off = r; if (!r.length && !silent) toast('Aucun produit trouvé en ligne'); })
+  .catch(() => { if (!silent) toast('La recherche en ligne ne répond pas, réessaie plus tard'); })
+  .finally(() => { busy = false; const l = $('#mxl'); if (l && SH) l.innerHTML = list(); });
+}
 function list() {
  const q = norm((SH.q || '').trim()), groups = [], favs = (X.favs || []).map(getFood).filter(Boolean), meals = Object.entries(X.meals || {});
  let mh = mealRows(q ? meals.filter(([, m]) => norm(m.name).includes(q)) : meals.sort((a, b) => a[1].name.localeCompare(b[1].name)));
@@ -938,16 +966,17 @@ function list() {
   const fps = fpFoods(); if (fps.length) groups.push(['Produits de votre drive', fps]);
   groups.push(['Aliments courants', BASE]);
  } else {
-  const w = q.split(/\s+/), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '')); return w.every(x => s.includes(x)); };
-  const mine = Object.values(X.foods).filter(hit), base = BASE.filter(hit), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
+  const w = q.split(/\s+/).filter(Boolean).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '')); return w.every(x => s.includes(x)); };
+  const rk = f => { const n = norm(f.name); return n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
+  const mine = Object.values(X.foods).filter(hit), base = BASE.filter(hit).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
   if (mine.length) groups.push(['Mes produits', mine]); if (base.length) groups.push(['Aliments courants', base]);
  }
- if (SH.off?.length) groups.push(['Open Food Facts', SH.off]);
+ if (SH.off?.length) groups.push(['En ligne · Open Food Facts', SH.off]);
  const star = id => (X.favs || []).includes(id) ? `<span class="mx-star">${ico(I.starF, 13)}</span>` : '';
  let h = mh + groups.map(([n, fs]) => `<div class="mx-h4">${n}</div>` + fs.map(f => `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`).join('')).join('');
- if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche…' : `Chercher « ${esc(SH.q.trim())} » dans Open Food Facts`}</button>`;
+ if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
  return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '');
 }
@@ -1227,11 +1256,7 @@ document.addEventListener('click', e => {
   case 'close': closeSheet(); break;
   case 'pick': { const id = b.dataset.f; let f = getFood(id) || SH?.off?.find(x => x.id === id); if (f && SH?.bind) f = bindFood(f, SH.bind); if (f) pick(f); break; }
   case 'bindform': { const bd = SH.bind; openSheet({ mode: 'form', meal: SH.meal, form: { barcode: bd.code, name: bd.name, brand: bd.brand, note: 'Recopie les valeurs pour 100 g du dos de l’emballage : le produit sera reconnu au prochain scan, pour tout le foyer.' } }); break; }
-  case 'offsearch': {
-   const q = (SH.q || '').trim(); if (!q || busy) break; busy = true; $('#mxl').innerHTML = list();
-   offSearch(q).then(r => { if (!SH) return; SH.off = r; if (!r.length) toast('Aucun produit trouvé en ligne'); }).catch(() => toast('Open Food Facts ne répond pas, réessaie plus tard'))
-    .finally(() => { busy = false; const l = $('#mxl'); if (l && SH) l.innerHTML = list(); });
-   break; }
+  case 'offsearch': runOff(false); break;
   case 'chip': SH.grams = +b.dataset.g; drawSheet(); break;
   case 'umode': { const u = unitOf(SH.food); if (!u) break; if (b.dataset.v === '1') { SH.byUnit = true; SH.pcs = Math.max(0.5, Math.round((num($('#mxg')?.value) || u.g) / u.g * 2) / 2); } else { SH.byUnit = false; SH.grams = Math.round((num($('#mxpc')?.value) || SH.pcs || 1) * u.g); } drawSheet(); break; }
   case 'pc': SH.pcs = Math.max(0.5, (num($('#mxpc')?.value) || SH.pcs || 1) + +b.dataset.d); drawSheet(); break;
@@ -1318,7 +1343,7 @@ let qT = 0, stT = 0;
 function savePortions() { if (!P() || !G) return; setProfile(me, { ...P(), starch: { ...G.starch }, part: G.part }); }
 document.addEventListener('input', e => {
  const t = e.target;
- if (t.id === 'mxq') { SH.q = t.value; SH.off = null; clearTimeout(qT); qT = setTimeout(() => { const l = $('#mxl'); if (l) l.innerHTML = list(); }, 120); }
+ if (t.id === 'mxq') { SH.q = t.value; SH.off = null; clearTimeout(qT); qT = setTimeout(() => { const l = $('#mxl'); if (l) l.innerHTML = list(); }, 120); clearTimeout(oT); if (t.value.trim().length >= 3 && navigator.onLine !== false) oT = setTimeout(() => runOff(true), 650); }
  else if (t.id === 'mxpc') { const u = unitOf(SH.food); SH.pcs = num(t.value); const g = SH.pcs * u.g; $('#mxpv').innerHTML = prev(SH.food, g); $('#mxpl').textContent = `${plural(SH.pcs, u.l)} · ${fmt(g)} g`; document.querySelectorAll('#mxs [data-mx="pcs"]').forEach(c => c.classList.toggle('on', +c.dataset.v === SH.pcs)); }
  else if (t.dataset.pc != null && SH?.mode === 'dish') { const r = SH.parts[+t.dataset.pc]; r.pcs = num(t.value); r.g = Math.round(r.pcs * r.ug); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); const sm = $('#mxpg' + t.dataset.pc); if (sm) sm.textContent = fmt(r.g) + ' g'; }
  else if (t.dataset.mg != null && SH?.mode === 'multi') { const i = +t.dataset.mg, it = SH.items[i]; it.g = num(t.value); const k = $('#mxmk' + i); if (k) k.textContent = (it.food.brand ? it.food.brand + ' · ' : '') + fmt(mac({ grams: it.g, per100: it.food.per100 }).kcal) + ' kcal'; }

@@ -31,7 +31,12 @@ const ING = {
  'Courgettes': [17, 1.2, 'Fruits et légumes'], 'Poivrons': [26, 1, 'Fruits et légumes'], 'Oignons': [40, 1.1, 'Fruits et légumes'],
  'Carottes': [41, 0.9, 'Fruits et légumes'], 'Haricots verts': [31, 1.8, 'Fruits et légumes'], 'Épinards': [23, 2.9, 'Fruits et légumes']
 };
-const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Ajouts'];
+const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
+/* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
+const HYG = /lessive|papier (toilette|wc|hygien)|essuie|sopalin|mouchoir|shampo|apres.?shampo|gel douche|douche|dentifrice|brosse a dent|bain de bouche|deodorant|eponge|sac poubelle|poubelle|couche|lingette|nettoy|javel|vaisselle|lave.?vaisselle|pastille|adoucissant|coton|rasoir|mousse a raser|savon|litiere|croquette|patee|ampoule|\bpiles?\b|serviette|tampon|protege|creme (mains|visage|hydrat)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect|detartr|degraiss|sac congelation|film alimentaire|aluminium|papier cuisson|allumette|bougie|filtre a cafe/;
+const BOIS = /\beau\b|eau (minerale|gazeuse|de source)|cristaline|evian|vittel|volvic|badoit|perrier|\bjus\b|nectar|soda|cola|limonade|ice tea|the glace|sirop|boisson|smoothie|biere|\bvin\b|vin (rouge|blanc|rose)|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|\bcafe\b|capsules?|dosettes?|\bthe\b|infusion|tisane|lait (d.avoine|d.amande|de soja|de riz)/;
+const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const famille = n => { const t = nrm0(n); return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
 /* Plats prêts : grammes crus pour UNE portion standard */
 const PLATS = [
@@ -129,8 +134,8 @@ function needs(pl) {
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
-const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard']];
-const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : 'placard';
+const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
+const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
 function qty(n, g) {
  const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
@@ -139,7 +144,7 @@ function qty(n, g) {
 function liste() {
  const pl = plan(), chk = S().mxlc?.[pl.wk] || {};
  const auto = needs(pl).map(x => ({ ...x, ok: !!chk[x.k] }));
- const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: 'Ajouts', ok: !!chk['m-' + id] }));
+ const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
  return { pl, chk, items: [...auto, ...man] };
 }
 const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r}\n${L.map(x => `- ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
@@ -151,7 +156,7 @@ const IC = {
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
- cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
+ scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
 
@@ -192,26 +197,41 @@ function view() {
 }
 
 /* ---------- Écran Courses ---------- */
+let CV = 'liste', ZF = 'tout';
+const SHUT = new Set(), ZOPEN = new Set();
+document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
 function courses() {
- const { pl, items } = liste(), rest = items.filter(x => !x.ok).length;
- let h = `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>`;
+ const { pl, items } = liste(), rest = items.filter(x => !x.ok).length, nst = Object.values(stock()).filter(x => x?.n && x.g > 0).length;
+ let h = `<div class="seg tf-cv" role="tablist" aria-label="Courses"><button role="tab" data-rp="cv" data-v="liste" class="${CV === 'liste' ? 'on' : ''}" aria-selected="${CV === 'liste'}">${svg(IC.cart, 17)} Liste${rest ? ` · ${rest}` : ''}</button><button role="tab" data-rp="cv" data-v="placard" class="${CV === 'placard' ? 'on' : ''}" aria-selected="${CV === 'placard'}">${svg(IC.box, 17)} Placard${nst ? ` · ${nst}` : ''}</button><button role="tab" data-rp="cv" data-v="drive" class="${CV === 'drive' ? 'on' : ''}" aria-selected="${CV === 'drive'}">${svg(IC.scan, 17)} Mon drive</button></div>`;
+ if (CV === 'placard') return h + placard();
+ if (CV === 'drive') return h + (window.DR?.view?.() || '');
+ h += `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r); if (!L.length) return '';
-  return `<div class="card tf-rayon"><h3>${r}</h3><ul class="tf-list">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : ''}</li>`).join('')}</ul></div>`; }).join('') + '</div>';
+ else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : ''}</li>`, ok = items.filter(x => x.ok);
+  h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
+   return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
+  if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
- if (rest) h += `<h2>Faire mes courses</h2><div class="card"><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
+ if (rest) h += `<details class="card tf-det" data-ray="_drv" ${SHUT.has('_drv') ? '' : 'open'}><summary><h3>Faire mes courses en drive</h3></summary><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
   <div class="tf-drives">${DRIVES.map(([n], i) => `<button data-rp="drive" data-i="${i}">${n}</button>`).join('')}</div>
-  <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></div>`;
- return h + placard();
+  <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></details>`;
+ return h;
 }
 function placard() {
- const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0);
- let h = `<h2>Mon placard${st.length ? ` · ${st.length}` : ''}</h2>`;
- if (!st.length) return h + `<div class="card"><p class="mut" style="margin:0;font-size:var(--t-s)">Coche tes courses puis « Courses terminées » : les produits arrivent ici. Quand tu cuisines un plat, ses ingrédients sont retirés tout seuls, et ce qui reste n’est plus remis sur la liste.</p></div>`;
- return h + '<div class="tf-cols">' + ZONES.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length) return '';
-  return `<div class="card tf-rayon"><h3>${l}</h3><ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul></div>`; }).join('') + '</div>';
+ const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length;
+ let h = `<p class="mut" style="margin:4px 2px 10px;font-size:var(--t-s)">Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p>
+ <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
+ // plat faisable avec ce qu'on a déjà
+ if (st.length) { const best = allPlats().map(d => ({ d, m: besoinPlat(d).manque })).filter(x => x.m.length <= 2 && Object.keys(x.d.ing).some(n => stock()[slug(n)]?.g > 0)).sort((a, b) => a.m.length - b.m.length)[0];
+  if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
+ const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
+ h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
+  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
+ h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter au placard</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter au placard">${svg(IC.plus)}</button></div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit. Touche le nom de la zone pour le déplacer.</p></div>`;
+ return h;
 }
 
 /* ---------- Feuille de choix des plats ---------- */
@@ -306,8 +326,11 @@ document.addEventListener('click', async e => {
  else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
+ else if (a === 'cv') { CV = b.dataset.v; document.getElementById('tfhave')?.remove(); m?.rerender?.(); scrollTo(0, 0); }
+ else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
+ else if (a === 'addst') addStock();
  else if (a === 'unst') m?.setMany?.({ [`mxst.${b.dataset.k}`]: undefined });
- else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % 3][0] }); }
+ else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % ZONES.length][0] }); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
@@ -320,6 +343,7 @@ document.addEventListener('click', async e => {
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
  else if (a === 'del') m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined });
+ else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
  else if (a === 'share') { const t = 'Liste de courses\n\n' + texte(liste().items); if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else if (await copy(t)) m?.toast?.('Liste copiée'); }
  else if (a === 'drive') { const [n, u] = DRIVES[+b.dataset.i]; const ok = await copy(texte(liste().items)); m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); window.open(u, '_blank', 'noopener'); }
 });
@@ -330,6 +354,7 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
+ if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
  if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
 });
 function addGout(id, k) {
@@ -342,7 +367,10 @@ function addGout(id, k) {
 function ranger() {
  const { pl, items } = liste(), st = stock(), o = {};
  items.filter(x => x.ok).forEach(x => {
-  if (x.id) { o[`mxl.${x.id}`] = undefined; return; }
+  if (x.id) { o[`mxl.${x.id}`] = undefined;
+   // boissons et produits d'hygiène achetés : rangés au placard, comptés à l'unité
+   if (x.r !== 'Ajouts') { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || zoneDef(x.r), u: 1 }; }
+   return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
  o[`mxlc.${pl.wk}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
@@ -355,10 +383,41 @@ function cuisiner(id) {
  o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: on ? pl.k.filter(x => x !== id) : [...pl.k, id] };
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Annulé : ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard');
 }
+/* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
+function stockGuess(n) {
+ const f = famille(n); if (f) return zoneDef(f);
+ const ing = Object.keys(ING).find(k => slug(k) === slug(n) || nrm0(n).includes(nrm0(k).split(' ')[0])); if (ing) return zoneDef(ING[ing][2]);
+ return /surgel|glace|congel/.test(nrm0(n)) ? 'congel' : /lait|yaourt|skyr|fromage|creme|beurre|oeuf|jambon|poulet|viande|poisson|saumon|steak|salade|legume|fruit/.test(nrm0(n)) ? 'frigo' : 'placard';
+}
+function addStock() {
+ const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
+ let n = v, g = 1, u = 1; const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
+ if (mm) { n = mm[0]; const q = parseFloat(mm[1].replace(',', '.')), un = (mm[2] || '').toLowerCase(); if (un) { u = 0; g = q * ({ kg: 1000, l: 1000, cl: 10, ml: 1, g: 1 }[un]); } else g = q; }
+ const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing && !u) n = ing; if (ing && u && ING[ing][3]) { n = ing; g = g * ING[ing][3]; u = 0; }
+ const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
+ MM()?.setMany?.({ [`mxst.${k}`]: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } });
+ MM()?.toast?.(`Rangé : ${n}`); setTimeout(() => document.getElementById('rpst')?.focus(), 60);
+}
+/* Ce qu'il reste à la maison pour un article (même nom, ou mot principal commun) */
+const MOTS = t => nrm0(t).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !/^(les|des|aux|une|pour|avec|sans|bio)$/.test(w)).map(w => w.replace(/s$/, ''));
+function reste(n) {
+ const a = MOTS(n); if (!a.length) return null;
+ const L = Object.values(stock()).filter(x => x?.n && x.g > 0).map(x => { const b = MOTS(x.n); return { x, sc: slug(x.n) === slug(n) ? 9 : a[0] === b[0] ? 2 : a.filter(w => b.includes(w)).length }; }).filter(o => o.sc > 0).sort((p, q) => q.sc - p.sc);
+ const x = L[0]?.x; if (!x) return null;
+ return { n: x.n, q: x.u ? `${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`, z: (ZONES.find(([z]) => z === (x.z || 'placard')) || ZONES[2])[1] };
+}
+const ouLabel = z => z === 'Congélo' ? 'au congélo' : z === 'Frigo' ? 'au frigo' : z === 'Placard' ? 'au placard' : `en ${z.toLowerCase()}`;
+function haveNote(r, id) {
+ document.getElementById('tfhave')?.remove();
+ const d = document.createElement('div'); d.id = 'tfhave'; d.setAttribute('role', 'status');
+ d.innerHTML = `${svg(IC.box, 22)}<span class="grow"><b>Il t’en reste à la maison</b><small>${esc(r.n)} : ${esc(r.q)} ${esc(ouLabel(r.z))}</small></span><button class="s" data-rp="unadd" data-id="${esc(id)}">Ne pas l’acheter</button>`;
+ document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
+}
 function addItem() {
  const i = $('#rpadd'), v = (i?.value || '').trim(); if (!v) return i?.focus();
- const m = v.match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|l|cl|ml|x)?))?$/i);
- MM()?.setMany?.({ [`mxl.a${Date.now().toString(36)}`]: { n: m[1].slice(0, 60), q: (m[2] || '').slice(0, 20) } });
+ const m = v.match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|l|cl|ml|x)?))?$/i), id = 'a' + Date.now().toString(36);
+ MM()?.setMany?.({ [`mxl.${id}`]: { n: m[1].slice(0, 60), q: (m[2] || '').slice(0, 20) } });
+ const r = reste(m[1]); if (r) haveNote(r, id);
  setTimeout(() => $('#rpadd')?.focus(), 50);
 }
 
@@ -401,5 +460,5 @@ function journee() {
   <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Note ce que tu manges vraiment avec le bouton +.</p></div>`;
 }
 
-window.RP = { journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey };
+window.RP = { journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
