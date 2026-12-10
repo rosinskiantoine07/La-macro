@@ -29,7 +29,10 @@ const ING = {
  'Lait de coco léger': [70, 0.7, 'Épicerie'], 'Sauce soja': [50, 8, 'Épicerie'], 'Huile d’olive': [900, 0, 'Épicerie'], 'Tortillas de blé': [300, 8.5, 'Épicerie', 60],
  'Pommes de terre': [77, 2, 'Fruits et légumes'], 'Patates douces': [86, 1.6, 'Fruits et légumes'], 'Brocoli': [34, 2.8, 'Fruits et légumes'],
  'Courgettes': [17, 1.2, 'Fruits et légumes'], 'Poivrons': [26, 1, 'Fruits et légumes'], 'Oignons': [40, 1.1, 'Fruits et légumes'],
- 'Carottes': [41, 0.9, 'Fruits et légumes'], 'Haricots verts': [31, 1.8, 'Fruits et légumes'], 'Épinards': [23, 2.9, 'Fruits et légumes']
+ 'Carottes': [41, 0.9, 'Fruits et légumes'], 'Haricots verts': [31, 1.8, 'Fruits et légumes'], 'Épinards': [23, 2.9, 'Fruits et légumes'],
+ 'Filet mignon de porc': [120, 22, 'Boucherie'], 'Crevettes décortiquées': [80, 18, 'Poissonnerie'], 'Jambon blanc': [110, 21, 'Frais'],
+ 'Mozzarella light': [165, 20, 'Frais'], 'Fromage blanc 0 %': [47, 7.5, 'Frais'], 'Semoule': [355, 12, 'Épicerie'], 'Pesto': [450, 5, 'Épicerie'],
+ 'Moutarde': [150, 7, 'Épicerie'], 'Maïs (conserve)': [80, 2.5, 'Épicerie'], 'Pain de mie complet': [250, 9, 'Épicerie']
 };
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
@@ -53,12 +56,27 @@ const PLATS = [
  ['omelette', 'Omelette aux légumes et pommes de terre', ['vege'], 20, { 'Œufs': 180, 'Courgettes': 100, 'Épinards': 80, 'Fromage râpé': 15, 'Pommes de terre': 150 }],
  ['wraps', 'Wraps poulet et yaourt grec', ['viande'], 15, { 'Tortillas de blé': 120, 'Blanc de poulet': 130, 'Yaourt grec 0 %': 50, 'Poivrons': 60, 'Fromage râpé': 15 }],
  ['hachis', 'Hachis parmentier', ['viande'], 45, { 'Bœuf haché 5 %': 120, 'Pommes de terre': 250, 'Carottes': 60, 'Oignons': 30, 'Fromage râpé': 15 }],
- ['soupe', 'Soupe de poulet aux légumes', ['viande'], 35, { 'Blanc de poulet': 120, 'Carottes': 100, 'Courgettes': 100, 'Pommes de terre': 100, 'Oignons': 40, 'Pâtes': 20 }]
+ ['soupe', 'Soupe de poulet aux légumes', ['viande'], 35, { 'Blanc de poulet': 120, 'Carottes': 100, 'Courgettes': 100, 'Pommes de terre': 100, 'Oignons': 40, 'Pâtes': 20 }],
+ /* Express protéinés : 20 min max, peu de légumes, beaucoup de protéines */
+ ['pesto', 'Pâtes au poulet et pesto', ['viande', 'pates'], 20, { 'Blanc de poulet': 160, 'Pâtes': 80, 'Pesto': 15, 'Fromage râpé': 10 }],
+ ['rizsaute', 'Riz sauté poulet et œufs', ['viande'], 15, { 'Riz basmati': 70, 'Blanc de poulet': 140, 'Œufs': 60, 'Maïs (conserve)': 40, 'Sauce soja': 10, 'Huile d’olive': 5 }],
+ ['bowlboeuf', 'Bowl bœuf haché, riz et œuf', ['viande'], 15, { 'Bœuf haché 5 %': 150, 'Riz basmati': 70, 'Œufs': 60, 'Sauce soja': 10 }],
+ ['crevettes', 'Crevettes à l’ail et riz', ['poisson'], 15, { 'Crevettes décortiquées': 200, 'Riz basmati': 70, 'Crème légère 15 %': 30, 'Huile d’olive': 5 }],
+ ['thonexpress', 'Pâtes thon tomate express', ['poisson', 'pates'], 15, { 'Thon au naturel': 130, 'Pâtes': 80, 'Tomates concassées': 120, 'Fromage râpé': 10 }],
+ ['moutarde', 'Dinde crème moutarde et riz', ['viande'], 20, { 'Escalope de dinde': 160, 'Riz basmati': 70, 'Crème légère 15 %': 40, 'Moutarde': 10 }],
+ ['quesa', 'Quesadillas poulet et fromage', ['viande'], 15, { 'Tortillas de blé': 120, 'Blanc de poulet': 130, 'Mozzarella light': 40, 'Maïs (conserve)': 40 }],
+ ['semoule', 'Poulet paprika et semoule', ['viande'], 15, { 'Blanc de poulet': 160, 'Semoule': 70, 'Yaourt grec 0 %': 50, 'Huile d’olive': 5 }],
+ ['mignon', 'Filet mignon et pommes de terre sautées', ['viande'], 20, { 'Filet mignon de porc': 160, 'Pommes de terre': 220, 'Moutarde': 10, 'Huile d’olive': 5 }],
+ ['omejambon', 'Omelette jambon fromage et pain complet', ['viande'], 10, { 'Œufs': 180, 'Jambon blanc': 60, 'Fromage râpé': 15, 'Pain de mie complet': 60 }],
+ ['croque', 'Croque protéiné jambon mozzarella', ['viande'], 10, { 'Pain de mie complet': 100, 'Jambon blanc': 80, 'Mozzarella light': 50, 'Fromage blanc 0 %': 40 }],
+ ['saumonpates', 'Pâtes au saumon et crème légère', ['poisson', 'pates'], 20, { 'Pavé de saumon': 120, 'Pâtes': 80, 'Crème légère 15 %': 40 }],
+ ['semoulevege', 'Semoule pois chiches, œufs et feta', ['vege'], 15, { 'Semoule': 60, 'Pois chiches (conserve)': 120, 'Œufs': 120, 'Feta': 30, 'Huile d’olive': 5 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
  kcal = Math.round(kcal); p = Math.round(p);
- return { id, nom, tags: kcal < 500 ? [...tags, 'leger'] : tags, min, ing, kcal, p };
+ const t = [...tags]; if (kcal < 500) t.push('leger'); if (p >= 40) t.push('prot'); if (min && min <= 20) t.push('rapide');
+ return { id, nom, tags: t, min, ing, kcal, p };
 }
 /* Mes plats : mxpl.<id> = { nom, ing: { ingrédient: grammes pour 1 portion }, min } — kcal et protéines calculées, catégories devinées */
 const autoTags = ing => { const n = Object.keys(ing), t = [];
@@ -79,12 +97,25 @@ const ETAPES = {
  omelette: ['Cuis les pommes de terre en rondelles à la poêle 15 minutes.', 'Ajoute courgettes et épinards, 5 minutes.', 'Bats les œufs avec le fromage, sel, poivre, verse sur les légumes.', 'Couvre et cuis 10 minutes à feu doux, coupe en parts.'],
  wraps: ['Coupe le poulet en lanières, saisis-le 6 minutes avec un peu d’épices.', 'Émince les poivrons.', 'Mélange le yaourt grec avec sel, poivre et un peu de citron.', 'Garnis les tortillas au dernier moment : sauce, poulet, poivrons, fromage.'],
  hachis: ['Cuis les pommes de terre 20 minutes et écrase-les en purée.', 'Fais revenir oignon et carotte râpée, puis le bœuf haché.', 'Mets la viande au fond du plat, la purée dessus, le fromage.', '20 minutes au four à 200 °C, puis répartis.'],
- soupe: ['Coupe tous les légumes en dés, le poulet en morceaux.', 'Fais revenir l’oignon, ajoute légumes, poulet et 1,5 l d’eau avec un bouillon.', 'Laisse cuire 25 minutes.', 'Ajoute les petites pâtes 8 minutes avant la fin.']
+ soupe: ['Coupe tous les légumes en dés, le poulet en morceaux.', 'Fais revenir l’oignon, ajoute légumes, poulet et 1,5 l d’eau avec un bouillon.', 'Laisse cuire 25 minutes.', 'Ajoute les petites pâtes 8 minutes avant la fin.'],
+ pesto: ['Cuis les pâtes.', 'Pendant ce temps, saisis le poulet en dés 6 à 8 minutes à la poêle, sel et poivre.', 'Égoutte les pâtes, mélange avec le poulet et le pesto.', 'Parsème de fromage râpé et répartis dans les boîtes.'],
+ rizsaute: ['Cuis le riz (ou utilise du riz de la veille, c’est encore mieux).', 'Saisis le poulet en dés dans l’huile 6 minutes.', 'Pousse le poulet sur le côté, casse les œufs dans la poêle et brouille-les.', 'Ajoute le riz, le maïs et la sauce soja, fais sauter 3 minutes à feu vif.'],
+ bowlboeuf: ['Cuis le riz.', 'Fais dorer le bœuf haché en l’émiettant, ajoute la sauce soja en fin de cuisson.', 'Cuis les œufs 7 minutes dans l’eau bouillante (mollets), écale-les.', 'Monte les bowls : riz, bœuf, œuf coupé en deux.'],
+ crevettes: ['Cuis le riz.', 'Fais revenir 2 gousses d’ail hachées dans l’huile 1 minute.', 'Ajoute les crevettes, 3 à 4 minutes jusqu’à ce qu’elles soient roses.', 'Verse la crème, sel, poivre, 1 minute, et sers sur le riz.'],
+ thonexpress: ['Cuis les pâtes.', 'Chauffe les tomates concassées avec sel, poivre et un peu d’origan.', 'Ajoute le thon émietté hors du feu.', 'Mélange avec les pâtes et parsème de fromage.'],
+ moutarde: ['Cuis le riz.', 'Coupe la dinde en lanières et saisis-la 6 minutes.', 'Ajoute la crème et la moutarde, laisse épaissir 2 minutes à feu doux.', 'Répartis riz et dinde dans les boîtes.'],
+ quesa: ['Coupe le poulet en petits dés, saisis-le 6 minutes avec du paprika.', 'Sur une moitié de chaque tortilla : poulet, maïs, mozzarella.', 'Replie et dore 2 minutes de chaque côté à la poêle sèche.', 'Coupe en triangles. Se réchauffe à la poêle ou au four.'],
+ semoule: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes et égraine.', 'Coupe le poulet en dés, roule-le dans le paprika, saisis-le 6 à 8 minutes dans l’huile.', 'Mélange le yaourt grec avec sel, poivre et un peu de citron.', 'Répartis semoule, poulet et sauce yaourt.'],
+ mignon: ['Coupe les pommes de terre en petits cubes, fais-les sauter 15 minutes à la poêle avec l’huile.', 'Coupe le filet mignon en médaillons, saisis 3 minutes de chaque côté.', 'Badigeonne de moutarde en fin de cuisson.', 'Répartis dans les boîtes.'],
+ omejambon: ['Bats les œufs avec sel et poivre.', 'Verse dans une poêle chaude, ajoute le jambon en morceaux et le fromage.', 'Plie l’omelette quand elle est prise, 4 minutes en tout.', 'Sers avec le pain complet grillé.'],
+ croque: ['Tartine les tranches de fromage blanc, poivre.', 'Garnis de jambon et de mozzarella, referme.', '5 minutes à la poêle ou 10 minutes au four à 200 °C.', 'Se mange chaud, se garde 2 jours au frigo.'],
+ saumonpates: ['Cuis les pâtes.', 'Coupe le saumon en dés, saisis-le 4 minutes à la poêle.', 'Ajoute la crème, sel, poivre et un peu d’aneth ou de citron.', 'Mélange avec les pâtes égouttées.'],
+ semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
 const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
 const byId = id => allPlats().find(x => x.id === id);
-const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['prot', 'Protéinés'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
