@@ -647,11 +647,14 @@ function vChart(L) {
   <text x="${pad}" y="11">${kg(hi)} kg</text><text x="${pad}" y="${H - 1}" class="d">${dd(pts[0][0])}</text><text x="${W - pad}" y="${H - 1}" class="d" text-anchor="end">${dd(pts[pts.length - 1][0])}</text></svg>
  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Max estimé de la meilleure série de chaque jour.</p></div>`;
 }
+let HOPEN = false;
+document.addEventListener('toggle', e => { if (e.target?.classList?.contains('mu-hist')) HOPEN = e.target.open; }, true);
 function vHist(L) {
  if (!L.length) return '';
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
- return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
+ const nd = Object.keys(days).length;
+ return `<details class="card tf-det mu-hist" ${HOPEN ? 'open' : ''}><summary><h3>Historique</h3><span class="mut" style="margin-left:auto;margin-right:8px;font-size:var(--t-s)">${nd} jour${nd > 1 ? 's' : ''} · dernier ${esc(new Date(Object.keys(days)[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span></summary><div class="mu-hsc">${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div></details>`;
 }
 
 /* ---------- Actions ---------- */
