@@ -39,7 +39,7 @@ const DEF = { kcal: 2000, p: 125, c: 225, f: 67 };
 const STARCH = [['pates', 'Pâtes, lasagnes, crozets', 220], ['riz', 'Riz, semoule, couscous', 180], ['pdt', 'Pommes de terre, frites, gnocchis', 250]];
 // poids cuit ÷ poids cru : les valeurs du drive sont pour le produit cru
 const COOK = { pates: 2.4, riz: 2.6, pdt: 1 };
-const PARTS = [[0.75, 'Petite'], [1, 'Normale'], [1.25, 'Grande'], [1.5, 'Très grande']];
+const PARTS = [['auto', 'Auto'], [0.75, 'Petite'], [1, 'Normale'], [1.25, 'Grande'], [1.5, 'Très grande']];
 const starchCat = n => { n = norm(n); if (/pate a pizza|feuillet|puree/.test(n)) return null; if (/pates?\b|penne|serpentini|coquillette|spaghetti|tagliatelle|macaroni|lasagne|crozet/.test(n)) return 'pates'; if (/\briz\b|semoule|couscous|quinoa|boulgour/.test(n)) return 'riz'; if (/pommes? de terre|grenaille|frites?|rostis?|gnocchi/.test(n)) return 'pdt'; return null; };
 const defStarch = () => Object.fromEntries(STARCH.map(([k, , v]) => [k, v]));
 const profs = () => MM()?.S?.mxp || {};
@@ -187,7 +187,7 @@ function packW(name, nu) { const m = MM(); const w = m?.prodW?.(name) || 0; if (
 function dishParts(name, prof) {
  const m = MM(); if (!m || !name) return null;
  const pl = m.platFor(name); if (!pl?.ing?.length) return { name, missing: true };
- const st = { ...defStarch(), ...(prof?.starch || {}) }, part = prof?.part || 1, unknown = [], rows = [];
+ const st = { ...defStarch(), ...(prof?.starch || {}) }, part = +prof?.part || 1, unknown = [], rows = [];
  pl.ing.forEach(g => {
   const nu = nutOf(g.n); const w = nu ? packW(g.n, nu) : 0;
   if (!nu || !w) { unknown.push(g.n); return; }
@@ -846,7 +846,7 @@ function vObj() {
  <div class="mx-g">${STARCH.map(([k, l]) => `<label>${l} (g)<input data-st="${k}" inputmode="numeric" value="${st[k]}"></label>`).join('')}</div>
  <div class="mx-h4">Le reste du plat (viande, légumes, sauce…)</div>
  <div class="seg" style="margin-top:4px">${PARTS.map(([v, l]) => `<button data-mx="part" data-v="${v}" class="${G.part === v ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mx-fine">Normale = ¼ du plat prévu pour 4. Enregistré automatiquement.</p></div>
+ <p class="mx-fine">${G.part === 'auto' ? 'Auto : ta part de chaque plat préparé est calculée pour couvrir environ un tiers de tes kcal du jour.' : 'Normale = une portion standard du plat.'} Enregistré automatiquement.</p></div>
  <div class="card"><div class="mx-mh"><h3>Toi</h3></div>
  <label class="mx-g" style="display:grid;grid-template-columns:1fr;margin-bottom:8px;font-size:var(--t-s);color:var(--mut)">Prénom<input data-g="name" value="${esc(G.name || '')}" autocomplete="off"></label>
  <div class="seg" style="margin-bottom:10px">${[['h', 'Homme'], ['f', 'Femme']].map(([k, l]) => `<button data-mx="sex" data-v="${k}" class="${G.sex === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -1318,10 +1318,10 @@ document.addEventListener('click', e => {
    MM()?.setMany?.({ 'mxfoyer.nom': v || undefined, 'mxfoyer.owner': fy.owner || me }); toast(v ? `Foyer renommé : ${v}` : 'Nom du foyer effacé'); break; }
   case 'newp': {
    const nm = ($('#mxnp')?.value || '').trim(); if (!nm) return toast('Écris un prénom');
-   const id = 'p' + uid(); setProfile(id, { name: nm.slice(0, 30), starch: defStarch(), part: 1, waterL: 2 });
+   const id = 'p' + uid(); setProfile(id, { name: nm.slice(0, 30), starch: defStarch(), part: 'auto', waterL: 2 });
    if (!foyer().owner && !Object.keys(profs()).some(k => k !== id)) MM()?.setMany?.({ 'mxfoyer.owner': id }); // le créateur du foyer en est le responsable
    useProfile(id); closeSheet(); sub = 'obj'; rerender(); scrollTo(0, 0); toast(`Profil ${nm} créé : règle tes portions et tes objectifs`); break; }
-  case 'part': G.part = +b.dataset.v; savePortions(); toast('Portion enregistrée'); break;
+  case 'part': G.part = b.dataset.v === 'auto' ? 'auto' : +b.dataset.v; savePortions(); toast('Portion enregistrée'); break;
   case 'delp': {
    if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 4000); return toast('Appuie encore pour tout effacer : profil, journal, pesées, séances et liens Strava / Santé de ce profil, ici et dans le foyer'); }
    // Suppression complète (exigée par Apple, règle 5.1.1) : toutes les données synchronisées du profil + celles de ce téléphone

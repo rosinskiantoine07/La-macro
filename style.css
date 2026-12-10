@@ -600,3 +600,4 @@ nav .tf-plus.on{background:var(--pri);color:var(--onp);box-shadow:0 0 0 4px rgba
 .mu-vers button{background:rgba(127,140,133,.22);color:inherit}
 .tf-ok .tf-okl{padding-left:20px;margin:8px 0 12px}.tf-ok .tf-okl li{margin:4px 0}
 .tf-chk{display:flex;gap:8px;align-items:flex-start;margin:10px 2px;font-size:var(--t-s);text-align:left}
+.tf-parts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.tf-parts li{display:grid;gap:2px;padding:8px 10px;border-radius:12px;background:var(--pri2)}.tf-parts span{font-weight:600}.tf-parts small{color:var(--mut);font-size:var(--t-s)}

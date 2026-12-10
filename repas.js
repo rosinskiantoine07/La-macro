@@ -90,7 +90,7 @@ const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['leger', 'Légers'], 
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : [];
-const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) })).filter(p => p.name);
+const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', auto: p?.part === 'auto' && +p?.targets?.kcal > 0, kcal: +p?.targets?.kcal || 0, part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) })).filter(p => p.name);
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
 const GOUTS = [['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
@@ -117,13 +117,16 @@ function slots(pl) {
 }
 /* Soirs légers : portion du soir réduite. Auto = le soir ne dépasse pas ~450 kcal la portion. */
 const soirF = (pl, d) => pl.c !== 'both' || pl.l === 'non' ? 1 : pl.l === 'oui' ? 0.75 : Math.min(1, 450 / d.kcal);
-const factor = pl => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + p.part, 0) || 1;
+/* Portion auto : un plat (midi ou soir) couvre environ 32 % des kcal du jour de la personne, entre ×0,6 et ×2,2 */
+const MEAL = 0.32;
+const partOf = (p, d) => p.auto && d?.kcal ? Math.min(2.2, Math.max(0.6, Math.round(p.kcal * MEAL / d.kcal * 20) / 20)) : p.part;
+const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + partOf(p, d), 0) || 1;
 
 /* Liste de courses calculée */
 /* Besoin brut par ingrédient (grammes), plats déjà cuisinés exclus */
 function besoin(pl, seul) {
- const f = factor(pl), tot = {}, cuit = pl.k || [];
- slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; const d = byId(id), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
+ const tot = {}, cuit = pl.k || [];
+ slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; const d = byId(id), f = factor(pl, d), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
  return tot;
 }
 /* À acheter = besoin − ce qui est déjà au placard */
@@ -162,7 +165,7 @@ const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://ww
 
 /* ---------- Écran Repas ---------- */
 function view() {
- const pl = plan(), ps = profils(), sl = slots(pl), f = factor(pl);
+ const pl = plan(), ps = profils(), sl = slots(pl);
  const d0 = new Date(pl.wk + 'T12:00'), fin = new Date(d0); fin.setDate(fin.getDate() + 4);
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
  let h = `<h2>Semaine du ${per}</h2>`;
@@ -183,8 +186,9 @@ function view() {
   <p class="tf-lab">Repas préparés à l’avance</p>
   <div class="seg" role="group" aria-label="Repas préparés"><button data-rp="c" data-v="midi" class="${pl.c === 'midi' ? 'on' : ''}" aria-pressed="${pl.c === 'midi'}">Midis (5)</button><button data-rp="c" data-v="both" class="${pl.c === 'both' ? 'on' : ''}" aria-pressed="${pl.c === 'both'}">Midis et soirs (10)</button></div>
   ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
-  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
-  <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Quantités calculées pour ${String(Math.round(f * 10) / 10).replace('.', ',')} portion${f > 1 ? 's' : ''} par repas. La portion de chacun se règle dans ses objectifs.</p>` : ''}
+  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
+  ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); return `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
+  <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
  </div>`;
  if (ps.length) h += `<h2>Goûts de chacun</h2>${ps.map(p => `<div class="card tf-gout"><h3>${esc(p.name)}</h3>
   <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
@@ -252,7 +256,7 @@ function sheet() {
 /* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
 let REC = null;
 function besoinPlat(d) {
- const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl), st = stock();
+ const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
  const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, have = st[slug(nom)]?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
 }
@@ -431,8 +435,8 @@ const COLL = [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30
 function journee() {
  const m = MM(), me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return '';
  const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return '';
- const part = +prof.part || 1, pl = plan(), sl = slots(pl), wd = new Date().getDay(), doy = Math.floor(Date.now() / 864e5);
- const pf = profils().find(x => x.id === me) || { nogo: [], non: [], aime: [] };
+ const pl = plan(), sl = slots(pl), wd = new Date().getDay(), doy = Math.floor(Date.now() / 864e5);
+ const pf = profils().find(x => x.id === me) || { nogo: [], non: [], aime: [], part: 1 };
  const ok = d => !bloque(pf, d);
  let midi = null, soir = null;
  if (wd >= 1 && wd <= 5 && pl.who.includes(me)) { const i = wd - 1; midi = pl.c === 'both' ? sl[i * 2] : sl[i]; soir = pl.c === 'both' ? sl[i * 2 + 1] : null; }
@@ -440,8 +444,8 @@ function journee() {
  const row = (lab, nom, kcal, p, note) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note });
  const rows = [];
  const dm = midi ? byId(midi) : any[doy % any.length], ds = soir ? byId(soir) : light[(doy + 1) % light.length] || any[(doy + 3) % any.length];
- const fs = soir ? soirF(pl, ds) : 1;
- const lunch = row('Midi', dm.nom, dm.kcal * part, dm.p * part, midi ? 'plat préparé' : 'idée'), dinner = row('Soir', ds.nom, ds.kcal * part * fs, ds.p * part * fs, soir ? (fs < 1 ? 'plat préparé, portion légère' : 'plat préparé') : 'idée légère');
+ const fs = soir ? soirF(pl, ds) : 1, pm = partOf(pf, dm), ps2 = partOf(pf, ds);
+ const lunch = row('Midi', dm.nom, dm.kcal * pm, dm.p * pm, midi ? 'plat préparé' : 'idée'), dinner = row('Soir', ds.nom, ds.kcal * ps2 * fs, ds.p * ps2 * fs, soir ? (fs < 1 ? 'plat préparé, portion légère' : 'plat préparé') : 'idée légère');
  const style = prof.pdj === 'sale' ? 'sale' : 'sucre';
  let rest = T - lunch.kcal - dinner.kcal, restP = Pt - lunch.p - dinner.p;
  const L = PDJ[style], b = L[doy % L.length], bf = Math.max(0.7, Math.min(1.5, (rest * 0.55) / b[1]));
