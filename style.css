@@ -643,3 +643,6 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 .mx-pas b{font:700 var(--t-b)/1 var(--fd)}.mx-pas span,.mx-pas small{color:var(--mut)}.mx-pas>.mx-bar{flex:1;margin:0;height:6px}
 .mx-pas.demo{opacity:.75;border-style:dashed}
 .tf-keep{align-items:center;font-size:var(--t-b)}.tf-keep input{width:22px;height:22px;accent-color:var(--pri)}
+/* Chrono de repos dans la séance guidée : on lui réserve sa place pour ne jamais cacher le bonhomme */
+.mug-in{overflow-y:auto}
+body:has(#murest) #mug .mug-bar{margin-bottom:62px}
