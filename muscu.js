@@ -338,7 +338,20 @@ const ALT = [
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
 
 // Objectif : ajuste reps et repos du programme
-const GOALS = { muscle: 'Prendre du muscle', perte: 'Perdre du poids', tonif: 'Me tonifier' };
+const GOALS = { muscle: 'Prendre du muscle', perte: 'Perdre du poids', tonif: 'Me tonifier', course: 'Courir mieux' };
+/* Renfo coureur : 2 ou 3 séances courtes, jambes sur une jambe, fessiers, mollets, gainage (moins de blessures, foulée plus efficace).
+   Les courses elles-mêmes arrivent d'Apple Santé ou de Strava et relèvent l'objectif kcal des jours de sortie. */
+const RUN = {
+ salle: [dy('Renfo coureur A', X('Fentes bulgares', 3, 8, 10, 2, 90), X('Soulevé de terre roumain', 3, 8, 10, 2.5, 90), X('Hip thrust', 3, 10, 12, 5, 90), X('Mollets une jambe', 3, 12, 15, 0, 45), X('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', X('Squat', 3, 5, 8, 2.5, 120), X('Step-up haltères', 3, 8, 10, 2, 90), X('Pont fessier une jambe', 3, 10, 15, 0, 45), X('Gainage latéral', 3, 20, 45, 0, 45, 's'), X('Mollets une jambe', 3, 12, 15, 0, 45))],
+ H: [dy('Renfo coureur A', Y('Fentes bulgares', 3, 8, 12, 1, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Mollets une jambe', 3, 12, 20), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', Y('Squat gobelet', 3, 8, 12, 2, 90), Y('Step-up haltères', 3, 8, 12, 1, 90), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'), Y('Mollets une jambe', 3, 12, 20))],
+ P: [dy('Renfo coureur A', Y('Fentes bulgares (chaise)', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Squat', 3, 15, 25), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', Y('Step-up sur chaise', 3, 12, 15), Y('Fentes latérales', 3, 10, 15), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's'), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'), Y('Mollets une jambe', 3, 15, 25, 0, 45))]
+};
+const runProg = (eq, n) => { const k = RUN[eq] || RUN.salle; n = n >= 3 ? 3 : 2;
+ return { name: `Renfo coureur · ${n} séances/sem.${eq !== 'salle' ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g: 'run', n, eq, goal: 'course', days: Array.from({ length: n }, (_, i) => structuredClone(k[i % 2])) }; };
+const makeProg = (g, n, eq, goal) => goal === 'course' ? runProg(eq, n) : withGoal(build(g, n, eq), goal || 'muscle');
 function withGoal(pr, goal) {
  if (goal === 'perte') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo += 2; x.hi += 3; } x.r = Math.max(30, Math.round(x.r * 0.6 / 15) * 15); }));
  if (goal === 'tonif') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo = Math.max(x.lo, 10); x.hi = Math.max(x.hi, 15); } x.r = Math.min(x.r, 75); }));
@@ -410,18 +423,18 @@ function vRoutine(r) {
 </div>`;
 }
 function vPicker(has) {
- const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = withGoal(build(g, n, PK.eq), PK.goal || 'muscle');
+ const g = PK.g, run = PK.goal === 'course', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
  if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">PPL, haut/bas, full body, bas du corps ciblé : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
  return `<div class="card"><div class="mx-mh"><h3>${has ? 'Programmes prêts' : 'Commencer en 1 minute'}</h3></div>
  <p class="mut" style="margin:4px 0 6px">Réponds à 5 questions : l’appli prépare tes séances, te guide exercice par exercice et augmente la charge quand tu progresses.</p>
  <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mu-lab">2. Ton programme</p><div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
+ ${run ? '' : `<p class="mu-lab">2. Ton programme</p>`}<div class="seg" ${run ? 'style="display:none"' : ''}><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
  <p class="mu-lab">3. Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <p class="mu-lab">4. Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
- <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
 function rValidate() {
@@ -680,8 +693,8 @@ document.addEventListener('click', e => {
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
-  case 'pkshare': rShare(withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle')); break;
-  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle'); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkshare': rShare(makeProg(PK.g, PK.n, PK.eq, PK.goal)); break;
+  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
