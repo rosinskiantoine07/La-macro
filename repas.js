@@ -4,6 +4,7 @@
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
+     mxpl.<id> = { nom, ing: { ingrédient: grammes } }   plats créés par le foyer
      mxp.<profil>.pdj = 'sucre' | 'sale'  petit-déjeuner préféré
      mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates']   goûts
      mxl.<id>     = { n, q }            articles ajoutés à la main
@@ -48,13 +49,20 @@ const PLATS = [
  ['wraps', 'Wraps poulet et yaourt grec', ['viande'], 15, { 'Tortillas de blé': 120, 'Blanc de poulet': 130, 'Yaourt grec 0 %': 50, 'Poivrons': 60, 'Fromage râpé': 15 }],
  ['hachis', 'Hachis parmentier', ['viande'], 45, { 'Bœuf haché 5 %': 120, 'Pommes de terre': 250, 'Carottes': 60, 'Oignons': 30, 'Fromage râpé': 15 }],
  ['soupe', 'Soupe de poulet aux légumes', ['viande'], 35, { 'Blanc de poulet': 120, 'Carottes': 100, 'Courgettes': 100, 'Pommes de terre': 100, 'Oignons': 40, 'Pâtes': 20 }]
-].map(([id, nom, tags, min, ing]) => {
- let kcal = 0, p = 0; for (const n in ing) { kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
+].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
+function mkPlat(id, nom, tags, min, ing) {
+ let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
  kcal = Math.round(kcal); p = Math.round(p);
  return { id, nom, tags: kcal < 500 ? [...tags, 'leger'] : tags, min, ing, kcal, p };
-});
-const byId = id => PLATS.find(x => x.id === id);
-const FILTRES = [['tout', 'Tous'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+}
+/* Mes plats : mxpl.<id> = { nom, ing: { ingrédient: grammes pour 1 portion }, min } — kcal et protéines calculées, catégories devinées */
+const autoTags = ing => { const n = Object.keys(ing), t = [];
+ if (n.some(x => ING[x]?.[2] === 'Boucherie')) t.push('viande'); if (n.some(x => ING[x]?.[2] === 'Poissonnerie' || x === 'Thon au naturel')) t.push('poisson');
+ if (!t.length) t.push('vege'); if (n.includes('Pâtes')) t.push('pates'); return t; };
+const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
+const allPlats = () => [...mesPlats(), ...PLATS];
+const byId = id => allPlats().find(x => x.id === id);
+const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -174,22 +182,45 @@ function placard() {
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
 function sheet() {
- const who = plan().who, L = PLATS.filter(d => F === 'tout' || (F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
+ const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length}/3 choisis. Les quantités sont pour une portion standard.</p>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
   <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id); return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${svg(IC.clock, 14)} ${d.min} min${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : ''}</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
+  <button class="big" data-rp="new" style="margin-top:10px">${svg(IC.plus)} Créer mon plat</button>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
+/* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
+let NEW = null;
+function sheetNew() {
+ const s = $('#rpm .sheet'); if (!s) return;
+ const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; });
+ const d = mkPlat('x', NEW.nom || 'Mon plat', autoTags(ing), 0, ing);
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Créer mon plat</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
+  <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
+  <p class="tf-lab">Ingrédients pour une portion (cru)</p>
+  ${NEW.rows.map((r, i) => `<div class="row tf-ir"><select data-rpi="n" data-i="${i}" aria-label="Ingrédient ${i + 1}"><option value="">Choisir…</option>${Object.keys(ING).sort((a, b) => a.localeCompare(b, 'fr')).map(n => `<option ${n === r.n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><input data-rpi="g" data-i="${i}" inputmode="numeric" value="${esc(r.g)}" placeholder="g" aria-label="Grammes"><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer l’ingrédient">${svg(IC.x, 16)}</button></div>`).join('')}
+  <button class="s" data-rp="addrow" style="margin-top:6px">${svg(IC.plus, 16)} Ajouter un ingrédient</button>
+  <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', pates: 'pâtes', leger: 'léger' })[t]).join(', ')}` : ''}</div>
+  <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
+}
+document.addEventListener('input', e => {
+ const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
+ const k = i.dataset.rpi; if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
+ if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
+ const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
+ const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; }); const d = mkPlat('x', '', [], 0, ing);
+ c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
+});
 let lastFocus = null;
 function openPick() {
  SEL = [...plan().d]; lastFocus = document.activeElement;
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { $('#rpm')?.remove(); SEL = null; lastFocus?.focus?.(); }
+function closePick() { $('#rpm')?.remove(); SEL = null; NEW = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -200,6 +231,13 @@ document.addEventListener('click', async e => {
  if (a === 'pick') openPick();
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
+ else if (a === 'new') { NEW = { nom: '', rows: [{ n: '', g: '' }, { n: '', g: '' }, { n: '', g: '' }] }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'back') { NEW = null; sheet(); }
+ else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
+ else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
+ else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
+  const id = Date.now().toString(36); m?.setMany?.({ [`mxpl.${id}`]: { nom: NEW.nom.trim(), ing } }); NEW = null; F = 'mine'; if (SEL.length < 3) SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+ else if (a === 'delpl') { m?.setMany?.({ [`mxpl.${b.dataset.id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + b.dataset.id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé'); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if (SEL.length < 3) SEL.push(id); else m?.toast?.('3 plats maximum : retire-en un d’abord'); sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
@@ -265,7 +303,7 @@ function journee() {
  const ok = d => !nogo.some(x => d.tags.includes(x));
  let midi = null, soir = null;
  if (wd >= 1 && wd <= 5 && pl.who.includes(me)) { const i = wd - 1; midi = pl.c === 'both' ? sl[i * 2] : sl[i]; soir = pl.c === 'both' ? sl[i * 2 + 1] : null; }
- const light = PLATS.filter(d => d.tags.includes('leger') && ok(d)), any = PLATS.filter(ok);
+ const light = allPlats().filter(d => d.tags.includes('leger') && ok(d)), any = allPlats().filter(ok);
  const row = (lab, nom, kcal, p, note) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note });
  const rows = [];
  const dm = midi ? byId(midi) : any[doy % any.length], ds = soir ? byId(soir) : light[(doy + 1) % light.length] || any[(doy + 3) % any.length];
