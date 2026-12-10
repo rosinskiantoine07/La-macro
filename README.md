@@ -12,7 +12,7 @@ Suivi des calories et des macros pour le foyer, branché sur **Menu Maison** (m�
 
 ## Données
 - Lecture seule des menus, plats et listes de Menu Maison.
-- Écriture uniquement sous les chemins `mx…` : `mxp` profils, `mxj`/`mxw`/`mxu` journal synchronisé (4 semaines), `mxa` Apple Santé, `mxst`/`mxsa` Strava, `mxprod` produits, `mxcfg` réglages — garde-fou dans `app.js`.
+- Écriture uniquement sous les chemins `mx…` : `mxp` profils, `mxj`/`mxw`/`mxu` journal synchronisé (4 semaines), `mxa` Apple Santé, `mxst`/`mxsa` Strava, `mxprod` produits, `mxbc` codes-barres connus du foyer, `mxcfg` réglages — garde-fou dans `app.js`.
 - Journal, pesées et mensurations : sur le téléphone de chacun (export / import dans Objectifs).
 
 ## Fichiers
