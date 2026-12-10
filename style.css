@@ -646,3 +646,5 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 /* Chrono de repos dans la séance guidée : on lui réserve sa place pour ne jamais cacher le bonhomme */
 .mug-in{overflow-y:auto}
 body:has(#murest) #mug .mug-bar{margin-bottom:62px}
+/* Grand texte iPhone : les choix passent à la ligne au lieu d'élargir la page (Safari rétrécissait alors tout l'écran) */
+.seg{flex-wrap:wrap}.seg button{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
