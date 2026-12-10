@@ -32,7 +32,9 @@ const ING = {
  'Carottes': [41, 0.9, 'Fruits et légumes'], 'Haricots verts': [31, 1.8, 'Fruits et légumes'], 'Épinards': [23, 2.9, 'Fruits et légumes'],
  'Filet mignon de porc': [120, 22, 'Boucherie'], 'Crevettes décortiquées': [80, 18, 'Poissonnerie'], 'Jambon blanc': [110, 21, 'Frais'],
  'Mozzarella light': [165, 20, 'Frais'], 'Fromage blanc 0 %': [47, 7.5, 'Frais'], 'Semoule': [355, 12, 'Épicerie'], 'Pesto': [450, 5, 'Épicerie'],
- 'Moutarde': [150, 7, 'Épicerie'], 'Maïs (conserve)': [80, 2.5, 'Épicerie'], 'Pain de mie complet': [250, 9, 'Épicerie']
+ 'Moutarde': [150, 7, 'Épicerie'], 'Maïs (conserve)': [80, 2.5, 'Épicerie'], 'Pain de mie complet': [250, 9, 'Épicerie'],
+ 'Bacon 3 %': [115, 22, 'Frais'], 'Allumettes de jambon': [115, 20, 'Frais'], 'Blanc de dinde (tranches)': [105, 22, 'Frais'],
+ 'Crème légère 7 %': [85, 3, 'Frais'], 'Pain de campagne': [250, 9, 'Épicerie']
 };
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
@@ -70,7 +72,18 @@ const PLATS = [
  ['omejambon', 'Omelette jambon fromage et pain complet', ['viande'], 10, { 'Œufs': 180, 'Jambon blanc': 60, 'Fromage râpé': 15, 'Pain de mie complet': 60 }],
  ['croque', 'Croque protéiné jambon mozzarella', ['viande'], 10, { 'Pain de mie complet': 100, 'Jambon blanc': 80, 'Mozzarella light': 50, 'Fromage blanc 0 %': 40 }],
  ['saumonpates', 'Pâtes au saumon et crème légère', ['poisson', 'pates'], 20, { 'Pavé de saumon': 120, 'Pâtes': 80, 'Crème légère 15 %': 40 }],
- ['semoulevege', 'Semoule pois chiches, œufs et feta', ['vege'], 15, { 'Semoule': 60, 'Pois chiches (conserve)': 120, 'Œufs': 120, 'Feta': 30, 'Huile d’olive': 5 }]
+ ['semoulevege', 'Semoule pois chiches, œufs et feta', ['vege'], 15, { 'Semoule': 60, 'Pois chiches (conserve)': 120, 'Œufs': 120, 'Feta': 30, 'Huile d’olive': 5 }],
+ /* Soirs légers gourmands : moins de 400 kcal, prêts en 20 min max */
+ ['fritesbacon', 'Frites au four, bacon et œuf au plat', ['viande', 'soir'], 20, { 'Pommes de terre': 220, 'Bacon 3 %': 60, 'Œufs': 60, 'Huile d’olive': 3 }],
+ ['fritessteak', 'Frites au four, steak haché et œuf au plat', ['viande', 'soir'], 20, { 'Pommes de terre': 200, 'Bœuf haché 5 %': 100, 'Œufs': 60, 'Huile d’olive': 3 }],
+ ['bruschetta', 'Bruschetta crème, jambon et mozzarella', ['viande', 'soir'], 15, { 'Pain de campagne': 80, 'Crème légère 7 %': 40, 'Allumettes de jambon': 60, 'Mozzarella light': 30 }],
+ ['bruschthon', 'Bruschetta thon, tomate et mozzarella', ['poisson', 'soir'], 15, { 'Pain de campagne': 80, 'Tomates concassées': 50, 'Thon au naturel': 60, 'Mozzarella light': 30 }],
+ ['pizzawrap', 'Pizza wrap jambon et mozzarella', ['viande', 'soir'], 15, { 'Tortillas de blé': 60, 'Tomates concassées': 50, 'Allumettes de jambon': 50, 'Mozzarella light': 40 }],
+ ['pizzapoulet', 'Pizza wrap poulet et mozzarella', ['viande', 'soir'], 15, { 'Tortillas de blé': 60, 'Tomates concassées': 50, 'Blanc de poulet': 80, 'Mozzarella light': 40 }],
+ ['croqtort', 'Croque-tortilla dinde et fromage', ['viande', 'soir'], 10, { 'Tortillas de blé': 60, 'Blanc de dinde (tranches)': 50, 'Mozzarella light': 30, 'Fromage blanc 0 %': 20 }],
+ ['omedinde', 'Omelette dinde et fromage, tartine', ['viande', 'soir'], 10, { 'Œufs': 120, 'Blanc de dinde (tranches)': 40, 'Fromage râpé': 10, 'Pain de campagne': 40 }],
+ ['patfarcie', 'Patate douce farcie au poulet', ['viande', 'soir'], 20, { 'Patates douces': 200, 'Blanc de poulet': 100, 'Fromage blanc 0 %': 50 }],
+ ['cocotte', 'Œufs cocotte à la crème et pain grillé', ['vege', 'soir'], 15, { 'Œufs': 120, 'Crème légère 7 %': 30, 'Fromage râpé': 10, 'Pain de campagne': 50 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
@@ -110,12 +123,22 @@ const ETAPES = {
  omejambon: ['Bats les œufs avec sel et poivre.', 'Verse dans une poêle chaude, ajoute le jambon en morceaux et le fromage.', 'Plie l’omelette quand elle est prise, 4 minutes en tout.', 'Sers avec le pain complet grillé.'],
  croque: ['Tartine les tranches de fromage blanc, poivre.', 'Garnis de jambon et de mozzarella, referme.', '5 minutes à la poêle ou 10 minutes au four à 200 °C.', 'Se mange chaud, se garde 2 jours au frigo.'],
  saumonpates: ['Cuis les pâtes.', 'Coupe le saumon en dés, saisis-le 4 minutes à la poêle.', 'Ajoute la crème, sel, poivre et un peu d’aneth ou de citron.', 'Mélange avec les pâtes égouttées.'],
+ fritesbacon: ['Préchauffe le four (ou l’air fryer) à 200 °C. Coupe les pommes de terre en frites, mélange avec l’huile et le sel.', '25 minutes au four (15 à l’air fryer), en remuant à mi-cuisson.', 'Dore le bacon 2 minutes à la poêle sèche, puis cuis l’œuf au plat dans la même poêle.', 'Sers aussitôt.'],
+ fritessteak: ['Préchauffe le four (ou l’air fryer) à 200 °C. Coupe les pommes de terre en frites, mélange avec l’huile et le sel.', '25 minutes au four (15 à l’air fryer).', 'Cuis le steak haché 3 minutes de chaque côté, puis l’œuf au plat.', 'Sers aussitôt.'],
+ bruschetta: ['Préchauffe le four à 220 °C.', 'Coupe le pain en tranches, tartine de crème, poivre.', 'Ajoute les allumettes de jambon et la mozzarella râpée.', '8 à 10 minutes au four, jusqu’à ce que ça gratine.'],
+ bruschthon: ['Préchauffe le four à 220 °C.', 'Tartine le pain de tomates concassées, sel, origan.', 'Ajoute le thon émietté et la mozzarella.', '8 à 10 minutes au four.'],
+ pizzawrap: ['Préchauffe le four à 220 °C (ou une grande poêle).', 'Étale la tomate sur la tortilla, ajoute le jambon et la mozzarella, un peu d’origan.', '6 à 8 minutes au four, ou 5 minutes à la poêle couverte.', 'Coupe en parts.'],
+ pizzapoulet: ['Coupe le poulet en petits dés et saisis-le 5 minutes.', 'Étale la tomate sur la tortilla, ajoute le poulet et la mozzarella, un peu d’origan.', '6 à 8 minutes au four à 220 °C, ou 5 minutes à la poêle couverte.', 'Coupe en parts.'],
+ croqtort: ['Tartine la tortilla de fromage blanc, poivre.', 'Sur une moitié : dinde et mozzarella, replie.', 'Dore 2 à 3 minutes de chaque côté à la poêle sèche.', 'Coupe en deux.'],
+ omedinde: ['Bats les œufs avec sel et poivre.', 'Verse dans une poêle chaude, ajoute la dinde en lanières et le fromage.', 'Plie l’omelette quand elle est prise.', 'Sers avec la tartine grillée.'],
+ patfarcie: ['Pique la patate douce, 8 à 10 minutes au micro-ondes (ou 45 minutes au four).', 'Saisis le poulet en dés 6 minutes avec paprika, sel, poivre.', 'Ouvre la patate, écrase un peu la chair, garnis de poulet.', 'Ajoute le fromage blanc et un peu de ciboulette.'],
+ cocotte: ['Préchauffe le four à 180 °C.', 'Dans 2 ramequins : 1 cuillère de crème, 1 œuf, le fromage, sel, poivre.', '10 à 12 minutes au four, le jaune reste coulant.', 'Sers avec le pain grillé en mouillettes.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
 const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
 const byId = id => allPlats().find(x => x.id === id);
-const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['prot', 'Protéinés'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+const FILTRES = [['tout', 'Tous'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function weekKey() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -124,12 +147,14 @@ const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : 
 const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', auto: p?.part === 'auto' && +p?.targets?.kcal > 0, kcal: +p?.targets?.kcal || 0, part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) })).filter(p => p.name);
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
-const GOUTS = [['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
+const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
 const LAIT = /yaourt|creme|fromage|feta|lait(?! de coco)|beurre/;
+const PORC = /porc|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
 /* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */
 const touche = (d, mot) => { const w = nrm(mot).replace(/s$/, ''); if (w.length < 3) return false; return [d.nom, ...Object.keys(d.ing)].some(x => nrm(x).includes(w)); };
-const bloque = (p, d) => p.nogo.some(t => t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
+const halalSemaine = () => { const w = plan()?.who || []; return profils().some(p => w.includes(p.id) && p.nogo.includes('halal')); };
+const bloque = (p, d) => p.nogo.some(t => t === 'halal' ? [d.nom, ...Object.keys(d.ing)].some(n => PORC.test(nrm(n))) : t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
 const refus = (d, who) => profils().filter(p => who.includes(p.id) && bloque(p, d)).map(p => p.name);
 const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some(m => touche(d, m))).map(p => p.name);
 function plan() {
@@ -164,7 +189,7 @@ function besoin(pl, seul) {
 function needs(pl) {
  const st = stock();
  return Object.entries(besoin(pl)).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([, g]) => g > 0.5)
-  .map(([n, g]) => ({ k: slug(n), n, g, q: qty(n, g), r: ING[n][2] }));
+  .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
@@ -525,5 +550,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { DRIVES, drives, prevus, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { GOUTS, profils, DRIVES, drives, prevus, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

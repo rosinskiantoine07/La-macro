@@ -65,6 +65,10 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   ${drives.filter(d => d[2]).length ? `<p class="tf-lab">Mes sites ajoutés</p><ul class="tf-mydrv">${drives.map((d, i) => d[2] ? `<li><span class="grow"><b>${esc(d[0])}</b><small>${esc(d[1].replace(/^https?:\/\//, ''))}</small></span><button class="s" data-rg="drvdel" data-id="${esc(d[2])}" data-i="${i}" aria-label="Retirer ${esc(d[0])}">Retirer</button></li>` : '').join('')}</ul>` : ''}
   <p class="tf-lab">Ajouter un autre site</p>
   <div class="tf-drvf"><input id="rg-dn" placeholder="Nom" autocomplete="off" maxlength="30" aria-label="Nom du site"><input id="rg-du" placeholder="Lien du site" inputmode="url" autocomplete="off" autocapitalize="none" enterkeyhint="done" aria-label="Lien du site"><button class="p" data-rg="drvadd">Ajouter</button></div></div>`;
+ const RPx = window.RP, moi = RPx?.profils?.().find(x => x.id === me);
+ if (moi && RPx.GOUTS) h += `<h2>${svg(IC.heart, 18)} Mon alimentation</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Régime de ${esc(moi.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Mon régime">${RPx.GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(moi.id)}" data-v="${t}" class="${moi.nogo.includes(t) ? 'on' : ''}" aria-pressed="${moi.nogo.includes(t)}">${l}</button>`).join('')}</div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p></div>`;
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans l’iPhone, et VoiceOver lit chaque bouton.</p></div>`;
