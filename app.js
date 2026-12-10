@@ -189,7 +189,7 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.RP) { const c = RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
+  if (tab === 'jour' && window.RP) { const c = (window.MU?.card?.() || '') + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
 /* Accord explicite pour les données de santé (RGPD art. 9), une fois par profil, avant toute saisie */
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;

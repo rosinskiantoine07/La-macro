@@ -175,30 +175,30 @@ function view() {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>`;
  } else {
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><button class="tf-link" data-rp="rec" data-id="${id}">${esc(d.nom)}</button><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines la portion</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><button class="tf-link" data-rp="rec" data-id="${id}">${esc(d.nom)}</button><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small></div><button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button></div>`; }).join('')}</div>
   <div class="row" style="margin-top:12px"><button class="grow" data-rp="pick">Changer les plats</button><button class="p grow" data-rp="go-courses">${svg(IC.cart)} Ma liste</button></div></div>`;
-  h += `<h2>Répartition</h2><div class="card tf-week">${JOURS.map((j, i) => {
+  h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
    return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir${so && soirF(pl, byId(so)) < 1 ? ` · léger, ${Math.round(byId(so).kcal * soirF(pl, byId(so)))} kcal` : ''}</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
-  }).join('')}</div>`;
+  }).join('')}</details>`;
   const base = pl.c === 'both' ? 10 : 5, plus = [...new Set(sl.slice(base))];
   if (plus.length) h += `<div class="card"><p class="tf-lab" style="margin-top:0">En plus cette semaine</p><p style="margin:0">${plus.map(id => esc(byId(id).nom)).join(', ')}</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Une portion de chaque, pour le week-end ou à mettre au congélateur.</p></div>`;
  }
- h += `<h2>Réglages de la semaine</h2><div class="card">
+ h += `<details class="card tf-det" ${fo('reg')}><summary><h3>Réglages de la semaine</h3><span class="mut" style="font-size:var(--t-s)">${pl.c === 'both' ? 'midis et soirs' : 'midis'} · ${pl.who.length} pers.</span></summary>
   <p class="tf-lab">Repas préparés à l’avance</p>
   <div class="seg" role="group" aria-label="Repas préparés"><button data-rp="c" data-v="midi" class="${pl.c === 'midi' ? 'on' : ''}" aria-pressed="${pl.c === 'midi'}">Midis (5)</button><button data-rp="c" data-v="both" class="${pl.c === 'both' ? 'on' : ''}" aria-pressed="${pl.c === 'both'}">Midis et soirs (10)</button></div>
   ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
   ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
   ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); return `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
- </div>`;
- if (ps.length) h += `<h2>Goûts de chacun</h2>${ps.map(p => `<div class="card tf-gout"><h3>${esc(p.name)}</h3>
+ </details>`;
+ if (ps.length) h += `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}</h3>
   <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
   ${[['non', 'N’aime pas', 'Ex. champignons, courgettes'], ['aime', 'Adore', 'Ex. poulet, patate douce']].map(([k, l, ph]) => `<p class="tf-lab">${l}</p>
   <div class="tf-tags">${p[k].map((m, i) => `<span class="tf-tag ${k}">${esc(m)}<button class="tf-x" data-rp="rmgout" data-id="${esc(p.id)}" data-k="${k}" data-i="${i}" aria-label="Retirer ${esc(m)}">${svg(IC.x, 14)}</button></span>`).join('')}</div>
   <div class="row"><input id="rpg-${k}-${esc(p.id)}" list="rping" placeholder="${ph}" autocomplete="off" enterkeyhint="done" aria-label="${l} (${esc(p.name)})"><button class="p" data-rp="addgout" data-id="${esc(p.id)}" data-k="${k}" aria-label="Ajouter">${svg(IC.plus)}</button></div>`).join('')}
  </div>`).join('')}<datalist id="rping">${Object.keys(ING).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-  <p class="mut" style="font-size:var(--t-s);margin:-4px 2px 12px">Les plats qui ne plaisent pas à quelqu’un passent en bas de la liste, avec son prénom. Ceux qu’il adore passent en haut, et le tirage au sort les choisit plus souvent.</p>`;
+  <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les plats qui ne plaisent pas passent en bas de la liste, ceux qu’on adore en haut.</p></details>`;
  return h;
 }
 
@@ -445,6 +445,11 @@ const PDJ = {
  sale: [['Œufs brouillés, pain complet et avocat', 480, 24], ['Tartines complètes, jambon et fromage frais', 400, 28], ['Omelette de 3 œufs et pain complet', 420, 27]]
 };
 const COLL = [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30], ['Deux œufs durs et tomates cerises', 170, 13], ['Tartine au beurre de cacahuète', 250, 9], ['Poignée d’amandes et une banane', 260, 7]];
+let JOPEN = false;
+const FOLD = new Set();
+const fo = k => `data-fold="${k}" ${FOLD.has(k) ? 'open' : ''}`;
+document.addEventListener('toggle', e => { const k = e.target?.dataset?.fold; if (k) e.target.open ? FOLD.add(k) : FOLD.delete(k); }, true);
+document.addEventListener('toggle', e => { if (e.target?.classList?.contains('tf-jt')) JOPEN = e.target.open; }, true);
 function journee() {
  const m = MM(), me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return '';
  const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return '';
@@ -470,11 +475,11 @@ function journee() {
  for (const c of C) { if (rest < 120) break; if (c[1] > rest + 80) continue; rows.push(row('Collation', c[0], c[1], c[2], '')); rest -= c[1]; restP -= c[2]; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
  rows.push(dinner);
  const tk = rows.reduce((a, r) => a + r.kcal, 0), tp = rows.reduce((a, r) => a + r.p, 0);
- return `<div class="card tf-coach"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Ta journée type</h3>
+ return `<details class="card tf-coach tf-det tf-jt" ${JOPEN ? 'open' : ''}><summary><h3>Ta journée type</h3><span class="mut" style="font-size:var(--t-s);margin-right:4px">${tk.toLocaleString('fr-FR')} kcal · ${tp} g de prot.</span></summary><div class="row" style="justify-content:flex-end;margin-top:8px">
   <div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div></div>
   <ul class="tf-day-l">${rows.map(r => `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b></li>`).join('')}</ul>
   <p class="tf-tot">Total : <b>${tk.toLocaleString('fr-FR')} kcal</b> sur ${Math.round(T).toLocaleString('fr-FR')} · <b>${tp} g</b> de protéines sur ${Math.round(Pt)} g</p>
-  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Note ce que tu manges vraiment avec le bouton +.</p></div>`;
+  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir.</p></details>`;
 }
 
 window.RP = { DRIVES, drives, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };

@@ -431,14 +431,13 @@ function vJour() {
  h += vSuggest(t, T);
  h += vActivity(t.kcal);
  h += vMenuDuJour(d);
- MEALS.forEach(([k, n]) => {
+ h += `<div class="card mx-jn"><div class="mx-mh"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
-  h += `<div class="card"><div class="mx-mh"><h3>${n}</h3><span>${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span></div>
-  ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}
-  <div class="mx-mf"><button class="s" data-mx="add" data-m="${k}">＋ Ajouter</button>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Copier d’hier (${y.length})</button>` : ''}${es.length > 1 ? `<button class="s mx-ib" data-mx="savemeal" data-m="${k}">${ico(I.bookmark, 14)}Enregistrer ce repas</button>` : ''}</div></div>`;
- });
+  return `<div class="mx-jm"><div class="mx-jh"><b>${n}</b><span class="mut">${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length > 1 ? `<button class="s mx-ib" data-mx="savemeal" data-m="${k}" aria-label="Enregistrer ce repas">${ico(I.bookmark, 14)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter au ${n.toLowerCase()}">${ico(I.plus, 16)}</button></div>
+  ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>`;
+ }).join('')}</div>`;
  const WL = waterGoal(), n = waterOf(d), bt = Math.ceil(Math.max(WL, n) / 0.5);
- h += `<div class="card mx-water"><div class="mx-mh"><h3>Eau</h3><span><b>${L(n)}</b> sur ${L(WL)}</span></div><div class="mx-cups">${Array.from({ length: bt }, (_, i) => `<button class="mx-cup ${(i + 1) * 0.5 <= n + 1e-9 ? 'on' : (i + .5) * 0.5 <= n ? 'half' : ''}" data-mx="water" data-i="${i}" aria-label="${L((i + 1) * 0.5)}"><i></i></button>`).join('')}</div><p class="mx-fine" style="margin-bottom:0">Une bouteille = 0,5 L. Touche la dernière pleine pour la retirer.</p></div>`;
+ h += `<div class="card mx-water"><div class="mx-mh"><h3>Eau</h3><span><b>${L(n)}</b> sur ${L(WL)}</span></div><div class="mx-cups">${Array.from({ length: bt }, (_, i) => `<button class="mx-cup ${(i + 1) * 0.5 <= n + 1e-9 ? 'on' : (i + .5) * 0.5 <= n ? 'half' : ''}" data-mx="water" data-i="${i}" aria-label="${L((i + 1) * 0.5)}"><i></i></button>`).join('')}</div><p class="mx-fine" hidden style="margin-bottom:0">Une bouteille = 0,5 L. Touche la dernière pleine pour la retirer.</p></div>`;
  return h;
 }
 
@@ -466,7 +465,7 @@ function vMenuDuJour(d) {
   if (!ml[s] || m.offS(ml, s)) return;
   const dn = dishNut(ml[s]); const added = d.entries.some(e => e.src === 'menu' && e.meal === mk && norm(e.name) === norm(dn?.name || ml[s]));
   let info;
-  if (!dn || dn.missing) info = `<small>Pas d’ingrédients connus pour ce plat : ajoute-le à la main</small>`;
+  if (!dn || dn.missing) info = '';
   else { const mm = mac({ grams: dn.grams, per100: dn.per100 }); info = `<small>Ta portion ≈ ${fmt(mm.kcal)} kcal · P ${r0(mm.p)} · G ${r0(mm.c)} · L ${r0(mm.f)}${dn.unknown.length || dn.added?.length ? ' · à vérifier' : ''}</small>`; }
   rows.push(`<div class="mx-dish"><div class="grow"><span class="mut">${lab}</span><b>${esc(ml[s])}</b>${info}</div>${added ? '<span class="mut">✓ Ajouté</span>' : `<button class="s" data-mx="menuadd" data-s="${s}">${dn && !dn.missing ? '＋ Portion' : '＋ Ajouter'}</button>`}</div>`);
  });
@@ -526,7 +525,7 @@ function vCoach() {
  if (day !== today() || !P()?.targets) return '';
  const c = P().coach || {}, since = c.last ? daysBetween(c.last, today()) : 99, cd = coachData();
  if (!cd.ok) {
-  if (c.last) return '';
+  return ''; /* le coach se montre seulement quand son bilan est prêt */
   const dn = Math.max(0, COACH_MIN_DAYS - cd.n), wn = Math.max(0, COACH_MIN_W - cd.ws);
   return `<div class="card"><div class="mx-mh"><h3>Coach</h3><span>bilan chaque lundi</span></div><p class="mut" style="margin:0">Il apprend ta dépense réelle.${dn ? ` Encore ${dn} jour${dn > 1 ? 's' : ''} noté${dn > 1 ? 's' : ''}` : ''}${dn && wn ? ' et' : wn ? ' Encore' : ''}${wn ? ` ${wn} pesée${wn > 1 ? 's' : ''}` : ''}${dn || wn ? ' sur les 3 dernières semaines.' : ' Premier bilan bientôt.'}</p>
   <div class="mx-bar" style="margin-top:8px"><i class="mx-f" style="width:${Math.min(100, (Math.min(cd.n, COACH_MIN_DAYS) / COACH_MIN_DAYS * 0.6 + Math.min(cd.ws, COACH_MIN_W) / COACH_MIN_W * 0.4) * 100)}%"></i></div></div>`;

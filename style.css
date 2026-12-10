@@ -629,3 +629,12 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 .mu-cysum{margin:12px 0 10px;padding:12px 14px;border-radius:14px;background:var(--pri2)}.mu-cysum b{display:block;color:var(--pri)}.mu-cysum span{display:block;font-size:var(--t-s);color:var(--txt);margin-top:3px}
 .mu-accs button small{color:var(--mut);margin-left:4px;font-weight:400}
 .mu-hist summary{display:flex;align-items:center}.mu-hsc{max-height:60vh;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:8px;overscroll-behavior:contain}
+/* Journal du jour en une carte (simplification déc. 2026) */
+.mx-jm{border-top:.5px solid var(--bd);padding:8px 0}.mx-jm:first-of-type{border-top:0}
+.mx-jh{display:flex;align-items:center;gap:8px;min-height:36px}.mx-jh b{flex:1;font-weight:600}
+.mx-jadd{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--pri2);color:var(--pri)}
+.tf-gout+.tf-gout{border-top:.5px solid var(--bd);margin-top:12px;padding-top:12px}.tf-gout h3{margin:12px 0 6px;font-size:var(--t-b)}
+.tf-today{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,var(--pri),#2c7a5a);color:var(--onp)}
+.tf-today small{display:block;opacity:.8;font-size:var(--t-s)}.tf-today b{display:block;font:700 var(--t-l)/1.2 var(--fd)}.tf-today span{display:block;font-size:var(--t-s);opacity:.85}
+.tf-today button.p{background:var(--onp);color:var(--pri);border-radius:999px;padding:12px 18px}
+.mu-cv button{font-size:var(--t-s);padding:9px 4px}
