@@ -3,7 +3,7 @@
   "short_name": "Toque & Forme",
   "description": "Calories, protéines et portions de chacun, branchées sur les menus du foyer.",
   "lang": "fr",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#EEF4EF",
