@@ -208,7 +208,8 @@ const MAP = {
  'Soulevé de terre': ['dead', [P.bar()]], 'Kettlebell swing': ['swing', [P.db()]], 'Burpees': ['jump', []], 'Vélo ou rameur': ['row', [P.static([R(8, G - 9, 72, 3)])]], 'Port de charges (marche avec haltères)': ['walk', [P.db()]],
  'Gainage': ['plank', []], 'Gainage latéral': ['sidePlank', []], 'Mountain climbers': ['climb', []], 'Crunch': ['crunch', []]
 };
-const reduce = (() => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
+// Démonstration d'exercice = animation utile : on anime sauf si l'utilisateur coupe les animations dans Réglages.
+const reduce = () => { try { return document.documentElement.classList.contains('no-motion') || JSON.parse(localStorage.getItem('tf_prefs') || '{}').motion === 'off'; } catch (e) { return false; } };
 const N = 10, ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 const r1 = x => Math.round(x * 10) / 10;
 function frames(name, anim) {
@@ -219,7 +220,7 @@ function frames(name, anim) {
  return { A, seq: seq.map(t => { const p = mix(A, B, t); return draw(p, joints(p), props); }) };
 }
 function svg(name, size = 96, anim = true) {
- const fr = frames(name, anim && !reduce); if (!fr) return '';
+ const fr = frames(name, anim && !reduce()); if (!fr) return '';
  const { seq } = fr, n = seq.length, dur = 2.6;
  const pts = seq.flatMap(f => f.flatMap(s => s.t === 'l' ? [s.a, s.b] : s.t === 'c' ? [[s.c[0] - s.r, s.c[1] - s.r], [s.c[0] + s.r, s.c[1] + s.r]] : [[s.x, s.y], [s.x + s.w, s.y + s.h]]));
  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
