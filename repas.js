@@ -338,6 +338,7 @@ document.addEventListener('click', async e => {
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
+ else if (a === 'col') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.col`]: b.dataset.v }); }
  else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
@@ -444,7 +445,10 @@ const PDJ = {
  sucre: [['Porridge : flocons d’avoine, lait et banane', 450, 20], ['Fromage blanc 0 %, granola et fruits rouges', 380, 28], ['Pancakes protéinés : œufs, avoine et banane', 420, 26]],
  sale: [['Œufs brouillés, pain complet et avocat', 480, 24], ['Tartines complètes, jambon et fromage frais', 400, 28], ['Omelette de 3 œufs et pain complet', 420, 27]]
 };
-const COLL = [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30], ['Deux œufs durs et tomates cerises', 170, 13], ['Tartine au beurre de cacahuète', 250, 9], ['Poignée d’amandes et une banane', 260, 7]];
+const COLL = {
+ sucre: [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30], ['Fromage blanc et compote', 190, 14], ['Tartine au beurre de cacahuète', 250, 9], ['Poignée d’amandes et une banane', 260, 7], ['Yaourt grec et miel', 200, 10]],
+ sale: [['Deux œufs durs et tomates cerises', 170, 13], ['Jambon blanc et galettes de riz', 160, 14], ['Houmous et bâtonnets de carottes', 180, 6], ['Thon et pain complet', 230, 22], ['Fromage et une tranche de pain complet', 240, 11], ['Cottage cheese et concombre', 140, 15]]
+};
 let JOPEN = false;
 const FOLD = new Set();
 const fo = k => `data-fold="${k}" ${FOLD.has(k) ? 'open' : ''}`;
@@ -471,12 +475,12 @@ function journee() {
  rest -= brk.kcal; restP -= brk.p;
  rows.push(brk, lunch);
  /* Collations : en priorité les plus riches en protéines s'il en manque, sinon les plus simples */
- const C = [...COLL].sort((x, y) => restP > 15 ? y[2] / y[1] - x[2] / x[1] : x[1] - y[1]);
+ const cst = prof.col === 'sale' ? 'sale' : 'sucre', C = [...COLL[cst]].sort((x, y) => restP > 15 ? y[2] / y[1] - x[2] / x[1] : x[1] - y[1]);
  for (const c of C) { if (rest < 120) break; if (c[1] > rest + 80) continue; rows.push(row('Collation', c[0], c[1], c[2], '')); rest -= c[1]; restP -= c[2]; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
  rows.push(dinner);
  const tk = rows.reduce((a, r) => a + r.kcal, 0), tp = rows.reduce((a, r) => a + r.p, 0);
- return `<details class="card tf-coach tf-det tf-jt" ${JOPEN ? 'open' : ''}><summary><h3>Ta journée type</h3><span class="mut" style="font-size:var(--t-s);margin-right:4px">${tk.toLocaleString('fr-FR')} kcal · ${tp} g de prot.</span></summary><div class="row" style="justify-content:flex-end;margin-top:8px">
-  <div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div></div>
+ return `<details class="card tf-coach tf-det tf-jt" ${JOPEN ? 'open' : ''}><summary><h3>Ta journée type</h3><span class="mut" style="font-size:var(--t-s);margin-right:4px">${tk.toLocaleString('fr-FR')} kcal · ${tp} g de prot.</span></summary><div class="tf-pdjs"><span>Petit-déjeuner</span><div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div>
+  <span>Collations</span><div class="seg tf-pdj" role="group" aria-label="Collations"><button data-rp="col" data-v="sucre" class="${cst === 'sucre' ? 'on' : ''}" aria-pressed="${cst === 'sucre'}">Sucré</button><button data-rp="col" data-v="sale" class="${cst === 'sale' ? 'on' : ''}" aria-pressed="${cst === 'sale'}">Salé</button></div></div>
   <ul class="tf-day-l">${rows.map(r => `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b></li>`).join('')}</ul>
   <p class="tf-tot">Total : <b>${tk.toLocaleString('fr-FR')} kcal</b> sur ${Math.round(T).toLocaleString('fr-FR')} · <b>${tp} g</b> de protéines sur ${Math.round(Pt)} g</p>
   <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir.</p></details>`;

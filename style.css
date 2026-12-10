@@ -638,3 +638,4 @@ body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 .tf-today small{display:block;opacity:.8;font-size:var(--t-s)}.tf-today b{display:block;font:700 var(--t-l)/1.2 var(--fd)}.tf-today span{display:block;font-size:var(--t-s);opacity:.85}
 .tf-today button.p{background:var(--onp);color:var(--pri);border-radius:999px;padding:12px 18px}
 .mu-cv button{font-size:var(--t-s);padding:9px 4px}
+.tf-pdjs{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;margin-top:10px}.tf-pdjs span{font-size:var(--t-s);color:var(--mut)}.tf-pdjs .seg{justify-self:end}
