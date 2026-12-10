@@ -355,6 +355,12 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-fig text{font-size:11px;fill:var(--mut);paint-order:stroke;stroke:var(--card);stroke-width:3px}.mx-fig .wl{fill:none;stroke:var(--pri);stroke-width:2.5}.mx-fig .wd{fill:var(--pri)}
 .mx-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mx-stats div{font-size:var(--t-s);color:var(--mut)}.mx-stats b{display:block;font-size:min(calc(20*var(--u)),27px);color:var(--txt);font-variant-numeric:tabular-nums}
 .mx-fine{font-size:var(--t-xs);color:var(--mut);margin:8px 2px}
+.mx-pb{flex:none;width:48px}.mx-pb button{width:100%;padding:11px 0;pointer-events:none;display:flex;justify-content:center}
+.mx-pr{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.mx-pr::-webkit-scrollbar{display:none}
+.mx-pr button{flex:none;width:92px;padding:0;background:none;display:flex;flex-direction:column;gap:4px;text-align:center}.mx-pr small{font-size:var(--t-xs);color:var(--mut);white-space:nowrap}
+.mx-pr img,.mx-cmp img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:var(--fill);display:block}
+.mx-pv img{width:100%;max-height:62vh;object-fit:contain;border-radius:14px;background:var(--fill);display:block}
+.mx-cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mx-cmp select{margin-top:6px;font-size:var(--t-s);padding:8px 30px 8px 10px}
 @media (max-width:380px){.mx-sum{grid-template-columns:110px minmax(0,1fr)}.mx-ring{width:110px;height:110px}.mx-rt b{font-size:min(calc(23*var(--u)),31px)}}
 @media (prefers-reduced-motion:reduce){.mx-ring .v{transition:none}}
 </style>`);
@@ -382,7 +388,7 @@ function view(t) {
  <div class="seg mx-seg">${[['jour', 'Journal'], ['prog', 'Progrès'], ['obj', 'Objectifs']].map(([k, l]) => `<button data-mx="sub" data-v="${k}" class="${sub === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
   + (sub === 'jour' ? vJour() : sub === 'prog' ? vProg() : vObj());
 }
-function after() { if (sub !== 'obj') G = null; if (RO) { RO.disconnect(); RO = null; } if (sub === 'prog') { RO = new ResizeObserver(drawCharts); document.querySelectorAll('.mx-fig').forEach(f => RO.observe(f)); } if (sub === 'obj') updGoals(); }
+function after() { if (sub !== 'obj') G = null; if (RO) { RO.disconnect(); RO = null; } if (sub === 'prog') { RO = new ResizeObserver(drawCharts); document.querySelectorAll('.mx-fig').forEach(f => RO.observe(f)); drawPhotos(); } if (sub === 'obj') updGoals(); }
 const rerender = () => { const m = MM(); if (m?.sync) m.sync(sub); else if (m?.rerender) m.rerender(); };
 
 function bars(t, T) {
@@ -695,8 +701,8 @@ function vProg() {
  <div class="mx-stats"><div><b>${fmt(avg('kcal'))}</b>kcal / jour</div><div><b>${streak} j</b>série en cours</div></div>${bars({ p: avg('p'), c: avg('c'), f: avg('f') }, T)}</div>
  <div class="card"><div class="mx-mh"><h3>Poids</h3><span>${W.length ? 'dernière pesée ' + kg(+W.at(-1)[1]) + ' kg' : ''}</span></div>
  ${tn != null ? `<div class="mx-stats" style="margin-bottom:10px"><div><b>${kg(tn)} kg</b>tendance</div><div><b>${tw != null && W.length > 1 ? kg(tn - tw, true) + ' kg' : '—'}</b>sur 7 jours</div></div>` : ''}
- <div class="row"><input id="mxw" inputmode="decimal" placeholder="Poids du jour (kg)" value="${X.weights[today()] ?? ''}"><button class="p" data-mx="weight">Noter</button></div>
- ${W.length > 1 ? `<div class="mx-fig" id="mxwc" role="img" aria-label="${esc(`Poids : ${W.length} pesées, de ${kg(+W[0][1])} kg à ${kg(+W.at(-1)[1])} kg${tn != null ? `, tendance actuelle ${kg(tn)} kg` : ''}.`)}"><svg></svg></div>` : '<p class="mx-fine">Pèse-toi le matin à jeun, idéalement chaque jour : la tendance gomme les variations d’eau et de repas.</p>'}${W.length > 1 ? '<p class="mx-fine" style="margin-bottom:0">Points : pesées. Ligne : tendance, ce qui compte vraiment.</p>' : ''}</div>
+ <div class="row"><input id="mxw" inputmode="decimal" placeholder="Poids du jour (kg)" value="${X.weights[today()] ?? ''}"><label class="mx-file mx-pb" title="Ajouter une photo"><button tabindex="-1" aria-label="Ajouter une photo">${ico(I.photo)}</button><input type="file" id="mxwp" accept="image/*"></label><button class="p" data-mx="weight">Noter</button></div>
+ ${W.length > 1 ? `<div class="mx-fig" id="mxwc" role="img" aria-label="${esc(`Poids : ${W.length} pesées, de ${kg(+W[0][1])} kg à ${kg(+W.at(-1)[1])} kg${tn != null ? `, tendance actuelle ${kg(tn)} kg` : ''}.`)}"><svg></svg></div>` : '<p class="mx-fine">Pèse-toi le matin à jeun, idéalement chaque jour : la tendance gomme les variations d’eau et de repas.</p>'}${W.length > 1 ? '<p class="mx-fine" style="margin-bottom:0">Points : pesées. Ligne : tendance, ce qui compte vraiment.</p>' : ''}<div id="mxpp"></div></div>
  ${vMeas()}`;
 }
 function drawCharts() {
@@ -735,6 +741,55 @@ function drawCharts() {
   g += lab(pts[0], 'start') + lab(pts.at(-1), 'end');
   s.innerHTML = g;
  }
+}
+
+/* ---------- Photos d'évolution ----------
+   Une photo par jour et par profil, gardée uniquement sur ce téléphone (IndexedDB) :
+   jamais envoyée au foyer, elles restent privées. Réduites à 1080 px pour prendre peu de place. */
+let pdb = null, PH = { who: null, d: [] };
+const PURL = {};
+const dShort = d => parseYmd(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const dLong = d => parseYmd(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const idb = () => pdb || (pdb = new Promise((ok, ko) => { const r = indexedDB.open('mx-photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => ok(r.result); r.onerror = () => { pdb = null; ko(r.error); }; }));
+const ptx = async (mode, f) => { const db = await idb(); return new Promise((ok, ko) => { const t = db.transaction('p', mode), q = f(t.objectStore('p')); t.oncomplete = () => ok(q?.result); t.onerror = () => ko(t.error); }); };
+async function loadPhotos() { const id = me, ks = await ptx('readonly', s => s.getAllKeys(IDBKeyRange.bound(id + '|', id + '|￿'))); PH = { who: id, d: (ks || []).map(k => String(k).split('|')[1]).sort() }; }
+async function photoUrl(d) { const k = me + '|' + d; if (PURL[k]) return PURL[k]; const b = await ptx('readonly', s => s.get(k)); return b ? (PURL[k] = URL.createObjectURL(b)) : ''; }
+function dropUrl(d) { const k = me + '|' + d; if (PURL[k]) { URL.revokeObjectURL(PURL[k]); delete PURL[k]; } }
+async function fillImgs(root) { for (const im of root?.querySelectorAll('img[data-pd]') || []) { try { im.src = await photoUrl(im.dataset.pd); } catch (e) {} } }
+function shrink(file) {
+ return new Promise((ok, ko) => {
+  const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const r = Math.min(1, 1080 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * r); c.height = Math.round(im.naturalHeight * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : ko(new Error('jpeg')), 'image/jpeg', .82); };
+  im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('img')); };
+  im.src = u;
+ });
+}
+async function addPhoto(file, d) {
+ try { const b = await shrink(file); await ptx('readwrite', s => s.put(b, me + '|' + d)); dropUrl(d); PH.who = null; return true; }
+ catch (e) { toast('Photo illisible ou mémoire pleine'); return false; }
+}
+async function delPhoto(d) { try { await ptx('readwrite', s => s.delete(me + '|' + d)); } catch (e) {} dropUrl(d); PH.who = null; }
+async function drawPhotos() {
+ const box = $('#mxpp'); if (!box) return;
+ try { if (PH.who !== me) await loadPhotos(); } catch (e) { return; }
+ const ds = PH.d;
+ if (!ds.length) { box.innerHTML = '<p class="mx-fine" style="margin-bottom:0">Ajoute une photo avec ta pesée pour voir ton évolution : même tenue, même endroit, même lumière. Elles restent sur ce téléphone.</p>'; return; }
+ box.innerHTML = `<div class="mx-mh" style="margin:14px 0 8px;align-items:center"><h3 style="font-size:15px">Photos</h3>${ds.length > 1 ? '<button class="s" data-mx="pcmp">Avant / après</button>' : '<span>1 photo</span>'}</div>
+ <div class="mx-pr">${ds.slice().reverse().map(d => `<button data-mx="pview" data-d="${d}" aria-label="Photo du ${dShort(d)}"><img alt="" data-pd="${d}"><small>${dShort(d)}${X.weights[d] ? ' · ' + kg(+X.weights[d]) + ' kg' : ''}</small></button>`).join('')}</div>`;
+ fillImgs(box);
+}
+function sheetPhoto() {
+ const d = SH.d, w = X.weights[d];
+ return head(dLong(d).replace(/^./, c => c.toUpperCase())) + `<div class="mx-pv"><img alt="Photo du ${dShort(d)}" data-pd="${d}"></div>
+ ${w ? `<p class="mut" style="margin:8px 2px 0">${kg(+w)} kg ce jour-là</p>` : ''}
+ <div class="row" style="margin-top:12px"><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Remplacer</button><input type="file" id="mxwpr" accept="image/*"></label><button data-mx="pdel" style="flex:1;color:var(--mp)">Supprimer</button></div>`;
+}
+function sheetCmp() {
+ const ds = PH.d, opt = v => ds.map(d => `<option value="${d}"${d === v ? ' selected' : ''}>${dShort(d)}${parseYmd(d).getFullYear() !== new Date().getFullYear() ? ' ' + parseYmd(d).getFullYear() : ''}${X.weights[d] ? ' · ' + kg(+X.weights[d]) + ' kg' : ''}</option>`).join('');
+ const col = (k, l) => `<div><img alt="${l}" data-pd="${SH[k]}"><select data-cmp="${k}" aria-label="${l}">${opt(SH[k])}</select></div>`;
+ const wa = +X.weights[SH.a], wb = +X.weights[SH.b], n = Math.round((parseYmd(SH.b) - parseYmd(SH.a)) / 864e5);
+ return head('Avant / après') + `<div class="mx-cmp">${col('a', 'Avant')}${col('b', 'Après')}</div>
+ <div class="mx-stats" style="margin-top:12px"><div><b>${wa && wb ? kg(wb - wa, true) + ' kg' : '—'}</b>écart de poids</div><div><b>${Math.abs(n)} j</b>entre les deux</div></div>`;
 }
 
 /* ---------- Objectifs ---------- */
@@ -832,6 +887,7 @@ const mealSeg = (v, act) => `<div class="seg" style="margin:10px 0">${MEALS.map(
 
 function drawSheet() {
  const s = $('#mxs'); if (!SH) return;
+ if (SH.mode === 'photo' || SH.mode === 'cmp') { s.innerHTML = SH.mode === 'photo' ? sheetPhoto() : sheetCmp(); fillImgs(s); return; }
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter · ' + MN[SH.meal]) + `<input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Code-barres ${esc(SH.bind.code)} ${esc(SH.bind.why)}. Cherche-le par son nom (ou un produit très proche) : touche-le et il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Ou recopier l’étiquette</button></div>` : ''}
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
@@ -1231,6 +1287,11 @@ document.addEventListener('click', e => {
   case 'hksync': NATIVE?.health.sync(me).then(v => { if (v) { toast('Apple Santé à jour'); rerender(); } }).catch(() => toast('Apple Santé n’a pas répondu : vérifie l’accès dans Réglages → Santé → Accès aux données')); break;
   case 'ean': lookup($('#mxean')?.value); break;
   case 'range': range = +b.dataset.n; rerender(); break;
+  case 'pview': openSheet({ mode: 'photo', d: b.dataset.d }); break;
+  case 'pcmp': if (PH.d.length > 1) openSheet({ mode: 'cmp', a: PH.d[0], b: PH.d.at(-1) }); break;
+  case 'pdel': {
+   if (delArm !== 'p' + SH.d) { delArm = 'p' + SH.d; setTimeout(() => { delArm = null; }, 3000); return toast('Appuie encore pour supprimer cette photo'); }
+   delArm = null; delPhoto(SH.d).then(() => { closeSheet(); rerender(); toast('Photo supprimée'); }); break; }
   case 'weight': { const v = num($('#mxw')?.value); if (v < 30 || v > 300) return toast('Poids entre 30 et 300 kg'); X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); rerender(); toast('Poids noté'); break; }
   case 'sex': G.sex = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); updGoals(); break;
   case 'apply': { readGoals(); const r = compute(G); const { _id, ...g } = G; setProfile(me, JSON.parse(JSON.stringify({ ...g, name: (g.name || '').trim() || P().name, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (!Object.keys(X.weights).length) X.weights[today()] = G.weight; G = null; save(); sub = 'jour'; rerender(); scrollTo(0, 0); toast('Objectifs enregistrés'); break; }
@@ -1262,6 +1323,15 @@ document.addEventListener('change', e => {
  const t = e.target;
  if (t.id === 'mxph' && t.files.length) { const fs = [...t.files]; t.value = ''; fromPhoto(fs); }
  else if (t.dataset?.mo != null && SH?.mode === 'multi') { SH.items[+t.dataset.mo].on = t.checked; const b = $('#mxmb'); if (b) b.outerHTML = multiBtn(); }
+ else if (t.id === 'mxwp' && t.files[0]) {
+  document.activeElement?.blur?.();
+  // la photo du jour ; si un poids est tapé mais pas encore noté, on le note avec
+  const v = num($('#mxw')?.value), w = v >= 30 && v <= 300 && Math.round(v * 10) / 10 !== X.weights[today()];
+  if (w) { X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); }
+  addPhoto(t.files[0], today()).then(ok => { rerender(); if (ok) toast(w ? 'Poids et photo notés' : 'Photo ajoutée'); });
+ }
+ else if (t.id === 'mxwpr' && t.files[0] && SH?.d) { const d = SH.d; addPhoto(t.files[0], d).then(ok => { if (ok) { drawSheet(); rerender(); toast('Photo remplacée'); } }); }
+ else if (t.dataset?.cmp && SH?.mode === 'cmp') { SH[t.dataset.cmp] = t.value; drawSheet(); }
  else if (t.dataset?.g) { readGoals(); updGoals(); }
  else if (t.id === 'mximp' && t.files[0]) {
   t.files[0].text().then(txt => { const j = JSON.parse(txt); const d = j.data || j; if (!d || typeof d !== 'object' || !d.days) throw 0; X = { ...blank(), ...d }; save(); rerender(); toast('Journal importé'); }).catch(() => toast('Fichier non reconnu'));
