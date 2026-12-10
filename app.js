@@ -294,7 +294,7 @@ async function tfSend() {
  try { await authCall('otp', { email: m, create_user: true }); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfVerify() {
- const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Le code a 6 chiffres.');
+ const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
  try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
 }
 const oldCode = () => LS.get('lm_code');
