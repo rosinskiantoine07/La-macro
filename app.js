@@ -266,3 +266,26 @@ window.addEventListener('DOMContentLoaded', () => {
  const mark = () => { t = 0; document.querySelectorAll(SEL).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
  new MutationObserver(() => { if (!t) t = requestAnimationFrame(mark); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 })();
+// Accessibilité des fenêtres (feuilles du bas) : quand l'une s'ouvre, VoiceOver et le clavier y entrent ;
+// quand elle se ferme, on revient sur le bouton qui l'a ouverte. Échap ferme la fenêtre.
+(() => {
+ const opened = new Map();
+ const sel = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+ const watch = new MutationObserver(ms => ms.forEach(m => {
+  const d = m.target; if (d.getAttribute?.('role') !== 'dialog') return;
+  const on = d.classList.contains('on');
+  if (on && !opened.has(d)) {
+   opened.set(d, document.activeElement);
+   setTimeout(() => { if (d.contains(document.activeElement)) return; const f = d.querySelector('h3,h2') || d.querySelector(sel); if (!f) return; if (!f.matches(sel)) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }, 60);
+  } else if (!on && opened.has(d)) {
+   const back = opened.get(d); opened.delete(d);
+   if (back && document.contains(back) && !document.querySelector('[role="dialog"].on')) back.focus({ preventScroll: true });
+  }
+ }));
+ watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = [...document.querySelectorAll('[role="dialog"].on')].pop(); if (!d) return;
+  d.querySelector('[aria-label="Fermer"]')?.click();
+ });
+})();
