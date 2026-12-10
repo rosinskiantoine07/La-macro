@@ -5,7 +5,7 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MM = () => window.MM;
-const DEF = { theme: 'auto', motion: 'auto', vib: true, rap: { repas: '', seance: '', courses: '' } };
+const DEF = { theme: 'auto', motion: 'auto', vib: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
 const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs')) || {}; return { ...DEF, ...p, rap: { ...DEF.rap, ...(p.rap || {}) } }; } catch (e) { return { ...DEF, rap: { ...DEF.rap } }; } };
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -38,7 +38,7 @@ navigator.vibrate = (...a) => get().vib && vib0 ? vib0(...a) : false;
 new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
 
 const seg = (k, v, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([x, l]) => `<button data-rg="${k}" data-v="${x}" class="${v === x ? 'on' : ''}" aria-pressed="${v === x}">${l}</button>`).join('')}</div>`;
-const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste de la semaine (samedi)', '10:00']];
+const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste (la veille de la cuisine)', '10:00'], ['cuisine', 'Jour de cuisine', '10:00']];
 
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
@@ -54,10 +54,13 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  h += `<h2>${svg(IC.wave, 18)} Muscu</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Repos entre les séries, par défaut</p>${seg('rest', String(rest), [['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['150', '2:30'], ['180', '3:00'], ['240', '4:00']], 'Repos par défaut')}
   <label class="row" style="gap:8px;align-items:center;margin-top:8px;font-size:var(--t-s)"><span class="mut">Autre durée</span><input id="rg-rest" inputmode="numeric" enterkeyhint="done" placeholder="ex. 2:45" value="${[60, 90, 120, 150, 180, 240].includes(rest) ? '' : `${Math.floor(rest / 60)}:${String(rest % 60).padStart(2, '0')}`}" style="width:96px" aria-label="Autre durée de repos, en minutes et secondes"></label>
+  <p class="tf-lab">Objectif de pas par jour</p>${seg('pas', String(p.pas || 8000), [['6000', '6 000'], ['8000', '8 000'], ['10000', '10 000'], ['12000', '12 000']], 'Objectif de pas')}
   <p class="tf-lab">Progression des charges</p>${seg('petits', p.petits ? '1' : '0', [['0', '+2,5 kg'], ['1', '+1,25 kg (petits disques)']], 'Progression')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">+1,25 kg si ta salle a des disques de 0,625 kg : utile pour le développé couché et le développé militaire.</p></div>`;
  h += `<h2>${svg(IC.cart, 18)} Courses</h2><div class="card">
-  <p class="tf-lab" style="margin-top:0">Mon drive</p><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Mon drive">${drives.map(([n], i) => `<button data-rg="drive" data-v="${i}" class="${p.drive === i ? 'on' : ''}" aria-pressed="${p.drive === i}">${esc(n)}</button>`).join('')}</div>
+  <p class="tf-lab" style="margin-top:0">Jour où je cuisine</p>${seg('prep', p.prep === 'sam' ? 'sam' : 'dim', [['sam', 'Samedi'], ['dim', 'Dimanche']], 'Jour de préparation des repas')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les rappels « liste » et « cuisine » suivent ce jour. Les plats sont répartis du lundi au vendredi.</p>
+  <p class="tf-lab">Mon drive</p><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Mon drive">${drives.map(([n], i) => `<button data-rg="drive" data-v="${i}" class="${p.drive === i ? 'on' : ''}" aria-pressed="${p.drive === i}">${esc(n)}</button>`).join('')}</div>
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Il passe en premier dans « Faire mes courses ». Les soirs légers et les personnes de la semaine se règlent dans Repas.</p>
   ${drives.filter(d => d[2]).length ? `<p class="tf-lab">Mes sites ajoutés</p><ul class="tf-mydrv">${drives.map((d, i) => d[2] ? `<li><span class="grow"><b>${esc(d[0])}</b><small>${esc(d[1].replace(/^https?:\/\//, ''))}</small></span><button class="s" data-rg="drvdel" data-id="${esc(d[2])}" data-i="${i}" aria-label="Retirer ${esc(d[0])}">Retirer</button></li>` : '').join('')}</ul>` : ''}
   <p class="tf-lab">Ajouter un autre site</p>
@@ -87,7 +90,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
 function reminders(p = get()) {
  const N = window.NATIVE; if (!N?.reminders) return;
  const L = []; RAP.forEach(([k, l], i) => { const t = p.rap[k]; if (!t) return; const [hh, mm] = t.split(':').map(Number);
-  L.push({ id: 7100 + i, body: k === 'repas' ? 'As-tu noté tes repas d’aujourd’hui ?' : k === 'seance' ? 'C’est l’heure de ta séance. Ouvre ton programme.' : 'Prépare ta semaine : choisis tes plats, la liste se fait toute seule.', hour: hh, minute: mm, weekday: k === 'courses' ? 7 : null }); });
+  L.push({ id: 7100 + i, body: k === 'repas' ? 'As-tu noté tes repas d’aujourd’hui ?' : k === 'seance' ? 'C’est l’heure de ta séance. Ouvre ton programme.' : k === 'cuisine' ? 'C’est le jour de cuisiner : tes plats et la liste t’attendent.' : 'Prépare ta semaine : choisis tes plats, la liste se fait toute seule.', hour: hh, minute: mm, weekday: k === 'courses' ? (p.prep === 'sam' ? 6 : 7) : k === 'cuisine' ? (p.prep === 'sam' ? 7 : 1) : null }); });
  N.reminders(L);
 }
 
@@ -101,6 +104,8 @@ document.addEventListener('click', e => {
  else if (a === 'foyer') { const v = ($('#rg-foyer')?.value || '').trim().slice(0, 40), me = window.MX?.me?.(), fy = m?.S?.mxfoyer || {}; if (fy.owner && fy.owner !== me) return; m?.setMany?.({ 'mxfoyer.nom': v || undefined, ...(fy.owner ? {} : { 'mxfoyer.owner': me }) }); m?.toast?.('Nom du foyer enregistré'); }
  else if (a === 'drvadd') { const n = ($('#rg-dn')?.value || '').trim().slice(0, 30); let u = ($('#rg-du')?.value || '').trim().replace(/\s/g, ''); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; if (!n) return $('#rg-dn')?.focus(); if (!/^https?:\/\/[^/]+\.[a-z]{2,}/i.test(u)) { m?.toast?.('Lien incomplet, par ex. lidl.fr'); return $('#rg-du')?.focus(); } const id = 'd' + Date.now().toString(36); m?.setMany?.({ [`mxdrv.${id}`]: { n, u: u.slice(0, 300), t: Date.now() } }); m?.toast?.(`${n} ajouté à tes drives`); }
  else if (a === 'drvdel') { const i = +b.dataset.i; m?.setMany?.({ [`mxdrv.${b.dataset.id}`]: undefined }); if (p.drive === i) p.drive = null; else if (p.drive > i) p.drive--; put(p); m?.toast?.('Site retiré'); }
+ else if (a === 'prep') { p.prep = b.dataset.v; put(p); reminders(p); m?.rerender?.(); m?.toast?.(`Cuisine le ${p.prep === 'sam' ? 'samedi' : 'dimanche'}`); }
+ else if (a === 'pas') { p.pas = +b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'rest') { try { localStorage.setItem('mxrest', b.dataset.v); } catch (e) {} m?.rerender?.(); m?.toast?.('Repos par défaut enregistré'); }
  else if (a === 'petits' || a === 'gros') { p[a] = b.dataset.v === '1'; put(p); m?.rerender?.(); }
  else if (a === 'drive') { const i = +b.dataset.v; p.drive = p.drive === i ? null : i; put(p); m?.rerender?.(); }

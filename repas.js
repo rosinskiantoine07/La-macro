@@ -170,7 +170,7 @@ function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
  const d0 = new Date(pl.wk + 'T12:00'), fin = new Date(d0); fin.setDate(fin.getDate() + 4);
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
- let h = `<h2>Semaine du ${per}</h2>`;
+ let h = `<h2>Semaine du ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>`;
  if (!pl.d.length) {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>`;
