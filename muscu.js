@@ -477,7 +477,7 @@ function view() {
  const ps = progs(), L = logs();
  const r = RTN();
  return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
-  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
+  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><div class="mu-rq"><span>${ico(I.clock, 16)} Repos</span><div class="chips">${REST_OPTS.map(o => `<button class="${o === restDef() ? 'on' : ''}" data-mu="restgo" data-s="${o}" aria-label="Lancer un repos de ${restLab(o)}">${restLab(o)}</button>`).join('')}</div></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
   + vVideos() + vRecords(L) + vChart(L) + vHist(L)
   + (r || ps.length ? vPicker(true) : '')
   + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
@@ -560,7 +560,7 @@ function validate(id) {
  }
  if (e1rm(K, R) > oldBest && oldBest) msg += ' · nouveau record';
  ops[`mxm.${me()}.${id}`] = { ...p, i, cyc, ref, res, fails, undo: { ...before, ids, d: D } };
- set(ops); delete DR[id]; toast(msg); startRest(180, true);
+ set(ops); delete DR[id]; toast(msg); startRest(restDef(), true);
 }
 function undo(id) {
  const p = prog(id); if (!p?.undo) return; const u = p.undo, ops = {};
@@ -571,9 +571,14 @@ function undo(id) {
 
 /* ---------- Minuteur de repos (hors de l'écran pour survivre aux rafraîchissements) ---------- */
 let RT = null;
+// Durée de repos choisie par l'utilisateur (gardée sur cet appareil)
+const REST_OPTS = [30, 60, 90, 120, 180, 300];
+const restDef = () => { const v = +localStorage.getItem('mxrest'); return v >= 10 && v <= 1800 ? v : 180; };
+const restSave = s => { try { localStorage.setItem('mxrest', String(s)); } catch (e) {} };
+const restLab = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
 function startRest(s, soft, lab) {
  if (soft && RT) return; clearInterval(RT?.iv); const end = Date.now() + s * 1000;
- let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="rest30">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
+ let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
@@ -729,6 +734,8 @@ document.addEventListener('click', e => {
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
+  case 'restm30': if (RT) { RT.end = Math.max(Date.now() + 1000, RT.end - 30000); tick(); } break;
+  case 'restgo': { const s = +b.dataset.s || 180; restSave(s); startRest(s); rr(); break; }
   case 'reststop': stopRest(); break;
  }
 });
