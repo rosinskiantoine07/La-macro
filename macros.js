@@ -418,7 +418,16 @@ function bars(t, T) {
 const L = v => (Math.round(v * 100) / 100).toLocaleString('fr-FR') + ' L';
 const waterGoal = () => P()?.waterL ?? (P()?.water ? P().water * 0.25 : 2);
 const waterOf = d => d.wl ?? (d.water ? d.water * 0.25 : 0);
+/* Meal prep : les plats prévus du jour arrivent tout seuls dans le journal (une fois ; supprimés, ils ne reviennent pas) */
+function autoPrep() {
+ if (day !== today() || !me || !window.RP?.prevus) return;
+ const k = `tf_mp.${me}.${day}`, done = JSON.parse(localStorage.getItem(k) || '{}'), L = RP.prevus(me); let ch = false;
+ L.forEach(x => { if (done[x.meal]) return; done[x.meal] = 1; ch = true; const d = dayOf(day); if (d.entries.some(e => e.src === 'mp:' + x.meal)) return;
+  d.entries.push({ id: uid(), meal: x.meal, name: x.nom, grams: 100, per100: { kcal: x.kcal, p: x.p, c: x.c, f: x.f }, quick: true, src: 'mp:' + x.meal }); });
+ if (ch) { try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) {} save(); }
+}
 function vJour() {
+ autoPrep();
  const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = T.kcal - t.kcal, C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
  let h = `<div class="row mx-date"><button class="s" data-mx="dprev" aria-label="Jour précédent">◀</button><b class="grow" style="text-align:center">${esc(dLabel(day))}</b><button class="s" data-mx="dnext" aria-label="Jour suivant">▶</button></div>`;
  if (T.type) h += `<div class="mx-type"><button class="s ${T.type === 'sport' ? 'on' : ''}" data-mx="dtype" data-v="sport">Jour sport</button><button class="s ${T.type === 'repos' ? 'on' : ''}" data-mx="dtype" data-v="repos">Jour repos</button></div>`;
@@ -434,7 +443,7 @@ function vJour() {
  h += `<div class="card mx-jn"><div class="mx-mh"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
   return `<div class="mx-jm"><div class="mx-jh"><b>${n}</b><span class="mut">${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length > 1 ? `<button class="s mx-ib" data-mx="savemeal" data-m="${k}" aria-label="Enregistrer ce repas">${ico(I.bookmark, 14)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter au ${n.toLowerCase()}">${ico(I.plus, 16)}</button></div>
-  ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>`;
+  ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? 'plat préparé' : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>`;
  }).join('')}</div>`;
  const WL = waterGoal(), n = waterOf(d), bt = Math.ceil(Math.max(WL, n) / 0.5);
  h += `<div class="card mx-water"><div class="mx-mh"><h3>Eau</h3><span><b>${L(n)}</b> sur ${L(WL)}</span></div><div class="mx-cups">${Array.from({ length: bt }, (_, i) => `<button class="mx-cup ${(i + 1) * 0.5 <= n + 1e-9 ? 'on' : (i + .5) * 0.5 <= n ? 'half' : ''}" data-mx="water" data-i="${i}" aria-label="${L((i + 1) * 0.5)}"><i></i></button>`).join('')}</div><p class="mx-fine" hidden style="margin-bottom:0">Une bouteille = 0,5 L. Touche la dernière pleine pour la retirer.</p></div>`;
