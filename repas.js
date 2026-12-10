@@ -1,4 +1,4 @@
-/* Toque & Fonte — Repas (meal prep de la semaine) et Courses
+/* Toque & Forme — Repas (meal prep de la semaine) et Courses
    L'utilisateur choisit autant de plats qu'il veut pour la semaine, l'app les répartit sur 5 jours,
    calcule les quantités pour chaque profil du foyer et remplit la liste de courses.
    Données du foyer (synchronisées) :

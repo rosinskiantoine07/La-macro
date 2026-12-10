@@ -1,4 +1,4 @@
-/* Toque & Fonte — pictogrammes animés des exercices (dessinés ici, aucune image externe)
+/* Toque & Forme — pictogrammes animés des exercices (dessinés ici, aucune image externe)
    Chaque mouvement = deux positions d'un bonhomme vu de profil (ou de face) ; l'animation va de l'une à l'autre.
    window.FIG.svg(nom, taille, animé) renvoie un <svg>. */
 (() => {

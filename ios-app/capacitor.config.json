@@ -1,6 +1,6 @@
 {
   "appId": "fr.lamacro.app",
-  "appName": "Toque & Fonte",
+  "appName": "Toque & Forme",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

@@ -1,10 +1,10 @@
-/* Toque & Fonte+ : écran d'abonnement (maquettes « La MACRO+ » et « Bienvenue »)
+/* Toque & Forme+ : écran d'abonnement (maquettes « La MACRO+ » et « Bienvenue »)
    - Paiement uniquement par les achats intégrés d'Apple (RevenueCat) dans l'app iPhone (règle 3.1.1).
    - Prix lus dans l'App Store (jamais écrits en dur quand l'achat est possible), durée, renouvellement
      automatique, essai, Conditions et Confidentialité affichés avant l'achat (règle 3.1.2).
    - « Restaurer mes achats », gestion de l'abonnement, codes d'offre Apple (cadeaux, influenceurs).
    - Tant que RC_KEY est vide, rien n'est bloqué : l'app reste entièrement gratuite.
-   Produits à créer dans App Store Connect (groupe « Toque & Fonte+ ») :
+   Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
      tf_solo_mois, tf_solo_an, tf_duo_mois, tf_duo_an, tf_famille_mois, tf_famille_an (Partage familial sur Famille)
    RevenueCat : droit d'accès « plus », offre « default » avec ces 6 produits. */
 (() => {
@@ -34,8 +34,8 @@ const enabled = () => !!(RC_KEY && N()?.store?.ready && ST.off);
 
 /* Carte d'accès depuis Objectifs */
 function card() {
- if (ST.premium) return `<div class="card tf-plus-c"><b>Toque & Fonte+ actif</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci ! Tu peux gérer ou résilier ton abonnement à tout moment dans les réglages de ton compte Apple.</p><button class="big" data-ab="manage">Gérer mon abonnement</button></div>`;
- return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Fonte+</b><span class="mut">Toute l’app pour tout le foyer, sans publicité. Essai gratuit.</span></button>`;
+ if (ST.premium) return `<div class="card tf-plus-c"><b>Toque & Forme+ actif</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci ! Tu peux gérer ou résilier ton abonnement à tout moment dans les réglages de ton compte Apple.</p><button class="big" data-ab="manage">Gérer mon abonnement</button></div>`;
+ return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">Toute l’app pour tout le foyer, sans publicité. Essai gratuit.</span></button>`;
 }
 
 function sheet() {
@@ -43,7 +43,7 @@ function sheet() {
  const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product;
  const intro = pr?.introPrice && pr.introPrice.price === 0 ? `${pr.introPrice.periodNumberOfUnits} ${({ DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' })[pr.introPrice.periodUnit] || ''} gratuits, puis ` : '';
  const prix = pr ? `${intro}${pr.priceString} par ${ST.per === 'an' ? 'an' : 'mois'}` : '';
- s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Fonte+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
+ s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
   <ul class="tf-adv">${AVANTAGES.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>
   <div class="seg" role="group" aria-label="Formule">${PLANS.map(([k, l]) => `<button data-ab="plan" data-v="${k}" class="${ST.plan === k ? 'on' : ''}" aria-pressed="${ST.plan === k}">${l}</button>`).join('')}</div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 2px 10px">${PLANS.find(p => p[0] === ST.plan)[2]}. Un seul paiement, chacun garde son profil.</p>
@@ -51,7 +51,7 @@ function sheet() {
   ${on && pr ? `<p class="tf-prix">${esc(prix)}</p>
    <button class="p big" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${intro ? 'Commencer l’essai gratuit' : 'S’abonner'}</button>
    <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${ST.per === 'an' ? 'an' : 'mois'}${intro ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. <a href="conditions.html">Conditions</a> · <a href="confidentialite.html">Confidentialité</a></p>`
-  : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Fonte. Ici, tout reste gratuit.'}</div>`}
+  : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Forme. Ici, tout reste gratuit.'}</div>`}
   ${on ? `<label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
    <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div>` : ''}`;
 }
@@ -76,7 +76,7 @@ document.addEventListener('click', async e => {
   const pk = pkgOf(ST.plan, ST.per); if (!pk || ST.busy) return;
   ST.code = ($('#abcode')?.value || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 20);
   ST.busy = true; sheet();
-  try { if (ST.code) await n.store.creator(ST.code); const i = await n.store.buy(pk); refresh(i); if (ST.premium) { close(); m?.toast?.('Bienvenue dans Toque & Fonte+'); } }
+  try { if (ST.code) await n.store.creator(ST.code); const i = await n.store.buy(pk); refresh(i); if (ST.premium) { close(); m?.toast?.('Bienvenue dans Toque & Forme+'); } }
   catch (er) { if (!er?.userCancelled && !/cancel/i.test(er?.message || '')) m?.toast?.('Achat non abouti : rien n’a été prélevé'); }
   ST.busy = false; if (ST.open) sheet();
  }

@@ -1,4 +1,4 @@
-/* Toque & Fonte — coquille de l'appli
+/* Toque & Forme — coquille de l'appli
    Se connecte au foyer Menu Maison (même code) : lit menus, plats et produits du drive,
    et n'écrit QUE sous les chemins « mx… » (profils, activité, produits analysés). */
 (() => {
@@ -89,7 +89,7 @@ window.MM = {
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
-/* ---------- Activité envoyée par le Raccourci « Toque & Fonte Santé » (#sante?c=…&p=…&act=…) ---------- */
+/* ---------- Activité envoyée par le Raccourci « Toque & Forme Santé » (#sante?c=…&p=…&act=…) ---------- */
 const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0', w: parseWorkouts(q.get('w')) } }; })();
 /* Séances envoyées par le raccourci : « Type~Début~Durée~Valeur Unité » séparées par « ; »
    Les formats varient selon la langue de l'iPhone : on reconnaît heures, durées et calories souplement. */
@@ -119,18 +119,18 @@ function stravaScreen() {
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
  <p class="mut">${ok ? `Compte ${esc(r.n || 'Strava')} relié au profil ${esc(S?.mxp?.[r.p]?.name || '')}. Tes séances arrivent dans le Journal.` : esc(why)}</p>
  <button class="p big" data-lm="stdone">Continuer</button>
- <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises Toque & Fonte depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises Toque & Forme depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
 }
 const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function santeScreen() {
- const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis Toque & Fonte → Objectifs.</div>'; return; }
+ const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis Toque & Forme → Objectifs.</div>'; return; }
  if (!santeDone) { santeDone = true; const z = n => String(n).padStart(2, '0'), t = new Date();
   store.setMany({ [`mxa.${p}.${ymdNow()}`]: { ...SANTE.v, at: `${z(t.getHours())}:${z(t.getMinutes())}` } }); }
  const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR'), nw = SANTE.v.w.length;
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo">${svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 48)}</div><h2 class="lm-t">Activité envoyée</h2>
  <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice${nw ? ` · ${nw} séance${nw > 1 ? 's' : ''}` : ''}, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
- <p class="mut" style="margin-bottom:0">Tu peux revenir dans Toque & Fonte (écran d’accueil) : le Journal est à jour.</p></div>`;
+ <p class="mut" style="margin-bottom:0">Tu peux revenir dans Toque & Forme (écran d’accueil) : le Journal est à jour.</p></div>`;
 }
 
 /* ---------- Écrans ---------- */
@@ -184,7 +184,7 @@ function pinScreen(msg) {
  ];
  $('#app').innerHTML = `<div class="lm-wel">
   <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
-  <h1 class="lm-t">Toque & Fonte</h1>
+  <h1 class="lm-t">Toque & Forme</h1>
   <p class="lm-sub">Calories, protéines et muscu, sans prise de tête.</p>
   <ul class="lm-feat">${F.map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <button class="p big" data-lm="create">Commencer</button>

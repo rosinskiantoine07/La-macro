@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Toque & Fonte ne piste pas l'utilisateur et ne contacte aucun domaine de pistage. -->
+	<!-- Toque & Forme ne piste pas l'utilisateur et ne contacte aucun domaine de pistage. -->
 	<key>NSPrivacyTracking</key>
 	<false/>
 	<key>NSPrivacyTrackingDomains</key>

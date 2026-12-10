@@ -1,4 +1,4 @@
-/* Toque & Fonte — onglet Muscu
+/* Toque & Forme — onglet Muscu
    Cycles de force (5/3/1 version Nael, 5/3/1 classique ou cycle perso), séance du jour calculée
    automatiquement, perfs libres, records, max estimé et historique.
    Données partagées dans le foyer, par profil :
@@ -68,7 +68,7 @@ function share(id) {
  const p = prog(id); if (!p) return;
  const tpl = { name: p.name, ex: p.ex, pct: p.pct, steps: p.steps, inc: p.inc, rnd: p.rnd, perWeek: p.perWeek, acc: p.acc || [] };
  const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', prog: tpl })}`;
- const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans Toque & Fonte avec ton max :`;
+ const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans Toque & Forme avec ton max :`;
  if (navigator.share) return navigator.share({ title: p.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
 }
@@ -447,7 +447,7 @@ function rValidate() {
 }
 function rShare(pr) {
  const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
- const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans Toque & Fonte :`;
+ const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans Toque & Forme :`;
  if (navigator.share) return navigator.share({ title: pr.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
 }

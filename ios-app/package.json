@@ -2,7 +2,7 @@
   "name": "la-macro-ios",
   "private": true,
   "version": "1.0.0",
-  "description": "Emballage iOS (Capacitor) de Toque & Fonte. Le code de l'app reste à la racine du dépôt.",
+  "description": "Emballage iOS (Capacitor) de Toque & Forme. Le code de l'app reste à la racine du dépôt.",
   "scripts": {
     "build": "node scripts/build-www.mjs",
     "sync": "npm run build && npx cap sync ios",

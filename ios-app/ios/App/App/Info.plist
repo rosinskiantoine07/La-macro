@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>fr</string>
 	<key>CFBundleDisplayName</key>
-        <string>Toque &amp; Fonte</string>
+        <string>Toque &amp; Forme</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -40,13 +40,13 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>Toque &amp; Fonte utilise l’appareil photo pour scanner le code-barres des produits et prendre tes photos d’évolution.</string>
+	<string>Toque &amp; Forme utilise l’appareil photo pour scanner le code-barres des produits et prendre tes photos d’évolution.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Toque &amp; Fonte lit la photo que tu choisis (commande drive, photo d’évolution). Rien n’est envoyé sans ton action.</string>
+	<string>Toque &amp; Forme lit la photo que tu choisis (commande drive, photo d’évolution). Rien n’est envoyé sans ton action.</string>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Toque &amp; Fonte lit tes calories actives, tes pas, tes séances et ton poids dans Apple Santé pour ajuster tes objectifs du jour. Ces données ne servent jamais à la publicité.</string>
+	<string>Toque &amp; Forme lit tes calories actives, tes pas, tes séances et ton poids dans Apple Santé pour ajuster tes objectifs du jour. Ces données ne servent jamais à la publicité.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Toque &amp; Fonte peut enregistrer tes pesées et les calories de tes repas dans Apple Santé, si tu l’autorises.</string>
+	<string>Toque &amp; Forme peut enregistrer tes pesées et les calories de tes repas dans Apple Santé, si tu l’autorises.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

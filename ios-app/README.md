@@ -1,4 +1,4 @@
-# Toque & Fonte pour iPhone (Capacitor)
+# Toque & Forme pour iPhone (Capacitor)
 
 Ce dossier emballe l'app web (à la racine du dépôt) dans une vraie app iOS. Le code de l'app reste unique : on modifie toujours les fichiers à la racine, puis on recopie dans l'app iOS avec `npm run sync`.
 
@@ -25,7 +25,7 @@ Le site GitHub Pages continue de marcher comme avant. Dans l'app iOS, `native.js
    ```
 4. Dans Xcode, cible **App** → **Signing & Capabilities** : choisir ton équipe (Team). Vérifier que **HealthKit** apparaît (sinon « + Capability » → HealthKit).
 5. Brancher l'iPhone, le choisir en haut, bouton ▶ : l'app s'installe. Tester : scan, Apple Santé (Objectifs → Relier Apple Santé), chrono de repos app fermée, mode sombre, texte agrandi.
-6. Sur [App Store Connect](https://appstoreconnect.apple.com) : **Mes apps → +** → nouvelle app, identifiant `fr.lamacro.app`, nom « Toque & Fonte » (s'il est pris : « Toque & Fonte – Calories & Muscu »).
+6. Sur [App Store Connect](https://appstoreconnect.apple.com) : **Mes apps → +** → nouvelle app, identifiant `fr.lamacro.app`, nom « Toque & Forme » (s'il est pris : « Toque & Forme – Calories & Muscu »).
 7. Remplir la fiche : description, mots-clés, captures (iPhone 6,9 pouces), URL de confidentialité `https://rosinskiantoine07.github.io/La-macro/confidentialite.html`, URL d'assistance, catégorie **Santé et forme**, questionnaire d'âge.
 8. **Confidentialité de l'app** : données de santé, de forme, prénom, historique d'achats ; liées à l'utilisateur ; pas de pistage ; usage : fonctionnement de l'app.
 9. **Abonnements** : voir la section ci-dessous.
@@ -40,11 +40,11 @@ npm run sync
 ```
 puis ▶ dans Xcode. Pour publier : augmenter la version (cible App → General → Version / Build), archiver, envoyer.
 
-## Abonnements (Toque & Fonte+)
+## Abonnements (Toque & Forme+)
 
 Le code est prêt (`abo.js` pour l'écran, `native.js` → `NATIVE.store` pour RevenueCat). Tant que la clé n'est pas renseignée, l'app reste entièrement gratuite et l'écran indique « bientôt ».
 
-1. **App Store Connect → ton app → Abonnements** : créer le groupe « Toque & Fonte+ » et 6 abonnements, avec ces identifiants exacts :
+1. **App Store Connect → ton app → Abonnements** : créer le groupe « Toque & Forme+ » et 6 abonnements, avec ces identifiants exacts :
    `tf_solo_mois`, `tf_solo_an`, `tf_duo_mois`, `tf_duo_an`, `tf_famille_mois`, `tf_famille_an`.
    Prix validés : Solo 6,99 €/mois ou 49,99 €/an, Duo 9,99 €/mois ou 69,99 €/an, Famille 12,99 €/mois ou 89,99 €/an. Ordre du groupe : Famille au-dessus de Duo, au-dessus de Solo.
 2. Sur chaque abonnement : **offre de lancement** « essai gratuit 14 jours » (nouveaux abonnés). Cocher **Partage familial** uniquement sur les deux abonnements Famille.

@@ -1,4 +1,4 @@
-/* Toque & Fonte : tutoriel de première connexion (maquettes Tuto 0 à 5 validées le 10/12/2026).
+/* Toque & Forme : tutoriel de première connexion (maquettes Tuto 0 à 5 validées le 10/12/2026).
    Bienvenue après la création du profil, puis 5 étapes qui éclairent chaque onglet.
    Vu une fois par profil (localStorage tf_tuto.<profil>), à revoir depuis Objectifs. */
 (() => {
@@ -54,7 +54,7 @@
   shell(`<div class="tfu-dim"></div><div class="tfu-wel" role="dialog" aria-modal="true" aria-labelledby="tfuh">
    <img src="icons/icon.svg" width="88" height="88" alt="">
    <h2 id="tfuh">Bienvenue${nm ? ', ' + esc(nm) : ''}</h2>
-   <p>Toque &amp; Fonte prépare tes repas de la semaine, ta liste de courses et tes séances. On te montre l’essentiel en 30 secondes.</p>
+   <p>Toque &amp; Forme prépare tes repas de la semaine, ta liste de courses et tes séances. On te montre l’essentiel en 30 secondes.</p>
    <ul>${L.map(([k, t]) => `<li><span>${ico(I[k])}</span>${t}</li>`).join('')}</ul>
    <button class="p big" data-tu="next">C’est parti</button>
    <button class="tfu-l" data-tu="skip">Je découvre seul</button>

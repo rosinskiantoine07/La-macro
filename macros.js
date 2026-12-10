@@ -1,4 +1,4 @@
-/* Toque & Fonte — journal, objectifs et progrès (repris de l'onglet Macros de Menu Maison)
+/* Toque & Forme — journal, objectifs et progrès (repris de l'onglet Macros de Menu Maison)
    Journal alimentaire personnel (stocké sur ce téléphone), scan de code-barres
    via Open Food Facts, calcul des objectifs, progrès, et macros des plats du menu.
    Le reste de l'appli expose window.MM (voir la fin de index.html). */
@@ -556,7 +556,7 @@ function vActivity(eaten) {
  <p class="mx-fine" style="margin-bottom:0">Les calories brûlées ne s’ajoutent pas à ton objectif : le coach tient déjà compte de ton activité réelle chaque lundi.</p></div>`;
 }
 
-/* ---------- Strava (via le serveur Toque & Fonte · Strava) ---------- */
+/* ---------- Strava (via le serveur Toque & Forme · Strava) ---------- */
 const stServer = () => (MM()?.S?.mxcfg?.strava || MM()?.stravaDefault || '').replace(/\/+$/, '');
 const stLink = () => MM()?.S?.mxst?.[me] || null;
 const stravaOnly = d => MM()?.S?.mxsa?.[me]?.[d] || [];
@@ -606,7 +606,7 @@ function vSport() {
   <p class="mut">Liaison directe (abonnement Strava obligatoire depuis juin 2026 pour créer l’appli API) : un petit serveur garde la clé secrète de Strava. À installer une seule fois pour le foyer.</p>
   <ol class="mx-steps">
   <li><b>Cloudflare</b> : crée un compte gratuit sur <b>dash.cloudflare.com</b>, puis Workers → <b>Create</b> → « Hello world », nomme-le <i>la-macro-strava</i> et <b>Deploy</b>. Ensuite <b>Edit code</b> : remplace tout par le code du serveur, puis <b>Deploy</b>.<div class="mx-kv"><span>Code du serveur</span>${cb('worker', 'Copier')}</div><div class="mx-kv"><span>Ton adresse ressemble à</span><code>la-macro-strava.<i>toi</i>.workers.dev</code></div></li>
-  <li><b>Strava</b> : sur <b>strava.com/settings/api</b>, crée une appli « Toque & Fonte ». Site web : l’adresse de Toque & Fonte. <i>Authorization Callback Domain</i> : l’adresse Cloudflare sans https://.<div class="mx-kv"><span>Adresse de Toque & Fonte</span>${cb('appurl', 'Copier')}</div></li>
+  <li><b>Strava</b> : sur <b>strava.com/settings/api</b>, crée une appli « Toque & Forme ». Site web : l’adresse de Toque & Forme. <i>Authorization Callback Domain</i> : l’adresse Cloudflare sans https://.<div class="mx-kv"><span>Adresse de Toque & Forme</span>${cb('appurl', 'Copier')}</div></li>
   <li><b>Cloudflare</b> → ton Worker → Settings → <b>Variables and Secrets</b> : ajoute <code>STRAVA_CLIENT_ID</code> et <code>STRAVA_CLIENT_SECRET</code> (donnés par Strava), <code>SECRET</code> et <code>APP_URL</code>.<div class="mx-kv"><span>SECRET (généré pour toi)</span>${cb('secret', 'Copier')}</div><div class="mx-kv"><span>APP_URL</span>${cb('appurl', 'Copier')}</div></li>
   <li>Colle ici l’adresse du serveur :<div class="row" style="margin-top:6px"><input id="mxsrv" inputmode="url" placeholder="https://la-macro-strava.toi.workers.dev" autocomplete="off"><button class="p" data-mx="stsrv">OK</button></div></li></ol>`;
  } else if (!L?.t) {
@@ -626,7 +626,7 @@ function vSport() {
 }
 
 let CP = {};
-const SC_NAME = 'Toque & Fonte Santé';
+const SC_NAME = 'Toque & Forme Santé';
 function vHealth() {
  const sp = MM()?.supa; if (!sp?.code) return '';
  const simple = `${location.origin}${location.pathname}#sante?c=${sp.code}&p=${me}&act=[Actives]&rest=[Repos]&steps=[Pas]&ex=[Exercice]&w=[Séances]`;
@@ -1255,7 +1255,7 @@ document.addEventListener('click', e => {
    fetch(stServer() + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: L?.t }) }).catch(() => {});
    MM().setMany({ [`mxst.${me}`]: undefined, [`mxsa.${me}`]: undefined }); toast('Strava déconnecté'); break; }
   case 'stsrv': { let u = ($('#mxsrv')?.value || '').trim().replace(/\/+$/, ''); if (!u) break; if (!/^https?:\/\//.test(u)) u = 'https://' + u;
-   fetch(u + '/').then(r => r.json()).then(j => { if (j.service !== 'Toque & Fonte · Strava') throw 0; if (!j.ok) { toast('Serveur trouvé, mais il manque : ' + (j.missing || []).join(', ')); return; } MM().setMany({ 'mxcfg.strava': u }); toast('Serveur Strava relié pour tout le foyer'); })
+   fetch(u + '/').then(r => r.json()).then(j => { if (j.service !== 'Toque & Forme · Strava') throw 0; if (!j.ok) { toast('Serveur trouvé, mais il manque : ' + (j.missing || []).join(', ')); return; } MM().setMany({ 'mxcfg.strava': u }); toast('Serveur Strava relié pour tout le foyer'); })
     .catch(() => toast('Adresse injoignable : vérifie-la (elle finit par .workers.dev)')); break; }
   case 'runsc': location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME); break;
   case 'cp': if (b.dataset.k === 'worker' && !CP.worker) { toast('Préparation… touche encore Copier dans 1 seconde'); fetch('server/strava-worker.js').then(r => r.text()).then(t => { CP.worker = t; return navigator.clipboard.writeText(t); }).then(() => toast('Code du serveur copié')).catch(() => { toast('Copie impossible : ouvre server/strava-worker.js sur GitHub'); }); break; }

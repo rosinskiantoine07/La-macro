@@ -1,4 +1,4 @@
-/* Toque & Fonte — passerelle vers les fonctions natives de l'iPhone, active seulement dans l'app iOS (Capacitor).
+/* Toque & Forme — passerelle vers les fonctions natives de l'iPhone, active seulement dans l'app iOS (Capacitor).
    Dans le navigateur (GitHub Pages), window.NATIVE vaut null et l'app garde son fonctionnement web.
    Les extensions natives sont appelées par leur nom (registerPlugin), sans outil de compilation. */
 (() => {
@@ -30,11 +30,11 @@ window.NATIVE = {
  async restAt(endMs, text) {
   try { const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
    await Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {});
-   await Notif.schedule({ notifications: [{ id: 7001, title: 'Toque & Fonte', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
+   await Notif.schedule({ notifications: [{ id: 7001, title: 'Toque & Forme', body: text || 'Repos terminé : à toi !', schedule: { at: new Date(endMs), allowWhileIdle: true } }] });
   } catch (e) {}
  },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },
- /* Abonnement Toque & Fonte+ : achats intégrés Apple via RevenueCat (règle 3.1.1 : aucun autre moyen de paiement dans l'app) */
+ /* Abonnement Toque & Forme+ : achats intégrés Apple via RevenueCat (règle 3.1.1 : aucun autre moyen de paiement dans l'app) */
  store: {
   ready: false,
   async configure(apiKey, userId) { if (!apiKey) return false; try { await Purchases.configure({ apiKey, appUserID: userId || null }); this.ready = true; return true; } catch (e) { return false; } },

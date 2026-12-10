@@ -1,4 +1,4 @@
-/* Toque & Fonte — feuille de style
+/* Toque & Forme — feuille de style
    Idée : un carnet d'entraînement. Fond papier vert-gris, encre pin profond,
    chiffres en Barlow Condensed comme un tableau de score. Une seule pièce forte :
    la carte du jour, sombre, avec l'anneau des calories. Le reste reste calme. */
@@ -383,7 +383,7 @@ button.s::after,.mx-x::after,.mu-del::after,.mu-q::after,.mx-step.sm button::aft
  body nav .lm-scan b{box-shadow:0 6px 14px rgba(0,0,0,.4),0 0 0 4px var(--bg)}
 }
 
-/* ---------- Toque & Fonte : style « Liquid Glass » ----------
+/* ---------- Toque & Forme : style « Liquid Glass » ----------
    Fond doux en dégradé, cartes de verre dépoli, barre d'onglets flottante en capsule et bouton « + » rond.
    Le flou (coûteux) est réservé à la barre, à l'en-tête et aux feuilles ; les cartes restent translucides sans flou. */
 :root{--glass:rgba(255,255,255,.66);--glass-bd:rgba(255,255,255,.75);--glass-sh:0 8px 28px rgba(23,40,31,.10),0 1px 0 rgba(255,255,255,.6) inset;--bar:rgba(255,255,255,.72)}
@@ -475,7 +475,7 @@ button svg{vertical-align:-4px}
 .tf-calc{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--pri2);color:var(--pri)}
 .tf-lib li{position:relative}.tf-lib li .tf-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto;background:none;border:0;padding:8px}.tf-lib li:has(.tf-del)>button:first-child{padding-right:44px}
 #rpm .sheet{background:var(--card)}#toast{z-index:40}
-/* Toque & Fonte+ */
+/* Toque & Forme+ */
 .tf-plus-btn{display:block;width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}
 .tf-plus-c b{display:block;font:700 var(--t-l)/1.2 var(--fd);color:var(--pri)}.tf-plus-btn .mut{font-size:var(--t-s)}
 #abm .sheet{background:var(--card)}
