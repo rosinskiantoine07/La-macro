@@ -605,3 +605,5 @@ nav .tf-plus.on{background:var(--pri);color:var(--onp);box-shadow:0 0 0 4px rgba
 #mufab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:68px;height:68px;border-radius:50%;padding:0;background:var(--pri);color:var(--onp);box-shadow:0 8px 22px rgba(23,33,28,.3);font-weight:700}
 #mufab span{font:700 15px/1 var(--fd);font-variant-numeric:tabular-nums}
 body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
+.tf-drvf{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.tf-drvf input{min-width:0}
+.tf-mydrv{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tf-mydrv li{display:flex;align-items:center;gap:8px}.tf-mydrv b,.tf-mydrv small{display:block}.tf-mydrv small{color:var(--mut);font-size:var(--t-s);word-break:break-all}

@@ -162,6 +162,8 @@ const IC = {
  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
+/* Sites ajoutés par le foyer (Réglages) : mxdrv.<id> = { n, u, t } */
+const drives = () => [...DRIVES, ...Object.entries(S().mxdrv || {}).filter(([, x]) => x?.n && x?.u).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, x]) => [x.n, x.u, id])];
 
 /* ---------- Écran Repas ---------- */
 function view() {
@@ -219,7 +221,7 @@ function courses() {
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
  if (rest) h += `<details class="card tf-det" data-ray="_drv" ${SHUT.has('_drv') ? '' : 'open'}><summary><h3>Faire mes courses en drive</h3></summary><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
-  <div class="tf-drives">${(() => { const f = window.RG?.get?.().drive; const L = DRIVES.map((d, i) => [d[0], i]); if (f != null && DRIVES[f]) L.unshift(L.splice(f, 1)[0]); return L.map(([n, i]) => `<button data-rp="drive" data-i="${i}" class="${i === f ? 'p tf-fav' : ''}">${n}</button>`).join(''); })()}</div>
+  <div class="tf-drives">${(() => { const f = window.RG?.get?.().drive; const D = drives(), L = D.map((d, i) => [d[0], i]); if (f != null && D[f]) L.unshift(L.splice(f, 1)[0]); return L.map(([n, i]) => `<button data-rp="drive" data-i="${i}" class="${i === f ? 'p tf-fav' : ''}">${esc(n)}</button>`).join(''); })()}</div>
   <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></details>`;
  return h;
 }
@@ -359,7 +361,7 @@ document.addEventListener('click', async e => {
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
  else if (a === 'share') { const t = 'Liste de courses\n\n' + (texte(liste().items) || 'Rien à acheter pour l’instant.'); if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text: t }); } catch (e) { if (e?.name !== 'AbortError') shareSheet(t); } } else shareSheet(t); }
  else if (a === 'sharecopy') { const ta = $('#rpsh'); ta?.select(); let ok = await copy(ta?.value || ''); if (!ok) { try { ok = document.execCommand('copy'); } catch (e) {} } m?.toast?.(ok ? 'Liste copiée' : 'Sélectionne le texte et copie-le'); }
- else if (a === 'drive') { const [n, u] = DRIVES[+b.dataset.i]; const ok = await copy(texte(liste().items)); m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); window.open(u, '_blank', 'noopener'); }
+ else if (a === 'drive') { const d = drives()[+b.dataset.i]; if (!d) return; const [n, u] = d, pr = copy(texte(liste().items)); window.open(u, '_blank', 'noopener'); const ok = await pr; m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); }
 });
 document.addEventListener('change', e => {
  const b = e.target.closest('[data-rp=chk]'); if (!b) return;
@@ -475,5 +477,5 @@ function journee() {
   <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Note ce que tu manges vraiment avec le bouton +.</p></div>`;
 }
 
-window.RP = { DRIVES, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { DRIVES, drives, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
