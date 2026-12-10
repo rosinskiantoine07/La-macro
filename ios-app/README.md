@@ -39,3 +39,18 @@ cd ios-app
 npm run sync
 ```
 puis ▶ dans Xcode. Pour publier : augmenter la version (cible App → General → Version / Build), archiver, envoyer.
+
+## Abonnements (Toque & Fonte+)
+
+Le code est prêt (`abo.js` pour l'écran, `native.js` → `NATIVE.store` pour RevenueCat). Tant que la clé n'est pas renseignée, l'app reste entièrement gratuite et l'écran indique « bientôt ».
+
+1. **App Store Connect → ton app → Abonnements** : créer le groupe « Toque & Fonte+ » et 6 abonnements, avec ces identifiants exacts :
+   `tf_solo_mois`, `tf_solo_an`, `tf_duo_mois`, `tf_duo_an`, `tf_famille_mois`, `tf_famille_an`.
+   Prix validés : Solo 6,99 €/mois ou 49,99 €/an, Duo 9,99 €/mois ou 69,99 €/an, Famille 12,99 €/mois ou 89,99 €/an. Ordre du groupe : Famille au-dessus de Duo, au-dessus de Solo.
+2. Sur chaque abonnement : **offre de lancement** « essai gratuit 14 jours » (nouveaux abonnés). Cocher **Partage familial** uniquement sur les deux abonnements Famille.
+3. Remplir les accords **Apps payantes** (banque, fiscalité) et s'inscrire au **Small Business Program** (commission 15 %).
+4. **RevenueCat** (gratuit jusqu'à 2 500 $/mois) : créer le projet, ajouter l'app iOS (clé App Store Connect « In-App Purchase »), importer les 6 produits, créer le droit d'accès `plus` qui les contient tous, et l'offre `default` avec 6 packages.
+5. Copier la **clé publique iOS** (`appl_…`) dans `abo.js` à la ligne `const RC_KEY = '';`, puis `npm run sync`.
+6. Tester avec un compte **Sandbox** (Réglages → App Store → Compte sandbox) : achat, essai, « Restaurer mes achats », résiliation.
+7. **Codes cadeaux et influenceurs** : App Store Connect → Abonnements → **Codes d'offre**. Par exemple, un code à usage unique « 1 an offert » pour un cadeau, ou un code personnalisé (JULIEFIT) avec une réduction. Les codes se saisissent dans l'app (bouton « Code cadeau »). Le **code créateur** tapé avant l'achat est enregistré dans RevenueCat (attribut `creator_code`) : c'est ce qui permet de calculer ce que tu dois à chaque créateur.
+8. Avant l'envoi à Apple, joindre une capture de l'écran d'abonnement à chaque produit (Review Information).
