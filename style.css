@@ -607,3 +607,23 @@ nav .tf-plus.on{background:var(--pri);color:var(--onp);box-shadow:0 0 0 4px rgba
 body:has(#murest) #mufab,body:has(#mug.on) #mufab{display:none}
 .tf-drvf{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.tf-drvf input{min-width:0}
 .tf-mydrv{list-style:none;margin:0;padding:0;display:grid;gap:6px}.tf-mydrv li{display:flex;align-items:center;gap:8px}.tf-mydrv b,.tf-mydrv small{display:block}.tf-mydrv small{color:var(--mut);font-size:var(--t-s);word-break:break-all}
+/* Programmes : cartes de choix et séances (déc. 2026) */
+.mu-tpl{gap:10px}
+.mu-tpl button{position:relative;padding:14px 44px 14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:0 1px 2px rgba(23,33,28,.05);transition:border-color .15s,box-shadow .15s}
+.mu-tpl button b{font:700 var(--t-b)/1.25 var(--fd);color:var(--txt)}
+.mu-tpl .mu-tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.mu-tpl .mu-tags i{font-style:normal;font-size:var(--t-xs, 12px);font-weight:600;padding:3px 9px;border-radius:999px;background:var(--pri2);color:var(--pri)}
+.mu-tpl .mu-tags i+i{background:var(--fill);color:var(--mut)}
+.mu-tpl .mu-ck{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--bd);display:grid;place-items:center;color:transparent}
+.mu-tpl button.on{outline:none;border-color:var(--pri);box-shadow:0 0 0 1px var(--pri),0 6px 18px rgba(31,90,66,.12)}
+.mu-tpl button.on .mu-ck{background:var(--pri);border-color:var(--pri);color:var(--onp)}
+.mu-pds{display:grid;gap:8px;margin-top:8px}
+.mu-pd{border:1px solid var(--bd);border-bottom:1px solid var(--bd);border-radius:16px;background:var(--card);padding:0;overflow:hidden}
+.mu-pd summary{list-style:none;display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}
+.mu-pd summary::-webkit-details-marker{display:none}
+.mu-pd summary b{display:block;font-weight:600}.mu-pd summary small{display:block;color:var(--mut);font-size:var(--t-s);font-weight:400}
+.mu-pdn{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pri2);color:var(--pri);font:700 14px/1 var(--fd)}
+.mu-chev{flex:none;color:var(--mut);transition:transform .2s}.mu-pd[open] .mu-chev{transform:rotate(180deg)}
+.mu-pd ul{margin:0;padding:0 14px 10px 56px}
+.mu-cyx{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+.mu-cysum{margin:12px 0 10px;padding:12px 14px;border-radius:14px;background:var(--pri2)}.mu-cysum b{display:block;color:var(--pri)}.mu-cysum span{display:block;font-size:var(--t-s);color:var(--txt);margin-top:3px}
