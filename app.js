@@ -282,7 +282,7 @@ function loginScreen(msg) {
 function otpScreen(msg) {
  welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Regarde aussi dans les indésirables.</p>
   <label class="mut" for="tfotp">Code reçu par e-mail</label>
-  <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="10" placeholder="123456">
+  <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" placeholder="123456">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
   <button class="p big" data-lm="tfverify">Me connecter</button>
   <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
@@ -374,6 +374,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
+document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); if (e.target.value.length >= 6) tfVerify(); });
+document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('DOMContentLoaded', () => {
