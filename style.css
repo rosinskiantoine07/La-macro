@@ -468,3 +468,8 @@ button svg{vertical-align:-4px}
 .tf-day-l li .grow{min-width:0;overflow-wrap:anywhere}
 .tf-day-l li b{font-size:var(--t-s);font-weight:600;white-space:nowrap}
 .tf-tot{margin:10px 0 0;font-size:var(--t-s)}
+/* Créer mon plat */
+.tf-ir{margin-bottom:8px}.tf-ir select{flex:1}.tf-ir input{width:84px;flex:none;text-align:right}
+.tf-calc{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--pri2);color:var(--pri)}
+.tf-lib li{position:relative}.tf-lib li .tf-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto;background:none;border:0;padding:8px}.tf-lib li:has(.tf-del)>button:first-child{padding-right:44px}
+#rpm .sheet{background:var(--card)}#toast{z-index:40}
