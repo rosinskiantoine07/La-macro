@@ -850,11 +850,17 @@ function vObj() {
  <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>
  <p class="mx-fine">Valeurs nutritionnelles des produits : <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base libre (licence ODbL). <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a></p>`;
 }
+/* Nom du foyer : mxfoyer = { nom, owner }. Seul le responsable du foyer (celui qui l'a créé, ou le premier qui le nomme)
+   peut le changer ; c'est aussi lui qui portera l'abonnement. */
+const foyer = () => MM()?.S?.mxfoyer || {};
 function vFoyer() {
  const c = MM()?.supa?.code; if (!c) return '';
  const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${location.origin}${location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
- const n = Object.keys(profs()).length, menus = Object.keys(MM().S?.menu || {}).length;
- return `<h2>Foyer</h2><div class="card"><div class="mx-kv"><span>Code du foyer</span><b class="lm-code-s">${esc(f)}</b></div>
+ const n = Object.keys(profs()).length, menus = Object.keys(MM().S?.menu || {}).length, fy = foyer(), boss = !fy.owner || fy.owner === me, bn = profs()[fy.owner]?.name;
+ return `<h2>${fy.nom ? esc(fy.nom) : 'Foyer'}</h2><div class="card">
+ ${boss ? `<label class="tf-lab" for="mxfnom" style="display:block;margin-top:0">Nom du foyer</label><div class="row" style="margin-bottom:10px"><input id="mxfnom" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin, Coloc du 12" autocomplete="off" enterkeyhint="done"><button class="p" data-mx="fnom">OK</button></div>`
+  : `<div class="mx-kv"><span>Nom du foyer</span><b>${esc(fy.nom || 'Sans nom')}</b></div><p class="mx-fine" style="margin-top:0">Seul${bn ? ` ${esc(bn)},` : ''} le responsable du foyer, peut le renommer.</p>`}
+ <div class="mx-kv"><span>Code du foyer</span><b class="lm-code-s">${esc(f)}</b></div>
  <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${menus ? ' · menus Menu Maison reliés' : ''}</span><button class="s mx-ib" data-mx="cp" data-k="invite">${ico(I.copy, 15)}Lien d’invitation</button></div>
  <p class="mx-fine">Envoie le lien à quelqu’un du foyer : il crée son profil et voit les mêmes menus et produits. Chacun a son journal dans son profil.</p>
  <button class="s" data-lm="logout" style="color:var(--mut)">Changer de foyer</button></div>`;
@@ -1275,9 +1281,12 @@ document.addEventListener('click', e => {
   case 'dsave': saveDish(); break;
   case 'switch': openSheet({ mode: 'pick' }); break;
   case 'me': useProfile(b.dataset.id); closeSheet(); sub = P()?.targets ? 'jour' : 'obj'; rerender(); scrollTo(0, 0); toast(`${P()?.name || ''}`); break;
+  case 'fnom': { const v = ($('#mxfnom')?.value || '').trim().slice(0, 40), fy = foyer(); if (fy.owner && fy.owner !== me) return toast('Seul le responsable du foyer peut le renommer');
+   MM()?.setMany?.({ 'mxfoyer.nom': v || undefined, 'mxfoyer.owner': fy.owner || me }); toast(v ? `Foyer renommé : ${v}` : 'Nom du foyer effacé'); break; }
   case 'newp': {
    const nm = ($('#mxnp')?.value || '').trim(); if (!nm) return toast('Écris un prénom');
    const id = 'p' + uid(); setProfile(id, { name: nm.slice(0, 30), starch: defStarch(), part: 1, waterL: 2 });
+   if (!foyer().owner && !Object.keys(profs()).some(k => k !== id)) MM()?.setMany?.({ 'mxfoyer.owner': id }); // le créateur du foyer en est le responsable
    useProfile(id); closeSheet(); sub = 'obj'; rerender(); scrollTo(0, 0); toast(`Profil ${nm} créé : règle tes portions et tes objectifs`); break; }
   case 'part': G.part = +b.dataset.v; savePortions(); toast('Portion enregistrée'); break;
   case 'delp': {
@@ -1342,7 +1351,7 @@ document.addEventListener('change', e => {
  }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mxf') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'mxqf') { e.preventDefault(); saveQuick(); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); if (e.key === 'Enter' && e.target.id === 'mxean') lookup(e.target.value); if (e.key === 'Enter' && e.target.id === 'mxq' && SH?.q?.trim()) document.querySelector('[data-mx="offsearch"]')?.click(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); if (e.key === 'Enter' && e.target.id === 'mxfnom') document.querySelector('[data-mx="fnom"]')?.click(); if (e.key === 'Enter' && e.target.id === 'mxean') lookup(e.target.value); if (e.key === 'Enter' && e.target.id === 'mxq' && SH?.q?.trim()) document.querySelector('[data-mx="offsearch"]')?.click(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) stravaSync(false); if (document.hidden) stopScan(); else if (SH?.mode === 'scan') startScan(); });
 
 window.MX = {
