@@ -35,6 +35,9 @@ const ING = {
  'Moutarde': [150, 7, 'Épicerie'], 'Maïs (conserve)': [80, 2.5, 'Épicerie'], 'Pain de mie complet': [250, 9, 'Épicerie'],
  'Bacon 3 %': [115, 22, 'Frais'], 'Allumettes de jambon': [115, 20, 'Frais'], 'Blanc de dinde (tranches)': [105, 22, 'Frais'],
  'Crème légère 7 %': [85, 3, 'Frais'], 'Pain de campagne': [250, 9, 'Épicerie'],
+ 'Tofu ferme': [145, 14, 'Frais'], 'Lentilles vertes': [330, 24, 'Épicerie'], 'Champignons de Paris': [22, 3, 'Fruits et légumes'], 'Aubergines': [24, 1, 'Fruits et légumes'],
+ 'Feuilles de lasagne': [355, 12.5, 'Épicerie'], 'Ricotta': [150, 8, 'Frais'], 'Haut de cuisse de poulet': [160, 19, 'Boucherie'], 'Tomates': [20, 0.9, 'Fruits et légumes'],
+ 'Concombre': [13, 0.6, 'Fruits et légumes'], 'Edamame (surgelés)': [120, 11, 'Frais'], 'Lait demi-écrémé': [46, 3.3, 'Frais'],
  'Cottage cheese': [98, 11, 'Frais'], 'Flocons d’avoine': [370, 13, 'Épicerie'], 'Banane': [90, 1.1, 'Fruits et légumes', 120], 'Gnocchis': [150, 3.5, 'Frais'], 'Miel': [304, 0.3, 'Épicerie'], 'Cornichons': [15, 0.5, 'Épicerie']
 };
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
@@ -96,7 +99,25 @@ const PLATS = [
  ['burrito', 'Burrito bowl au poulet', ['viande', 'tendance'], 20, { 'Blanc de poulet': 140, 'Riz basmati': 60, 'Haricots rouges (conserve)': 80, 'Maïs (conserve)': 40, 'Fromage râpé': 15, 'Yaourt grec 0 %': 30 }],
  ['eggbites', 'Bouchées d’œufs au four, dinde et fromage', ['viande', 'soir', 'tendance'], 25, { 'Œufs': 180, 'Cottage cheese': 60, 'Blanc de dinde (tranches)': 40, 'Fromage râpé': 10 }],
  ['densesalad', 'Salade dense pois chiches, thon et feta', ['poisson', 'tendance'], 10, { 'Pois chiches (conserve)': 150, 'Thon au naturel': 80, 'Feta': 30, 'Huile d’olive': 5 }],
- ['gnocchis', 'Gnocchis poêlés, poulet et crème légère', ['viande', 'tendance'], 15, { 'Gnocchis': 200, 'Blanc de poulet': 130, 'Crème légère 7 %': 40, 'Fromage râpé': 10 }]
+ ['gnocchis', 'Gnocchis poêlés, poulet et crème légère', ['viande', 'tendance'], 15, { 'Gnocchis': 200, 'Blanc de poulet': 130, 'Crème légère 7 %': 40, 'Fromage râpé': 10 }],
+ /* Végétariens protéinés */
+ ['tofuwok', 'Wok de tofu, brocoli et riz', ['vege'], 20, { 'Tofu ferme': 150, 'Riz basmati': 70, 'Brocoli': 100, 'Carottes': 60, 'Sauce soja': 15, 'Huile d’olive': 5 }],
+ ['lentilvert', 'Lentilles vertes, œufs mollets et carottes', ['vege'], 30, { 'Lentilles vertes': 80, 'Œufs': 120, 'Carottes': 100, 'Oignons': 30, 'Moutarde': 5, 'Huile d’olive': 5 }],
+ ['lasagneveg', 'Lasagnes ricotta et épinards', ['vege', 'pates'], 50, { 'Feuilles de lasagne': 80, 'Ricotta': 100, 'Épinards': 150, 'Tomates concassées': 150, 'Mozzarella light': 40 }],
+ ['currypois', 'Curry de pois chiches et épinards', ['vege'], 25, { 'Pois chiches (conserve)': 200, 'Lait de coco léger': 80, 'Épinards': 100, 'Tomates concassées': 100, 'Yaourt grec 0 %': 80, 'Riz basmati': 50, 'Oignons': 30 }],
+ ['shakshuka', 'Shakshuka aux œufs et feta, pain grillé', ['vege'], 25, { 'Œufs': 180, 'Tomates concassées': 200, 'Poivrons': 80, 'Oignons': 40, 'Feta': 30, 'Pain de campagne': 60 }],
+ ['clafoutis', 'Clafoutis de courgettes et feta', ['vege', 'soir'], 35, { 'Œufs': 120, 'Courgettes': 200, 'Feta': 40, 'Fromage blanc 0 %': 100, 'Fromage râpé': 15 }],
+ /* Poisson */
+ ['poke', 'Poke bowl saumon cuit, riz et edamame', ['poisson', 'tendance'], 20, { 'Pavé de saumon': 120, 'Riz basmati': 70, 'Edamame (surgelés)': 60, 'Concombre': 80, 'Sauce soja': 10 }],
+ ['cabicurry', 'Cabillaud au curry coco et riz', ['poisson'], 20, { 'Dos de cabillaud': 180, 'Riz basmati': 70, 'Lait de coco léger': 60, 'Courgettes': 100 }],
+ ['nicoise', 'Salade niçoise thon, œuf et pommes de terre', ['poisson'], 25, { 'Thon au naturel': 120, 'Œufs': 60, 'Pommes de terre': 200, 'Haricots verts': 100, 'Tomates': 100, 'Huile d’olive': 5 }],
+ ['crevpates', 'Pâtes aux crevettes, tomate et ail', ['poisson', 'pates'], 20, { 'Crevettes décortiquées': 150, 'Pâtes': 80, 'Tomates concassées': 150, 'Huile d’olive': 5 }],
+ /* Classiques de famille, version protéinée */
+ ['basquaise', 'Poulet basquaise et riz', ['viande'], 40, { 'Haut de cuisse de poulet': 180, 'Poivrons': 120, 'Tomates concassées': 150, 'Oignons': 40, 'Riz basmati': 60 }],
+ ['couscous', 'Couscous poulet et légumes', ['viande'], 45, { 'Haut de cuisse de poulet': 150, 'Semoule': 60, 'Pois chiches (conserve)': 80, 'Carottes': 80, 'Courgettes': 100, 'Tomates concassées': 80 }],
+ ['lasagnebol', 'Lasagnes bolognaise légères', ['viande', 'pates'], 60, { 'Feuilles de lasagne': 70, 'Bœuf haché 5 %': 120, 'Tomates concassées': 150, 'Lait demi-écrémé': 100, 'Fromage râpé': 20, 'Oignons': 30 }],
+ ['champpoulet', 'Poulet sauce champignons et pâtes', ['viande', 'pates'], 25, { 'Blanc de poulet': 150, 'Champignons de Paris': 120, 'Crème légère 7 %': 50, 'Pâtes': 70, 'Oignons': 30 }],
+ ['aubergine', 'Aubergines farcies au bœuf', ['viande'], 45, { 'Aubergines': 250, 'Bœuf haché 5 %': 120, 'Tomates concassées': 100, 'Mozzarella light': 30, 'Semoule': 40 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
@@ -157,6 +178,21 @@ const ETAPES = {
  eggbites: ['Préchauffe le four à 170 °C.', 'Mixe les œufs avec le cottage cheese, sel et poivre.', 'Répartis dans des moules à muffins avec la dinde en dés et le fromage.', '20 à 25 minutes au four. Se gardent 4 jours au frigo.'],
  densesalad: ['Rince les pois chiches.', 'Émiette le thon, coupe la feta en dés.', 'Mélange tout avec l’huile, du citron, sel, poivre et herbes.', 'Répartis dans les boîtes : se garde 3 jours.'],
  gnocchis: ['Dore les gnocchis 6 à 8 minutes à la poêle avec un filet d’huile.', 'Retire-les, saisis le poulet en dés 6 minutes.', 'Remets les gnocchis, ajoute la crème, sel, poivre, 1 minute.', 'Parsème de fromage et sers.'],
+ tofuwok: ['Cuis le riz.', 'Coupe le tofu en cubes, sèche-le dans un torchon, dore-le 8 minutes dans l’huile.', 'Ajoute le brocoli en petits bouquets et les carottes en rondelles fines, 5 minutes à feu vif.', 'Verse la sauce soja, mélange 1 minute et répartis avec le riz.'],
+ lentilvert: ['Rince les lentilles, cuis-les 25 minutes dans 3 fois leur volume d’eau avec l’oignon et les carottes en rondelles. Sale à la fin.', 'Cuis les œufs 6 minutes dans l’eau bouillante, passe-les à l’eau froide et écale-les.', 'Mélange moutarde, huile, sel et poivre, verse sur les lentilles égouttées.', 'Répartis lentilles et œufs coupés en deux.'],
+ lasagneveg: ['Préchauffe le four à 180 °C. Fais tomber les épinards 3 minutes à la poêle, presse-les.', 'Mélange épinards, ricotta, sel, poivre et muscade.', 'Dans le plat : tomate, feuilles, ricotta-épinards, et recommence. Finis par tomate et mozzarella.', '35 minutes au four, laisse tiédir avant de couper en parts.'],
+ currypois: ['Fais revenir l’oignon émincé avec 2 c. à c. de curry.', 'Ajoute les pois chiches rincés, les tomates et le lait de coco, mijote 15 minutes.', 'Ajoute les épinards 2 minutes, puis le yaourt hors du feu.', 'Cuis le riz et répartis.'],
+ shakshuka: ['Fais revenir oignon et poivrons émincés 8 minutes dans une grande poêle.', 'Ajoute les tomates, cumin, paprika, sel, mijote 10 minutes.', 'Creuse des puits, casse les œufs dedans, couvre 6 à 8 minutes : le blanc doit être pris.', 'Parsème de feta. Pour les boîtes, cuis les œufs un peu plus. Sers avec le pain grillé.'],
+ clafoutis: ['Préchauffe le four à 180 °C. Râpe les courgettes, sale, laisse 10 minutes et presse-les.', 'Bats les œufs avec le fromage blanc, sel, poivre.', 'Ajoute les courgettes et la feta émiettée, verse dans un plat, parsème de fromage râpé.', '30 minutes au four. Se mange chaud ou froid.'],
+ poke: ['Cuis le riz, laisse-le tiédir.', 'Cuis le saumon 12 minutes au four à 180 °C, émiette-le.', 'Cuis les edamame 4 minutes à l’eau bouillante, coupe le concombre en dés.', 'Monte les bowls : riz, saumon, edamame, concombre, un filet de sauce soja. Se mange froid.'],
+ cabicurry: ['Cuis le riz.', 'Fais revenir les courgettes en dés 5 minutes avec 1 c. à c. de curry.', 'Verse le lait de coco, pose le cabillaud en morceaux dessus, couvre 8 minutes à feu doux.', 'Répartis avec le riz.'],
+ nicoise: ['Cuis les pommes de terre 20 minutes, les haricots verts 8 minutes, les œufs 9 minutes.', 'Laisse refroidir, coupe pommes de terre et tomates en morceaux.', 'Ajoute le thon émietté et les œufs en quartiers.', 'Assaisonne avec l’huile, du vinaigre, sel et poivre au moment de manger.'],
+ crevpates: ['Cuis les pâtes.', 'Fais revenir 2 gousses d’ail hachées dans l’huile 1 minute.', 'Ajoute les tomates, mijote 8 minutes, puis les crevettes 4 minutes.', 'Mélange avec les pâtes égouttées.'],
+ basquaise: ['Fais dorer les hauts de cuisse 5 minutes de chaque côté dans une cocotte.', 'Ajoute oignons et poivrons en lanières, 5 minutes.', 'Verse les tomates, sel, poivre, piment d’Espelette, couvre et mijote 25 minutes.', 'Cuis le riz et répartis.'],
+ couscous: ['Dans une grande casserole, fais dorer le poulet en morceaux.', 'Ajoute carottes, courgettes en gros morceaux, tomates, 1 c. à c. de ras el hanout et 1 l d’eau, cuis 30 minutes.', 'Ajoute les pois chiches rincés 5 minutes avant la fin.', 'Prépare la semoule avec le même volume d’eau bouillante salée, couvre 5 minutes, égraine.'],
+ lasagnebol: ['Fais revenir l’oignon puis le bœuf, ajoute les tomates, mijote 15 minutes.', 'Fais une béchamel légère : chauffe le lait avec 1 c. à s. de maïzena délayée, remue jusqu’à ce que ça épaississe, sel, muscade.', 'Dans le plat : sauce, feuilles, béchamel, et recommence. Finis par le fromage.', '35 minutes au four à 180 °C, laisse tiédir avant de couper.'],
+ champpoulet: ['Cuis les pâtes.', 'Saisis le poulet en dés 6 minutes, retire-le.', 'Dans la même poêle, fais revenir oignon et champignons émincés 6 minutes.', 'Remets le poulet, ajoute la crème, sel, poivre, 2 minutes, et mélange avec les pâtes.'],
+ aubergine: ['Préchauffe le four à 200 °C. Coupe les aubergines en deux, creuse-les, 15 minutes au four.', 'Fais revenir le bœuf avec la chair d’aubergine hachée et les tomates, 10 minutes.', 'Cuis la semoule, mélange-en la moitié à la farce.', 'Remplis les aubergines, mozzarella dessus, 15 minutes au four. Sers avec le reste de semoule.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
 const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
@@ -172,7 +208,7 @@ const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
 const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
-const LAIT = /yaourt|creme|fromage|feta|lait(?! de coco)|beurre/;
+const LAIT = /yaourt|creme|fromage|feta|mozzarella|ricotta|cottage|lait(?! de coco)|beurre/;
 const PORC = /porc|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
 /* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */

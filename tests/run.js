@@ -45,6 +45,22 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Catalogue de plats');
+ { const { p } = await fresh();
+  const r = await p.evaluate(() => ({ n: RP.PLATS.length, sansEtapes: RP.PLATS.filter(d => !RP.etapes(d.id).length).map(d => d.id),
+   ingInconnu: RP.PLATS.flatMap(d => Object.keys(d.ing).filter(n => !RP.ING[n]).map(n => d.id + ':' + n)),
+   horsBornes: RP.PLATS.filter(d => !d.tags.includes('soir') && (d.kcal < 340 || d.kcal > 720)).map(d => `${d.id} ${d.kcal}`),
+   peuProt: RP.PLATS.filter(d => d.p < (d.tags.includes('soir') ? 20 : 25)).map(d => `${d.id} ${d.p}`), vege: RP.PLATS.filter(d => d.tags.includes('vege')).length,
+   ids: new Set(RP.PLATS.map(d => d.id)).size }));
+  check('au moins 60 plats', r.n >= 60, r.n);
+  check('pas deux plats avec le même identifiant', r.ids === r.n);
+  check('chaque plat a ses étapes', !r.sansEtapes.length, r.sansEtapes.join(', '));
+  check('chaque ingrédient a ses valeurs', !r.ingInconnu.length, r.ingInconnu.join(', '));
+  check('plats principaux entre 340 et 720 kcal', !r.horsBornes.length, r.horsBornes.join(', '));
+  check('protéines : 25 g par plat, 20 g pour un soir léger', !r.peuProt.length, r.peuProt.join(', '));
+  check('au moins 10 plats végétariens', r.vege >= 10, r.vege);
+  await p.close(); }
+
  console.log('Charges muscu');
  { const { p } = await fresh();
   const r = await p.evaluate(() => {
