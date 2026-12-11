@@ -109,7 +109,9 @@ function menu() {
 
 /* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */
 let CK = null, WL = null, TM = null;
-const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = window.RP?.byId?.(id); if (!d) return; const et = window.RP.etapes(id); (et.length ? et : ['Prépare ce plat selon ta recette.']).forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: et.length || 1, t })); }); return out; };
+const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = window.RP?.byId?.(id); if (!d) return; const et = window.RP.etapes(id); const L = [...(et.length ? et : ['Prépare ce plat selon ta recette.'])], po = window.RP.portions?.(id) || [];
+ if (po.length) L.push(`Remplis les boîtes. Par repas : ${po.map(x => `${x.name} ${x.long} (environ ${x.g} g)`).join(', ')}.`);
+ L.forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: L.length, t })); }); return out; };
 const minsIn = t => { const m = String(t).match(/(\d+)\s*(?:à\s*\d+\s*)?min/); return m ? +m[1] : 0; };
 function cook(ids, title) {
  const RP = window.RP; if (!RP?.byId) return;

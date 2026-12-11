@@ -715,3 +715,4 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
  html.th-dark:root{--mut:#CDD5CE;--bd:#6E7A71}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){html:not(.th-light):root{--mut:#CDD5CE;--bd:#6E7A71}}
+.tf-por{display:block;color:var(--pri);font-size:var(--t-s);font-weight:500;margin-top:2px}
