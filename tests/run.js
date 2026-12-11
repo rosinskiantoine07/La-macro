@@ -1,0 +1,74 @@
+/* Tests des calculs de Toque & Forme : étapes de la semaine, liste de courses, portions, charges muscu, abonnement.
+   Lancer : node tests/run.js   (il faut Playwright et Chrome : npm i -g playwright && npx playwright install chromium) */
+const path = require('path'), fs = require('fs');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright'); }
+const ROOT = path.resolve(__dirname, '..'), url = 'file://' + path.join(ROOT, 'conditions.html');
+const chrome = ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+let ok = 0, ko = 0;
+const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+
+(async () => {
+ const b = await pw.chromium.launch(chrome ? { executablePath: chrome } : {});
+ const fresh = async (abo = '') => {
+  const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { S: {}, setMany: o => { for (const k in o) { const ks = k.split('.'); let c = MM.S; ks.slice(0, -1).forEach(x => c = c[x] = c[x] || {}); if (o[k] === undefined) delete c[ks.at(-1)]; else c[ks.at(-1)] = o[k]; } }, rerender() {}, toast() {} }; window.MX = { me: () => 'a' }; });
+  for (const f of ['repas.js', 'muscu.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'abo.js'), 'utf8').replace("const RC_KEY = '';", `const RC_KEY = '${abo}';`) });
+  return { p, errs };
+ };
+
+ console.log('Repas et courses');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const wk = RP.weekKey(), ids = RP.PLATS.slice(0, 3).map(x => x.id), o = {};
+   const lit = h => { const d = document.createElement('div'); d.innerHTML = h; return { p: [...d.querySelectorAll('.card button.p.big')].map(x => x.textContent.trim()), cuit: d.querySelectorAll('[data-rp=cuit]').length }; };
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2600 } }, b: { name: 'Julie', part: 'auto', targets: { kcal: 1800 } } };
+   MM.S.mxmp = { [wk]: { d: ids, c: 'midi', k: [] } };
+   o.acheter = lit(RP.view()); o.reste = RP.restants();
+   const keys = [...document.createRange().createContextualFragment(RP.courses()).querySelectorAll('[data-k]')].map(x => x.dataset.k);
+   MM.S.mxlc = { [wk]: Object.fromEntries(keys.map(k => [k, 1])) }; o.reste2 = RP.restants(); o.cuisiner = lit(RP.view());
+   MM.S.mxmp[wk].k = ids; o.manger = lit(RP.view());
+   o.slots = RP.slots(RP.plan()).length; MM.S.mxmp[wk].c = 'both'; o.slots2 = RP.slots(RP.plan()).length;
+   MM.S.mxmp[wk].c = 'midi';
+   o.por = ids.map(id => RP.portions(id, RP.plan()));
+   return o; });
+  check('étape Acheter : un seul bouton principal, la liste', r.acheter.p.length === 1 && /Ma liste · \d+ à acheter/.test(r.acheter.p[0]), JSON.stringify(r.acheter.p));
+  check('étape Acheter : pas de « J’ai cuisiné »', r.acheter.cuit === 0);
+  check('la liste de courses n’est pas vide', r.reste > 0, r.reste);
+  check('tout coché : plus rien à acheter', r.reste2 === 0, r.reste2);
+  check('étape Cuisiner : le plan de cuisson est le bouton principal', r.cuisiner.p.length === 1 && /Plan de cuisson/.test(r.cuisiner.p[0]), JSON.stringify(r.cuisiner.p));
+  check('étape Cuisiner : « J’ai cuisiné » sur chaque plat', r.cuisiner.cuit === 3);
+  check('étape Manger : plus de bouton principal', r.manger.p.length === 0);
+  check('midis : 5 repas, midis et soirs : 10', r.slots === 5 && r.slots2 === 10, `${r.slots}/${r.slots2}`);
+  check('portions : une par personne et par plat', r.por.every(x => x.length === 2), JSON.stringify(r.por.map(x => x.length)));
+  check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Charges muscu');
+ { const { p } = await fresh();
+  const r = await p.evaluate(() => {
+   const x = { ex: 'Squat', s: 3, lo: 8, hi: 12, inc: 2.5 }, log = rs => { MM.S.mxml = { a: { e1: { d: '2026-12-01', t: '10:00', ex: 'Squat', kg: 60, rs } } }; return MU._advice(x); };
+   return { first: (MM.S.mxml = {}, MU._advice(x)), top: log([12, 12, 12]), mid: log([10, 9, 8]), low: log([6, 5, 5]) }; });
+  check('premier essai : pas de charge imposée', r.first.first === 1);
+  check('toutes les séries au max : +2,5 kg', r.top.kg === 62.5, r.top.kg);
+  check('séries pas toutes au max : même charge', r.mid.kg === 60, r.mid.kg);
+  check('trop dur : on ne monte pas', r.low.kg === 60, r.low.kg);
+  await p.close(); }
+
+ console.log('Abonnement');
+ { const { p } = await fresh();
+  const r = await p.evaluate(() => [AB.premium, AB.gate('plats', 9), AB.gate('cuisson'), AB.gate('prog')]);
+  check('tant que l’abonnement est coupé, tout est gratuit', r.every(Boolean), JSON.stringify(r));
+  await p.close(); }
+ { const { p } = await fresh('test');
+  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
+  check('gratuit : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
+  check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const plans = await p.evaluate(() => [...document.querySelectorAll('[data-ab=plan]')].map(x => x.textContent.trim()));
+  check('deux formules : Solo et Famille', plans.join(',') === 'Solo,Famille', plans.join(','));
+  await p.close(); }
+
+ await b.close();
+ console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
+})();

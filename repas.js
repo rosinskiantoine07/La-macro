@@ -458,18 +458,18 @@ document.addEventListener('click', async e => {
  if (a === 'pick') openPick();
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
- else if (a === 'imp') { if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
+ else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { NEW = { nom: '', rows: [{ n: '', g: '' }, { n: '', g: '' }, { n: '', g: '' }] }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
- else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else SEL.push(id); recette(); }
+ else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
  else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
   const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { m?.setMany?.({ [`mxpl.${b.dataset.id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + b.dataset.id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé'); }
- else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else SEL.push(id); sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
+ else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
@@ -485,14 +485,14 @@ document.addEventListener('click', async e => {
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
- else if (a === 'rand') { const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.includes(d.id) && !refus(d, who).length);
+ else if (a === 'rand') { if (window.AB && !AB.gate('plats', SEL.length + 1)) return; const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.includes(d.id) && !refus(d, who).length);
   if (!L.length) return m?.toast?.(b.dataset.v === 'mine' ? 'Tous tes plats sont déjà choisis' : 'Plus aucun plat qui plaise à tout le monde');
   const pool = L.flatMap(d => fans(d, who).length ? [d, d, d] : [d]), d = pool[Math.floor(Math.random() * pool.length)];
   SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
- else if (a === 'cookplan') { const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
- else if (a === 'cookone') { const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
+ else if (a === 'cookplan') { if (window.AB && !AB.gate('cuisson')) return; const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
+ else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
