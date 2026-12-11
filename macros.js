@@ -436,7 +436,7 @@ function vJour() {
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
   <div class="mx-eq"><div><span>Objectif</span><b>${fmt(T.kcal)}</b></div><div><span>Mangé</span><b>${fmt(t.kcal)}</b></div><div style="border-top:.5px solid var(--bd);padding-top:4px"><span>${rem < 0 ? 'Dépassé' : 'Reste'}</span><b>${fmt(Math.abs(rem))} kcal</b></div></div></div>${bars(t, T)}</div>`;
  { const a = actOf(day), st = Math.round(num(a?.steps)), G = +(window.RG?.get?.().pas) || 8000;
-  const demo = !(a && a.steps !== undefined) && !window.NATIVE && day === today(), sv = demo ? 6240 : st;
+  const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
  h += vCoach();
