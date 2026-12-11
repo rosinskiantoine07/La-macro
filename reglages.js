@@ -42,8 +42,8 @@ const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séanc
 
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
- let h = `<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
-  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Comme l’iPhone'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}
+ let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
+  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de l’iPhone.</p>
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}

@@ -564,7 +564,12 @@ function isSport(d) {
  if ((P()?.train?.days || []).includes(parseYmd(d).getDay())) return true;
  const a = actOf(d); return !!(a && num(a.ex) >= 30);
 }
+/* Jour de course (UX) : glucides en plus, +250 kcal sortie courte, +500 kcal sortie longue */
 function targetsFor(d) {
+ const t = targetsBase(d), k = window.UX?.runBonus?.(d) || 0;
+ return k ? { ...t, kcal: t.kcal + k, c: t.c + Math.round(k / 4), run: k } : t;
+}
+function targetsBase(d) {
  const b = targets(), tr = P()?.train, n = tr?.days?.length || 0, pct = tr?.pct || 0;
  if (!n || n >= 7 || !pct) return { ...b, type: null };
  const sp = isSport(d), delta = b.kcal * pct / 100, kcal = Math.round(sp ? b.kcal + delta : b.kcal - delta * n / (7 - n));
@@ -1403,6 +1408,9 @@ window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, get data() { return X; },
  who: () => P()?.name || '', ready: () => !!P(), hasTargets: () => !!P()?.targets, me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
- switchProfile: () => openSheet({ mode: 'pick' })
+ switchProfile: () => openSheet({ mode: 'pick' }),
+ left: () => { const t = totals(peek(today()).entries), T = targetsFor(today()); return { kcal: Math.round(T.kcal - t.kcal), p: Math.round(T.p - t.p) }; },
+ add: m => { day = today(); openSheet({ mode: 'add', meal: m || mealNow(), q: '' }); },
+ water: l => { const dd = dayOf(today()); dd.wl = Math.round((waterOf(dd) + l) * 100) / 100; delete dd.water; save(); rerender(); toast(`Eau : ${L(dd.wl)} aujourd’hui`); }
 };
 })();

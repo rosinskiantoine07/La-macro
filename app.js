@@ -13,9 +13,12 @@ const fmtCode = c => normCode(c).replace(/(.{4})(?=.)/g, '$1-');
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
 
 /* ---------- Messages ---------- */
-function toast(m) {
- let t = $('#toast');
- t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
+// act = { label, fn } : bouton « Annuler » (ou autre) dans le message, qui reste alors plus longtemps
+function toast(m, act) {
+ const t = $('#toast'); t.textContent = '';
+ const sp = document.createElement('span'); sp.textContent = m; t.appendChild(sp);
+ if (act?.fn) { const b = document.createElement('button'); b.className = 'tf-tb'; b.textContent = act.label || 'Annuler'; b.addEventListener('click', () => { t.style.display = 'none'; act.fn(); }); t.appendChild(b); }
+ t.style.display = 'flex'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', act?.fn ? 8000 : 5500);
 }
 
 /* ---------- Données du foyer (Supabase de Menu Maison) ---------- */
@@ -173,7 +176,9 @@ const IC = {
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
-const NAV = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
+const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
+// Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
+const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
  if (!S) return;
@@ -189,16 +194,17 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.RP) { const c = (window.MU?.card?.() || '') + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
+  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
+  if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
 /* Accord explicite pour les données de santé (RGPD art. 9), une fois par profil, avant toute saisie */
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${NAV.map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus ${tab === 'reglages' ? 'on' : ''}" data-lm="tab" data-t="reglages" aria-label="Réglages et personnalisation"${tab === 'reglages' ? ' aria-current="page"' : ''}>${svg(IC.reg, 26)}</button></nav>`);
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
  if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.TU?.maybe?.(tab);
 }
@@ -362,7 +368,8 @@ document.addEventListener('click', e => {
  else if (a === 'stdone') { stravaShown = false; history.replaceState(null, '', location.pathname); tab = 'jour'; render(); }
  else if (a === 'copycode') { (navigator.clipboard?.writeText(fmtCode(newCode || CODE)) || Promise.reject()).then(() => toast('Code copié : garde-le dans tes notes')).catch(() => toast(fmtCode(newCode || CODE))); }
  else if (a === 'copylink') { (navigator.clipboard?.writeText(window._lmLink) || Promise.reject()).then(() => toast('Lien copié : envoie-le par message')).catch(() => toast(window._lmLink)); }
- else if (a === 'who') window.MX?.switchProfile?.();
+ else if (a === 'who') { if (window.UX) UX.menu(); else window.MX?.switchProfile?.(); }
+ else if (a === 'plus') { if (window.UX) UX.quick(); else MM.go('reglages'); }
  else if (a === 'okyes') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.ok`]: { v: 1, at: new Date().toISOString().slice(0, 10) } }); }
  else if (a === 'okno') { const n = $('#ok-no'); if (n) n.hidden = false; }
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }

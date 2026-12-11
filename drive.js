@@ -40,7 +40,7 @@ function view() {
  if (!MX()?.ready()) return MX().view('jour');
  const ps = products(), n = st => ps.filter(p => p.st === st).length, todo = ps.filter(p => (p.st === 'none' || p.st === 'avg') && !p.fp?.no).length;
  let h = `<div class="card"><div class="mx-mh"><h3>Ce que vous mangez vraiment</h3></div>
- <p class="mut" style="margin-top:0">Prends en photo ta commande drive (capture d’écran de ton appli drive, panier ou ticket) : je repère les produits et je cherche leurs valeurs exactes.</p>
+ <p class="mut" style="margin-top:0">Une photo de ta commande, et l’app trouve les valeurs exactes.</p>
  <div class="mx-qa" style="margin:0"><label class="p mx-ib dr-file">${ic(I.photo)}Photo de la commande<input type="file" id="drimg" accept="image/*" multiple></label><button class="mx-ib" data-dr="paste">${ic(I.paste)}Coller le texte</button></div>
  <div id="drst" class="mx-st" role="status">${busy ? esc(busy) : ''}</div>
  <div class="mx-stats" style="margin-top:4px"><div><b>${ps.length}</b>produits du foyer</div><div><b>${n('exact')}</b>valeurs exactes</div></div>
