@@ -291,7 +291,7 @@ const IC = {
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
 /* Sites ajoutés par le foyer (Réglages) : mxdrv.<id> = { n, u, t } */
-const drives = () => [...DRIVES, ...Object.entries(S().mxdrv || {}).filter(([, x]) => x?.n && x?.u).sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, x]) => [x.n, x.u, id])];
+const drives = () => [...DRIVES, ...Object.entries(S().mxdrv || {}).filter(([, x]) => x?.n && /^https?:\/\/[^\s]+$/i.test(x?.u || ''))  /* liens web sécurisés seulement */.sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, x]) => [x.n, x.u, id])];
 
 /* ---------- Écran Repas ---------- */
 /* Où en est la semaine : Choisir → Acheter → Cuisiner → Manger */

@@ -585,7 +585,9 @@ h4.tf-lab{margin:16px 0 6px}
 .tf-rap{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}.tf-rap:last-of-type{border-bottom:0}
 .tf-rap input[type=time]{width:auto;min-width:96px;padding:6px 8px}
 .tf-aide{display:flex;flex-wrap:wrap;gap:8px}.tf-aide a.s{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
-.tf-dang{color:#D93B30}
+.tf-dang{color:#B42318}
+:root.th-dark .tf-dang{color:#FF8A80}
+@media (prefers-color-scheme:dark){:root:not(.th-light) .tf-dang{color:#FF8A80}}
 .tf-fav{order:-1}
 html.no-motion *,html.no-motion *::before,html.no-motion *::after{animation:none!important;transition:none!important}
 html.gros button,html.gros .seg button,html.gros input{min-height:52px}html.gros .chips button{min-height:46px;padding-left:16px;padding-right:16px}

@@ -72,7 +72,7 @@ function parse(d, ING) {
 }
 async function fetchRec(url) {
  const f = window.MM?.fn; if (!f?.url) throw new Error('hors-ligne');
- const r = await fetch(`${f.url}/functions/v1/recette`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key }, body: JSON.stringify({ url }) });
+ const r = await fetch(`${f.url}/functions/v1/recette`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
  const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'lecture'); return j;
 }
 window.RI = { parse, fetch: fetchRec, nrm };

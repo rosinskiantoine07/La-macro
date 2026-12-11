@@ -50,6 +50,8 @@ const tfApi = fid => ({ get: () => trpc('tf_get', { p_foyer: fid }), patch: ops 
 function setPath(o, p, v) { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; }
 function delPath(o, p) { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; }
 
+/* Bibliothèque Supabase copiée dans l'app (version figée) : aucun code chargé depuis un autre site */
+const loadSB = () => window.supabase ? Promise.resolve(window.supabase) : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/supabase-2.120.0.js'; s.onload = () => ok(window.supabase); s.onerror = ko; document.head.appendChild(s); });
 let S = null, CODE = null, store = null;
 // api : { get, patch(ops), url, key, chan } — ancien espace par code (Menu Maison) ou serveur Toque & Forme (comptes)
 const codeApi = code => ({ get: () => rpc('nc_get', { p_code: code }), patch: ops => rpc('nc_patch', { p_code: code, p_ops: ops }), url: SUPA_URL, key: SUPA_KEY, chan: 'ch:' + normCode(code) });
@@ -57,7 +59,7 @@ async function supaStore(code, cb, api = codeApi(code)) {
  let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
  const r = await api.get(); if (r) { d = r.data; rev = r.rev; }
  const pull = async () => { if (busy) return; const r = await api.get().catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
- const live = async () => { try { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
+ const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
  return {
   exists: () => !!d,
   start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
@@ -112,7 +114,7 @@ function foyerProducts() {
 let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
- setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
+ setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
  tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
@@ -401,7 +403,9 @@ window.addEventListener('DOMContentLoaded', () => {
 (() => {
  const SEL = '.seg button,.chips button,.mx-type button,.mx-wd button,.mu-dur button,.mx-seg button';
  let t = 0;
- const mark = () => { t = 0; document.querySelectorAll(SEL).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
+ /* Plan des titres sans saut de niveau pour les lecteurs d'écran (h1 puis h3 → lu comme niveau 2) */
+ const levels = () => { let last = 0; document.querySelectorAll('#app h1,#app h2,#app h3,#app h4,.sheet h2,.sheet h3,.sheet h4').forEach(h => { const n = +h.tagName[1]; if (n > last + 1) { h.setAttribute('aria-level', last + 1); last = last + 1; } else { h.removeAttribute('aria-level'); last = n; } }); };
+ const mark = () => { t = 0; levels(); document.querySelectorAll(SEL).forEach(b => { if (b.getAttribute('role') === 'tab') return; const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
  new MutationObserver(() => { if (!t) t = requestAnimationFrame(mark); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 })();
 // Accessibilité des fenêtres (feuilles du bas) : quand l'une s'ouvre, VoiceOver et le clavier y entrent ;

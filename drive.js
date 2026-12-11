@@ -180,7 +180,7 @@ function draw() {
   <div class="row" style="margin-top:10px"><input id="drean" inputmode="numeric" placeholder="Ou le code-barres (chiffres)" autocomplete="off"><button data-dr="ean">OK</button></div>
   <details style="margin-top:12px"><summary class="mut">Saisir les valeurs de l’étiquette</summary>
   <form id="drf" class="mx-form" style="margin-top:8px"><label>Énergie (kcal)<input name="kcal" inputmode="decimal" value="${v ? r0(v.kcal) : ''}"></label><label>Protéines (g)<input name="p" inputmode="decimal" value="${v ? v.p : ''}"></label><label>Glucides (g)<input name="c" inputmode="decimal" value="${v ? v.c : ''}"></label><label>Lipides (g)<input name="f" inputmode="decimal" value="${v ? v.f : ''}"></label><button class="p w" type="submit">Enregistrer pour le foyer</button></form></details>
-  ${p.fp ? '<button class="big" data-dr="reset" style="margin-top:12px;color:#FF3B30">Revenir aux valeurs moyennes</button>' : ''}`;
+  ${p.fp ? '<button class="big tf-dang" data-dr="reset" style="margin-top:12px">Revenir aux valeurs moyennes</button>' : ''}`;
  }
 }
 const cands = r => r.length ? r.slice(0, 12).map((f, i) => `<button class="dr-cand" data-dr="pick" data-i="${i}"><span><b>${esc(f.name)}</b><small>${esc(f.brand || '')}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`).join('') : '<p class="mut">Rien trouvé : essaie moins de mots, ou le code-barres.</p>';
