@@ -148,27 +148,6 @@ const IC = {
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
 const NAV = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
-const JOURS = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-/* Repas : les 7 prochains jours du menu du foyer (lecture seule dans cette version) */
-function repasView() {
- const z = n => String(n).padStart(2, '0'), rows = [];
- for (let i = 0; i < 7; i++) {
-  const d = new Date(); d.setDate(d.getDate() + i); const k = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, m = MM.meal(k);
-  const slot = (s, l) => MM.offS(m, s) ? `<span class="tf-slot mut"><small>${l}</small>Dehors</span>` : `<span class="tf-slot"><small>${l}</small>${m[s] ? esc(String(m[s])) : '<em class="mut">À choisir</em>'}</span>`;
-  rows.push(`<div class="tf-day"><b>${i === 0 ? 'Aujourd’hui' : i === 1 ? 'Demain' : JOURS[d.getDay()]}</b>${slot('midi', 'Midi')}${slot('soir', 'Soir')}</div>`);
- }
- const np = MM.plats().length;
- return `<h2>Les 7 prochains jours</h2><div class="card tf-week">${rows.join('')}</div>
- <h2>Plats</h2><div class="card"><p style="margin:0">${np ? `${np} plat${np > 1 ? 's' : ''} enregistré${np > 1 ? 's' : ''} dans le foyer.` : 'Aucun plat enregistré pour l’instant.'}</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le choix des plats de la semaine et les portions arrivent dans la prochaine version.</p></div>`;
-}
-/* Courses : la liste du foyer, puis les produits de référence (drive) */
-function coursesView() {
- const L = Object.values(S?.liste || {}).map(x => ({ n: x.n || x.t || '', q: x.q || x.r || '', ok: !!(x.ok || x.c || x.done) })).filter(x => x.n);
- const todo = L.filter(x => !x.ok);
- const list = L.length ? `<ul class="tf-list">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${esc(x.n)}</span>${x.q ? `<small class="mut">${esc(String(x.q))}</small>` : ''}</li>`).join('')}</ul>` : '<p class="mut" style="margin:0">La liste est vide.</p>';
- return `<h2>Ma liste${todo.length ? ` · ${todo.length} à acheter` : ''}</h2><div class="card">${list}</div>${window.DR ? DR.view() : ''}`;
-}
-
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
  if (!S) return;
@@ -181,7 +160,7 @@ function render() {
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'repas' ? repasView() : tab === 'courses' ? coursesView() : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ try { v = tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : '') + (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  const who = window.MX?.who?.();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'prog' ? 'on' : ''}" data-lm="tab" data-t="prog" aria-label="Progrès">${svg(IC.prog, 22)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
