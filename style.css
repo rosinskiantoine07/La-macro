@@ -351,7 +351,8 @@ button.s::after,.mx-x::after,.mu-del::after,.mu-q::after,.mx-step.sm button::aft
 
 /* Accueil du premier lancement */
 .lm-wel{max-width:440px;margin:0 auto;padding:calc(8vh + env(safe-area-inset-top)) 4px 24px;text-align:center}
-.lm-wel .lm-logo{width:104px;height:104px;margin:0 auto 6px;border-radius:30px;background:var(--ink);color:#8FD3B0}
+.lm-wel .lm-logo{width:104px;height:104px;margin:0 auto 6px;border-radius:24px;overflow:hidden;box-shadow:0 8px 24px rgba(23,71,58,.25)}
+.lm-wel .lm-logo img{width:100%;height:100%;display:block}
 .lm-wel h1.lm-t{font:700 min(calc(44*var(--u)),58px)/1 var(--fd)!important;margin:14px 0 6px!important}
 .lm-sub{color:var(--mut);margin:0 0 26px;font-size:var(--t-l)}
 .lm-feat{list-style:none;margin:0 0 28px;padding:0;text-align:left;display:grid;gap:16px}

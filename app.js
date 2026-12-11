@@ -228,9 +228,9 @@ function pinScreen(msg) {
   ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Séances prêtes, exercice par exercice, charges qui montent quand tu progresses.']
  ];
  $('#app').innerHTML = `<div class="lm-wel">
-  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1>
-  <p class="lm-sub">Calories, protéines et muscu, sans prise de tête.</p>
+  <p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>
   <ul class="lm-feat">${F.map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <button class="p big" data-lm="create">Commencer</button>
   <details class="lm-has" ${open ? 'open' : ''}><summary>J’ai déjà un code</summary>
@@ -271,11 +271,11 @@ function codeScreen() {
 
 /* ---------- Écrans de connexion (serveur Toque & Forme) ---------- */
 const FEAT = () => [
- ['<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>', 'Repas de la semaine et courses', 'Choisis tes plats : portions et liste de courses se calculent toutes seules.'],
+ [IC.repas, 'Repas de la semaine et courses', 'Choisis tes plats : portions et liste de courses se calculent toutes seules.'],
  ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>', 'Des objectifs faits pour toi', 'Calories et protéines selon ton profil, plus hauts les jours de sport.'],
  ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Programmes prêts, exercice par exercice, charges qui montent quand tu progresses.']];
 const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').innerHTML = `<div class="lm-wel">
-  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
   <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
 function loginScreen(msg) {
