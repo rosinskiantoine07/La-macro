@@ -1,4 +1,4 @@
-/* La MACRO — coquille de l'appli
+/* Toque & Forme — coquille de l'appli
    Se connecte au foyer Menu Maison (même code) : lit menus, plats et produits du drive,
    et n'écrit QUE sous les chemins « mx… » (profils, activité, produits analysés). */
 (() => {
@@ -13,23 +13,51 @@ const fmtCode = c => normCode(c).replace(/(.{4})(?=.)/g, '$1-');
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
 
 /* ---------- Messages ---------- */
-function toast(m) {
- let t = $('#toast');
- t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 4500);
+// act = { label, fn } : bouton « Annuler » (ou autre) dans le message, qui reste alors plus longtemps
+function toast(m, act) {
+ const t = $('#toast'); t.textContent = '';
+ const sp = document.createElement('span'); sp.textContent = m; t.appendChild(sp);
+ if (act?.fn) { const b = document.createElement('button'); b.className = 'tf-tb'; b.textContent = act.label || 'Annuler'; b.addEventListener('click', () => { t.style.display = 'none'; act.fn(); }); t.appendChild(b); }
+ t.style.display = 'flex'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', act?.fn ? 8000 : 5500);
 }
 
 /* ---------- Données du foyer (Supabase de Menu Maison) ---------- */
 const rpc = (f, b) => fetch(`${SUPA_URL}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
  .then(async r => { if (!r.ok) throw new Error((await r.text()).slice(0, 160)); return r.json(); });
+/* ---------- Serveur Toque & Forme : comptes (code reçu par e-mail) et foyers protégés ----------
+   Tant que TF_URL est vide, l'app reste sur l'ancien espace par code. Voir server/supabase/LISEZMOI.md */
+const TF_URL = 'https://byiiqvrbcjozbvryfnbs.supabase.co';
+const TF_KEY = 'sb_publishable_wjCMNX9Mn3y_ZsGSWf9G8w_2gIgnbXn';
+const TF = !!(TF_URL && TF_KEY);
+let SESS = (() => { try { return JSON.parse(LS.get('tf_sess') || sessionStorage.getItem('tf_sess')) || null; } catch (e) { return null; } })(), FOYER = LS.get('tf_foyer') || null, EMAIL = '';
+const authCall = (path, body) => fetch(`${TF_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+ .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'erreur ' + r.status); return j; });
+const saveSess = j => { SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; const keep = LS.get('tf_keep') !== '0'; if (keep) LS.set('tf_sess', JSON.stringify(SESS)); else { LS.del('tf_sess'); try { sessionStorage.setItem('tf_sess', JSON.stringify(SESS)); } catch (e) {} } };
+let refreshing = null;
+async function tfToken() {
+ if (!SESS) throw new Error('non connecté');
+ if (Date.now() > SESS.exp) { refreshing = refreshing || authCall('token?grant_type=refresh_token', { refresh_token: SESS.rt }).then(saveSess).finally(() => { refreshing = null; }); await refreshing; }
+ return SESS.at;
+}
+async function trpc(f, b = {}) {
+ const go = async () => fetch(`${TF_URL}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: TF_KEY, Authorization: 'Bearer ' + await tfToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(b) });
+ let r = await go(); if (r.status === 401 && SESS) { SESS.exp = 0; r = await go(); }
+ if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || 'erreur ' + r.status); }
+ const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+const tfApi = fid => ({ get: () => trpc('tf_get', { p_foyer: fid }), patch: ops => trpc('tf_patch', { p_foyer: fid, p_ops: ops }), url: TF_URL, key: TF_KEY, chan: 'tf:' + fid });
+
 function setPath(o, p, v) { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; }
 function delPath(o, p) { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; }
 
 let S = null, CODE = null, store = null;
-async function supaStore(code, cb) {
+// api : { get, patch(ops), url, key, chan } — ancien espace par code (Menu Maison) ou serveur Toque & Forme (comptes)
+const codeApi = code => ({ get: () => rpc('nc_get', { p_code: code }), patch: ops => rpc('nc_patch', { p_code: code, p_ops: ops }), url: SUPA_URL, key: SUPA_KEY, chan: 'ch:' + normCode(code) });
+async function supaStore(code, cb, api = codeApi(code)) {
  let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
- const r = await rpc('nc_get', { p_code: code }); if (r) { d = r.data; rev = r.rev; }
- const pull = async () => { if (busy) return; const r = await rpc('nc_get', { p_code: code }).catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
- const live = async () => { try { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); const sb = createClient(SUPA_URL, SUPA_KEY); ch = sb.channel('f' + (await sha('ch:' + normCode(code))).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
+ const r = await api.get(); if (r) { d = r.data; rev = r.rev; }
+ const pull = async () => { if (busy) return; const r = await api.get().catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
+ const live = async () => { try { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
  return {
   exists: () => !!d,
   start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
@@ -38,7 +66,7 @@ async function supaStore(code, cb) {
    const bad = Object.keys(o).filter(p => !/^mx[a-z]*\./.test(p)); if (bad.length) { console.warn('Écriture refusée', bad); return Promise.resolve(); }
    const ops = Object.entries(o).map(([p, v]) => v === undefined ? { p, d: true } : { p, v });
    Object.entries(o).forEach(([p, v]) => v === undefined ? delPath(d, p) : setPath(d, p, v)); cb(structuredClone(d)); busy++;
-   q = q.then(() => { const prev = rev; return rpc('nc_patch', { p_code: code, p_ops: ops }).then(nr => { rev = nr !== prev + 1 ? -1 : nr; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }); })
+   q = q.then(() => { const prev = rev; return api.patch(ops).then(nr => { rev = nr !== prev + 1 ? -1 : nr; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }); })
     .catch(() => toast('Pas de connexion : la dernière modification n’est pas enregistrée'))
     .finally(() => { busy--; if (rev === -1) pull(); });
    return q;
@@ -84,12 +112,13 @@ function foyerProducts() {
 let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
- setMany: o => store?.setMany(o), supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return CODE; } },
+ setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
+ tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
- sync: t => { if (tab !== 'drive' && tab !== 'muscu' && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
+ sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
-/* ---------- Activité envoyée par le Raccourci « La MACRO Santé » (#sante?c=…&p=…&act=…) ---------- */
+/* ---------- Activité envoyée par le Raccourci « Toque & Forme Santé » (#sante?c=…&p=…&act=…) ---------- */
 const SANTE = (() => { const h = location.hash; if (!h.startsWith('#sante')) return null; const q = new URLSearchParams(h.slice(h.indexOf('?') + 1)); return { c: q.get('c'), p: q.get('p'), v: { act: q.get('act') || '0', rest: q.get('rest') || '0', steps: q.get('steps') || '0', ex: q.get('ex') || '0', w: parseWorkouts(q.get('w')) } }; })();
 /* Séances envoyées par le raccourci : « Type~Début~Durée~Valeur Unité » séparées par « ; »
    Les formats varient selon la langue de l'iPhone : on reconnaît heures, durées et calories souplement. */
@@ -119,32 +148,37 @@ function stravaScreen() {
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
  <p class="mut">${ok ? `Compte ${esc(r.n || 'Strava')} relié au profil ${esc(S?.mxp?.[r.p]?.name || '')}. Tes séances arrivent dans le Journal.` : esc(why)}</p>
  <button class="p big" data-lm="stdone">Continuer</button>
- <p class="mut" style="font-size:13px;margin-bottom:0">Si tu utilises La MACRO depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin-bottom:0">Si tu utilises Toque & Forme depuis l’écran d’accueil, tu peux fermer cette page et y revenir.</p></div>`;
 }
 const ymdNow = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 function santeScreen() {
- const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis La MACRO → Objectifs.</div>'; return; }
+ const p = SANTE.p; if (!/^p[a-z0-9]+$/i.test(p || '')) { $('#app').innerHTML = '<div class="card lm-pin">Lien du raccourci incomplet : recopie l’adresse depuis Toque & Forme → Objectifs.</div>'; return; }
  if (!santeDone) { santeDone = true; const z = n => String(n).padStart(2, '0'), t = new Date();
   store.setMany({ [`mxa.${p}.${ymdNow()}`]: { ...SANTE.v, at: `${z(t.getHours())}:${z(t.getMinutes())}` } }); }
  const n = v => Math.round(parseFloat(String(v).replace(/[\s\u00a0\u202f]/g, '').replace(',', '.')) || 0).toLocaleString('fr-FR'), nw = SANTE.v.w.length;
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo">${svg('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 48)}</div><h2 class="lm-t">Activité envoyée</h2>
  <p class="mut">${n(SANTE.v.act)} kcal actives · ${n(SANTE.v.steps)} pas · ${n(SANTE.v.ex)} min d’exercice${nw ? ` · ${nw} séance${nw > 1 ? 's' : ''}` : ''}, pour ${esc(S?.mxp?.[p]?.name || 'ton profil')}.</p>
- <p class="mut" style="margin-bottom:0">Tu peux revenir dans La MACRO (écran d’accueil) : le Journal est à jour.</p></div>`;
+ <p class="mut" style="margin-bottom:0">Tu peux revenir dans Toque & Forme (écran d’accueil) : le Journal est à jour.</p></div>`;
 }
 
 /* ---------- Écrans ---------- */
 const IC = {
  jour: '<path d="M5 4h14v16H5z"/><path d="M9 4v16M12.5 9h3.5M12.5 13h3.5"/>',
  prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
- scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
+ reg: '<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M5 12h3M12 12h7"/><circle cx="10" cy="12" r="2.2"/>', scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
  muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+ repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
+ courses: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TITLES = { jour: 'Journal', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs' };
-
+const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
+const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
+// Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
+const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
 function render() {
  if (!S) return;
@@ -155,37 +189,64 @@ function render() {
  const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
  pending = false;
  if (tab === 'scan') tab = 'jour';
+ if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'drive' ? (window.DR ? DR.view() : '') : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : ''); }
+ try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+  if (tab === 'obj' && window.AB) v += AB.card();
+  if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
+  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
+  if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
+/* Accord explicite pour les données de santé (RGPD art. 9), une fois par profil, avant toute saisie */
+ const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
+ if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who">${esc(who)}</button>` : ''}${who ? `<button class="lm-gear ${tab === 'obj' ? 'on' : ''}" data-lm="tab" data-t="obj" aria-label="Objectifs et réglages">${svg(IC.obj, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav>${[['jour', 'Journal'], ['prog', 'Progrès'], ['scan', 'Scanner'], ['muscu', 'Muscu'], ['drive', 'Produits']].map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''} ${t === 'scan' ? 'lm-scan' : ''}"><b>${svg(IC[t])}</b>${l}</button>`).join('')}</nav>`);
- if (tab === 'drive') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
+if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
+ if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
+ window.TU?.maybe?.(tab);
 }
 
+function consentHTML() {
+ return `<div class="card tf-ok"><h3 style="margin:0 0 6px;font-size:var(--t-l)">Tes données de santé</h3>
+ <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b>. Ce sont des données de santé : on a besoin de ton accord.</p>
+ <ul class="tf-okl"><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Tu peux tout exporter ou tout supprimer à tout moment, dans Réglages.</li></ul>
+ <p class="mut" style="font-size:var(--t-s)">Détails dans la page <a href="confidentialite.html">Confidentialité</a>. L’app donne des estimations et ne remplace pas un médecin. Réservée aux 16 ans et plus.</p>
+ <button class="p big" id="ok-go" data-lm="okyes">J’accepte</button>
+ <button class="big" data-lm="okno" style="margin-top:8px">Je refuse</button>
+ <div id="ok-no" hidden><p class="mut" style="font-size:var(--t-s)">Sans ton accord, l’app ne peut pas garder ton journal ni ton suivi. Tu peux supprimer ce profil, ou revenir quand tu veux.</p><button class="big tf-dang" data-mx="delp">Supprimer ce profil</button></div></div>`;
+}
 function pinScreen(msg) {
  document.querySelector('nav')?.remove();
  const pre = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1] || '';
- $('#app').innerHTML = `<div class="card lm-pin">
-  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 56)}</div>
-  <h2 class="lm-t">La MACRO</h2>
-  <p class="mut" style="margin:0 0 16px">Calories, protéines et portions de chacun, reliées aux menus de votre foyer.</p>
-  <label class="mut" for="lmcode" style="display:block;text-align:left;font-size:13px;margin-bottom:4px">Code du foyer</label>
-  <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}" style="text-align:center;font-size:20px;letter-spacing:.06em">
-  ${msg ? `<p style="color:#FF3B30;font-size:14px">${esc(msg)}</p>` : ''}
-  <button class="p big" data-lm="join" style="margin-top:12px">Se connecter</button>
-  <p class="mut" style="font-size:13px">Le code est dans Menu Maison → Réglages. La MACRO lit les menus sans jamais les modifier.</p>
-  <div class="lm-or"><span>Pas de code ?</span></div>
-  <button class="big" data-lm="create">Créer un foyer</button>
-  <p class="mut" style="font-size:13px;margin-bottom:0">Pour utiliser La MACRO seul ou avec ta famille. Le code de ce foyer marche aussi dans Menu Maison si vous voulez les menus plus tard.</p></div>`;
+ const open = !!(msg || pre);
+ const F = [
+  ['<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>', 'Scanne tes produits', 'Code-barres ou nom : calories et macros exactes, grâce à Open Food Facts.'],
+  ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>', 'Des objectifs faits pour toi', 'Calculés selon ton profil, plus hauts les jours de sport.'],
+  ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Séances prêtes, exercice par exercice, charges qui montent quand tu progresses.']
+ ];
+ $('#app').innerHTML = `<div class="lm-wel">
+  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <h1 class="lm-t">Toque & Forme</h1>
+  <p class="lm-sub">Calories, protéines et muscu, sans prise de tête.</p>
+  <ul class="lm-feat">${F.map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
+  <button class="p big" data-lm="create">Commencer</button>
+  <details class="lm-has" ${open ? 'open' : ''}><summary>J’ai déjà un code</summary>
+   <label class="mut" for="lmcode">Code de ton espace ou de ton foyer Menu Maison</label>
+   <input id="lmcode" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" value="${esc(fmtCode(pre))}">
+   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+   <button class="big" data-lm="join">Se connecter</button>
+  </details>
+  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>
+ </div>`;
 }
 
 /* Nouveau foyer (sans Menu Maison) : même format, Menu Maison le complétera s'il est ouvert un jour avec ce code */
 const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map(x => A[x % A.length]).join(''); };
 async function createFoyer() {
- $('#app').innerHTML = '<div class="card mut lm-pin">Création du foyer…</div>';
+ $('#app').innerHTML = '<div class="card mut lm-pin" role="status">Préparation de ton espace…</div>';
  const z = n => String(n).padStart(2, '0'), d = new Date(); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
  const data = { plats: {}, menu: {}, liste: {}, rec: [], stock: {}, hab: [], debut: `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`, pret: null, v: 1, origin: 'la-macro' };
  try {
@@ -193,27 +254,105 @@ async function createFoyer() {
   while (tries++ < 3) { const ex = await rpc('nc_get', { p_code: code }).catch(() => null); if (!ex) break; code = genCode(); }
   await rpc('nc_create', { p_code: code, p_data: data });
   newCode = code; await connect(code);
- } catch (e) { pinScreen('Création impossible : vérifie la connexion. (' + e.message + ')'); }
+ } catch (e) { pinScreen('Impossible de créer ton espace : vérifie la connexion internet. (' + e.message + ')'); }
 }
 let newCode = null;
 function codeScreen() {
  const c = newCode, link = `${location.origin}${location.pathname}#rejoindre=${c}`;
  document.querySelector('nav')?.remove();
- $('#app').innerHTML = `<div class="card lm-pin"><h2 class="lm-t">Votre foyer est prêt</h2>
- <p class="mut">Garde ce code : il sert à retrouver vos données et à inviter quelqu’un.</p>
+ $('#app').innerHTML = `<div class="card lm-pin"><h2 class="lm-t">Ton espace est prêt</h2>
+ <p class="mut">Garde ce code : il sert à retrouver tes données sur un autre téléphone et à inviter ta famille si tu veux.</p>
  <div class="lm-code">${esc(fmtCode(c))}</div>
- <div class="row" style="margin:14px 0 6px"><button class="big" data-lm="copylink" style="flex:1">Copier le lien d’invitation</button></div>
- <p class="mut" style="font-size:13px">La personne ouvre le lien et choisit son profil, ou tape le code dans La MACRO.</p>
+ <div class="row" style="margin:14px 0 6px"><button class="big" data-lm="copycode" style="flex:1">Copier le code</button><button class="big" data-lm="copylink" style="flex:1">Lien d’invitation</button></div>
+ <p class="mut" style="font-size:var(--t-s)">Une personne invitée ouvre le lien et crée son propre profil : chacun garde son journal.</p>
  <button class="p big" data-lm="go">Continuer</button></div>`;
  window._lmLink = link;
 }
+
+/* ---------- Écrans de connexion (serveur Toque & Forme) ---------- */
+const FEAT = () => [
+ ['<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>', 'Repas de la semaine et courses', 'Choisis tes plats : portions et liste de courses se calculent toutes seules.'],
+ ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>', 'Des objectifs faits pour toi', 'Calories et protéines selon ton profil, plus hauts les jours de sport.'],
+ ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Programmes prêts, exercice par exercice, charges qui montent quand tu progresses.']];
+const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').innerHTML = `<div class="lm-wel">
+  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
+  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
+function loginScreen(msg) {
+ welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
+  <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
+  <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
+  ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+  <button class="p big" data-lm="tfsend">Recevoir mon code</button>`);
+}
+function otpScreen(msg) {
+ welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Regarde aussi dans les indésirables.</p>
+  <label class="mut" for="tfotp">Code reçu par e-mail</label>
+  <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" placeholder="123456">
+  ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+  <label class="tf-chk tf-keep"><input type="checkbox" id="tfkeep" ${LS.get('tf_keep') !== '0' ? 'checked' : ''}> Rester connecté sur cet appareil</label>
+  <button class="p big" data-lm="tfverify">Me connecter</button>
+  <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
+ setTimeout(() => $('#tfotp')?.focus(), 50);
+}
+async function tfSend() {
+ const m = ($('#tfmail')?.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return loginScreen('Écris une adresse e-mail valide.');
+ EMAIL = m; $('[data-lm=tfsend]')?.setAttribute('disabled', '');
+ try { await authCall('otp', { email: m, create_user: true }); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
+}
+async function tfVerify() {
+ const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
+ const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
+ try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
+}
+const oldCode = () => LS.get('lm_code');
+async function afterLogin(msg) {
+ $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Connexion…</div>';
+ try {
+  const inv = LS.get('tf_join'); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
+  const L = await trpc('tf_my_foyers');
+  if (!L?.length) return foyerScreen(msg);
+  if (!L.some(f => f.foyer_id === FOYER)) { FOYER = L[0].foyer_id; LS.set('tf_foyer', FOYER); }
+  await connectTF(FOYER);
+ } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } $('#app').innerHTML = `<div class="card lm-pin"><p>Connexion impossible : vérifie le réseau.</p><button class="p big" data-lm="tfretry">Réessayer</button></div>`; }
+}
+function foyerScreen(msg) {
+ const old = oldCode();
+ welcome(`<p>Connecté avec <b>${esc(SESS?.email || '')}</b>.</p>
+  <button class="p big" data-lm="tfcreate">Créer mon foyer</button>
+  ${old ? `<label class="tf-chk"><input type="checkbox" id="tfimport" checked> Reprendre mes données de l’ancien espace (code ${esc(fmtCode(old))})</label>` : ''}
+  <details class="lm-has" ${msg ? 'open' : ''}><summary>On m’a invité</summary>
+   <label class="mut" for="tfinv">Code d’invitation</label><input id="tfinv" autocomplete="off" autocapitalize="characters" placeholder="XXXXX-XXXXX">
+   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+   <button class="big" data-lm="tfjoin">Rejoindre le foyer</button></details>
+  <button class="s" data-lm="logout" style="margin-top:14px">Se déconnecter</button>`);
+}
+async function tfCreate() {
+ $('#app').innerHTML = '<div class="card mut lm-pin" role="status">Préparation de ton foyer…</div>';
+ let data = {};
+ if (oldCode() && $('#tfimport')?.checked !== false) { try { const r = await rpc('nc_get', { p_code: oldCode() }); Object.entries(r?.data || {}).forEach(([k, v]) => { if (/^mx[a-z]*$/.test(k)) data[k] = v; }); } catch (e) {} }
+ try { FOYER = await trpc('tf_create_foyer', { p_data: data }); LS.set('tf_foyer', FOYER); if (Object.keys(data).length) { LS.set('lm_code_old', oldCode()); LS.del('lm_code'); toast('Données reprises de l’ancien espace'); } await connectTF(FOYER); }
+ catch (e) { foyerScreen('Création impossible : ' + e.message); }
+}
+async function connectTF(fid) {
+ $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Ouverture du foyer…</div>';
+ store = await supaStore(fid, d => { S = d || {}; render(); }, tfApi(fid));
+ if (!store.exists()) { store = null; LS.del('tf_foyer'); FOYER = null; return afterLogin(); }
+ CODE = null; if (location.hash) history.replaceState(null, '', location.pathname); store.start();
+}
+async function tfInvite() {
+ const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${location.origin}${location.pathname}#rejoindre=${c}`;
+ return { code: c.replace(/(.{5})(?=.)/, '$1-'), link };
+}
+function tfLogout(silent) { LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) location.reload(); }
+async function tfDelete() { await trpc('tf_delete_account'); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center">Connexion au foyer…</div>';
  try {
   store = await supaStore(c, d => { S = d || {}; render(); });
-  if (!store.exists()) { store = null; return pinScreen('Ce code ne correspond à aucun foyer Menu Maison.'); }
+  if (!store.exists()) { store = null; return pinScreen('Ce code ne correspond à aucun espace. Vérifie-le, ou appuie sur Commencer.'); }
   CODE = c; if (!SANTE && !STRAVA_RET) { LS.set('lm_code', c); if (location.hash) history.replaceState(null, '', location.pathname); }
   store.start();
  } catch (e) { pinScreen('Connexion impossible : vérifie le réseau. (' + e.message + ')'); }
@@ -227,19 +366,64 @@ document.addEventListener('click', e => {
  else if (a === 'create') createFoyer();
  else if (a === 'go') { newCode = null; render(); }
  else if (a === 'stdone') { stravaShown = false; history.replaceState(null, '', location.pathname); tab = 'jour'; render(); }
+ else if (a === 'copycode') { (navigator.clipboard?.writeText(fmtCode(newCode || CODE)) || Promise.reject()).then(() => toast('Code copié : garde-le dans tes notes')).catch(() => toast(fmtCode(newCode || CODE))); }
  else if (a === 'copylink') { (navigator.clipboard?.writeText(window._lmLink) || Promise.reject()).then(() => toast('Lien copié : envoie-le par message')).catch(() => toast(window._lmLink)); }
- else if (a === 'who') window.MX?.switchProfile?.();
- else if (a === 'logout') { LS.del('lm_code'); location.reload(); }
+ else if (a === 'who') { if (window.UX) UX.menu(); else window.MX?.switchProfile?.(); }
+ else if (a === 'plus') { if (window.UX) UX.quick(); else MM.go('reglages'); }
+ else if (a === 'okyes') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.ok`]: { v: 1, at: new Date().toISOString().slice(0, 10) } }); }
+ else if (a === 'okno') { const n = $('#ok-no'); if (n) n.hidden = false; }
+ else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
+ else if (a === 'tfsend') tfSend();
+ else if (a === 'tfverify') tfVerify();
+ else if (a === 'tfback') loginScreen();
+ else if (a === 'tfretry') afterLogin();
+ else if (a === 'tfcreate') tfCreate();
+ else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); afterLogin(); } }
+ else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'lmcode') connect(e.target.value); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
+document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); if (e.target.value.length >= 6) tfVerify(); });
+document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('DOMContentLoaded', () => {
  if (SANTE?.c) return connect(SANTE.c);
  if (STRAVA_RET?.c) return connect(STRAVA_RET.c);
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
+ if (TF) { if (fromHash) { LS.set('tf_join', fromHash); history.replaceState(null, '', location.pathname); } return SESS ? afterLogin() : loginScreen(); }
  const c = fromHash || LS.get('lm_code');
  c ? connect(c) : pinScreen();
 });
+})();
+
+// Boutons à choix (7 jours / 30 jours, repas, jours de sport, durées…) : VoiceOver annonce lequel est sélectionné.
+(() => {
+ const SEL = '.seg button,.chips button,.mx-type button,.mx-wd button,.mu-dur button,.mx-seg button';
+ let t = 0;
+ const mark = () => { t = 0; document.querySelectorAll(SEL).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
+ new MutationObserver(() => { if (!t) t = requestAnimationFrame(mark); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+})();
+// Accessibilité des fenêtres (feuilles du bas) : quand l'une s'ouvre, VoiceOver et le clavier y entrent ;
+// quand elle se ferme, on revient sur le bouton qui l'a ouverte. Échap ferme la fenêtre.
+(() => {
+ const opened = new Map();
+ const sel = 'button:not([disabled]),[href],input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+ const watch = new MutationObserver(ms => ms.forEach(m => {
+  const d = m.target; if (d.getAttribute?.('role') !== 'dialog') return;
+  const on = d.classList.contains('on');
+  if (on && !opened.has(d)) {
+   opened.set(d, document.activeElement);
+   setTimeout(() => { if (d.contains(document.activeElement)) return; const f = d.querySelector('h3,h2') || d.querySelector(sel); if (!f) return; if (!f.matches(sel)) f.setAttribute('tabindex', '-1'); f.focus({ preventScroll: true }); }, 60);
+  } else if (!on && opened.has(d)) {
+   const back = opened.get(d); opened.delete(d);
+   if (back && document.contains(back) && !document.querySelector('[role="dialog"].on')) back.focus({ preventScroll: true });
+  }
+ }));
+ watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+ document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = [...document.querySelectorAll('[role="dialog"].on')].pop(); if (!d) return;
+  d.querySelector('[aria-label="Fermer"]')?.click();
+ });
 })();

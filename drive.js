@@ -1,4 +1,4 @@
-/* La MACRO — onglet Produits
+/* Toque & Forme — onglet Produits
    Les produits que le foyer achète vraiment : lus dans Menu Maison (panier drive, achats réguliers,
    ingrédients des plats) et ajoutés depuis une photo de la commande drive (lecture du texte sur le téléphone).
    Valeurs exactes cherchées dans Open Food Facts, vérifiées par vous, partagées dans le foyer (S.mxprod). */
@@ -34,11 +34,13 @@ const SECT = [['check', 'À vérifier', 'Trouvés dans Open Food Facts : confirm
 
 /* ---------- Vue ---------- */
 let busy = null, Q = null, SHT = null;
+const OPEN = new Set();
+document.addEventListener('toggle', e => { const d = e.target; if (d?.dataset?.dst) d.open ? OPEN.add(d.dataset.dst) : OPEN.delete(d.dataset.dst); }, true);
 function view() {
  if (!MX()?.ready()) return MX().view('jour');
  const ps = products(), n = st => ps.filter(p => p.st === st).length, todo = ps.filter(p => (p.st === 'none' || p.st === 'avg') && !p.fp?.no).length;
  let h = `<div class="card"><div class="mx-mh"><h3>Ce que vous mangez vraiment</h3></div>
- <p class="mut" style="margin-top:0">Prends en photo ta commande drive (capture d’écran de l’appli Leclerc, panier ou ticket) : je repère les produits et je cherche leurs valeurs exactes.</p>
+ <p class="mut" style="margin-top:0">Une photo de ta commande, et l’app trouve les valeurs exactes.</p>
  <div class="mx-qa" style="margin:0"><label class="p mx-ib dr-file">${ic(I.photo)}Photo de la commande<input type="file" id="drimg" accept="image/*" multiple></label><button class="mx-ib" data-dr="paste">${ic(I.paste)}Coller le texte</button></div>
  <div id="drst" class="mx-st" role="status">${busy ? esc(busy) : ''}</div>
  <div class="mx-stats" style="margin-top:4px"><div><b>${ps.length}</b>produits du foyer</div><div><b>${n('exact')}</b>valeurs exactes</div></div>
@@ -46,7 +48,7 @@ function view() {
  ${Q ? `<div class="mx-bar" style="margin-top:8px"><i class="mx-f" style="width:${Q.total ? Q.done / Q.total * 100 : 0}%"></i></div><p class="mx-fine">${Q.done}/${Q.total} · environ ${Math.max(1, Math.ceil((Q.total - Q.done) * 7 / 60))} min restantes. Open Food Facts limite les recherches : laisse l’appli ouverte.</p>` : ''}</div>`;
  SECT.forEach(([st, t, d]) => {
   const l = ps.filter(p => p.st === st); if (!l.length) return;
-  h += `<h2>${t} (${l.length})</h2><div class="card"><p class="mx-fine" style="margin-top:0">${d}</p>${l.map(p => row(p)).join('')}</div>`;
+  h += `<details class="card tf-det"${OPEN.has(st) ? ' open' : ''} data-dst="${st}"><summary><h3>${t}</h3><span class="tf-cnt">${l.length}</span></summary><p class="mx-fine" style="margin-top:0">${d}</p>${l.map(p => row(p)).join('')}</details>`;
  });
  return h;
 }
@@ -85,15 +87,17 @@ async function readPhotos(files) {
 }
 let cur = 0;
 
-/* Repère les noms de produits dans le texte d'une commande Leclerc */
+/* Repère les noms de produits dans le texte d'une commande drive */
 const SKIP = /total|tva|livraison|retrait|commande|panier|pay[ée]|carte|remise|economis|quantit|prix|ajout|supprim|fid[ée]lit|ticket|caisse|magasin|drive|leclerc|merci|date|heure|client|code|article|sous.?total|promo|bon d|frais|offert|mode de|€\s*\/|\/\s*kg|\/\s*l\b|^\s*x?\d+\s*$|rayon|cr[ée]neau|modifier|disponib|r[ée]capitulatif|substitu/i;
+// adresses, avoirs, en-têtes et mentions du bon de commande (pas des produits)
+const NOPROD = /\b(rue|avenue|av\.|bd|boulevard|chemin|all[ée]e|impasse|route|quai|lieu.?dit|parc d|zone|zac|za|zi|cedex|bp|cs)\b|\b\d{5}\b|distribution|hypermarch|supermarch|\b(sas|sarl|sa|eurl|siret|siren|rcs|naf|ape)\b|t[ée]l[ée]phone|\bt[ée]l\b|adresse|ci-dessous|ci-dessus|\bsur \d|\bpage\b|\bavoirs?\b|rembours|annul|\b(m|mme|mr|mlle)\.? [a-z]|monsieur|madame|factur|n[°o] ?\d|www|https?:|@|e-?mail|bonjour|conditions|cgv|horaire|ouvert|r[ée]f[ée]rence|\bref\b|\bean\b|signature|consigne|emballage|sac(s)? (de caisse|cabas)|points?\b|solde|montant|r[èe]glement|esp[èe]ces|rendu|net [àa] payer|[àa] payer|preparat|pr[ée]par[ée]|vendeur|op[ée]rateur|terminal|transaction|autoris|contrat|garantie|service client/i;
 function parseOrder(txt) {
  const lines = txt.split(/\n/).map(l => l.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
  const out = [];
  lines.forEach(l => {
   let t = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim();
   const letters = (t.match(/[a-zà-ÿœ]/gi) || []).length, words = t.split(' ').filter(w => /[a-zà-ÿ]{2,}/i.test(w)).length;
-  if (letters < 6 || words < 2 || SKIP.test(t) || t.length > 90) return;
+  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || t.length > 90) return;
   out.push(t);
  });
  // fusionne une ligne coupée (nom sur 2 lignes) quand la suivante commence en minuscule
@@ -109,7 +113,7 @@ function bestKnown(t, ps) {
 }
 function review(txt) {
  const NF = /lessive|papier|essuie|shampo|gel douche|dentifrice|deodorant|eponge|poubelle|couche|lingette|nettoy|javel|vaisselle|adoucissant|coton|rasoir|savon|litiere|croquette|ampoule|pile/;
- const ps = products(), items = parseOrder(txt).map(t => { const k = bestKnown(t, ps), nf = NF.test(norm(t)); return { t: k ? k.name : t, known: !!k, nf, raw: t, on: !k && !nf }; });
+ const ps = products(), items = parseOrder(txt).map(t => { const fam = window.RP?.famille?.(t) || (NF.test(norm(t)) ? 'Hygiène et entretien' : null), nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: !k }; });
  if (!items.length) return toast('Aucun produit repéré : essaie une capture plus nette, ou « Coller le texte »');
  openSheet({ mode: 'review', items });
 }
@@ -148,10 +152,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .dr-file{position:relative;overflow:hidden}.dr-file input{position:absolute;inset:0;opacity:0;font-size:0}
 .dr-row{display:flex;align-items:center;gap:6px;border-bottom:.5px solid var(--bd)}.dr-row .mx-fr{flex:1;min-width:0;border:0}.dr-row .mx-fr b,.dr-row .mx-fr small{white-space:normal;overflow-wrap:anywhere}
 .dr-ic{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mut)}.dr-ic.ok{color:#34C759}
-.dr-it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--bd)}.dr-it input[type=text]{flex:1;min-width:0;font-size:15px;padding:8px 10px}
-.dr-it input[type=checkbox]{width:22px;height:22px;flex:none}.dr-tag{font-size:11px;color:var(--mut);white-space:nowrap}
+.dr-it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--bd)}.dr-it input[type=text]{flex:1;min-width:0;font-size:var(--t-m);padding:8px 10px}
+.dr-it input[type=checkbox]{width:22px;height:22px;flex:none}.dr-tag{font-size:var(--t-xs);color:var(--mut);white-space:nowrap}
 .dr-cand{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:.5px solid var(--bd);padding:10px 2px;color:var(--txt)}
-.dr-cand span:first-child{display:flex;flex-direction:column;min-width:0}.dr-cand small{color:var(--mut);font-size:13px}
+.dr-cand span:first-child{display:flex;flex-direction:column;min-width:0}.dr-cand small{color:var(--mut);font-size:var(--t-s)}
 nav .lm-scan b{color:var(--pri)}
 </style>`);
 document.body.insertAdjacentHTML('beforeend', '<div id="drm" role="dialog" aria-modal="true"><div class="sheet" id="drs"></div></div>');
@@ -165,7 +169,7 @@ function draw() {
  else if (SHT.mode === 'review') {
   const n = SHT.items.filter(x => x.on).length;
   s.innerHTML = head('Produits repérés') + `<p class="mut" style="margin-top:-4px">Corrige un nom si besoin, décoche ce qui n’est pas un aliment. Les produits déjà connus du foyer sont reconnus.</p>
-  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}"><span class="dr-tag">${x.known ? 'déjà connu' : x.nf ? 'pas un aliment' : 'nouveau'}</span></div>`).join('')}</div>
+  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}"><span class="dr-tag">${x.known ? 'déjà connu' : x.nf ? 'hygiène, maison' : x.bois ? 'boisson' : 'nouveau'}</span></div>`).join('')}</div>
   <div class="bar"><button class="p" data-dr="import">Ajouter ${n} produit${n > 1 ? 's' : ''}</button></div>`;
  }
  else if (SHT.mode === 'prod') {
@@ -191,9 +195,14 @@ document.addEventListener('click', async e => {
  else if (a === 'import') {
   const items = SHT.items.filter(x => x.on && x.t.trim()); if (!items.length) return closeSheet();
   const ps = products(), u = {};
-  items.forEach(x => { const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) u['mxprod.' + kk] = { name: x.t.trim().slice(0, 80), from: 'photo', at: new Date().toISOString().slice(0, 10) }; });
+  let np = 0, nr = 0;
+  items.forEach(x => { const t = x.t.trim().slice(0, 80);
+   // hygiène et boissons : rangés au placard dans leur propre zone ; les aliments et boissons gardent leurs valeurs nutritionnelles
+   if ((x.nf || x.bois) && window.RP?.stockAdd) { Object.assign(u, RP.stockAdd(t, x.nf ? 'hygiene' : 'boissons')); nr++; }
+   if (x.nf) return;
+   const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) { u['mxprod.' + kk] = { name: t, from: 'photo', at: new Date().toISOString().slice(0, 10) }; np++; } });
   if (Object.keys(u).length) await MM().setMany(u);
-  closeSheet(); rerender(); toast(`${Object.keys(u).length} nouveau${Object.keys(u).length > 1 ? 'x' : ''} produit${Object.keys(u).length > 1 ? 's' : ''} ajouté${Object.keys(u).length > 1 ? 's' : ''}. Lance « Chercher les valeurs exactes ».`);
+  closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (boissons, hygiène)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
  }
  else if (a === 'auto') auto();
  else if (a === 'stop') { if (Q) Q.stop = true; }

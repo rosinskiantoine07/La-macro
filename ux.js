@@ -1,0 +1,178 @@
+/* Toque & Forme — ergonomie : ajout rapide (+), menu du profil, prochaine action d'Aujourd'hui,
+   question de départ (cuisine / muscu / course), jour de course, mode cuisine et plan du dimanche. */
+(() => {
+'use strict';
+const MM = () => window.MM, S = () => MM()?.S || {};
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const svg = (d, s = 22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const fmt = n => Math.round(n).toLocaleString('fr-FR');
+const z = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+const today = () => ymd(new Date());
+const me = () => window.MX?.me?.() || '';
+const prof = () => S().mxp?.[me()] || {};
+const IC = {
+ meal: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
+ scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
+ cart: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ scale: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 10a3 3 0 0 1 6 0"/><path d="m12 10 1.2-1.6"/>',
+ muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+ water: '<path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z"/>',
+ prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
+ obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>',
+ reg: '<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M5 12h3M12 12h7"/><circle cx="10" cy="12" r="2.2"/>',
+ user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/>',
+ x: '<path d="M6 6l12 12M18 6 6 18"/>',
+ run: '<circle cx="14.5" cy="4.5" r="1.8"/><path d="m9 20 2.5-5 3 2.5V21M7 11.5 10 9l3.5.5 2 3 3 1"/><path d="m11.5 15-1-4"/>',
+ pot: '<path d="M4 10h16v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 10h2M20 10h2M9 6.5c0-1 .8-1.5.8-2.5M14 6.5c0-1 .8-1.5.8-2.5"/>',
+ clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', back: '<path d="m15 6-6 6 6 6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>'
+};
+
+/* ---------- Ce que la personne vient chercher (une fois par profil) ---------- */
+const BUTS = [['cuis', 'Je cuisine pour la maison', 'Repas de la semaine, portions et courses', IC.pot], ['muscu', 'Je fais de la muscu', 'Séances guidées et charges qui progressent', IC.muscu], ['course', 'Je cours', 'Manger ce qu’il faut les jours de course', IC.run]];
+const buts = () => Array.isArray(prof().but) ? prof().but : null;
+const has = k => !buts() || buts().includes(k);
+let PICK = null;
+function butCard() {
+ if (!me() || buts() || !window.MX?.hasTargets?.()) return '';
+ PICK = PICK || ['cuis'];
+ return `<div class="card ux-but"><h3>Tu viens pour quoi ?</h3><p class="mut">Coche tout ce qui te concerne : l’app met en avant ce qui t’est utile. Tu pourras changer dans Réglages.</p>
+ <div class="ux-bl">${BUTS.map(([k, t, d, i]) => `<button class="ux-bo ${PICK.includes(k) ? 'on' : ''}" data-ux="but" data-v="${k}" aria-pressed="${PICK.includes(k)}"><span class="oi">${svg(i)}</span><span class="grow"><b>${t}</b><small>${d}</small></span><span class="ux-ck">${PICK.includes(k) ? svg(IC.check, 18) : ''}</span></button>`).join('')}</div>
+ <button class="p big" data-ux="butok" ${PICK.length ? '' : 'disabled'}>C’est parti</button></div>`;
+}
+const butsHTML = () => `<div class="ux-bl">${BUTS.map(([k, t, , i]) => { const on = (buts() || ['cuis', 'muscu']).includes(k); return `<button class="ux-bo sm ${on ? 'on' : ''}" data-ux="butset" data-v="${k}" aria-pressed="${on}"><span class="oi">${svg(i, 20)}</span><span class="grow"><b>${t}</b></span><span class="ux-ck">${on ? svg(IC.check, 18) : ''}</span></button>`; }).join('')}</div>`;
+
+/* ---------- Jour de course : plus de glucides (court +250 kcal, long +500 kcal) ---------- */
+const RUN = { court: ['Courte', 'moins de 45 min', 250], long: ['Longue', '1 h et plus', 500] };
+const runOf = d => S().mxrun?.[me()]?.[d] || '';
+const runBonus = d => RUN[runOf(d)]?.[2] || 0;
+function runCard() {
+ if (!me() || !has('course') || !buts() || !window.MX?.isToday?.()) return '';
+ const v = runOf(today()), b = runBonus(today());
+ return `<div class="card ux-run"><div class="mx-mh"><h3>${svg(IC.run, 20)} Tu cours aujourd’hui ?</h3></div>
+ <div class="seg" role="group" aria-label="Sortie du jour"><button data-ux="run" data-v="" class="${!v ? 'on' : ''}">Non</button>${Object.entries(RUN).map(([k, [l]]) => `<button data-ux="run" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <p class="mut ux-fine">${b ? `+${b} kcal ajoutées à ton objectif du jour, en glucides (riz, pâtes, pain, fruits).` : 'Courte : moins de 45 min. Longue : 1 h et plus. Ton objectif du jour monte en conséquence.'}</p>
+ <details class="ux-det"><summary>Bien manger autour d’une sortie</summary>
+ <ul class="ux-tips"><li><b>Avant</b> (1 h 30 à 3 h) : un repas simple riche en glucides, peu gras. Ex. pain + miel + yaourt, ou riz + œufs.</li>
+ <li><b>Pendant</b> (au-delà d’1 h 15) : de l’eau, et 30 à 60 g de glucides par heure : banane, pâte de fruits, boisson maison (eau + jus + pincée de sel).</li>
+ <li><b>Après</b> (dans les 2 h) : protéines + glucides. Ex. fromage blanc + fruit, ou un plat de ta semaine.</li>
+ <li><b>La veille d’une sortie longue</b> : un peu plus de féculents au dîner.</li></ul></details></div>`;
+}
+
+/* ---------- Prochaine action : une seule grande carte en haut d'Aujourd'hui ---------- */
+function prepDay() { return window.RG?.get?.().prep === 'sam' ? 6 : 0; }
+function nextCard() {
+ if (!me() || !window.MX?.isToday?.()) return '';
+ const RP = window.RP, wd = new Date().getDay();
+ if (has('cuis') && RP?.plan) {
+  const pl = RP.plan(), left = pl.d.filter(id => !pl.k.includes(id));
+  if (wd === prepDay() && left.length) {
+   const min = left.reduce((a, id) => a + (+RP.byId(id)?.min || 30), 0), tot = Math.round(min * 0.7 / 5) * 5;
+   return hero(IC.pot, 'C’est le jour de cuisine', `${left.length} plat${left.length > 1 ? 's' : ''} à préparer · environ ${tot >= 60 ? `${Math.floor(tot / 60)} h ${z(tot % 60)}` : tot + ' min'}`, 'Lancer le plan de cuisson', 'cookplan');
+  }
+  if (!pl.d.length && (wd >= 5 || wd === 0)) return hero(IC.meal, 'Prépare ta semaine', 'Choisis tes plats : portions et liste de courses se font toutes seules.', 'Choisir mes plats', 'gorepas');
+  const nl = RP.restants?.() || 0;
+  if (pl.d.length && nl && (wd === 6 || wd === 5)) return hero(IC.cart, 'Les courses de la semaine', `${nl} article${nl > 1 ? 's' : ''} sur ta liste.`, 'Voir ma liste', 'gocourses');
+ }
+ if (has('muscu') && window.MU?.card) { const c = window.MU.card(); if (c) return c; }
+ return '';
+}
+const hero = (ic, t, d, btn, act) => `<div class="card tf-today ux-next"><span class="oi">${svg(ic, 24)}</span><div class="grow"><small>À faire maintenant</small><b>${t}</b><span>${d}</span></div><button class="p" data-ux="${act}">${btn}</button></div>`;
+function jour() { return butCard() + nextCard(); }
+
+/* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
+document.body.insertAdjacentHTML('beforeend', '<div id="uxm" role="dialog" aria-modal="true" aria-labelledby="uxt"><div class="sheet" id="uxs"></div></div>');
+let back = null;
+function openSheet(html) { back = document.activeElement; $('#uxs').innerHTML = html; $('#uxm').classList.add('on'); }
+function closeSheet() { $('#uxm').classList.remove('on'); }
+const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
+function quick() {
+ const L = [];
+ L.push(row(IC.meal, 'Noter un repas', 'Chercher un aliment ou un plat', 'qmeal'));
+ L.push(row(IC.scan, 'Scanner un produit', 'Code-barres', 'qscan'));
+ L.push(row(IC.cart, 'Ajouter aux courses', '', 'qcourse'));
+ if (has('muscu') || !buts()) L.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
+ L.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'));
+ L.push(row(IC.scale, 'Noter mon poids', '', 'qweight'));
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">${L.join('')}</div>`);
+}
+function menu() {
+ const n = window.MX?.who?.() || 'Mon profil';
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">${esc(n)}</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">
+ ${row(IC.prog, 'Progrès', 'Poids, calories, mensurations', 'mprog')}
+ ${row(IC.obj, 'Objectifs et portions', 'Calories, protéines, jours de sport', 'mobj')}
+ ${row(IC.reg, 'Réglages', 'Thème, rappels, accessibilité, données', 'mreg')}
+ ${row(IC.user, 'Changer de profil', 'Chaque personne du foyer a le sien', 'mwho')}</div>`);
+}
+
+/* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */
+let CK = null, WL = null, TM = null;
+const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = window.RP?.byId?.(id); if (!d) return; const et = window.RP.etapes(id); const L = [...(et.length ? et : ['Prépare ce plat selon ta recette.'])], po = window.RP.portions?.(id) || [];
+ if (po.length) L.push(`Remplis les boîtes. Par repas : ${po.map(x => `${x.name} ${x.long} (environ ${x.g} g)`).join(', ')}.`);
+ L.forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: L.length, t })); }); return out; };
+const minsIn = t => { const m = String(t).match(/(\d+)\s*(?:à\s*\d+\s*)?min/); return m ? +m[1] : 0; };
+function cook(ids, title) {
+ const RP = window.RP; if (!RP?.byId) return;
+ // plan du dimanche : les plats les plus longs d'abord, pour lancer les cuissons pendant qu'on prépare le reste
+ ids = [...ids].sort((a, b) => (+RP.byId(b)?.min || 0) - (+RP.byId(a)?.min || 0));
+ CK = { ids, s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
+ if (!CK.s.length) return;
+ try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
+ if (!$('#uxk')) document.body.insertAdjacentHTML('beforeend', '<div id="uxk" role="dialog" aria-modal="true" aria-labelledby="uxkt"></div>');
+ back = document.activeElement; $('#uxk').classList.add('on'); document.body.style.overflow = 'hidden'; drawCook();
+}
+function drawCook() {
+ const s = CK.s[CK.k], last = CK.k === CK.s.length - 1, m = minsIn(s.t), multi = CK.ids.length > 1;
+ $('#uxk').innerHTML = `<div class="ux-k">
+ <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
+ <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
+ <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
+ ${m ? `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} <span id="uxkm">Lancer un minuteur de ${m} min</span></button>` : ''}</div>
+ <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? 'Terminé' : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
+ $('#uxk .ux-kt')?.focus?.();
+}
+function closeCook() { clearInterval(TM); TM = null; try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = ''; CK = null; back?.focus?.(); }
+function timer(m) {
+ clearInterval(TM); const end = Date.now() + m * 60000;
+ const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)), el = $('#uxkm'); if (el) el.textContent = s ? `Minuteur : ${Math.floor(s / 60)}:${z(s % 60)}` : 'C’est prêt !';
+  if (!s) { clearInterval(TM); TM = null; try { navigator.vibrate?.([300, 150, 300]); } catch (e) {} MM()?.toast?.('Minuteur terminé'); } };
+ tick(); TM = setInterval(tick, 1000);
+}
+
+/* ---------- Clics ---------- */
+const fire = (attr, v, extra = {}) => { const b = document.createElement('button'); b.dataset[attr] = v; Object.assign(b.dataset, extra); b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); };
+document.addEventListener('click', e => {
+ if (e.target.id === 'uxm') return closeSheet();
+ const b = e.target.closest('[data-ux]'); if (!b) return;
+ const a = b.dataset.ux, id = me();
+ switch (a) {
+  case 'close': closeSheet(); back?.focus?.(); break;
+  case 'but': { const v = b.dataset.v; PICK = PICK.includes(v) ? PICK.filter(x => x !== v) : [...PICK, v]; MM()?.rerender?.(); break; }
+  case 'butok': if (id && PICK.length) { MM()?.setMany?.({ [`mxp.${id}.but`]: PICK }); MM()?.toast?.('C’est noté : l’app s’adapte à toi'); } break;
+  case 'butset': { const cur = buts() || ['cuis', 'muscu'], v = b.dataset.v, nx = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; if (!nx.length) return MM()?.toast?.('Garde au moins un choix'); MM()?.setMany?.({ [`mxp.${id}.but`]: nx }); break; }
+  case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
+  case 'cookplan': { const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
+  case 'gorepas': MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
+  case 'gocourses': MM()?.go?.('courses'); break;
+  case 'qmeal': closeSheet(); MM()?.go?.('jour'); setTimeout(() => window.MX?.add?.(), 60); break;
+  case 'qscan': closeSheet(); window.MX?.scan?.(); break;
+  case 'qcourse': closeSheet(); MM()?.go?.('courses'); setTimeout(() => { if (!$('#rpadd')) $('[data-rp=cv][data-v=liste]')?.click(); setTimeout(() => $('#rpadd')?.focus(), 60); }, 60); break;
+  case 'qsport': closeSheet(); fire('mu', 'gotoday'); break;
+  case 'qwater': closeSheet(); window.MX?.water?.(0.25); break;
+  case 'qweight': closeSheet(); MM()?.go?.('prog'); setTimeout(() => { const w = $('#mxw'); if (w) { w.scrollIntoView({ block: 'center' }); w.focus(); } }, 120); break;
+  case 'mprog': closeSheet(); MM()?.go?.('prog'); break;
+  case 'mobj': closeSheet(); MM()?.go?.('obj'); break;
+  case 'mreg': closeSheet(); MM()?.go?.('reglages'); break;
+  case 'mwho': closeSheet(); window.MX?.switchProfile?.(); break;
+  case 'kclose': case 'kdone': if (a === 'kdone') MM()?.toast?.('Bravo, la cuisine est faite ! Pense à cocher « J’ai cuisiné » dans Repas.'); closeCook(); break;
+  case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
+  case 'kprev': CK.k = Math.max(0, CK.k - 1); drawCook(); break;
+  case 'ktimer': timer(+b.dataset.m); break;
+ }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
+
+window.UX = { jour, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+})();

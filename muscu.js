@@ -1,5 +1,5 @@
-/* La MACRO — onglet Muscu
-   Cycles de force (5/3/1 version Nael, 5/3/1 classique ou cycle perso), séance du jour calculée
+/* Toque & Forme — onglet Muscu
+   Cycles de force (vagues 4 semaines, blocs 6 semaines, spécial squat ou couché), séance du jour calculée
    automatiquement, perfs libres, records, max estimé et historique.
    Données partagées dans le foyer, par profil :
      mxm.<profil>.<cycle>  = { id, name, ex, max, pct, ref, steps:[{l,pct,reps}], inc, rnd, perWeek, acc:[{ex,tgt}], i, cyc, res:[bool], fails, undo }
@@ -24,6 +24,8 @@ const I = { plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6
 
 /* ---------- Calculs ---------- */
 const BAR = 20, PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
+// petits disques (réglage) : progression de 1,25 kg au lieu de 2,5 kg sur les barres et machines
+const INC = x => { let sm = false; try { sm = JSON.parse(localStorage.getItem('tf_prefs') || '{}').petits; } catch (e) {} return sm && x.inc >= 2.5 ? x.inc / 2 : x.inc; };
 const rnd = (x, r) => Math.round(x / (r || 2.5)) * (r || 2.5);
 const loadOf = (p, i) => rnd(p.ref * (p.steps[i]?.pct || 0) / 100, p.rnd);
 // max estimé (Epley) : 100 kg × 6 reps ≈ 120 kg
@@ -46,13 +48,20 @@ const best = ex => logs().filter(e => e.u !== 's').filter(e => norm(e.ex) === no
 const set = o => MM()?.setMany?.(o);
 
 const EXS = ['Développé couché', 'Squat', 'Soulevé de terre', 'Développé militaire', 'Développé incliné', 'Rowing barre', 'Tractions', 'Dips', 'Hip thrust', 'Presse à cuisses', 'Fentes', 'Curl biceps', 'Extension triceps', 'Élévations latérales', 'Écarté poulie'];
+/* Cycles de force (un cycle par mouvement : chacun progresse à son rythme). Les pourcentages sont ceux d'une « charge de référence » (pct % du max). */
+const W4 = [{ l: 'Sem. 1 · 5+', pct: 85, reps: 5 }, { l: 'Sem. 2 · 3+', pct: 90, reps: 3 }, { l: 'Sem. 3 · 1+', pct: 95, reps: 1 }, { l: 'Sem. 4 · léger', pct: 60, reps: 5 }];
+const B6 = [{ l: 'Sem. 1 · volume', pct: 70, reps: 8 }, { l: 'Sem. 2 · volume', pct: 75, reps: 6 }, { l: 'Sem. 3 · force', pct: 80, reps: 5 }, { l: 'Sem. 4 · force', pct: 85, reps: 3 }, { l: 'Sem. 5 · pic', pct: 90, reps: 2 }, { l: 'Sem. 6 · record', pct: 100, reps: 1 }];
+const SP = (d) => [0, d, d * 2].flatMap((u, w) => [[6, 70], [5, 75], [4, 80], [3, 85]].map(([r, pc], k) => ({ l: `Sem. ${w + 1} · ${['6×6', '7×5', '8×4', '10×3'][k]}`, pct: pc + u, reps: r })));
 const TPL = {
- nael: { name: 'Force 5/3/1 (Nael)', ex: 'Développé couché', pct: 90, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '1+', pct: 95, reps: 1 }, { l: '3+', pct: 90, reps: 3 }], inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle',
-  info: 'Référence = 90 % de ton max. Séances 5+ à 85 %, 1+ à 95 %, 3+ à 90 % : au moins 5, 1 puis 3 reps, plus si tu peux. +2,5 kg à chaque cycle.' },
- wendler: { name: '5/3/1 classique', ex: 'Développé couché', pct: 90, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '3+', pct: 90, reps: 3 }, { l: '1+', pct: 95, reps: 1 }], inc: 2.5, rnd: 2.5, perWeek: 2,
-  info: 'La version d’origine : 5, 3 puis 1 rep minimum, le « + » veut dire autant que possible.' },
- perso: { name: 'Mon cycle', ex: '', pct: 100, steps: [{ l: 'S1', pct: 75, reps: 8 }, { l: 'S2', pct: 80, reps: 6 }], inc: 2.5, rnd: 2.5, perWeek: 2,
-  info: 'Choisis tes séances : un pourcentage de ta charge de référence et un nombre de reps à réussir.' }
+ v4sq: { name: 'Vagues 4 semaines · squat', ex: 'Squat', pct: 90, steps: W4, inc: 5, rnd: 2.5, perWeek: 1, up: 'cycle', info: '4 semaines : 5, 3 puis 1 rep lourde (« + » = autant que possible), puis une semaine légère. +5 kg par cycle.' },
+ v4bp: { name: 'Vagues 4 semaines · développé couché', ex: 'Développé couché', pct: 90, steps: W4, inc: 2.5, rnd: 2.5, perWeek: 1, up: 'cycle', info: 'Même principe, plus lent sur le couché : +2,5 kg par cycle (ou +1,25 kg avec petits disques).' },
+ v4dl: { name: 'Vagues 4 semaines · soulevé de terre', ex: 'Soulevé de terre', pct: 90, steps: W4, inc: 5, rnd: 2.5, perWeek: 1, up: 'cycle', info: 'Une seule séance lourde par semaine : il fatigue beaucoup. +5 kg par cycle.' },
+ v4ohp: { name: 'Vagues 4 semaines · développé militaire', ex: 'Développé militaire', pct: 90, steps: W4, inc: 1.25, rnd: 1.25, perWeek: 1, up: 'cycle', info: 'Le mouvement le plus lent à progresser : +1,25 kg par cycle.' },
+ b6sq: { name: 'Blocs 6 semaines · squat', ex: 'Squat', pct: 100, steps: B6, inc: 5, rnd: 2.5, perWeek: 1, info: '2 semaines de volume, 2 de force, 1 de pic, puis un record. Si tu le réussis, ton max monte de 5 kg.' },
+ b6bp: { name: 'Blocs 6 semaines · développé couché', ex: 'Développé couché', pct: 100, steps: B6, inc: 2.5, rnd: 2.5, perWeek: 1, info: 'Même chemin vers un record au couché, +2,5 kg au max si réussi.' },
+ b6dl: { name: 'Blocs 6 semaines · soulevé de terre', ex: 'Soulevé de terre', pct: 100, steps: B6, inc: 5, rnd: 2.5, perWeek: 1, info: 'Même chemin vers un record au soulevé de terre.' },
+ spsq: { name: 'Spécial squat 3 semaines (avancé)', ex: 'Squat', pct: 100, steps: SP(5), inc: 5, rnd: 2.5, perWeek: 4, info: '4 séances par semaine sur le squat seul, charges qui montent chaque semaine. Très dur : seulement si tu as déjà 1 an de squat régulier, et pas plus de 3 semaines.' },
+ spbp: { name: 'Spécial couché 3 semaines (avancé)', ex: 'Développé couché', pct: 100, steps: SP(2.5), inc: 2.5, rnd: 1.25, perWeek: 4, info: '4 séances par semaine sur le couché seul. Échauffe bien les épaules, arrête si ça tire.' }
 };
 
 /* ---------- Import par lien : #muscu-import=<base64url JSON> (perfs + état d'un cycle) ---------- */
@@ -68,7 +77,7 @@ function share(id) {
  const p = prog(id); if (!p) return;
  const tpl = { name: p.name, ex: p.ex, pct: p.pct, steps: p.steps, inc: p.inc, rnd: p.rnd, perWeek: p.perWeek, acc: p.acc || [] };
  const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', prog: tpl })}`;
- const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans La MACRO avec ton max :`;
+ const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans Toque & Forme avec ton max :`;
  if (navigator.share) return navigator.share({ title: p.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
 }
@@ -131,58 +140,61 @@ const EXL = {
 const dy = (n, ...k) => ({ n, ex: k.map(x => typeof x === 'string' ? { ...EXL[x] } : x) });
 const set2 = (x, s, lo, hi) => ({ ...EXL[x], s, lo, hi });
 const DAYS = {
- push: dy('Push · pecs, épaules, triceps', 'bench', 'inclDb', 'ohpDb', 'lat', 'tri'),
- pull: dy('Pull · dos, biceps', 'pull', 'rowC', 'rowDb', 'face', 'curl'),
- legs: dy('Legs · jambes', 'squat', 'rdl', 'press', 'lcurl', 'calf'),
- pushB: dy('Push B · épaules, pecs', 'ohp', 'benchDb', 'fly', 'lat', 'tri'),
- pullB: dy('Pull B · dos épais, biceps', 'row', 'pullC', 'rear', 'ham', 'face'),
- legsB: dy('Legs B · jambes, gainage', set2('press', 4, 8, 12), 'lunge', 'lext', 'lcurl', 'plank'),
+ push: dy('Poussée · pecs, épaules, triceps', 'bench', 'inclDb', 'ohpDb', 'lat', 'tri'),
+ pull: dy('Tirage · dos, biceps', 'pull', 'rowC', 'rowDb', 'face', 'curl'),
+ legs: dy('Jambes · cuisses, fessiers', 'squat', 'rdl', 'press', 'lcurl', 'calf'),
+ pushB: dy('Poussée B · épaules, pecs', 'ohp', 'benchDb', 'fly', 'lat', 'tri'),
+ pullB: dy('Tirage B · dos, biceps', 'row', 'pullC', 'rear', 'ham', 'face'),
+ legsB: dy('Jambes B · cuisses, gainage', set2('press', 4, 8, 12), 'lunge', 'lext', 'lcurl', 'plank'),
  upA: dy('Haut du corps A', 'bench', 'row', 'ohpDb', set2('pull', 3, 8, 12), set2('curl', 2, 10, 12), set2('tri', 2, 10, 15)),
  upB: dy('Haut du corps B', 'inclDb', set2('pull', 3, 8, 12), set2('rowC', 3, 10, 12), 'lat', set2('ham', 2, 10, 12), set2('tri', 2, 10, 15)),
  lowA: dy('Bas du corps A', 'squat', 'rdl', 'lcurl', 'calf', 'plank'),
  lowB: dy('Bas du corps B', set2('press', 4, 8, 12), set2('hip', 3, 8, 12), 'lunge', 'lext', 'calf'),
- fullA: dy('Full body A', set2('squat', 3, 6, 10), set2('bench', 3, 6, 10), set2('pull', 3, 8, 12), set2('lat', 2, 12, 15), 'plank'),
- fullB: dy('Full body B', 'rdl', 'ohpDb', 'rowDb', set2('press', 2, 10, 12), set2('curl', 2, 10, 12)),
+ fullA: dy('Corps entier A', set2('squat', 3, 6, 10), set2('bench', 3, 6, 10), set2('pull', 3, 8, 12), set2('lat', 2, 12, 15), 'plank'),
+ fullB: dy('Corps entier B', 'rdl', 'ohpDb', 'rowDb', set2('press', 2, 10, 12), set2('curl', 2, 10, 12)),
  fGlute: dy('Bas du corps · fessiers, ischios', 'hip', 'rdlDb', 'bulg', 'lcurl', 'abd'),
  fQuad: dy('Bas du corps · cuisses, fessiers', 'gob', set2('press', 3, 10, 15), 'walk', 'lext', 'calf'),
  fFess: dy('Fessiers + abdos', 'bridge', 'kick', 'step', set2('abd', 3, 15, 20), set2('plank', 3, 30, 45)),
  fUni: dy('Bas du corps · unilatéral', set2('bulg', 4, 8, 12), 'pressU', set2('hip', 3, 10, 12), 'lcurl', 'abd'),
- fUp: dy('Haut du corps', set2('pull', 3, 10, 12), set2('benchDb', 3, 8, 12), set2('rowC', 3, 10, 12), 'lat', set2('tri', 2, 12, 15), 'crunch')
+ fUp: dy('Haut du corps A · dos, épaules', set2('pull', 3, 10, 12), set2('benchDb', 3, 8, 12), set2('rowC', 3, 10, 12), 'lat', set2('tri', 2, 12, 15), 'crunch'),
+ fUp2: dy('Haut du corps B · bras, dos, gainage', set2('rowDb', 3, 10, 12), set2('ohpDb', 3, 10, 12), set2('pullC', 3, 10, 12), 'face', set2('curl', 2, 10, 12), set2('plank', 3, 30, 45))
 };
 const PROGS = {
- h: { 2: ['Full body', 'fullA', 'fullB'], 3: ['PPL', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'upA', 'lowA', 'upB', 'lowB'], 5: ['PPL + Haut / Bas', 'push', 'pull', 'legs', 'upB', 'lowB'], 6: ['PPL × 2', 'push', 'pull', 'legs', 'pushB', 'pullB', 'legsB'] },
- f: { 2: ['Bas + Haut', 'fGlute', 'fUp'], 3: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad'], 4: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess'], 5: ['Bas du corps ciblé', 'fGlute', 'fUp', 'fQuad', 'fFess', 'fUni'] }
+ h: { 2: ['Corps entier', 'fullA', 'fullB'], 3: ['Poussée, tirage, jambes', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'upA', 'lowA', 'upB', 'lowB'], 5: ['Poussée, tirage, jambes + haut / bas', 'push', 'pull', 'legs', 'upB', 'lowB'], 6: ['Poussée, tirage, jambes × 2', 'push', 'pull', 'legs', 'pushB', 'pullB', 'legsB'] },
+ f: { 2: ['Fessiers + haut du corps', 'fGlute', 'fUp'], 3: ['Fessiers, cuisses + haut du corps', 'fGlute', 'fUp', 'fQuad'], 4: ['Fessiers + haut du corps, 2 fois', 'fGlute', 'fUp', 'fQuad', 'fUp2'], 5: ['Fessiers + haut du corps, 2 fois', 'fGlute', 'fUp', 'fQuad', 'fUp2', 'fFess'] }
 };
 /* Variantes à la maison : haltères + élastique, ou sans matériel (poids du corps, progression en reps ou en temps) */
 const Y = (ex, s, lo, hi, inc = 0, r = 60, u) => X(ex, s, lo, hi, inc, r, u);
 const HOME = {
  H: {
-  push: dy('Push · pecs, épaules, triceps', Y('Pompes', 3, 8, 15, 0, 90), Y('Développé couché haltères au sol', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Élévations latérales', 3, 12, 15, 1), Y('Extension triceps haltère', 3, 10, 15, 1)),
-  pull: dy('Pull · dos, biceps', Y('Rowing haltère', 4, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Oiseau haltères', 3, 12, 15, 1), Y('Curl biceps haltères', 3, 10, 12, 1), Y('Curl marteau', 2, 10, 12, 1)),
-  legs: dy('Legs · jambes', Y('Squat gobelet', 4, 8, 12, 2, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Fentes bulgares', 3, 8, 12, 1, 90), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Mollets une jambe', 3, 12, 20)),
+  push: dy('Poussée · pecs, épaules, triceps', Y('Pompes', 3, 8, 15, 0, 90), Y('Développé couché haltères au sol', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Élévations latérales', 3, 12, 15, 1), Y('Extension triceps haltère', 3, 10, 15, 1)),
+  pull: dy('Tirage · dos, biceps', Y('Rowing haltère', 4, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Oiseau haltères', 3, 12, 15, 1), Y('Curl biceps haltères', 3, 10, 12, 1), Y('Curl marteau', 2, 10, 12, 1)),
+  legs: dy('Jambes · cuisses, fessiers', Y('Squat gobelet', 4, 8, 12, 2, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Fentes bulgares', 3, 8, 12, 1, 90), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Mollets une jambe', 3, 12, 20)),
   up: dy('Haut du corps', Y('Pompes', 3, 8, 15, 0, 90), Y('Rowing haltère', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Curl biceps haltères', 2, 10, 12, 1), Y('Extension triceps haltère', 2, 10, 15, 1)),
   low: dy('Bas du corps', Y('Squat gobelet', 4, 8, 12, 2, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Mollets une jambe', 3, 12, 20), Y('Gainage', 3, 30, 60, 0, 45, 's')),
   fGlute: dy('Bas du corps · fessiers, ischios', Y('Hip thrust haltère', 4, 10, 15, 2, 90), Y('Soulevé de terre roumain haltères', 3, 10, 12, 2, 90), Y('Fentes bulgares', 3, 8, 12, 1), Y('Abduction élastique', 3, 15, 25, 0, 45), Y('Kickback élastique', 3, 15, 20, 0, 45)),
   fUp: dy('Haut du corps', Y('Pompes sur les genoux', 3, 8, 15), Y('Rowing haltère', 3, 10, 12, 1), Y('Développé militaire haltères', 3, 10, 12, 1), Y('Élévations latérales', 3, 12, 15, 0.5, 45), Y('Gainage', 3, 30, 45, 0, 45, 's')),
+  fUp2: dy('Haut du corps B · bras, dos, gainage', Y('Rowing haltère', 3, 10, 12, 1), Y('Développé couché haltères au sol', 3, 10, 12, 1), Y('Tirage élastique', 3, 12, 15), Y('Curl biceps haltères', 2, 10, 12, 1), Y('Extension triceps haltère', 2, 10, 15, 1), Y('Gainage latéral', 3, 20, 40, 0, 45, 's')),
   fQuad: dy('Bas du corps · cuisses, fessiers', Y('Squat gobelet', 4, 10, 15, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Step-up sur chaise', 3, 10, 12, 1), Y('Squat sumo haltère', 3, 12, 15, 2), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's')),
   fFess: dy('Fessiers + abdos', Y('Pont fessier élastique', 4, 15, 20, 0, 45), Y('Clamshell élastique', 3, 15, 20, 0, 30), Y('Donkey kick élastique', 3, 15, 20, 0, 30), Y('Crunch', 3, 15, 20, 0, 30), Y('Gainage', 3, 30, 45, 0, 30, 's')),
   fUni: dy('Bas du corps · unilatéral', Y('Fentes bulgares', 4, 8, 12, 1, 90), Y('Soulevé de terre roumain une jambe', 3, 8, 12, 1), Y('Pont fessier une jambe', 3, 10, 15), Y('Fentes latérales', 3, 10, 12, 1), Y('Abduction élastique', 3, 15, 25, 0, 45))
  },
  P: {
-  push: dy('Push · pecs, épaules, triceps', Y('Pompes', 4, 8, 20, 0, 90), Y('Pompes pieds surélevés', 3, 6, 15, 0, 90), Y('Pompes piquées (pike)', 3, 6, 12), Y('Dips sur chaise', 3, 8, 15), Y('Gainage', 3, 30, 60, 0, 45, 's')),
-  pull: dy('Pull · dos, biceps', Y('Rowing inversé sous une table', 4, 6, 15, 0, 90), Y('Superman', 3, 12, 20, 0, 45), Y('Y-T-W au sol', 3, 8, 12, 0, 45), Y('Curl serviette (isométrique)', 3, 20, 40, 0, 45, 's'), Y('Gainage latéral', 3, 20, 45, 0, 45, 's')),
-  legs: dy('Legs · jambes', Y('Squat', 4, 15, 25, 0, 60), Y('Fentes bulgares (chaise)', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's')),
+  push: dy('Poussée · pecs, épaules, triceps', Y('Pompes', 4, 8, 20, 0, 90), Y('Pompes pieds surélevés', 3, 6, 15, 0, 90), Y('Pompes piquées (pike)', 3, 6, 12), Y('Dips sur chaise', 3, 8, 15), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  pull: dy('Tirage · dos, biceps', Y('Rowing inversé sous une table', 4, 6, 15, 0, 90), Y('Superman', 3, 12, 20, 0, 45), Y('Y-T-W au sol', 3, 8, 12, 0, 45), Y('Curl serviette (isométrique)', 3, 20, 40, 0, 45, 's'), Y('Gainage latéral', 3, 20, 45, 0, 45, 's')),
+  legs: dy('Jambes · cuisses, fessiers', Y('Squat', 4, 15, 25, 0, 60), Y('Fentes bulgares (chaise)', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's')),
   up: dy('Haut du corps', Y('Pompes', 4, 8, 20, 0, 90), Y('Rowing inversé sous une table', 4, 6, 15, 0, 90), Y('Pompes piquées (pike)', 3, 6, 12), Y('Dips sur chaise', 3, 8, 15), Y('Superman', 3, 12, 20, 0, 45)),
   low: dy('Bas du corps', Y('Squat', 4, 15, 25), Y('Fentes arrière', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Gainage', 3, 30, 60, 0, 45, 's')),
   fGlute: dy('Bas du corps · fessiers, ischios', Y('Pont fessier', 4, 15, 25, 0, 45), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Donkey kick', 3, 15, 20, 0, 30), Y('Fire hydrant', 3, 15, 20, 0, 30), Y('Fentes arrière', 3, 10, 15)),
   fUp: dy('Haut du corps', Y('Pompes sur les genoux', 3, 8, 15), Y('Dips sur chaise', 3, 8, 12), Y('Superman', 3, 12, 15, 0, 45), Y('Mountain climbers', 3, 20, 40, 0, 30, 's'), Y('Gainage', 3, 30, 45, 0, 30, 's')),
+  fUp2: dy('Haut du corps B · bras, dos, gainage', Y('Rowing inversé sous une table', 3, 6, 12, 0, 90), Y('Pompes sur les genoux', 3, 8, 15), Y('Y-T-W au sol', 3, 8, 12, 0, 45), Y('Curl serviette (isométrique)', 3, 20, 40, 0, 45, 's'), Y('Gainage latéral', 3, 20, 40, 0, 45, 's')),
   fQuad: dy('Bas du corps · cuisses, fessiers', Y('Squat', 4, 15, 25), Y('Squat sumo pulsé', 3, 15, 20, 0, 45), Y('Fentes marchées', 3, 10, 15), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's'), Y('Squat sauté', 3, 8, 15, 0, 60)),
   fFess: dy('Fessiers + abdos', Y('Clamshell', 3, 15, 25, 0, 30), Y('Donkey kick', 3, 15, 20, 0, 30), Y('Pont fessier', 3, 20, 30, 0, 30), Y('Crunch', 3, 15, 20, 0, 30), Y('Gainage', 3, 30, 45, 0, 30, 's')),
   fUni: dy('Bas du corps · unilatéral', Y('Fentes bulgares (chaise)', 4, 10, 15), Y('Step-up sur chaise', 3, 12, 15), Y('Pont fessier une jambe', 3, 12, 15, 0, 45), Y('Fentes latérales', 3, 10, 15), Y('Fire hydrant', 3, 15, 20, 0, 30))
  }
 };
 const PROGS_HOME = {
- h: { 2: ['Haut / Bas', 'up', 'low'], 3: ['PPL', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'up', 'low', 'up', 'low'], 5: ['PPL + Haut / Bas', 'push', 'pull', 'legs', 'up', 'low'], 6: ['PPL × 2', 'push', 'pull', 'legs', 'push', 'pull', 'legs'] },
+ h: { 2: ['Haut / Bas', 'up', 'low'], 3: ['Poussée, tirage, jambes', 'push', 'pull', 'legs'], 4: ['Haut / Bas', 'up', 'low', 'up', 'low'], 5: ['Poussée, tirage, jambes + haut / bas', 'push', 'pull', 'legs', 'up', 'low'], 6: ['Poussée, tirage, jambes × 2', 'push', 'pull', 'legs', 'push', 'pull', 'legs'] },
 };
 const EQ = { salle: 'en salle', H: 'maison · haltères + élastique', P: 'maison · sans matériel' };
 const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] = (home && g === 'h' ? PROGS_HOME : PROGS)[g][n], src = home ? HOME[eq] : DAYS;
@@ -190,23 +202,53 @@ const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] 
 let PK = { g: 'h', n: 3, eq: 'salle', open: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
-function lastRt(ex) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length); }
+function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
 function advice(x) {
- const l = lastRt(x.ex); if (!l) return { kg: '', txt: '', first: 1 };
+ const l = lastRt(x.ex, x.k); if (!l) return { kg: '', txt: '', first: 1 };
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
- if (top && x.inc && l.kg) return { kg: Math.round((l.kg + x.inc) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + x.inc)} kg.`, up: 1 };
+ if (top && x.inc && l.kg) return { kg: Math.round((l.kg + INC(x)) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + INC(x))} kg.`, up: 1 };
  if (top && !x.inc) return { kg: l.kg || '', txt: `${base} Tout au max : ajoute des reps ou ralentis la descente.` };
- if (low && l.kg && l.kg - x.inc > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - x.inc)} kg.` };
+ if (low && x.t1 && l.kg) return { kg: l.kg, txt: `${base} Bloqué : garde la charge et fais plus de séries plus courtes (6 × 2, puis 10 × 1). Quand ça repasse, reviens à 5 × 3 avec +${kg(INC(x))} kg.` };
+ if (low && l.kg && l.kg - INC(x) > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - INC(x))} kg.` };
  return { kg: l.kg || '', txt: `${base} Garde la charge et gagne des reps.` };
 }
 
 /* ---------- Durée de séance : complète, 45, 30 min, ou 20 min intense (circuit) ---------- */
-const DURS = [['full', 'Complète'], [45, '45 min'], [30, '30 min'], ['20i', '20 min intense']];
+const DURS = [['full', 'Complète'], [45, '45 min'], [30, '30 min'], ['20i', '20 min']];
 const setSec = x => (x.u === 's' ? x.hi : 35);
 const estSec = ex => ex.reduce((t, x) => t + x.s * (setSec(x) + x.r), 0);
+/* Versions de séance : même muscles, autres exercices (B, C). Charge de départ remise à zéro pour l'exercice changé. */
+const VALT = {
+ 'Développé couché': [['Développé couché haltères', 2], ['Pompes', 0]], 'Développé couché haltères': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Développé incliné haltères': [['Développé couché haltères', 2], ['Pompes pieds surélevés', 0]],
+ 'Développé militaire barre': [['Développé militaire haltères', 2], ['Pompes piquées (pike)', 0]], 'Développé militaire haltères': [['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
+ 'Écarté poulie': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Élévations latérales': [['Face pull', 2.5], ['Oiseau haltères', 1]], 'Extension triceps corde': [['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
+ 'Tirage vertical': [['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0]], 'Tirage vertical prise serrée': [['Tirage vertical', 2.5], ['Rowing inversé sous une table', 0]],
+ 'Rowing assis poulie': [['Rowing haltère', 2], ['Rowing barre', 2.5]], 'Rowing haltère': [['Rowing assis poulie', 2.5], ['Rowing inversé sous une table', 0]], 'Rowing barre': [['Rowing haltère', 2], ['Rowing assis poulie', 2.5]],
+ 'Face pull': [['Oiseau haltères', 1], ['Y-T-W au sol', 0]], 'Oiseau haltères': [['Face pull', 2.5], ['Y-T-W au sol', 0]], 'Curl biceps haltères': [['Curl marteau', 1], ['Curl serviette (isométrique)', 0]], 'Curl marteau': [['Curl biceps haltères', 1], ['Tirage élastique', 0]],
+ 'Squat': [['Squat gobelet', 2], ['Presse à cuisses', 5]], 'Squat gobelet': [['Squat sumo haltère', 2], ['Presse à cuisses', 5]], 'Presse à cuisses': [['Squat gobelet', 2], ['Fentes haltères', 2]],
+ 'Soulevé de terre roumain': [['Soulevé de terre roumain haltères', 2], ['Leg curl', 2.5]], 'Soulevé de terre roumain haltères': [['Soulevé de terre roumain une jambe', 1], ['Pont fessier une jambe', 0]],
+ 'Leg curl': [['Soulevé de terre roumain haltères', 2], ['Pont fessier une jambe', 0]], 'Leg extension': [['Step-up haltères', 1], ['Chaise contre le mur', 0]], 'Mollets debout': [['Mollets une jambe', 0]],
+ 'Fentes haltères': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes bulgares': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes marchées haltères': [['Fentes latérales', 1], ['Fentes bulgares', 1]],
+ 'Hip thrust': [['Pont fessier', 5], ['Hip thrust haltère', 2]], 'Pont fessier': [['Hip thrust', 5], ['Pont fessier une jambe', 0]], 'Abduction machine': [['Abduction élastique', 0], ['Fire hydrant', 0]],
+ 'Kickback fessier poulie': [['Donkey kick élastique', 0], ['Kickback élastique', 0]], 'Step-up haltères': [['Fentes arrière haltères', 1], ['Fentes bulgares', 1]], 'Presse à cuisses unilatérale': [['Fentes bulgares', 1], ['Step-up haltères', 1]],
+ 'Gainage': [['Gainage latéral', 0], ['Mountain climbers', 0]], 'Crunch': [['Gainage', 0], ['Mountain climbers', 0]],
+ 'Pompes': [['Pompes pieds surélevés', 0], ['Développé couché haltères au sol', 2]], 'Pompes sur les genoux': [['Pompes', 0], ['Développé couché haltères au sol', 1]], 'Dips sur chaise': [['Extension triceps haltère', 1], ['Pompes sur les genoux', 0]],
+ 'Rowing inversé sous une table': [['Rowing haltère', 2], ['Superman', 0]], 'Superman': [['Y-T-W au sol', 0], ['Gainage', 0]], 'Fentes arrière': [['Fentes marchées', 0], ['Step-up sur chaise', 0]], 'Fentes arrière haltères': [['Fentes marchées haltères', 1], ['Step-up haltères', 1]],
+ 'Donkey kick': [['Fire hydrant', 0], ['Pont fessier une jambe', 0]], 'Fire hydrant': [['Clamshell', 0], ['Donkey kick', 0]], 'Clamshell': [['Fire hydrant', 0], ['Pont fessier', 0]], 'Clamshell élastique': [['Abduction élastique', 0], ['Fire hydrant', 0]],
+ 'Abduction élastique': [['Clamshell élastique', 0], ['Fentes latérales', 0]], 'Kickback élastique': [['Donkey kick élastique', 0], ['Pont fessier une jambe', 0]], 'Pont fessier élastique': [['Pont fessier une jambe', 0], ['Hip thrust haltère', 2]],
+ 'Squat sumo haltère': [['Squat gobelet', 2], ['Fentes latérales', 1]], 'Squat sumo pulsé': [['Squat sauté', 0], ['Chaise contre le mur', 0]], 'Chaise contre le mur': [['Squat sumo pulsé', 0], ['Fentes arrière', 0]],
+ 'Step-up sur chaise': [['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0]], 'Fentes bulgares (chaise)': [['Step-up sur chaise', 0], ['Fentes marchées', 0]], 'Pompes piquées (pike)': [['Pompes pieds surélevés', 0], ['Développé militaire haltères', 2]]
+};
+const VERS = ['A', 'B', 'C'];
+const varOf = r => +(r.v?.[r.i] || 0);
+const swapEx = (x, v) => { const a = v && VALT[x.ex]?.[(v - 1) % VALT[x.ex].length]; if (!a) return x; const [ex, inc] = a, bw = !inc; return { ...x, ex, inc, ...(bw && x.u !== 's' ? { lo: Math.max(x.lo, 10), hi: Math.max(x.hi, 15) } : {}) }; };
+/* Mots simples pour les programmes déjà enregistrés avec les anciens noms anglais */
+const PLAIN = [[/^Push( B)? · /, 'Poussée$1 · '], [/^Pull( B)? · /, 'Tirage$1 · '], [/^Legs( B)? · jambes/, 'Jambes$1 · cuisses'], [/^Full body/, 'Corps entier'], [/^PPL × 2/, 'Poussée, tirage, jambes × 2'], [/^PPL \+ Haut \/ Bas/, 'Poussée, tirage, jambes + haut / bas'], [/^PPL\b/, 'Poussée, tirage, jambes']];
+const plain = n => PLAIN.reduce((t, [a, b]) => t.replace(a, b), String(n || ''));
 function DAY(r) {
- const base = r.days[r.i], d = r.dur || 'full', ex = base.ex.map((x, oi) => ({ ...x, oi }));
+ const v = varOf(r), base0 = { ...r.days[r.i], n: plain(r.days[r.i].n) }, base = v ? { ...base0, ex: base0.ex.map((x, i) => i % 2 === (v - 1) % 2 || v === 2 ? swapEx(x, v) : x) } : base0;
+ const d = r.dur || 'full', ex = base.ex.map((x, oi) => ({ ...x, oi }));
  if (d === 'full') return { n: base.n, ex, est: estSec(ex) };
  if (d === '20i') { // circuit : 3 tours, 40 s d'effort, 20 s pour changer, 1 min entre les tours
   const st = ex.slice(0, 6).map(x => ({ ...x, s: 3, r: 20, ...(x.u === 's' ? { lo: Math.min(x.lo, 30), hi: Math.min(x.hi, 40) } : {}) }));
@@ -217,7 +259,7 @@ function DAY(r) {
  for (let g = 0; estSec(e) > T && g < 30; g++) { const big = [...e].reverse().find(x => x.s > 2); if (big) big.s--; else if (e.length > 3) e.pop(); else break; }
  return { n: base.n, ex: e, est: estSec(e) };
 }
-const dkey = r => `${r.id}:${r.i}:${r.dur || 'full'}`;
+const dkey = r => `${r.id}:${r.i}:${r.dur || 'full'}:${varOf(r)}`;
 const RD = {};
 function rdraft(r) {
  const k = dkey(r); if (RD[k]) return RD[k];
@@ -312,6 +354,11 @@ const HOW = {
  'Gainage': ['Sur les avant-bras et la pointe des pieds, corps droit.', 'Tiens en serrant les abdos et les fessiers.', 'Ne laisse pas les hanches tomber ni monter.'],
  'Gainage latéral': ['Sur un avant-bras, sur le côté, corps droit.', 'Tiens les hanches hautes.', 'Ne laisse pas la hanche tomber.'],
  'Mountain climbers': ['En haut d’une pompe : bras tendus, mains sous les épaules, corps droit.', 'Ramène un genou vers la poitrine, repose le pied et change de jambe, comme si tu courais sur place, à ton rythme.', 'Les fesses ne montent pas : le corps reste à plat comme une planche.'],
+ 'Soulevé de terre': ['Pieds sous la barre, largeur de hanches. Mains juste à l’extérieur des jambes, dos plat, barre contre les tibias.', 'Pousse le sol avec les jambes en gardant la barre collée au corps, puis tends les hanches en haut. Redescends en reculant les fesses.', 'Ne jamais arrondir le bas du dos ni tirer avec les bras.'],
+ 'Kettlebell swing': ['Pieds un peu plus larges que les hanches, kettlebell tenue à deux mains, bras tendus.', 'Recule les fesses pour faire passer le poids entre les jambes, puis claque les hanches vers l’avant : le poids monte à hauteur des épaules grâce aux fesses, pas aux bras.', 'Ne pas plier les genoux comme un squat, ne pas lever avec les bras.'],
+ 'Burpees': ['Debout, pieds largeur d’épaules.', 'Pose les mains au sol, saute en planche, reviens pieds aux mains puis saute bras en l’air. Version douce : recule les pieds un par un, sans saut.', 'Ne laisse pas le bas du dos se creuser en planche.'],
+ 'Vélo ou rameur': ['Vélo : selle à hauteur de hanche. Rameur : pieds sanglés, dos droit.', 'Rythme où tu peux encore parler par phrases courtes, sauf indication. Rameur : jambes, puis buste, puis bras ; retour dans l’ordre inverse.', 'Rameur : ne tire pas d’abord avec les bras, et ne t’arrondis pas.'],
+ 'Port de charges (marche avec haltères)': ['Un haltère lourd dans chaque main, bras le long du corps, épaules basses.', 'Marche à petits pas rapides, buste droit, ventre serré.', 'Ne laisse pas les épaules monter vers les oreilles ni le buste pencher.'],
  'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
@@ -338,7 +385,64 @@ const ALT = [
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
 
 // Objectif : ajuste reps et repos du programme
-const GOALS = { muscle: 'Prendre du muscle', perte: 'Perdre du poids', tonif: 'Me tonifier' };
+const GOALS = { muscle: 'Prendre du muscle', force: 'Devenir plus fort', perte: 'Perdre du poids', tonif: 'Me tonifier', cardio: 'Cardio + renfo', course: 'Courir mieux' };
+/* Renfo coureur : 2 ou 3 séances courtes, jambes sur une jambe, fessiers, mollets, gainage (moins de blessures, foulée plus efficace).
+   Les courses elles-mêmes arrivent d'Apple Santé ou de Strava et relèvent l'objectif kcal des jours de sortie. */
+const RUN = {
+ salle: [dy('Renfo coureur A', X('Fentes bulgares', 3, 8, 10, 2, 90), X('Soulevé de terre roumain', 3, 8, 10, 2.5, 90), X('Hip thrust', 3, 10, 12, 5, 90), X('Mollets une jambe', 3, 12, 15, 0, 45), X('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', X('Squat', 3, 5, 8, 2.5, 120), X('Step-up haltères', 3, 8, 10, 2, 90), X('Pont fessier une jambe', 3, 10, 15, 0, 45), X('Gainage latéral', 3, 20, 45, 0, 45, 's'), X('Mollets une jambe', 3, 12, 15, 0, 45))],
+ H: [dy('Renfo coureur A', Y('Fentes bulgares', 3, 8, 12, 1, 90), Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Mollets une jambe', 3, 12, 20), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', Y('Squat gobelet', 3, 8, 12, 2, 90), Y('Step-up haltères', 3, 8, 12, 1, 90), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'), Y('Mollets une jambe', 3, 12, 20))],
+ P: [dy('Renfo coureur A', Y('Fentes bulgares (chaise)', 3, 10, 15), Y('Pont fessier une jambe', 3, 10, 15, 0, 45), Y('Squat', 3, 15, 25), Y('Mollets une jambe', 3, 15, 25, 0, 45), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo coureur B', Y('Step-up sur chaise', 3, 12, 15), Y('Fentes latérales', 3, 10, 15), Y('Chaise contre le mur', 3, 30, 60, 0, 45, 's'), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'), Y('Mollets une jambe', 3, 15, 25, 0, 45))]
+};
+const runProg = (eq, n) => { const k = RUN[eq] || RUN.salle; n = n >= 3 ? 3 : 2;
+ return { name: `Renfo coureur · ${n} séances/sem.${eq !== 'salle' ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g: 'run', n, eq, goal: 'course', days: Array.from({ length: n }, (_, i) => structuredClone(k[i % 2])) }; };
+/* Programmes de force (séances complètes) et cardio + renfo. k = type de séance pour le même mouvement (volume, léger, record...) */
+const K = (o, k, n) => ({ ...o, k, ...(n ? { kn: n } : {}) });
+const FORCE = {
+ depart: { n: 'Départ force', lvl: 'Débutant', per: 3, txt: 'Séances A et B en alternance, 3 fois par semaine. Réussis les 5 reps de chaque série : la charge monte dès la séance suivante.', days: [
+  dy('Séance A', X('Squat', 3, 5, 5, 2.5, 180), X('Développé couché', 3, 5, 5, 2.5, 180), X('Rowing barre', 3, 5, 5, 2.5, 150), X('Gainage', 2, 30, 60, 0, 60, 's')),
+  dy('Séance B', X('Squat', 3, 5, 5, 2.5, 180), X('Développé militaire barre', 3, 5, 5, 2.5, 150), X('Soulevé de terre', 1, 5, 5, 5, 180), X('Tirage vertical', 3, 8, 12, 2.5, 90))] },
+ paliers: { n: 'Paliers', lvl: 'Débutant confirmé', per: 4, txt: 'Chaque séance : un mouvement lourd (5 × 3), un moyen (3 × 10), un accessoire (3 × 15). Quand tu bloques, l’appli te fait changer de palier au lieu de baisser.', days: [
+  dy('Jour 1 · squat lourd', { ...X('Squat', 5, 3, 3, 5, 180), t1: 1 }, X('Développé couché', 3, 10, 10, 2.5, 120), X('Tirage vertical', 3, 15, 20, 2.5, 60)),
+  dy('Jour 2 · couché lourd', { ...X('Développé couché', 5, 3, 3, 2.5, 180), t1: 1 }, X('Squat', 3, 10, 10, 5, 120), X('Rowing haltère', 3, 15, 20, 2, 60)),
+  dy('Jour 3 · militaire lourd', { ...X('Développé militaire barre', 5, 3, 3, 2.5, 180), t1: 1 }, X('Soulevé de terre', 3, 10, 10, 5, 150), X('Tirage vertical', 3, 15, 20, 2.5, 60)),
+  dy('Jour 4 · soulevé de terre lourd', { ...X('Soulevé de terre', 5, 3, 3, 5, 180), t1: 1 }, X('Développé militaire barre', 3, 10, 10, 2.5, 120), X('Rowing haltère', 3, 15, 20, 2, 60))] },
+ texas: { n: 'Semaine lourde, légère, record', lvl: 'Intermédiaire', per: 3, txt: 'Lundi gros volume, mercredi récupération, vendredi record sur 5 reps. Chaque type de séance a sa propre charge.', days: [
+  dy('Lundi · volume', K(X('Squat', 5, 5, 5, 2.5, 180), 'vol', 'volume'), K(X('Développé couché', 5, 5, 5, 2.5, 180), 'vol', 'volume'), K(X('Soulevé de terre', 1, 5, 5, 5, 180), 'vol', 'volume')),
+  dy('Mercredi · léger', K(X('Squat', 2, 5, 5, 2.5, 120), 'leg', 'léger'), K(X('Développé militaire barre', 3, 5, 5, 1.25, 150), 'vol'), X('Tirage vertical', 3, 8, 12, 2.5, 90), X('Gainage', 3, 30, 60, 0, 60, 's')),
+  dy('Vendredi · record', K(X('Squat', 1, 5, 5, 2.5, 240), 'rec', 'record'), K(X('Développé couché', 1, 5, 5, 2.5, 240), 'rec', 'record'), X('Rowing barre', 3, 5, 5, 2.5, 150))] },
+ ondule: { n: 'Ondulé', lvl: 'Intermédiaire à avancé', per: 4, txt: 'Chaque mouvement est fait lourd (3 à 5 reps), moyen (6 à 8) et léger (10 à 12) dans la semaine. Garde toujours 1 à 2 reps en réserve.', days: [
+  dy('Jour 1 · squat lourd, couché moyen', K(X('Squat', 4, 3, 5, 2.5, 180), 'lourd', 'lourd'), K(X('Développé couché', 4, 6, 8, 2.5, 150), 'moyen', 'moyen'), X('Rowing barre', 3, 8, 10, 2.5, 120)),
+  dy('Jour 2 · soulevé de terre lourd, militaire moyen', K(X('Soulevé de terre', 3, 3, 5, 5, 210), 'lourd', 'lourd'), K(X('Développé militaire barre', 4, 6, 8, 1.25, 120), 'moyen', 'moyen'), X('Tirage vertical', 3, 8, 12, 2.5, 90)),
+  dy('Jour 3 · couché lourd, squat moyen', K(X('Développé couché', 4, 3, 5, 2.5, 180), 'lourd', 'lourd'), K(X('Squat', 4, 6, 8, 2.5, 150), 'moyen', 'moyen'), X('Rowing haltère', 3, 10, 12, 2, 90)),
+  dy('Jour 4 · léger', K(X('Squat', 3, 10, 12, 2.5, 120), 'leger', 'léger'), K(X('Développé couché', 3, 10, 12, 2.5, 90), 'leger', 'léger'), K(X('Soulevé de terre roumain', 3, 8, 10, 2.5, 120), 'leger'), X('Gainage', 3, 30, 60, 0, 60, 's'))] }
+};
+const C = (ex, s, sec, r = 20) => X(ex, s, Math.round(sec * 0.75), sec, 0, r, 's');
+const CARDIO = {
+ brule: { n: 'Brûle-graisses 30 min', per: 3, txt: 'Circuit : 40 secondes d’effort, 20 secondes pour changer, puis 10 minutes de cardio au choix.', days: [
+  dy('Circuit A', C('Squat sauté', 4, 40), C('Pompes', 4, 40), C('Mountain climbers', 4, 40), C('Fentes arrière', 4, 40), C('Gainage', 4, 40), C('Vélo ou rameur', 1, 600, 60)),
+  dy('Circuit B', C('Burpees', 4, 40), C('Rowing haltère', 4, 40), C('Squat gobelet', 4, 40), C('Kettlebell swing', 4, 40), C('Gainage latéral', 4, 30), C('Vélo ou rameur', 1, 600, 60))] },
+ hybride: { n: 'Course + renfo', per: 4, txt: '2 séances de renfo ici, et 2 sorties (une fractionnée, une longue) qui arrivent d’Apple Santé ou de Strava.', days: [
+  dy('Renfo A', X('Squat gobelet', 3, 8, 12, 2, 90), X('Fentes bulgares', 3, 8, 10, 1, 90), X('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), X('Mollets une jambe', 3, 12, 15, 0, 45), X('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Renfo B', X('Step-up haltères', 3, 8, 12, 1, 90), X('Pont fessier une jambe', 3, 10, 15, 0, 45), X('Pompes', 3, 8, 15, 0, 60), X('Rowing haltère', 3, 10, 12, 2, 60), X('Gainage latéral', 3, 20, 45, 0, 45, 's'))] },
+ maison: { n: 'Maison sans matériel', per: 3, txt: 'Poids du corps uniquement. Quand tu réussis le haut de la fourchette, passe à la version plus dure de l’exercice (bouton Version B ou C).', days: [
+  dy('Corps entier A', X('Squat', 3, 15, 25, 0, 60), X('Pompes sur les genoux', 3, 8, 15, 0, 60), X('Fentes arrière', 3, 10, 15, 0, 60), X('Superman', 3, 12, 15, 0, 45), C('Mountain climbers', 3, 30, 30)),
+  dy('Corps entier B', X('Pont fessier', 3, 15, 25, 0, 45), X('Rowing inversé sous une table', 3, 6, 12, 0, 60), C('Chaise contre le mur', 3, 45, 45), X('Dips sur chaise', 3, 8, 12, 0, 60), C('Gainage', 3, 40, 40))] },
+ kb: { n: 'Kettlebell ou haltères', per: 3, txt: 'En circuit avec un seul poids : swings, squats, rowing, développé. Monte de poids quand tu fais toutes les reps facilement.', days: [
+  dy('Circuit kettlebell A', X('Kettlebell swing', 4, 12, 20, 2, 45), X('Squat gobelet', 3, 10, 15, 2, 60), X('Rowing haltère', 3, 10, 12, 2, 45), X('Développé militaire haltères', 3, 8, 12, 2, 60), C('Gainage', 3, 40, 30)),
+  dy('Circuit kettlebell B', X('Kettlebell swing', 4, 12, 20, 2, 45), X('Fentes arrière haltères', 3, 10, 12, 1, 60), X('Soulevé de terre roumain haltères', 3, 10, 12, 2, 60), X('Pompes', 3, 8, 15, 0, 45), C('Gainage latéral', 3, 30, 30))] },
+ fitness: { n: 'Condition physique hybride', per: 3, txt: 'Comme les compétitions de fitness hybride : cardio et stations de force qui s’enchaînent. Note ton temps total pour te comparer.', days: [
+  dy('Stations A', C('Vélo ou rameur', 4, 240, 60), X('Fentes marchées', 4, 20, 20, 0, 60), C('Burpees', 4, 45, 60), X('Kettlebell swing', 4, 15, 20, 2, 60)),
+  dy('Stations B', C('Vélo ou rameur', 4, 240, 60), X('Squat gobelet', 4, 15, 20, 2, 60), C('Port de charges (marche avec haltères)', 4, 60, 60), C('Mountain climbers', 4, 40, 40))] },
+ doux: { n: 'Rameur ou vélo + gainage', per: 2, txt: 'Pour débuter ou reprendre en douceur : 20 minutes de cardio tranquille, puis du gainage. Doux pour les articulations.', days: [
+  dy('Cardio doux + gainage', C('Vélo ou rameur', 1, 1200, 60), C('Gainage', 3, 30, 45), C('Gainage latéral', 3, 20, 45), X('Pont fessier', 3, 12, 15, 0, 45)),
+  dy('Cardio doux + dos', C('Vélo ou rameur', 1, 1200, 60), X('Superman', 3, 12, 15, 0, 45), X('Y-T-W au sol', 3, 8, 12, 0, 45), C('Gainage', 3, 30, 45))] }
+};
+const special = (goal, key) => { const L = goal === 'force' ? FORCE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
+ return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: 'salle', goal, pk: k, days: structuredClone(P.days) }; };
+const makeProg = (g, n, eq, goal) => goal === 'course' ? runProg(eq, n) : goal === 'force' || goal === 'cardio' ? special(goal, PK.sp?.[goal]) : withGoal(build(g, n, eq), goal || 'muscle');
 function withGoal(pr, goal) {
  if (goal === 'perte') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo += 2; x.hi += 3; } x.r = Math.max(30, Math.round(x.r * 0.6 / 15) * 15); }));
  if (goal === 'tonif') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo = Math.max(x.lo, 10); x.hi = Math.max(x.hi, 15); } x.r = Math.min(x.r, 75); }));
@@ -363,9 +467,9 @@ function guideSet() { const r = RTN(), x = DAY(r).ex[GD.k], q = rdraft(r).ex[GD.
 function guideDraw() {
  const r = RTN(); if (!r || !GD) return guideClose(); const day = DAY(r), el = $('#mug');
  if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
-  el.innerHTML = `<div class="mug-in mug-end"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p></div>
+  el.innerHTML = `<div class="mug-in mug-end"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p>${(() => { const l = window.MX?.left?.(); return l && l.p >= 20 ? `<p class="mug-tip">Pour récupérer : il te reste <b>${l.p} g de protéines</b> à manger aujourd’hui. Un fromage blanc, des œufs ou un plat de ta semaine.</p>` : ''; })()}</div>
   <div class="mug-b"><button class="p big" data-mu="gsave">Enregistrer la séance</button><button class="big" data-mu="gback">Revenir à un exercice</button></div></div>`; return; }
- const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = x.inc || 1;
+ const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = INC(x) || 1;
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
@@ -393,15 +497,17 @@ function guideNext(rest) {
 function vRoutine(r) {
  const day = DAY(r), dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[(r.i + 1) % r.days.length];
  return `<div class="card mu-s mu-r"><div class="mu-top">
-  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(r.name)}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
+  <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
-  <div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
- ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:13px;margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
+  <div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="mu-vers" role="group" aria-label="Version de la séance"><span>Version</span>${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices</small></div></div>
+ ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance guidée' : 'Commencer la séance guidée'}</button>
- <p class="mut" style="font-size:13px;margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
+ ${day.ex.some(x => x.inc && typeof advice(x).kg === 'number' && advice(x).kg) ? `<button class="s mu-low ${dr.low ? 'on' : ''}" data-mu="low" aria-pressed="${!!dr.low}">${dr.low ? 'Pas en forme : charges baissées de 10 %, appuie pour annuler' : 'Pas en forme aujourd’hui ? Charges −10 %'}</button>` : ''}
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
-  <div class="row" style="align-items:flex-start">${fig(x.ex, 44, false) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, false)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  <div class="row" style="align-items:flex-start">${fig(x.ex, 44, true) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, true)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div></div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
@@ -409,31 +515,32 @@ function vRoutine(r) {
 </div>`;
 }
 function vPicker(has) {
- const g = PK.g, ns = Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : ns[1], pr = withGoal(build(g, n, PK.eq), PK.goal || 'muscle');
- if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">PPL, haut/bas, full body, bas du corps ciblé : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
+ const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
+ if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">Force, cardio + renfo, PPL, haut/bas, full body, fessiers + haut du corps : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
  return `<div class="card"><div class="mx-mh"><h3>${has ? 'Programmes prêts' : 'Commencer en 1 minute'}</h3></div>
- <p class="mut" style="margin:4px 0 6px">Réponds à 5 questions : l’appli prépare tes séances, te guide exercice par exercice et augmente la charge quand tu progresses.</p>
- <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mu-lab">2. Ton programme</p><div class="seg"><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Homme · complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Femme · bas du corps</button></div>
- <p class="mu-lab">3. Où ?</p><div class="seg mu-eq">${Object.entries({ salle: 'Salle', H: 'Maison, haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mu-lab">4. Séances par semaine</p><div class="seg">${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
+ <p class="mut" style="margin:4px 0 6px">5 questions, et ton programme est prêt.</p>
+ <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq mu-goals">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+ ${spc ? `<p class="mu-lab">2. Ton programme</p><div class="mu-tpl">${Object.entries(PK.goal === 'force' ? FORCE : CARDIO).map(([k, P]) => `<button data-mu="pksp" data-v="${k}" class="${pr.pk === k ? 'on' : ''}" aria-pressed="${pr.pk === k}"><b>${esc(P.n)}</b><span class="mu-tags">${P.lvl ? `<i>${esc(P.lvl)}</i>` : ''}<i>${P.per} séances/sem.</i></span><span>${esc(P.txt)}</span><em class="mu-ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></em></button>`).join('')}</div>` : ''}
+ ${run || spc ? '' : `<p class="mu-lab">2. Ton programme</p>`}<div class="seg" ${run || spc ? 'style="display:none"' : ''}><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Corps complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Priorité fessiers et jambes</button></div>
+ <p class="mu-lab" ${spc ? 'style="display:none"' : ''}>3. Où ?</p><div class="seg mu-eq" ${spc ? 'style="display:none"' : ''}>${Object.entries({ salle: 'Salle', H: 'Haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <p class="mu-lab" ${spc ? 'style="display:none"' : ''}>4. Séances par semaine</p><div class="seg" ${spc ? 'style="display:none"' : ''}>${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
- ${pr.days.map((dd, k) => `<details class="mu-pd"><summary>${k + 1}. ${esc(dd.n)}</summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, false)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}
- <p class="mut" style="font-size:13px;margin:8px 0 0">${g === 'f' ? `${n - 1} séance${n > 2 ? 's' : ''} sur ${n} pour les fessiers et les jambes, une seule pour le haut du corps.` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <div class="mu-pds">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(dd.n)}</b><small>${dd.ex.length} exercices</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
 function rValidate() {
  const r = RTN(); if (!r) return; const day = DAY(r), dr = rdraft(r), D = today(), t = hm(), ops = {}, ids = [];
  day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
-  const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}) }; });
+  const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
  ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, undo: { i: r.i, ids, d: D } };
  set(ops); delete RD[dkey(r)]; toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
  const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
- const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans La MACRO :`;
+ const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans Toque & Forme :`;
  if (navigator.share) return navigator.share({ title: pr.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
 }
@@ -455,22 +562,51 @@ function vVideos() {
  <p class="mut" style="margin:4px 0 0">Pilates, fessiers, abdos : touche une vidéo pour l’ouvrir dans YouTube, puis « Fait » pour la noter.</p>
  <div class="chips">${VIDS.map((x, k) => `<button data-mu="vcat" data-v="${k}" class="${k === vidCat ? 'on' : ''}">${esc(x.c)}</button>`).join('')}</div>
  ${cat.l.map(([t, ch, lg, mn, url], k) => `<div class="mu-v"><a class="grow" href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(t)}</b><small>${esc(ch)} · ${lg === 'fr' ? 'français' : 'anglais'} · ~${mn} min</small></a><button class="s" data-mu="vdone" data-k="${k}">Fait</button></div>`).join('')}
- <p class="mut" style="font-size:12.5px;margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
+ <p class="mut" style="font-size:var(--t-xs);margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
 }
 
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
- return vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!r && !ps.length ? vPicker(false) + vStart() : '')
-  + `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button><button class="big" data-mu="rest">${ico(I.clock)} Repos 3 min</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter une séance vidéo ou un cours (Fitaya, Pilates…)</button>`
-  + vVideos() + vRecords(L) + vChart(L) + vHist(L)
-  + (r || ps.length ? vPicker(true) : '')
-  + (ps.length ? `<div class="card"><div class="mx-mh"><h3>Nouveau cycle</h3></div><p class="mut" style="margin-top:4px">Un cycle par exercice (développé couché, squat…).</p>${tplButtons()}</div>` : '');
+ const rd = restDef(), fab = `<button id="mufab" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 22)}<span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
+ const has = !!(r || ps.length), tab = MV || (has ? 'seance' : 'progs');
+ const T = [['seance', 'Ma séance'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
+ const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
+ const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
+ let h;
+ if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="card"><h3 style="margin-top:0">Pas encore de séance prévue</h3><p class="mut" style="margin:4px 0 12px">Choisis un programme prêt en 1 minute, ou un cycle de force sur un mouvement.</p><div class="row"><button class="p grow" data-mu="mv" data-v="progs">Voir les programmes</button><button class="grow" data-mu="mv" data-v="cycles">Cycles de force</button></div></div>` : '') + logs2;
+ else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
+ else if (tab === 'cycles') { CYO = true; h = vStart(); }
+ else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
+ return fab + bar + h;
 }
-const tplButtons = () => `<div class="mu-tpl">${Object.entries(TPL).map(([k, t]) => `<button data-mu="new" data-t="${k}"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></button>`).join('')}</div>`;
-const vStart = () => `<div class="card"><div class="mx-mh"><h3>Ton cycle de force</h3></div>
- <p class="mut" style="margin-top:4px">Entre ton max une fois : l’appli calcule chaque séance (charge, reps, disques) et monte la charge quand tu réussis le cycle.</p>${tplButtons()}</div>`;
+/* Exercices complémentaires proposés selon le mouvement du cycle */
+const ACCS = {
+ 'Squat': [['Presse à cuisses', '3×10'], ['Fentes bulgares', '3×8'], ['Leg extension', '3×12'], ['Leg curl', '3×12'], ['Soulevé de terre roumain', '3×8'], ['Mollets debout', '3×15'], ['Gainage', '3×45 s']],
+ 'Développé couché': [['Développé incliné haltères', '3×10'], ['Écarté poulie', '3×12'], ['Dips sur chaise', '3×10'], ['Pompes', '3×max'], ['Extension triceps corde', '3×12'], ['Rowing haltère', '3×10'], ['Face pull', '3×15']],
+ 'Soulevé de terre': [['Soulevé de terre roumain', '3×8'], ['Rowing barre', '3×8'], ['Tirage vertical', '3×10'], ['Hip thrust', '3×10'], ['Leg curl', '3×12'], ['Kettlebell swing', '3×15'], ['Gainage', '3×45 s']],
+ 'Développé militaire barre': [['Développé militaire haltères', '3×10'], ['Élévations latérales', '3×15'], ['Face pull', '3×15'], ['Oiseau haltères', '3×15'], ['Extension triceps corde', '3×12'], ['Pompes piquées (pike)', '3×8']],
+ _: [['Tirage vertical', '3×10'], ['Rowing haltère', '3×10'], ['Fentes haltères', '3×10'], ['Gainage', '3×45 s'], ['Curl biceps haltères', '3×12'], ['Extension triceps corde', '3×12']]
+};
+ACCS['Développé militaire'] = ACCS['Développé militaire barre'];
+const TPLG = [['v4', 'Vagues de 4 semaines', ['4 semaines', 'Intermédiaire', '1 séance/sem.'], 'Une séance lourde par semaine sur le mouvement choisi : 5 reps, puis 3, puis 1, puis une semaine légère. +5 kg à chaque cycle.'],
+ ['b6', 'Blocs vers un record', ['6 semaines', 'Intermédiaire', '1 séance/sem.'], 'Volume, puis force, puis pic : tu finis par une tentative de record. Réussi, ton max monte.'],
+ ['sp', 'Spécialisation', ['3 semaines', 'Avancé', '4 séances/sem.'], 'Un seul mouvement travaillé 4 fois par semaine. Très dur : seulement avec au moins 1 an de pratique régulière.']];
+let CY = { g: 'v4', ex: '' }, CYO = false, MV = '';
+document.addEventListener('toggle', e => { if (e.target?.classList?.contains('mu-cyc')) CYO = e.target.open; }, true);
+const ck = '<em class="mu-ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></em>';
+const vStart = () => {
+ const L = Object.entries(TPL).filter(([k]) => k.startsWith(CY.g)), cur = L.find(([, t]) => t.ex === CY.ex) || L[0], [key, t] = cur;
+ return `<details class="card tf-det mu-cyc" ${CYO ? 'open' : ''}><summary><h3>Cycles de force</h3><span class="mut" style="font-size:var(--t-s)">progresser sur un mouvement</span></summary>
+ <p class="mut" style="margin:8px 0 0">Tu entres ton max une fois, l’appli calcule chaque séance (charge, reps, disques).</p>
+ <p class="mu-lab">1. Choisis le type de cycle</p>
+ <div class="mu-tpl">${TPLG.map(([g, n, tags, txt]) => `<button data-mu="cyg" data-v="${g}" class="${CY.g === g ? 'on' : ''}" aria-pressed="${CY.g === g}"><b>${n}</b><span class="mu-tags">${tags.map(x => `<i>${x}</i>`).join('')}</span><span>${txt}</span>${ck}</button>`).join('')}</div>
+ <p class="mu-lab">2. Choisis le mouvement</p>
+ <div class="seg mu-eq mu-cyx">${L.map(([k, x]) => `<button data-mu="cyex" data-v="${esc(x.ex)}" class="${k === key ? 'on' : ''}" aria-pressed="${k === key}">${esc(nm(x.ex))}</button>`).join('')}</div>
+ <div class="mu-cysum"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></div>
+ <button class="p big" data-mu="new" data-t="${key}">Commencer ce cycle</button></details>`;
+};
 
 function vSession(p) {
  const st = p.steps[p.i] || p.steps[0], d = draftOf(p), load = loadOf(p, p.i), nx = (p.i + 1) % p.steps.length, res = p.res || [];
@@ -504,7 +640,7 @@ function vRecords(L) {
   const es = L.filter(e => norm(e.ex) === norm(x)), b = es.reduce((a, e) => e1rm(e.kg, e.reps) > e1rm(a.kg, a.reps) ? e : a, es[0]), h = es.reduce((a, e) => e.kg > a.kg ? e : a, es[0]);
   const pg = progs().find(p => norm(p.ex) === norm(x)), est = e1rm(b.kg, b.reps);
   return `<div class="mu-rr"><div class="grow"><b>${esc(nm(x))}</b><small>Plus lourd : ${h.reps} × ${kg(h.kg)} kg · meilleure série : ${b.reps} × ${kg(b.kg)} kg</small>${pg && pg.max && est > pg.max ? `<button class="s" data-mu="newmax" data-id="${pg.id}" data-v="${est}" style="margin-top:6px">Passer mon max à ${kg(est)} kg</button>` : ''}</div><span><b>${kg(est)}</b><small>max estimé</small></span></div>`; }).join('')}</div>
- <p class="mut" style="font-size:13px;margin:8px 0 0">Max estimé avec la formule d’Epley (charge × (1 + reps/30)).</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Max estimé avec la formule d’Epley (charge × (1 + reps/30)).</p></div>`;
 }
 function vChart(L) {
  const ex = exList(L).filter(x => new Set(L.filter(e => norm(e.ex) === norm(x) && e.kg > 0).map(e => e.d)).size >= 2); if (!ex.length) return '';
@@ -519,13 +655,16 @@ function vChart(L) {
  <svg class="mu-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Max estimé ${esc(chartEx)}, de ${kg(vs[0])} à ${kg(vs[vs.length - 1])} kg">
   <line x1="${pad}" x2="${W - pad}" y1="${H - pad}" y2="${H - pad}" class="ax"/><polyline points="${xy.map(p => p.join(',')).join(' ')}"/>${xy.map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k === xy.length - 1 ? 4.5 : 3}"/>`).join('')}
   <text x="${pad}" y="11">${kg(hi)} kg</text><text x="${pad}" y="${H - 1}" class="d">${dd(pts[0][0])}</text><text x="${W - pad}" y="${H - 1}" class="d" text-anchor="end">${dd(pts[pts.length - 1][0])}</text></svg>
- <p class="mut" style="font-size:13px;margin:4px 0 0">Max estimé de la meilleure série de chaque jour.</p></div>`;
+ <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Max estimé de la meilleure série de chaque jour.</p></div>`;
 }
+let HOPEN = false;
+document.addEventListener('toggle', e => { if (e.target?.classList?.contains('mu-hist')) HOPEN = e.target.open; }, true);
 function vHist(L) {
  if (!L.length) return '';
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
- return `<div class="card"><div class="mx-mh"><h3>Historique</h3></div>${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div>`;
+ const nd = Object.keys(days).length;
+ return `<details class="card tf-det mu-hist" ${HOPEN ? 'open' : ''}><summary><h3>Historique</h3><span class="mut" style="margin-left:auto;margin-right:8px;font-size:var(--t-s)">${nd} jour${nd > 1 ? 's' : ''} · dernier ${esc(new Date(Object.keys(days)[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span></summary><div class="mu-hsc">${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div></details>`;
 }
 
 /* ---------- Actions ---------- */
@@ -546,7 +685,7 @@ function validate(id) {
  }
  if (e1rm(K, R) > oldBest && oldBest) msg += ' · nouveau record';
  ops[`mxm.${me()}.${id}`] = { ...p, i, cyc, ref, res, fails, undo: { ...before, ids, d: D } };
- set(ops); delete DR[id]; toast(msg); startRest(180, true);
+ set(ops); delete DR[id]; toast(msg); startRest(restDef(), true);
 }
 function undo(id) {
  const p = prog(id); if (!p?.undo) return; const u = p.undo, ops = {};
@@ -557,17 +696,22 @@ function undo(id) {
 
 /* ---------- Minuteur de repos (hors de l'écran pour survivre aux rafraîchissements) ---------- */
 let RT = null;
+// Durée de repos choisie par l'utilisateur (gardée sur cet appareil)
+const REST_OPTS = [30, 60, 90, 120, 150, 180, 300];
+const restDef = () => { const v = +localStorage.getItem('mxrest'); return v >= 10 && v <= 1800 ? v : 180; };
+const restSave = s => { try { localStorage.setItem('mxrest', String(s)); } catch (e) {} };
+const restLab = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
 function startRest(s, soft, lab) {
  if (soft && RT) return; clearInterval(RT?.iv); const end = Date.now() + s * 1000;
- let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="rest30">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
- RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick();
+ let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
+ RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
  if (!RT) return; const left = Math.max(0, Math.round((RT.end - Date.now()) / 1000)), el = $('#murest'); if (!el) return;
  el.querySelector('span').textContent = `${RT.lab} ${Math.floor(left / 60)}:${p2(left % 60)}`;
  if (!left) { stopRest(); navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
 }
-function stopRest() { clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
+function stopRest() { if (RT && RT.end > Date.now() + 1000) window.NATIVE?.restCancel(); clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
 
 /* ---------- Feuille : cycle ou perf libre ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="mum" role="dialog" aria-modal="true"><div class="sheet" id="mus"></div></div>');
@@ -580,12 +724,10 @@ function draw() {
  if (SH.mode === 'how') {
   const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
   el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
-  ${enOf(x.ex) ? `<p class="mut" style="margin:-4px 0 8px;font-size:13.5px">Dans les vidéos : « ${esc(enOf(x.ex))} »</p>` : ''}
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
-  <a class="big mu-yt" href="${esc(yt((enOf(x.ex) || x.ex) + ' exercice comment faire'))}" target="_blank" rel="noopener">Voir une démo en vidéo</a>
-  <p class="mut" style="font-size:13.5px">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
-  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:12.5px;margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
+  <p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
+  ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:var(--t-xs);margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
  if (SH.mode === 'vid') {
@@ -593,7 +735,7 @@ function draw() {
   el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
   <label class="mu-f">Nom<input data-vf="ex" value="${esc(e.ex)}" placeholder="Fitaya fessiers, Pilates, Zumba…" autocomplete="off"></label>
   <label class="mu-f">Durée (min)<input inputmode="numeric" data-vf="min" value="${esc(e.min)}" placeholder="30"></label>
-  <p class="mut" style="font-size:13.5px">Elle compte comme jour de sport pour tes objectifs du jour.</p>
+  <p class="mut" style="font-size:var(--t-s)">Elle compte comme jour de sport pour tes objectifs du jour.</p>
   <button class="p big" data-mu="savevid">Enregistrer</button>`;
   return;
  }
@@ -611,16 +753,17 @@ function draw() {
  <label class="mu-f">Nom<input data-pf="name" value="${esc(p.name)}"></label>
  <label class="mu-f">Exercice principal<input list="muex" data-pf="ex" value="${esc(p.ex)}" placeholder="Développé couché" autocomplete="off"></label>
  <div class="mu-3"><label class="mu-f">Ton max (1 rep)<input inputmode="decimal" data-pf="max" value="${esc(p.max ? kg(p.max) : '')}" placeholder="120"></label><label class="mu-f">% du max<input inputmode="decimal" data-pf="pct" value="${esc(p.pct)}"></label><label class="mu-f">Référence (kg)<input inputmode="decimal" data-pf="ref" value="${esc(p.ref ? kg(p.ref) : '')}" placeholder="108"></label></div>
- <p class="mut" style="font-size:13px;margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
  <h4 class="mu-h4">Séances du cycle</h4>
- <p class="mut" style="font-size:13px;margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
+ <p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
  ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}"><button class="s" data-mu="${k ? 'upstep' : 'delstep'}" data-k="${k}" aria-label="${k ? 'Monter' : 'Retirer'}" ${!k && p.steps.length < 2 ? 'disabled' : ''}>${ico(k ? I.upa : I.x, 14)}</button></div>`).join('')}
  <button class="s" data-mu="addstep">${ico(I.plus, 14)} Ajouter une séance</button>
  <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
  <label class="mu-f">Monter la charge<select data-pf="up"><option value="ok" ${p.up !== 'cycle' ? 'selected' : ''}>Seulement si toutes les séances sont réussies</option><option value="cycle" ${p.up === 'cycle' ? 'selected' : ''}>À chaque cycle terminé</option></select></label>
  <h4 class="mu-h4">Exercices complémentaires</h4>
- ${(p.acc || []).map((a, k) => `<div class="mu-st mu-st2"><input list="muex" data-ak="${k}" data-af="ex" value="${esc(a.ex)}" placeholder="Dips"><input data-ak="${k}" data-af="tgt" value="${esc(a.tgt)}" placeholder="3×10"><button class="s" data-mu="delacc" data-k="${k}" aria-label="Retirer">${ico(I.x, 14)}</button></div>`).join('') || '<p class="mut" style="margin:0 0 8px">Aucun pour l’instant (dips, triceps…).</p>'}
- <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un exercice</button>
+${(() => { const have = new Set((p.acc || []).map(a => a.ex)), L = (ACCS[p.ex] || ACCS._).filter(([e]) => !have.has(e)); return L.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Suggestions pour ${esc(nm(p.ex || 'ce cycle'))} : touche pour ajouter.</p><div class="chips mu-accs" style="flex-wrap:wrap;margin-bottom:10px">${L.map(([e, t]) => `<button class="s" data-mu="addsug" data-e="${esc(e)}" data-t="${esc(t)}">${ico(I.plus, 13)} ${esc(nm(e))} <small>${esc(t)}</small></button>`).join('')}</div>` : ''; })()}
+ ${(p.acc || []).map((a, k) => `<div class="mu-st mu-st2"><input list="muex" data-ak="${k}" data-af="ex" value="${esc(a.ex)}" placeholder="Dips"><input data-ak="${k}" data-af="tgt" value="${esc(a.tgt)}" placeholder="3×10"><button class="s" data-mu="delacc" data-k="${k}" aria-label="Retirer">${ico(I.x, 14)}</button></div>`).join('') || ''}
+ <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un autre exercice</button>
  ${SH.isNew ? '' : `<label class="mu-f" style="margin-top:14px">Prochaine séance<select data-pf="i">${p.steps.map((s, k) => `<option value="${k}" ${k === p.i ? 'selected' : ''}>${esc(s.l)} · ${s.pct} % × ${s.reps}</option>`).join('')}</select></label>`}
  <button class="p big" data-mu="saveprog" style="margin-top:16px">${SH.isNew ? 'Créer le cycle' : 'Enregistrer'}</button>
  ${SH.isNew ? '' : '<button class="big mu-rm" data-mu="rmprog">Supprimer ce cycle</button>'}`;
@@ -637,7 +780,7 @@ function saveProg() {
  if (!p.ex) return toast('Indique l’exercice principal');
  if (!p.ref && p.max) p.ref = Math.round(p.max * (p.pct || 100)) / 100;
  if (!p.ref) return toast('Indique ton max ou ta charge de référence');
- p.steps = p.steps.filter(s => s.pct > 0 && s.reps > 0).map((s, k) => ({ l: s.l || 'S' + (k + 1), pct: s.pct, reps: Math.round(s.reps) }));
+ p.steps = p.steps.filter(s => s.pct > 0 && s.reps > 0).map((s, k) => ({ l: s.l || 'Sem. ' + (k + 1), pct: s.pct, reps: Math.round(s.reps) }));
  if (!p.steps.length) return toast('Ajoute au moins une séance');
  p.acc = (p.acc || []).filter(a => a.ex); p.inc = p.inc || 0; p.rnd = p.rnd || 2.5; p.name = p.name || p.ex;
  if (p.i >= p.steps.length) p.i = 0;
@@ -650,15 +793,18 @@ document.addEventListener('click', e => {
  const b = e.target.closest('[data-mu]'); if (!b) return;
  const a = b.dataset.mu, id = b.dataset.id, rr = () => MM()?.rerender?.();
  switch (a) {
+  case 'cyg': CY = { g: b.dataset.v, ex: CY.ex }; rr(); break;
+  case 'cyex': CY.ex = b.dataset.v; rr(); break;
   case 'new': { const t = TPL[b.dataset.t]; open({ isNew: true, p: { up: t.up || 'ok', id: uid(), created: new Date().toISOString(), name: t.name, ex: t.ex, max: 0, pct: t.pct, ref: 0, steps: t.steps.map(s => ({ ...s })), inc: t.inc, rnd: t.rnd, perWeek: t.perWeek, acc: [], i: 0, cyc: 1, res: [], fails: 0 } }); break; }
   case 'edit': { const p = prog(id); if (p) open({ p: structuredClone({ acc: [], ...p }) }); break; }
   case 'close': close(); break;
-  case 'addstep': readProg(); SH.p.steps.push({ l: 'S' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
+  case 'addstep': readProg(); SH.p.steps.push({ l: 'Sem. ' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
   case 'upstep': { readProg(); const k = +b.dataset.k, st = SH.p.steps; [st[k - 1], st[k]] = [st[k], st[k - 1]]; draw(); break; }
   case 'delstep': readProg(); SH.p.steps.splice(+b.dataset.k, 1); draw(); break;
+  case 'addsug': readProg(); SH.p.acc.push({ ex: b.dataset.e, tgt: b.dataset.t }); draw(); break;
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
   case 'delacc': readProg(); SH.p.acc.splice(+b.dataset.k, 1); draw(); break;
-  case 'saveprog': saveProg(); break;
+  case 'saveprog': MV = 'seance'; saveProg(); break;
   case 'rmprog': if (confirm('Supprimer ce cycle ? Tes perfs restent dans l’historique.')) { set({ [`mxm.${me()}.${SH.p.id}`]: undefined }); close(); toast('Cycle supprimé'); } break;
   case 'log': open({ mode: 'log', e: { ex: lastOf('')?.ex || '', sets: 1, reps: '', kg: '' } }); break;
   case 'vcat': vidCat = +b.dataset.v; rr(); break;
@@ -676,16 +822,24 @@ document.addEventListener('click', e => {
   case 'done': validate(id); break;
   case 'impok': doImport(); break;
   case 'pkopen': PK.open = true; rr(); break;
+  case 'mv': MV = b.dataset.v; rr(); scrollTo(0, 0); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
-  case 'pkshare': rShare(withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle')); break;
-  case 'pkstart': { if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = withGoal(build(PK.g, PK.n, PK.eq), PK.goal || 'muscle'); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkshare': rShare(makeProg(PK.g, PK.n, PK.eq, PK.goal)); break;
+  case 'pkstart': { MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
+  case 'pksp': PK.sp = { ...(PK.sp || {}), [PK.goal]: b.dataset.v }; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
+  case 'vers': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
   case 'rdone': rValidate(); break;
   case 'go': guideOpen(); break;
+  case 'gotoday': MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break;
+  /* Jour sans : charges conseillées −10 % pour cette séance seulement (arrondi au 0,5 kg), la progression reprend ensuite */
+  case 'low': { const r = RTN(); if (!r) break; const dr = rdraft(r); dr.low = !dr.low;
+   DAY(r).ex.forEach((x, k) => { const base = advice(x).kg; if (!x.inc || typeof base !== 'number' || !base) return; dr.ex[k].kg = dr.low ? Math.round(base * 0.9 * 2) / 2 : base; });
+   rr(); toast(dr.low ? 'Charges baissées de 10 % pour aujourd’hui' : 'Charges normales'); break; }
   case 'gclose': guideClose(); break;
   case 'gkg': GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); guideDraw(); break;
   case 'grep': GD.reps = Math.max(0, GD.reps + +b.dataset.d); guideDraw(); break;
@@ -707,10 +861,12 @@ document.addEventListener('click', e => {
   case 'undo': undo(id); break;
   case 'deload': { const p = prog(id); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, ref: rnd(p.ref * 0.9, 0.5), fails: 0, i: 0, res: [] } }); delete DR[id]; toast('Référence baissée de 10 %'); } break; }
   case 'newmax': { const p = prog(id), v = num(b.dataset.v); if (p) { set({ [`mxm.${me()}.${id}`]: { ...p, max: v, ref: Math.round(v * (p.pct || 100)) / 100 } }); delete DR[id]; toast(`Max ${kg(v)} kg · référence ${kg(Math.round(v * (p.pct || 100)) / 100)} kg`); } break; }
-  case 'del': if (confirm('Supprimer cette perf ?')) set({ [`mxml.${me()}.${id}`]: undefined }); break;
+  case 'del': { const was = S()?.mxml?.[me()]?.[id]; set({ [`mxml.${me()}.${id}`]: undefined }); if (was) MM()?.toast?.('Perf supprimée', { label: 'Annuler', fn: () => set({ [`mxml.${me()}.${id}`]: was }) }); break; }
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
+  case 'restm30': if (RT) { RT.end = Math.max(Date.now() + 1000, RT.end - 30000); tick(); } break;
+  case 'restgo': { const s = +b.dataset.s || 180; restSave(s); startRest(s); rr(); break; }
   case 'reststop': stopRest(); break;
  }
 });
@@ -731,5 +887,8 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { view, after: () => {}, logsOn: d => logs().some(e => e.d === d && !e.imp) };
+window.MU = { view, after: () => {}, logsOn: d => logs().some(e => e.d === d && !e.imp),
+ /* Raccourci de l'accueil : séance du jour du programme suivi */
+ card: () => { try { if (!me()) return ''; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
+};
 })();

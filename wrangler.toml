@@ -1,5 +1,5 @@
-# Cloudflare : ce dépôt se déploie comme le serveur Strava de La MACRO (pas comme un site).
-# Le site La MACRO lui-même est servi par GitHub Pages.
+# Cloudflare : ce dépôt se déploie comme le serveur Strava de Toque & Forme (pas comme un site).
+# Le site Toque & Forme lui-même est servi par GitHub Pages.
 name = "la-macro-strava"
 main = "server/strava-worker.js"
 compatibility_date = "2026-11-01"

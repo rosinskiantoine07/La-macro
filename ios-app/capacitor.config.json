@@ -1,0 +1,14 @@
+{
+  "appId": "fr.lamacro.app",
+  "appName": "Toque & Forme",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F1F2ED",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 600, "backgroundColor": "#17211C", "showSpinner": false },
+    "LocalNotifications": { "iconColor": "#1F5C47" }
+  }
+}
