@@ -56,7 +56,7 @@ function row(p) {
  const v = p.st === 'check' || p.st === 'exact' ? p.fp.per100 : p.nu?.per100;
  if (p.st === 'check') return `<div class="dr-row"><button class="mx-fr" data-dr="open" data-k="${esc(p.k)}"><span><b>${esc(p.name)}</b><small>→ ${esc([p.fp.off?.name, p.fp.off?.brand].filter(Boolean).join(' · '))} · ${r0(v.kcal)} kcal/100 g</small></span></button>
   <button class="dr-ic ok" data-dr="ok" data-k="${esc(p.k)}" aria-label="C’est le bon produit">${ic(I.check)}</button><button class="dr-ic" data-dr="no" data-k="${esc(p.k)}" aria-label="Ce n’est pas le bon">${ic(I.x)}</button></div>`;
- return `<button class="mx-fr" data-dr="open" data-k="${esc(p.k)}"><span><b>${esc(p.name)}</b><small>${v ? `P ${r0(v.p)} · G ${r0(v.c)} · L ${r0(v.f)}` : 'touche pour trouver ses valeurs'}${p.fp?.brand ? ' · ' + esc(p.fp.brand) : ''}</small></span><span>${v ? `${r0(v.kcal)} <small>kcal/100 g</small>` : ic(I.chev, 16)}</span></button>`;
+ return `<button class="mx-fr" data-dr="open" data-k="${esc(p.k)}"><span><b>${esc(p.name)}</b><small>${v ? `P ${r0(v.p)} · G ${r0(v.c)} · L ${r0(v.f)}${p.st === 'avg' && p.nu?.like ? ` · comme « ${esc(p.nu.like)} »` : ''}` : 'touche pour trouver ses valeurs'}${p.fp?.brand ? ' · ' + esc(p.fp.brand) : ''}</small></span><span>${v ? `${r0(v.kcal)} <small>kcal/100 g</small>` : ic(I.chev, 16)}</span></button>`;
 }
 function after() {}
 const rerender = () => MM().rerender();
@@ -135,9 +135,14 @@ function score(prod, f) {
  return ov / a.length * 0.8 + ov / new Set([...a, ...b]).size * 0.2;
 }
 async function findExact(p) {
- const r = await MX().offSearch(clean(p.name)); if (!r.length) return null;
- const best = r.map(f => ({ f, s: score(p.name, f) })).sort((a, b) => b.s - a.s)[0];
- return best && best.s >= 0.55 ? best.f : null;
+ // nom du drive avec abréviations développées (« YT NAT » → « yaourt nature »), puis sans les mots en trop si rien ne ressort
+ const M = window.MATCH, full = M ? M.expand(clean(p.name)) : clean(p.name), core = M ? M.clean(p.name).slice(0, 3).join(' ') : '';
+ for (const q of [...new Set([full, core].filter(x => x && x.length >= 3))]) {
+  const r = await MX().offSearch(q); if (!r.length) continue;
+  const best = r.map(f => ({ f, s: Math.max(score(p.name, f), score(q, f)) })).sort((a, b) => b.s - a.s)[0];
+  if (best && best.s >= 0.55) return best.f;
+ }
+ return null;
 }
 const toProd = (p, f, ok, src) => ({ name: p.name, brand: f.brand || '', per100: { ...f.per100 }, serving: f.serving || 0, servingLabel: f.servingLabel || '', barcode: f.barcode || '', off: { name: f.name, brand: f.brand || '', code: f.barcode || '' }, ok, src, at: new Date().toISOString().slice(0, 10) });
 async function auto() {

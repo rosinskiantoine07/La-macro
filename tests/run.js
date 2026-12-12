@@ -128,6 +128,18 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('deux formules : Solo et Famille', plans.join(',') === 'Solo,Famille', plans.join(','));
   await p.close(); }
 
+ console.log('Valeurs des produits courants');
+ { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  const cas = { 'Bruschetta tomate basilic 4x': 'Bruschetta', 'BRUSCHET. TOM.': 'Bruschetta', 'SKYR VANILLE 450G': 'Skyr aromatisé', 'Skyr fraise Marque Repère 4x100g': 'Skyr aromatisé',
+   'Ice tea pêche 1,5L': 'Thé glacé', 'Tapenade olives noires': 'Tapenade', 'Riz basmati Taureau Ailé 1kg': 'Riz basmati cru', 'Pois chiches 400g': 'Pois chiches en conserve égouttés',
+   'Kiri x12': 'Fromage fondu en portions (type Vache qui rit)', 'Barres protéinées': 'Barre protéinée', 'Galette des rois': 'Galette des rois', 'Vin rosé Côtes de Provence': 'Vin rosé' };
+  const faux = await p.evaluate(c => { const L = window.ALIM.map(([name, kcal, pr, cg, f]) => ({ name, per100: { kcal, p: pr, c: cg, f } }));
+   return Object.entries(c).filter(([n, w]) => MATCH.best(n, L)?.f.name !== w).map(([n, w]) => `${n} → ${MATCH.best(n, L)?.f.name || 'rien'} (attendu ${w})`); }, cas);
+  check('les produits du drive trouvent leur aliment courant', !faux.length, faux.join(' ; '));
+  const ex = await p.evaluate(() => MATCH.expand('YT NAT BRASSE 8x125g'));
+  check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
+  await p.close(); }
+
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

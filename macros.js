@@ -166,9 +166,16 @@ const NUT = [
  [/gaufre/,400,6,50,19,300],[/chips/,530,6,50,33,120],
 ];
 const prodKey = n => norm(n).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
-function nutOfAvg(name) { const n = norm(name); const r = NUT.find(x => x[0].test(n)); return r ? { per100: { kcal: r[1], p: r[2], c: r[3], f: r[4] }, pk: r[5] || 0, u: r[6] || 0, ul: r[7] || '' } : null; }
+/* Valeurs moyennes d'un produit : l'aliment courant qui correspond bien (skyr, bruschetta…), sinon le type de produit (NUT),
+   sinon l'aliment courant le plus proche. Le poids du paquet et des pièces vient toujours de NUT quand il le connaît. */
+function nutOfAvg(name) {
+ const n = norm(name), r = NUT.find(x => x[0].test(n)), m = window.MATCH?.best(name, BASE);
+ const pk = r ? { pk: r[5] || 0, u: r[6] || 0, ul: r[7] || '' } : { pk: 0, u: 0, ul: '' };
+ if (m && (m.s >= 0.75 || !r)) { const same = r && Math.abs(r[1] - m.f.per100.kcal) <= Math.max(15, r[1] * 0.25); return { per100: { ...m.f.per100 }, ...(same ? pk : { pk: 0, u: 0, ul: '' }), like: m.f.name }; }
+ return r ? { per100: { kcal: r[1], p: r[2], c: r[3], f: r[4] }, ...pk } : null;
+}
 function nutOf(name) { const fp = MM()?.S?.mxprod?.[prodKey(name)]; if (fp?.per100 && fp.ok !== false) return { per100: fp.per100, pk: fp.pk || 0, u: fp.u || 0, exact: true };
- const n = norm(name); const r = NUT.find(x => x[0].test(n)); return r ? { per100: { kcal: r[1], p: r[2], c: r[3], f: r[4] }, pk: r[5] || 0, u: r[6] || 0, ul: r[7] || '' } : null; }
+ return nutOfAvg(name); }
 /* Poids d'une pièce (galette, œuf, tranche…) : paquet ÷ nombre de pièces s'il est dans le nom */
 function unitW(name, nu) { if (!nu?.ul) return 0; const c = MM()?.prodC?.(name) || 0, w = MM()?.prodW?.(name) || 0; return c && w ? w / c : nu.u || 0; }
 const plural = (n, w) => n > 1 ? w.replace(/^(\S+?)([^sxz.])(?=\s|$)/, '$1$2s') : w;
@@ -1034,7 +1041,7 @@ function list() {
  } else {
   const w = q.split(/\s+/).filter(Boolean).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '')); return w.every(x => s.includes(x)); };
   const rk = f => { const n = norm(f.name); return n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
-  const mine = Object.values(X.foods).filter(hit), base = BASE.filter(hit).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
+  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(hit).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
   if (mine.length) groups.push(['Mes produits', mine]); if (base.length) groups.push(['Aliments courants', base]);
