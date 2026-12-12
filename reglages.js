@@ -5,6 +5,7 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MM = () => window.MM;
+const APPAREIL = () => /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'l’iPad' : 'l’iPhone';
 const DEF = { theme: 'auto', motion: 'auto', vib: true, son: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
 const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs')) || {}; return { ...DEF, ...p, rap: { ...DEF.rap, ...(p.rap || {}) } }; } catch (e) { return { ...DEF, rap: { ...DEF.rap } }; } };
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
@@ -82,14 +83,14 @@ const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séanc
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
  let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
-  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de l’iPhone.</p>
+  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de ${APPAREIL()}.</p>
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
   ${window.FB?.canVib?.() ? '' : '<p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Sur iPhone, Safari ne laisse pas un site faire vibrer le téléphone : les vibrations marcheront dans l’app de l’App Store.</p>'}
   <p class="tf-lab">Sons de validation</p>${seg('son', p.son ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Sons de validation')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Un petit son quand un article est scanné, une série faite, le repos fini et la séance enregistrée. Rien ne sonne si l’iPhone est en silencieux, et ta musique continue.</p>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de l’iPhone (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Un petit son quand un article est scanné, une série faite, le repos fini et la séance enregistrée. Rien ne sonne si ${APPAREIL()} est en silencieux, et ta musique continue.</p>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de ${APPAREIL()} (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
  h += `<h2>${svg(IC.bell, 18)} Rappels</h2><div class="card">${RAP.map(([k, l, d]) => `<div class="tf-rap"><label class="grow" for="rg-${k}">${l}</label><input type="time" id="rg-${k}" data-rgt="${k}" value="${esc(p.rap[k] || '')}" aria-label="Heure : ${l}"><button class="s ${p.rap[k] ? 'on' : ''}" data-rg="rap" data-k="${k}" data-d="${d}" aria-pressed="${!!p.rap[k]}">${p.rap[k] ? 'Activé' : 'Activer'}</button></div>`).join('')}
   <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
 const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?.() || window.RP?.DRIVES || [];
@@ -113,7 +114,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p></div>`;
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans l’iPhone, et VoiceOver lit chaque bouton.</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans les réglages de ${APPAREIL()}, et VoiceOver lit chaque bouton.</p></div>`;
  h += `<h2>${svg(IC.heart, 18)} Santé et Strava</h2><div class="card"><p style="margin:0">${window.NATIVE ? 'Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.' : 'Bientôt : connexion directe à Apple Santé et à Strava dans l’app iPhone, sans réglage.'}</p></div>`;
  h += `<h2>${svg(IC.user, 18)} Noms</h2><div class="card">
   <label class="tf-lab" for="rg-nom" style="margin-top:0;display:block">Mon prénom</label><div class="row"><input id="rg-nom" maxlength="30" value="${esc(prof.name || '')}" autocomplete="given-name" enterkeyhint="done"><button class="p" data-rg="nom">OK</button></div>

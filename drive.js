@@ -172,7 +172,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 nav .lm-scan b{color:var(--pri)}
 </style>`);
 document.body.insertAdjacentHTML('beforeend', '<div id="drm" role="dialog" aria-modal="true"><div class="sheet" id="drs"></div></div>');
-const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-dr="close" aria-label="Fermer">×</button></div>`;
+const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-dr="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 function openSheet(s) { SHT = s; draw(); $('#drm').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { SHT = null; $('#drm').classList.remove('on'); document.body.style.overflow = ''; }
 function draw() {

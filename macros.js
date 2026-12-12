@@ -323,11 +323,10 @@ const dLabel = d => d === today() ? 'Aujourd’hui' : d === addDays(today(), -1)
 
 /* ---------- Styles propres à l'onglet ---------- */
 document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
-:root{--mp:#FF3B30;--mc:#FF9500;--mf:#007AFF}
 .mx-seg{margin:2px 0 12px}
 .mx-i{flex:none;vertical-align:-3px}.mx-ib{display:inline-flex;align-items:center;justify-content:center;gap:7px}.mx-who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .opt .oi{color:var(--pri)}
-.mx-date{margin-bottom:10px}.mx-date b{text-transform:capitalize;font-size:var(--t-l)}
+.mx-date{margin-bottom:10px}.mx-date b{font-size:var(--t-l)}.mx-date b::first-letter{text-transform:uppercase}
 .mx-sum{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
 .mx-ring{position:relative;width:132px;height:132px}.mx-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .mx-ring circle{fill:none;stroke-width:12}.mx-ring .t{stroke:rgba(118,118,128,.14)}.mx-ring .v{stroke:#34C759;stroke-linecap:round;transition:stroke-dashoffset .5s ease}.mx-ring .v.over{stroke:var(--mp)}
@@ -348,7 +347,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 #mxm{position:fixed;inset:0;background:rgba(0,0,0,.3);display:none;align-items:flex-end;justify-content:center;z-index:11}#mxm.on{display:flex}
 #mxm .sheet{min-height:40vh}
 .mx-sh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.mx-sh h3{margin:0;font-size:min(calc(20*var(--u)),27px)}
-.mx-x{width:34px;height:34px;padding:0;border-radius:50%;font-size:min(calc(20*var(--u)),27px);line-height:1;color:var(--mut)}
+.mx-x{width:34px;height:34px;padding:0;border-radius:50%;background:none;box-shadow:none;display:inline-flex;align-items:center;justify-content:center;color:var(--mut)}
 .mx-fr{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:.5px solid var(--bd);padding:11px 2px;color:var(--txt)}
 .mx-fr>span:first-child{display:flex;flex-direction:column;min-width:0}.mx-fr b{font-weight:500}.mx-fr small{color:var(--mut);font-size:var(--t-s)}.mx-fr>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mx-h4{font-size:var(--t-s);color:var(--mut);font-weight:400;margin:14px 2px 2px}
@@ -441,8 +440,8 @@ function autoPrep() {
 }
 function vJour() {
  autoPrep();
- const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = T.kcal - t.kcal, C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
- let h = `<div class="row mx-date"><button class="s" data-mx="dprev" aria-label="Jour précédent">◀</button><b class="grow" style="text-align:center">${esc(dLabel(day))}</b><button class="s" data-mx="dnext" aria-label="Jour suivant">▶</button></div>`;
+ const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = Math.round(T.kcal) - Math.round(t.kcal), C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
+ let h = `<div class="row mx-date"><button class="s" data-mx="dprev" aria-label="Jour précédent">◀</button><b class="grow" style="text-align:center">${esc(day === today() ? parseYmd(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : dLabel(day))}</b><button class="s" data-mx="dnext" aria-label="Jour suivant">▶</button></div>`;
  if (T.type) h += `<div class="mx-type"><button class="s ${T.type === 'sport' ? 'on' : ''}" data-mx="dtype" data-v="sport">Jour sport</button><button class="s ${T.type === 'repos' ? 'on' : ''}" data-mx="dtype" data-v="repos">Jour repos</button></div>`;
  if (!P().targets) h += `<div class="ban" style="cursor:pointer" data-mx="sub" data-v="obj"><b>Commence par tes objectifs →</b><br>Calories et macros calculées selon ton âge, ta taille, ton poids et ton activité.</div>`;
  h += `<div class="card mx-hero"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
@@ -950,7 +949,7 @@ function updGoals() {
 /* ---------- Feuilles (ajout, scan, quantité, création) ---------- */
 function openSheet(s) { stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; }
-const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer">×</button></div>`;
+const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 const mealSeg = (v, act) => `<div class="seg" style="margin:10px 0">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="${v === k ? 'on' : ''}">${n.replace('Petit-déjeuner', 'Matin')}</button>`).join('')}</div>`;
 
 function drawSheet() {

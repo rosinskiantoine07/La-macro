@@ -139,7 +139,7 @@ body .mx-hero .mx-eq{font-size:var(--t-m)}
 body .mx-hero .mx-eq b{font-size:min(calc(20*var(--u)),27px);color:#fff}
 body .mx-hero .mx-bar{background:rgba(255,255,255,.12);height:8px}
 body .mx-hero .mx-ml b{font-size:var(--t-l);color:#fff}
-body .mx-date b{font:700 min(calc(20*var(--u)),27px) var(--fd);text-transform:capitalize}
+body .mx-date b{font:700 min(calc(20*var(--u)),27px) var(--fd)}
 body .mx-date .s{width:40px;height:40px;padding:0;display:grid;place-items:center;background:var(--card)}
 body .mx-type{margin:0 0 12px}
 body .mx-type .s{background:var(--card)}
@@ -752,3 +752,8 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .mu-lpl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 6px;min-height:48px;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;color:inherit}
 .mu-lpl button.mu-lnew{color:var(--pri);font-weight:600}
 .mu-lpl .mu-h4{margin:12px 0 2px}
+
+/* tour 2026-12-12 : l'en-tête collant des fenêtres prend le même verre que la fenêtre */
+.sheet .mx-top{background:var(--bar);-webkit-backdrop-filter:saturate(170%) blur(24px);backdrop-filter:saturate(170%) blur(24px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.sheet .mx-top{background:var(--card)}}
+#rpm .sheet .mx-top,#abm .sheet .mx-top{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
