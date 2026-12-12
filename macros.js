@@ -999,8 +999,12 @@ function favBlock(ms) {
 }
 function favChips(k) {
  const ms = sortMeals(Object.entries(X.meals || {}).filter(([, m]) => m.k === k), k).slice(0, 2);
- return ms.length ? `<div class="mx-jchips">${ms.map(([id, m]) => `<button class="s mx-chip" data-mx="usefav" data-id="${esc(id)}" data-m="${k}" aria-label="Ajouter ${esc(m.name)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}${esc(m.name)}<small>${fmt(totals(m.items).kcal)} kcal</small></button>`).join('')}</div>` : '';
+ /* Petit-déjeuner et collation vides : une idée à la bonne portion, notée en un geste */
+ const id = (k === 'b' || k === 's') && day === today() ? window.RP?.idee?.(k) : null; IDEE[k] = id;
+ const ic = id ? `<button class="s mx-chip mx-idee" data-mx="useidee" data-m="${k}" aria-label="Noter l’idée ${esc(id.nom)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}<span>Idée : ${esc(id.nom)}</span><small>${fmt(id.kcal)} kcal · ${fmt(id.p)} g prot.</small></button>` : '';
+ return ms.length || ic ? `<div class="mx-jchips">${ms.map(([id, m]) => `<button class="s mx-chip" data-mx="usefav" data-id="${esc(id)}" data-m="${k}" aria-label="Ajouter ${esc(m.name)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}${esc(m.name)}<small>${fmt(totals(m.items).kcal)} kcal</small></button>`).join('')}${ic}</div>` : '';
 }
+const IDEE = {};
 function useMeal(id, meal) {
  const m = X.meals?.[id]; if (!m) return; undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
  dayOf(day).entries.push(...m.items.map(x => ({ ...JSON.parse(JSON.stringify(x)), id: uid(), meal })));
@@ -1348,6 +1352,7 @@ document.addEventListener('click', e => {
    if (r) openSheet(r); else closeSheet(); rerender(); toast(old ? `Favori « ${nm} » mis à jour` : `« ${nm} » ajouté à tes favoris`); break; }
   case 'usemeal': { const meal = SH.meal; closeSheet(); useMeal(b.dataset.id, meal); break; }
   case 'usefav': useMeal(b.dataset.id, b.dataset.m); break;
+  case 'useidee': { const x = IDEE[b.dataset.m]; if (x) window.MX.quick({ meal: b.dataset.m, name: x.nom, kcal: x.kcal, p: x.p, c: x.c, f: x.f, src: x.src }); break; }
   case 'editmeal': { const m = X.meals?.[b.dataset.id]; if (!m) break; openSheet({ mode: 'editmeal', id: b.dataset.id, draft: JSON.parse(JSON.stringify(m)), ret: SH }); break; }
   case 'emk': readEditMeal(); SH.draft.k = b.dataset.m; drawSheet(); break;
   case 'emdel': readEditMeal(); SH.draft.items.splice(+b.dataset.i, 1); drawSheet(); break;
@@ -1466,6 +1471,9 @@ window.MX = {
  left: () => { const t = totals(peek(today()).entries), T = targetsFor(today()); return { kcal: Math.round(T.kcal - t.kcal), p: Math.round(T.p - t.p) }; },
  add: m => { day = today(); openSheet({ mode: 'add', meal: m || mealNow(), q: '' }); },
  delEntry: id => { const dd = dayOf(day); if (!dd.entries.some(x => x.id === id)) return; undo = { d: day, e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries = dd.entries.filter(x => x.id !== id); save(); rerender(); undoToast('Supprimé du journal'); },
+ /* Ajout en un geste depuis la journée type ou une idée (petit-déjeuner, collation) */
+ quick: o => { const dd = dayOf(today()); undo = { d: today(), e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries.push({ id: uid(), meal: o.meal, name: o.name, grams: 100, per100: { kcal: o.kcal, p: o.p, c: o.c, f: o.f }, quick: true, src: o.src }); save(); rerender(); undoToast(`${o.name} noté · ${MN[o.meal]}`); window.FB?.go?.('set'); },
+ has: src => peek(today()).entries.some(e => e.src === src),
  water: l => { const dd = dayOf(today()); dd.wl = Math.round((waterOf(dd) + l) * 100) / 100; delete dd.water; save(); rerender(); toast(`Eau : ${L(dd.wl)} aujourd’hui`); }
 };
 })();

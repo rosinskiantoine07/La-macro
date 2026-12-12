@@ -61,6 +61,40 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au moins 10 plats végétariens', r.vege >= 10, r.vege);
   await p.close(); }
 
+ console.log('Petits-déjeuners et collations');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const wk = RP.weekKey(), o = {}, noted = [];
+   Object.assign(MX, { isToday: () => true, targetsToday: () => ({ kcal: 2800, p: 170 }), has: s => noted.some(x => x.src === s), quick: x => noted.push(x) });
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2800 }, pdj: 'sale' }, b: { name: 'Julie', part: 'auto', targets: { kcal: 1800 }, nogo: ['vegetarien', 'lactose'] } };
+   o.inconnu = RP.PETITS.flatMap(x => Object.keys(x.ing).filter(n => !RP.ING[n]).map(n => x.id + ':' + n));
+   o.nb = [RP.PETITS.filter(x => x.t === 'pdj').length, RP.PETITS.filter(x => x.t === 'col').length];
+   const lis = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+   let d = lis(RP.journee()); o.pdj = d.querySelector('.tf-day-l li span.grow')?.textContent; o.dos = d.querySelector('.tf-dos')?.textContent; o.btn = d.querySelectorAll('[data-rp=jadd]').length;
+   o.sale = RP.PETITS.find(x => x.nom === o.pdj)?.st;
+   document.body.appendChild(d); d.querySelector('[data-rp=jalt][data-v=b]').click(); o.pdj2 = lis(RP.journee()).querySelector('.tf-day-l li span.grow')?.textContent;
+   d.remove(); d = lis(RP.journee()); document.body.appendChild(d); d.querySelector('[data-rp=jadd]').click(); o.noted = noted[0]; o.apres = lis(RP.journee()).querySelectorAll('.tf-jok').length; d.remove();
+   o.idee = RP.idee('s');
+   const liste0 = RP.restants();
+   MM.S.mxpx = { [wk]: ['xskyrgr', 'xtartjam', 'xhoumous'] }; MM.S.mxmp = { [wk]: { d: [], c: 'midi' } };
+   const items = [...lis(RP.courses()).querySelectorAll('.tf-list li')].map(x => x.textContent);
+   o.liste = items; o.liste0 = liste0; o.dbg = [RP.petitsSem(wk), RP.restants(), RP.view().includes('ptog')];
+   o.card = lis(RP.view()).querySelectorAll('[data-rp=ptog].on').length;
+   MX.me = () => 'b'; o.julie = lis(RP.journee()).querySelector('.tf-day-l li span.grow')?.textContent;
+   return o; });
+  check('chaque ingrédient des petits-déj et collations a ses valeurs', !r.inconnu.length, r.inconnu.join(', '));
+  check('au moins 10 petits-déjeuners et 12 collations', r.nb[0] >= 10 && r.nb[1] >= 12, r.nb.join('/'));
+  check('journée type : petit-déj salé quand on aime le salé', r.sale === 'sale', r.pdj);
+  check('journée type : la portion est écrite', /\d/.test(r.dos || ''), r.dos);
+  check('« Autre idée » change le petit-déjeuner', r.pdj2 && r.pdj2 !== r.pdj, `${r.pdj} / ${r.pdj2}`);
+  check('« Noter » ajoute au journal du matin', r.noted?.meal === 'b' && r.noted.kcal > 0 && r.apres === 1, JSON.stringify(r.noted));
+  check('idée de collation pour le journal', r.idee?.meal === 's' && r.idee.kcal > 0, JSON.stringify(r.idee));
+  check('choisis pour la semaine : ingrédients dans la liste', r.liste0 === 0 && r.liste.some(x => /Skyr/.test(x)) && r.liste.some(x => /Houmous/.test(x)), r.liste.join(' | ') + JSON.stringify(r.dbg));
+  check('choisis pour la semaine : cochés dans Repas (onglet petit-déj)', r.card === 2, r.card);
+  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt|cottage/i.test(r.julie || 'x'), r.julie);
+  check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Rangement au placard');
  { const { p } = await fresh();
   const cas = { 'Frites allumettes McCain 1kg': 'congel', 'Pommes frites surgelées': 'congel', 'Glace vanille': 'congel', 'Mousse au chocolat': 'frigo', 'Céréales chocolat': 'placard', 'Papillotes chocolat': 'placard', 'Yaourt nature x8': 'frigo', 'Jambon cuit 4 tranches': 'frigo', 'Riz basmati 1kg': 'placard', 'Lait de coco': 'placard', 'Coca-Cola 1,5L': 'boissons', 'Jus d’orange': 'boissons', 'Thé vert': 'boissons', 'Eau minérale': 'boissons', 'Gel douche': 'hygiene', 'Eau de javel': 'hygiene', 'Piles AA': 'hygiene', 'Liquide vaisselle': 'hygiene', 'Croquettes chat': 'hygiene', 'Papier toilette': 'hygiene', 'Pâte à tartiner': 'placard', 'Crème fraîche épaisse': 'frigo', 'Gâteau au café': 'placard' };
