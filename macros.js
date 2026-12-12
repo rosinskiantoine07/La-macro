@@ -436,7 +436,7 @@ function vJour() {
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
   <div class="mx-eq"><div><span>Objectif</span><b>${fmt(T.kcal)}</b></div><div><span>Mangé</span><b>${fmt(t.kcal)}</b></div><div style="border-top:.5px solid var(--bd);padding-top:4px"><span>${rem < 0 ? 'Dépassé' : 'Reste'}</span><b>${fmt(Math.abs(rem))} kcal</b></div></div></div>${bars(t, T)}</div>`;
  { const a = actOf(day), st = Math.round(num(a?.steps)), G = +(window.RG?.get?.().pas) || 8000;
-  const demo = !(a && a.steps !== undefined) && !window.NATIVE && day === today(), sv = demo ? 6240 : st;
+  const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
  h += vCoach();
@@ -883,7 +883,7 @@ function vObj() {
  ${vFoyer()}
  <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
  <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div></div>
- <button class="big" data-mx="delp" style="color:#FF3B30;margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
+ <button class="big tf-dang" data-mx="delp" style="margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
  <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>
  <p class="mx-fine">Valeurs nutritionnelles des produits : <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base libre (licence ODbL). <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a></p>`;
 }
@@ -1145,7 +1145,7 @@ function addMenu(s) {
 
 /* ---------- Scanner ---------- */
 const FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
-function loadZX() { if (window.ZXing) return Promise.resolve(); return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); }); }
+function loadZX() { if (window.ZXing) return Promise.resolve(); return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/zxing-0.21.3.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); }); }
 async function startScan() {
  const v = $('#mxv'), st = $('#mxst'); if (!v) return;
  if (!navigator.mediaDevices?.getUserMedia) { st.textContent = 'Caméra indisponible ici : tape les chiffres ou utilise une photo.'; return; }
@@ -1335,6 +1335,7 @@ document.addEventListener('click', e => {
    MM()?.setMany?.({ 'mxfoyer.nom': v || undefined, 'mxfoyer.owner': fy.owner || me }); toast(v ? `Foyer renommé : ${v}` : 'Nom du foyer effacé'); break; }
   case 'newp': {
    const nm = ($('#mxnp')?.value || '').trim(); if (!nm) return toast('Écris un prénom');
+   if (Object.keys(profs()).length >= 1 && window.AB && !AB.gate('foyer')) return; // plusieurs profils = formule Famille
    const id = 'p' + uid(); setProfile(id, { name: nm.slice(0, 30), starch: defStarch(), part: 'auto', waterL: 2 });
    if (!foyer().owner && !Object.keys(profs()).some(k => k !== id)) MM()?.setMany?.({ 'mxfoyer.owner': id }); // le créateur du foyer en est le responsable
    useProfile(id); closeSheet(); sub = 'obj'; rerender(); scrollTo(0, 0); toast(`Profil ${nm} créé : règle tes portions et tes objectifs`); break; }

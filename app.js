@@ -50,6 +50,8 @@ const tfApi = fid => ({ get: () => trpc('tf_get', { p_foyer: fid }), patch: ops 
 function setPath(o, p, v) { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; }
 function delPath(o, p) { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; }
 
+/* Bibliothèque Supabase copiée dans l'app (version figée) : aucun code chargé depuis un autre site */
+const loadSB = () => window.supabase ? Promise.resolve(window.supabase) : new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/supabase-2.120.0.js'; s.onload = () => ok(window.supabase); s.onerror = ko; document.head.appendChild(s); });
 let S = null, CODE = null, store = null;
 // api : { get, patch(ops), url, key, chan } — ancien espace par code (Menu Maison) ou serveur Toque & Forme (comptes)
 const codeApi = code => ({ get: () => rpc('nc_get', { p_code: code }), patch: ops => rpc('nc_patch', { p_code: code, p_ops: ops }), url: SUPA_URL, key: SUPA_KEY, chan: 'ch:' + normCode(code) });
@@ -57,7 +59,7 @@ async function supaStore(code, cb, api = codeApi(code)) {
  let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
  const r = await api.get(); if (r) { d = r.data; rev = r.rev; }
  const pull = async () => { if (busy) return; const r = await api.get().catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
- const live = async () => { try { const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm'); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
+ const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
  return {
   exists: () => !!d,
   start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
@@ -112,7 +114,7 @@ function foyerProducts() {
 let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
- setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
+ setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
  tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
@@ -228,9 +230,9 @@ function pinScreen(msg) {
   ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Séances prêtes, exercice par exercice, charges qui montent quand tu progresses.']
  ];
  $('#app').innerHTML = `<div class="lm-wel">
-  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1>
-  <p class="lm-sub">Calories, protéines et muscu, sans prise de tête.</p>
+  <p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>
   <ul class="lm-feat">${F.map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <button class="p big" data-lm="create">Commencer</button>
   <details class="lm-has" ${open ? 'open' : ''}><summary>J’ai déjà un code</summary>
@@ -271,11 +273,11 @@ function codeScreen() {
 
 /* ---------- Écrans de connexion (serveur Toque & Forme) ---------- */
 const FEAT = () => [
- ['<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>', 'Repas de la semaine et courses', 'Choisis tes plats : portions et liste de courses se calculent toutes seules.'],
+ [IC.repas, 'Repas de la semaine et courses', 'Choisis tes plats : portions et liste de courses se calculent toutes seules.'],
  ['<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>', 'Des objectifs faits pour toi', 'Calories et protéines selon ton profil, plus hauts les jours de sport.'],
  ['<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>', 'Muscu guidée', 'Programmes prêts, exercice par exercice, charges qui montent quand tu progresses.']];
 const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').innerHTML = `<div class="lm-wel">
-  <div class="lm-logo">${svg('<circle cx="12" cy="12" r="8" opacity=".3"/><path d="M12 4a8 8 0 0 1 7.6 10.5"/><path d="M18.2 17.1A8 8 0 0 1 6 17.6"/>', 64)}</div>
+  <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
   <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
 function loginScreen(msg) {
@@ -401,7 +403,9 @@ window.addEventListener('DOMContentLoaded', () => {
 (() => {
  const SEL = '.seg button,.chips button,.mx-type button,.mx-wd button,.mu-dur button,.mx-seg button';
  let t = 0;
- const mark = () => { t = 0; document.querySelectorAll(SEL).forEach(b => { const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
+ /* Plan des titres sans saut de niveau pour les lecteurs d'écran (h1 puis h3 → lu comme niveau 2) */
+ const levels = () => { let last = 0; document.querySelectorAll('#app h1,#app h2,#app h3,#app h4,.sheet h2,.sheet h3,.sheet h4').forEach(h => { const n = +h.tagName[1]; if (n > last + 1) { h.setAttribute('aria-level', last + 1); last = last + 1; } else { h.removeAttribute('aria-level'); last = n; } }); };
+ const mark = () => { t = 0; levels(); document.querySelectorAll(SEL).forEach(b => { if (b.getAttribute('role') === 'tab') return; const v = String(b.classList.contains('on')); if (b.getAttribute('aria-pressed') !== v) b.setAttribute('aria-pressed', v); }); };
  new MutationObserver(() => { if (!t) t = requestAnimationFrame(mark); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 })();
 // Accessibilité des fenêtres (feuilles du bas) : quand l'une s'ouvre, VoiceOver et le clavier y entrent ;

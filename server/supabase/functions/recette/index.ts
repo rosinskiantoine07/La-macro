@@ -1,6 +1,6 @@
 // Toque & Forme : lit une recette depuis un lien (Marmiton, 750g, TikTok, Instagram…).
 // Renvoie { titre, portions, ingredients[], etapes[], texte } ; l'app fait la correspondance avec ses aliments.
-// Sécurité : https seulement, liste de sites autorisés vérifiée à chaque redirection, 2 Mo max, 8 s max.
+// Sécurité : comptes connectés seulement, https seulement, liste de sites autorisés vérifiée à chaque redirection, 2 Mo max, 8 s max.
 const SITES = /(^|\.)(tiktok\.com|instagram\.com|marmiton\.org|750g\.com|cuisineaz\.com|journaldesfemmes\.fr|jow\.fr|youtube\.com|youtu\.be|ricardocuisine\.com|cuisine-actuelle\.fr|chefclub\.tv|hellofresh\.fr|allrecipes\.com|bbcgoodfood\.com|pinterest\.fr|pinterest\.com|pin\.it|cuisineetmets\.com|ptitchef\.com|marieclaire\.fr|elle\.fr|femmeactuelle\.fr|lesfoodies\.com|uneplumedanslacuisine\.com|fitnessmith\.fr)$/;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const out = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -12,6 +12,7 @@ async function get(u: URL): Promise<{ url: URL, html: string }> {
   for (let i = 0; i < 5; i++) {
     const r = await fetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'fr-FR,fr;q=0.9' }, signal: AbortSignal.timeout(8000) });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { const n = okUrl(new URL(r.headers.get('location')!, cur).href); if (!n) throw new Error('site'); cur = n; continue; }
+    if (r.status >= 400) throw new Error('bloque ' + r.status);
     const reader = r.body?.getReader(); let size = 0; const parts: Uint8Array[] = [];
     while (reader) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 2_000_000) break; parts.push(value); }
     const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
@@ -38,6 +39,10 @@ function recipeLd(h: string) {
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   try {
+    // Réservé aux comptes connectés : on vérifie le jeton de l'utilisateur auprès de Supabase Auth
+    const tok = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    const au = tok && await fetch(`${Deno.env.get('SUPABASE_URL')}/auth/v1/user`, { headers: { apikey: req.headers.get('apikey') || Deno.env.get('SUPABASE_ANON_KEY') || '', Authorization: `Bearer ${tok}` }, signal: AbortSignal.timeout(5000) });
+    if (!au || !au.ok) return out({ erreur: 'connexion' }, 401);
     const { url } = await req.json(); const u = okUrl(String(url || '').trim());
     if (!u) return out({ erreur: 'site' }, 400);
     // TikTok : la description de la vidéo (où les créateurs mettent la recette) via oEmbed public
