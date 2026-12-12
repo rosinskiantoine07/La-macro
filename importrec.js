@@ -61,7 +61,7 @@ function line(raw, ING, libre) {
 }
 function parse(d, ING) {
  const txt = String(d.texte || ''), lignes = d.ingredients?.length ? d.ingredients : txt.split(/\n|•|·|;|✅|👉|▪️|(?<=\D),(?=\s*\D)|\s-\s|(?=\b\d+\s?(?:g|gr|kg|ml|cl)\b)/u);
- let por = +d.portions || 0; const pm = nrm(txt + ' ' + (d.titre || '')).match(/pour (\d+) (?:personnes?|portions?|parts?|pers)|(\d+) (?:portions?|parts?|personnes?)/); if (!por && pm) por = +(pm[1] || pm[2]);
+ let por = +d.portions || 0; const pm = nrm(txt + ' ' + (d.titre || '')).match(/pour (\d+) (?:personnes?|portions?|parts?|pers)|(\d+) (?:portions?|parts?|personnes?)|pour (\d{1,2})\b(?!\s?(?:g|gr|kg|ml|cl|min|minutes?|euros?)\b)/); if (!por && pm) por = +(pm[1] || pm[2] || pm[3]);
  const rows = {}, nr = [], nut = {};
  const libre = !!d.ingredients?.length;
  for (const l of lignes) { const r = line(l, ING, libre); if (!r || r.skip) continue; if (r.nr) { nr.push(r.nr); continue; } rows[r.n] = (rows[r.n] || 0) + r.g; if (r.nut) nut[r.n] = r.nut; }
@@ -73,7 +73,7 @@ function parse(d, ING) {
 async function fetchRec(url) {
  const f = window.MM?.fn; if (!f?.url) throw new Error('hors-ligne');
  const r = await fetch(`${f.url}/functions/v1/recette`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
- const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'lecture'); return j;
+ const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
 }
 window.RI = { parse, fetch: fetchRec, nrm };
 })();

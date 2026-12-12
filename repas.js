@@ -438,7 +438,7 @@ async function impGo() {
   try { src = new URL(IMP.url).hostname.replace(/^www\.|^vm\.|^m\./, ''); } catch (e) { IMP.msg = 'Ce lien n’est pas valide.'; return sheetImp(); }
   IMP.busy = true; sheetImp();
   try { const j = await window.RI.fetch(IMP.url); d = { ...j, texte: [j.texte, IMP.txt].filter(Boolean).join('\n') }; }
-  catch (e) { IMP.busy = false; if (!IMP.txt) { IMP.msg = e.message === 'site' ? 'Ce site n’est pas encore pris en charge. Copie le texte de la recette et colle-le ci-dessous.' : 'Impossible de lire ce lien pour le moment. Ouvre la vidéo, copie sa description et colle-la ci-dessous.'; return sheetImp(); } }
+  catch (e) { IMP.busy = false; if (!IMP.txt) { IMP.msg = e.message === 'site' ? 'Ce site n’est pas encore pris en charge. Copie le texte de la recette et colle-le ci-dessous.' : (e.message === 'connexion' ? 'Ta connexion a expiré : ferme et rouvre l’app, puis réessaie.' : /^bloque/.test(e.message) ? 'Ce site refuse la lecture automatique. Copie la liste des ingrédients et colle-la ci-dessous.' : 'Impossible de lire ce lien pour le moment. Copie la recette et colle-la ci-dessous.') + ` (code : ${String(e.message || 'inconnu').slice(0, 40)})`; return sheetImp(); } }
   IMP.busy = false;
  }
  const r = window.RI.parse(d, ING);

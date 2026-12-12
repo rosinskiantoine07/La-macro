@@ -12,6 +12,7 @@ async function get(u: URL): Promise<{ url: URL, html: string }> {
   for (let i = 0; i < 5; i++) {
     const r = await fetch(cur, { redirect: 'manual', headers: { 'User-Agent': UA, 'Accept-Language': 'fr-FR,fr;q=0.9' }, signal: AbortSignal.timeout(8000) });
     if (r.status >= 300 && r.status < 400 && r.headers.get('location')) { const n = okUrl(new URL(r.headers.get('location')!, cur).href); if (!n) throw new Error('site'); cur = n; continue; }
+    if (r.status >= 400) throw new Error('bloque ' + r.status);
     const reader = r.body?.getReader(); let size = 0; const parts: Uint8Array[] = [];
     while (reader) { const { done, value } = await reader.read(); if (done) break; size += value.length; if (size > 2_000_000) break; parts.push(value); }
     const all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
