@@ -627,7 +627,7 @@ function libEnd() {
   if (x.u !== 's' && bs.kg) { const ob = best(x.ex); if (ob && e1rm(bs.kg, bs.r) > ob) rec = `Nouveau record sur ${nm(x.ex)} : max estimé ${kg(e1rm(bs.kg, bs.r))} kg`; }
   ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', ...(x.u ? { u: x.u } : {}) }; n++; });
  if (!n) return toast('Note au moins une série');
- set(ops); libSave(null); stopRest(); MV = 'libre'; toast(rec || `Séance enregistrée · ${n} exercice${n > 1 ? 's' : ''}`);
+ set(ops); libSave(null); stopRest(); window.FB?.go('done'); MV = 'libre'; toast(rec || `Séance enregistrée · ${n} exercice${n > 1 ? 's' : ''}`);
 }
 setInterval(() => { const e = $('#mult'); if (!e) return; const L = LIB(); if (!L) return; const s = Math.floor((Date.now() - L.t0) / 1000); e.textContent = s >= 3600 ? `${Math.floor(s / 3600)} h ${p2(Math.floor(s / 60) % 60)}` : `${Math.floor(s / 60)}:${p2(s % 60)}`; }, 1000);
 
@@ -884,7 +884,7 @@ document.addEventListener('click', e => {
    const i = document.querySelector(`[data-li="${f}"][data-k="${k}"]`); if (i) i.value = f === 'kg' ? kg(x.kg) : x.r; break; }
   case 'lunit': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; x.u = x.u === 's' ? undefined : 's'; x.r = x.u === 's' ? 30 : 10; libSave(L); rr(); break; }
   case 'lok': { const L = LIB(), k = +b.dataset.k, x = L?.ex[k]; if (!x) break; if (!num(x.r)) return toast(x.u === 's' ? 'Indique les secondes tenues' : 'Indique les reps faites');
-   x.sets.push({ kg: num(x.kg), r: Math.round(num(x.r)) }); libSave(L); navigator.vibrate?.(30); startRest(restDef()); rr(); break; }
+   x.sets.push({ kg: num(x.kg), r: Math.round(num(x.r)) }); libSave(L); window.FB ? FB.go('set') : navigator.vibrate?.(30); startRest(restDef()); rr(); break; }
   case 'ldel': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; const j = +b.dataset.j, was = x.sets[j]; x.sets.splice(j, 1); libSave(L); rr();
    MM()?.toast?.('Série supprimée', { label: 'Annuler', fn: () => { const L2 = LIB(), x2 = L2?.ex[+b.dataset.k]; if (x2) { x2.sets.splice(j, 0, was); libSave(L2); rr(); } } }); break; }
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
