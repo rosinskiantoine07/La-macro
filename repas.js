@@ -8,7 +8,8 @@
      mxp.<profil>.pdj = 'sucre' | 'sale'  petit-déjeuner préféré
      mxp.<profil>.nogo / .non / .aime     goûts (régimes, aliments refusés, aliments adorés)
      mxl.<id>     = { n, q }            articles ajoutés à la main
-     mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
+     mxlc.<lundi>.<clé> = 1             articles cochés de la semaine
+     mxlx.<lundi>.<clé> = 1             articles des plats retirés de la liste cette semaine */
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -281,7 +282,8 @@ function qty(n, g) {
 }
 function liste() {
  const pl = plan(), chk = S().mxlc?.[pl.wk] || {};
- const auto = needs(pl).map(x => ({ ...x, ok: !!chk[x.k] }));
+ const nope = S().mxlx?.[pl.wk] || {}; // articles des plats retirés de la liste cette semaine (glisser ou croix)
+ const auto = needs(pl).filter(x => !nope[x.k]).map(x => ({ ...x, ok: !!chk[x.k] }));
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
  return { pl, chk, items: [...auto, ...man] };
 }
@@ -369,7 +371,7 @@ function courses() {
  h += `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : ''}</li>`, ok = items.filter(x => x.ok);
+ else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
   h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
@@ -546,6 +548,7 @@ document.addEventListener('click', async e => {
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
+ else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
  else if (a === 'share') { const t = 'Liste de courses\n\n' + (texte(liste().items) || 'Rien à acheter pour l’instant.'); if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text: t }); } catch (e) { if (e?.name !== 'AbortError') shareSheet(t); } } else shareSheet(t); }
