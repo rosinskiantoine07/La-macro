@@ -91,6 +91,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('trop dur : on ne monte pas', r.low.kg === 60, r.low.kg);
   await p.close(); }
 
+ console.log('Séance guidée : poids tapé au clavier');
+ { const { p, errs } = await fresh();
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.mu = 'pkstart'; document.body.append(b); b.click(); const g = document.createElement('button'); g.dataset.mu = 'go'; document.body.append(g); g.click(); });
+  const kgIn = await p.$('#mugkg');
+  check('le poids est un champ où on peut écrire', !!kgIn);
+  if (kgIn) {
+   await kgIn.fill(''); await p.type('#mugkg', '22,5');
+   const v1 = await p.$eval('#mugkg', i => i.value);
+   await p.click('[data-mu=gkg][data-d^="-"]'); const v2 = await p.$eval('#mugkg', i => i.value);
+   await p.click('[data-mu=gkg]:not([data-d^="-"])'); await p.click('[data-mu=gkg]:not([data-d^="-"])'); const v3 = await p.$eval('#mugkg', i => i.value);
+   await p.fill('#mugkg', '30.5'); await p.$eval('#mugkg', i => i.blur()); const v4 = await p.$eval('#mugkg', i => i.value);
+   await p.fill('#mugrp', ''); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
+   await p.click('[data-mu=gok]');
+   const saved = await p.evaluate(() => ({ kg: document.querySelector('#mugkg')?.value, dot: document.querySelector('.mug-dots i.ok')?.textContent }));
+   check('on tape 22,5 avec la virgule', v1 === '22,5', v1);
+   check('le bouton moins enlève un pas', /^\d+(,\d+)?$/.test(v2) && parseFloat(v2.replace(',', '.')) < 22.5, v2);
+   check('le bouton plus ajoute un pas', parseFloat(v3.replace(',', '.')) > parseFloat(v2.replace(',', '.')), v3);
+   check('le point devient une virgule', v4 === '30,5', v4);
+   check('les reps se tapent aussi, plus garde la valeur tapée', r1 === '10', r1);
+   check('« Série faite » garde le poids tapé pour la série suivante', saved.kg === '30,5' && saved.dot === '10', JSON.stringify(saved));
+  }
+  check('pas d’erreur pendant la séance', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Abonnement');
  { const { p } = await fresh();
   const r = await p.evaluate(() => [AB.premium, AB.gate('plats', 9), AB.gate('cuisson'), AB.gate('prog')]);

@@ -311,6 +311,10 @@ a.mu-yt{display:block;text-align:center;background:var(--pri);color:var(--onp);t
 .mug-st{display:flex;align-items:center;gap:14px}
 .mug-st button{width:54px;height:54px;border-radius:50%;padding:0;font-size:min(calc(28*var(--u)),38px);line-height:1;background:rgba(255,255,255,.1);color:#fff}
 .mug-st b{font:700 min(calc(46*var(--u)),62px)/1 var(--fd);min-width:92px;text-align:center;font-variant-numeric:tabular-nums}.mug-st b small{font-size:var(--t-l);color:#A3ADA5}
+.mug-v{display:flex;min-width:84px;align-items:baseline;justify-content:center;gap:2px;padding:4px 8px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:text}
+.mug-v input{all:unset;box-sizing:border-box;min-width:1.6ch;font:700 min(calc(46*var(--u)),62px)/1.1 var(--fd);color:#fff;text-align:center;font-variant-numeric:tabular-nums;caret-color:#8FD3B0}
+.mug-v small{font-size:var(--t-l);color:#A3ADA5}
+.mug-v:focus-within{border-color:#8FD3B0;box-shadow:0 0 0 3px rgba(143,211,176,.35)}
 .mug-tip{color:#A3ADA5;font-size:var(--t-s);margin:8px 0 0}
 .mug-b{display:grid;gap:8px}.mug-b .p{display:flex;align-items:center;justify-content:center;gap:8px;background:#8FD3B0;color:var(--ink);font-size:var(--t-l);padding:18px}
 .mug-b .row .big{background:rgba(255,255,255,.1);color:#fff;font-size:var(--t-m)}

@@ -464,6 +464,8 @@ function guideOpen() { const r = RTN(); if (!r) return; const dr = rdraft(r), da
 let GT = null;
 function guideClose() { clearInterval(GT); GD = null; $('#mug').classList.remove('on'); document.body.style.overflow = ''; MM()?.rerender?.(); }
 function guideSet() { const r = RTN(), x = DAY(r).ex[GD.k], q = rdraft(r).ex[GD.k]; GD.kg = num(q.kg) || (typeof q.kg === 'number' ? q.kg : 0); GD.reps = num(q.rs[GD.j]) || repTarget(x, GD.j); }
+/* largeur du champ = longueur du nombre (122,5 tient sans défiler) */
+const gw = v => `${Math.max(1.6, String(v).replace(/,/g, '').length * 0.95 + (/,/.test(String(v)) ? 0.45 : 0) + 0.2)}ch`;
 function guideDraw() {
  const r = RTN(); if (!r || !GD) return guideClose(); const day = DAY(r), el = $('#mug');
  if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
@@ -475,8 +477,8 @@ function guideDraw() {
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
  <div class="mug-c">${fig(x.ex, 190, true) ? `<div class="mug-fig">${fig(x.ex, 190, true)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
-  ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><b>${kg(GD.kg)}<small> kg</small></b><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
-  <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><b>${GD.reps}</b><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
+  ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
+  <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><label class="mug-v"><input id="mugrp" data-gi="reps" style="width:${gw(GD.reps)}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="${GD.reps}" aria-label="${tSec ? 'Secondes' : 'Répétitions'}, tape la valeur ou utilise moins et plus"></label><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
   ${a.txt ? `<p class="mug-tip">${esc(a.txt)}</p>` : x.inc ? '<p class="mug-tip">Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  </div>
  <div class="mug-b"><button class="p big" data-mu="gok">${ico(I.check || '<path d="m5 12.5 4.5 4.5L19 7.5"/>', 20)} Série faite</button>
@@ -841,8 +843,9 @@ document.addEventListener('click', e => {
    DAY(r).ex.forEach((x, k) => { const base = advice(x).kg; if (!x.inc || typeof base !== 'number' || !base) return; dr.ex[k].kg = dr.low ? Math.round(base * 0.9 * 2) / 2 : base; });
    rr(); toast(dr.low ? 'Charges baissées de 10 % pour aujourd’hui' : 'Charges normales'); break; }
   case 'gclose': guideClose(); break;
-  case 'gkg': GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); guideDraw(); break;
-  case 'grep': GD.reps = Math.max(0, GD.reps + +b.dataset.d); guideDraw(); break;
+  /* − et + changent la valeur sur place (pas de redessin : le champ garde sa place et le lecteur d'écran annonce la nouvelle valeur) */
+  case 'gkg': { GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); const i = $('#mugkg'); if (i) { i.value = kg(GD.kg); i.style.width = gw(i.value); } else guideDraw(); break; }
+  case 'grep': { GD.reps = Math.max(0, GD.reps + +b.dataset.d); const i = $('#mugrp'); if (i) { i.value = GD.reps; i.style.width = gw(i.value); } else guideDraw(); break; }
   case 'gok': { const r = RTN(), q = rdraft(r).ex[GD.k]; if (!GD.reps) return toast('Indique les reps faites'); q.rs[GD.j] = String(GD.reps); if (DAY(r).ex[GD.k].inc) q.kg = GD.kg; navigator.vibrate?.(30); guideNext(true); break; }
   case 'gskip': if (DAY(RTN()).circuit) guideNext(false); else { GD.j = 1e3; guideNext(false); } break;
   case 'gend': GD.end = true; stopRest(); guideDraw(); break;
@@ -872,6 +875,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
  const t = e.target;
+ /* Séance guidée : poids et reps tapés au clavier (virgule ou point acceptés, 22,5) */
+ if (t.dataset.gi && GD) { if (t.dataset.gi === 'kg') { t.value = t.value.replace(/[^0-9.,]/g, '').replace('.', ','); GD.kg = Math.min(999, Math.round(num(t.value) * 100) / 100); } else { t.value = t.value.replace(/\D/g, '').slice(0, 4); GD.reps = parseInt(t.value, 10) || 0; } t.style.width = gw(t.value); return; }
  if (t.dataset.ri) { const r = RTN(); if (!r) return; const q = rdraft(r).ex[+t.dataset.k]; if (!q) return; if (t.dataset.ri === 'kg') q.kg = t.value; else q.rs[+t.dataset.j] = t.value; return; }
  if (t.dataset.mi) {
   const p = prog(t.dataset.id); if (!p) return; const d = draftOf(p), f = t.dataset.mi;
@@ -891,4 +896,8 @@ window.MU = { _advice: x => advice(x), view, after: () => {}, logsOn: d => logs(
  /* Raccourci de l'accueil : séance du jour du programme suivi */
  card: () => { try { if (!me()) return ''; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };
+/* Champ de la séance guidée : tout sélectionner au toucher pour retaper direct, « OK » ferme le clavier, valeur remise au propre en sortant */
+document.addEventListener('focusin', e => { if (e.target.dataset?.gi) setTimeout(() => e.target.select?.(), 0); });
+document.addEventListener('keydown', e => { if (e.target.dataset?.gi && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('focusout', e => { const t = e.target; if (!t.dataset?.gi || !GD) return; t.value = t.dataset.gi === 'kg' ? kg(GD.kg) : GD.reps; t.style.width = gw(t.value); });
 })();
