@@ -846,9 +846,9 @@ function sheetCmp() {
 }
 
 /* ---------- Objectifs ---------- */
-const ACT = [[1.2, 'Sédentaire (bureau, peu de marche)'], [1.375, 'Légèrement actif (sport 1–3 fois/sem.)'], [1.55, 'Actif (sport 3–5 fois/sem.)'], [1.725, 'Très actif (sport 6–7 fois/sem.)'], [1.9, 'Extrêmement actif (métier physique + sport)']];
-const GOALS = [['cut', -0.2, 'Perte de poids (−20 %)'], ['slow', -0.1, 'Perte douce (−10 %)'], ['keep', 0, 'Maintien'], ['bulk', 0.1, 'Prise de muscle (+10 %)']];
-const SPLITS = [['auto', 'Recommandé (protéines selon ton poids, 30 % lipides)'], ['bal', 'Équilibré (25 / 45 / 30 %)'], ['hp', 'Riche en protéines (35 / 35 / 30 %)'], ['low', 'Pauvre en glucides (30 / 20 / 50 %)'], ['custom', 'Personnalisé (en grammes)']];
+const ACT = [[1.2, 'Peu actif (bureau, peu de marche)'], [1.375, 'Un peu de sport (1 à 3 fois par semaine)'], [1.55, 'Sport régulier (3 à 5 fois par semaine)'], [1.725, 'Sport presque tous les jours'], [1.9, 'Métier physique et sport']];
+const GOALS = [['cut', -0.2, 'Perdre du poids'], ['slow', -0.1, 'Perdre du poids en douceur'], ['keep', 0, 'Garder mon poids'], ['bulk', 0.1, 'Prendre du muscle']];
+const SPLITS = [['auto', 'Conseillé (le plus simple)'], ['bal', 'Équilibré'], ['hp', 'Plus de protéines'], ['low', 'Moins de féculents et de sucre'], ['custom', 'Je choisis mes grammes']];
 function compute(p, fixed) {
  const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'h' ? 5 : -161), tdee = bmr * p.act;
  const g = GOALS.find(x => x[0] === p.goal) || GOALS[2], floor = p.sex === 'h' ? 1500 : 1200;
@@ -870,25 +870,25 @@ function vObj() {
  }
  const opt = (arr, v) => arr.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('');
  const st = G.starch;
- return `<div class="card"><div class="mx-mh"><h3>Mes portions de féculents</h3><span>poids cuit</span></div>
- <p class="mut" style="margin-top:0">Utilisées automatiquement pour ta part des plats du menu. Tu peux toujours les changer au moment d’ajouter.</p>
- <div class="mx-g">${STARCH.map(([k, l]) => `<label>${l} (g)<input data-st="${k}" inputmode="numeric" value="${st[k]}"></label>`).join('')}</div>
- <div class="mx-h4">Le reste du plat (viande, légumes, sauce…)</div>
- <div class="seg" style="margin-top:4px">${PARTS.map(([v, l]) => `<button data-mx="part" data-v="${v}" class="${G.part === v ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mx-fine">${G.part === 'auto' ? 'Auto : ta part de chaque plat préparé est calculée pour couvrir environ un tiers de tes kcal du jour.' : 'Normale = une portion standard du plat.'} Enregistré automatiquement.</p></div>
- <div class="card"><div class="mx-mh"><h3>Toi</h3></div>
+ return `<div class="card"><div class="mx-mh"><h3>Toi</h3></div>
  <label class="mx-g" style="display:grid;grid-template-columns:1fr;margin-bottom:8px;font-size:var(--t-s);color:var(--mut)">Prénom<input data-g="name" value="${esc(G.name || '')}" autocomplete="off"></label>
  <div class="seg" style="margin-bottom:10px">${[['h', 'Homme'], ['f', 'Femme']].map(([k, l]) => `<button data-mx="sex" data-v="${k}" class="${G.sex === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <div class="mx-g"><label>Âge<input data-g="age" inputmode="numeric" value="${G.age}"></label><label>Taille (cm)<input data-g="height" inputmode="numeric" value="${G.height}"></label>
  <label>Poids (kg)<input data-g="weight" inputmode="decimal" value="${G.weight}"></label><label>Eau (litres / jour)<input data-g="waterL" inputmode="decimal" value="${String(G.waterL).replace('.', ',')}"></label>
  <label class="w" style="grid-column:1/-1">Activité<select data-g="act">${opt(ACT, G.act)}</select></label>
  <label style="grid-column:1/-1">Objectif<select data-g="goal">${opt(GOALS.map(g => [g[0], g[2]]), G.goal)}</select></label>
- <label style="grid-column:1/-1">Répartition des macros<select data-g="split">${opt(SPLITS, G.split)}</select></label></div>
+ <label style="grid-column:1/-1">Protéines, glucides, lipides<select data-g="split">${opt(SPLITS, G.split)}</select></label></div>
  <div class="mx-g" id="mxcu" style="margin-top:8px" ${G.split === 'custom' ? '' : 'hidden'}><label>Protéines (g)<input data-g="cp" inputmode="numeric" value="${G.cp}"></label><label>Glucides (g)<input data-g="cc" inputmode="numeric" value="${G.cc}"></label><label>Lipides (g)<input data-g="cf" inputmode="numeric" value="${G.cf}"></label></div></div>
  <div class="card mx-res" id="mxres"></div>
  ${P()?.coach?.tdee ? `<p class="mx-fine">Dépense réelle mesurée par le coach : ${fmt(P().coach.tdee)} kcal / jour (bilan du ${esc(parseYmd(P().coach.last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}).</p>` : ''}
  <button class="p big" data-mx="apply">Enregistrer mes objectifs</button>
- <p class="mx-fine">Calcul Mifflin-St Jeor, une estimation à ajuster selon ta balance après 2–3 semaines. Ce n’est pas un avis médical.</p>
+ <p class="mx-fine">C’est une estimation à partir de ton âge, ta taille, ton poids et ton activité : ajuste selon ta balance après 2 à 3 semaines. Ce n’est pas un avis médical.</p>
+ <div class="card"><div class="mx-mh"><h3>Mes portions</h3><span>poids cuit</span></div>
+ <p class="mut" style="margin-top:0">Utilisées automatiquement pour ta part des plats du menu. Tu peux toujours les changer au moment d’ajouter.</p>
+ <div class="mx-g">${STARCH.map(([k, l]) => `<label>${l} (g)<input data-st="${k}" inputmode="numeric" value="${st[k]}"></label>`).join('')}</div>
+ <div class="mx-h4">Le reste du plat (viande, légumes, sauce…)</div>
+ <div class="seg" style="margin-top:4px">${PARTS.map(([v, l]) => `<button data-mx="part" data-v="${v}" class="${G.part === v ? 'on' : ''}">${l}</button>`).join('')}</div>
+ <p class="mx-fine">${G.part === 'auto' ? 'Auto : ta part de chaque plat préparé est calculée pour couvrir environ un tiers de tes kcal du jour.' : 'Normale = une portion standard du plat.'} Enregistré automatiquement.</p></div>
  ${vTrain()}
  ${vSport()}
  ${vHealth()}
@@ -942,8 +942,8 @@ function updGoals() {
  if (!ok) { box.innerHTML = `<p class="mut" style="margin:0">Vérifie l’âge, la taille et le poids.</p>`; return; }
  const r = compute(G), pc = k => r.kcal ? Math.round(r[k] * (k === 'f' ? 9 : 4) / r.kcal * 100) : 0;
  box.innerHTML = `<div class="mx-mh"><h3>Ton objectif</h3><span>par jour</span></div><div class="mx-big">${fmt(r.kcal)} <span style="font-size:var(--t-l);font-weight:500">kcal</span></div>
- <div class="mx-stats" style="margin:12px 0">${MK.map(([k, n]) => `<div><b style="color:var(--m${k})">${r[k]} g</b>${n} · ${pc(k)} %</div>`).join('')}<div><b>${fmt(r.tdee)}</b>kcal dépensées</div></div>
- <p class="mx-fine" style="margin:0">Métabolisme de base ${fmt(r.bmr)} kcal${r.floored ? ` · ramené au minimum conseillé de ${fmt(r.kcal)} kcal` : ''}.</p>`;
+ <div class="mx-stats" style="margin:12px 0">${MK.map(([k, n]) => `<div><b style="color:var(--m${k})">${r[k]} g</b>${n} · ${pc(k)} %</div>`).join('')}<div><b>${fmt(r.tdee)}</b>kcal brûlées par jour</div></div>
+ <p class="mx-fine" style="margin:0">Au repos, ton corps brûle ${fmt(r.bmr)} kcal par jour${r.floored ? ` · ramené au minimum conseillé de ${fmt(r.kcal)} kcal` : ''}.</p>`;
 }
 
 /* ---------- Feuilles (ajout, scan, quantité, création) ---------- */

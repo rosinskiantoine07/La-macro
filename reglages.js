@@ -19,7 +19,8 @@ const IC = {
  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
  data: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
- wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>'
+ wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', back: '<path d="m15 6-6 6 6 6"/>'
 };
 
 /* Applique le thème et les animations (appelé au démarrage, avant le premier affichage) */
@@ -115,12 +116,13 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans les réglages de ${APPAREIL()}, et VoiceOver lit chaque bouton.</p></div>`;
- h += `<h2>${svg(IC.heart, 18)} Santé et Strava</h2><div class="card"><p style="margin:0">${window.NATIVE ? 'Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.' : 'Bientôt : connexion directe à Apple Santé et à Strava dans l’app iPhone, sans réglage.'}</p></div>`;
- h += `<h2>${svg(IC.user, 18)} Noms</h2><div class="card">
-  <label class="tf-lab" for="rg-nom" style="margin-top:0;display:block">Mon prénom</label><div class="row"><input id="rg-nom" maxlength="30" value="${esc(prof.name || '')}" autocomplete="given-name" enterkeyhint="done"><button class="p" data-rg="nom">OK</button></div>
-  ${boss ? `<label class="tf-lab" for="rg-foyer" style="display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
-   : `<p class="tf-lab">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
-  <button class="s" style="margin-top:12px" data-lm="tab" data-t="obj">Objectifs, portions et foyer</button></div>`;
+ if (window.NATIVE) h += `<h2>${svg(IC.heart, 18)} Apple Santé</h2><div class="card"><p style="margin:0">Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.</p></div>`;
+ h += `<h2>${svg(IC.user, 18)} Foyer</h2><div class="card">
+  
+  ${boss ? `<label class="tf-lab" for="rg-foyer" style="margin-top:0;display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
+   : `<p class="tf-lab" style="margin-top:0">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
+  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ton prénom, ton objectif et tes portions se règlent dans Objectifs.</p>
+  <button class="s" style="margin-top:10px" data-lm="tab" data-t="obj">Ouvrir Objectifs</button></div>`;
  h += `<h2>${svg(IC.data, 18)} Mes données</h2><div class="card tf-aide">
   <button class="s" data-mx="export">Exporter mon historique</button>
   <button class="s" data-lm="tab" data-t="obj">Gérer le foyer et les profils</button>
@@ -131,7 +133,22 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
   <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions</a></div>`;
- return h;
+ return pages(h);
+}
+
+/* Réglages en 5 pages : la liste d'abord, puis une page par thème */
+let SEC = null;
+const PAGES = [
+ ['moi', IC.user, 'Moi et mon foyer', 'Ce qui t’intéresse, régime, nom du foyer', /Ce qui t’intéresse|Mon alimentation|Foyer<\/h2>|Apple Santé/],
+ ['vue', IC.sun, 'Apparence et confort', 'Thème, animations, sons, grands boutons', /Apparence<\/h2>|Accessibilité<\/h2>/],
+ ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
+ ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, drive, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
+ ['cpt', IC.data, 'Compte et aide', 'Mes données, abonnement, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
+];
+function pages(h) {
+ const parts = h.split(/(?=<h2>)/), pg = PAGES.find(x => x[0] === SEC);
+ if (!pg) return `<div class="card ux-list tf-rgl">${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
+ return `<button class="s tf-back" data-rg="sec" data-v="">${svg(IC.back, 18)} Réglages</button><h2 class="tf-rgt">${pg[2]}</h2>${parts.filter(x => pg[4].test(x)).join('')}`;
 }
 
 function reminders(p = get()) {
@@ -144,6 +161,7 @@ function reminders(p = get()) {
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
  const a = b.dataset.rg, p = get(), m = MM();
+ if (a === 'sec') { SEC = b.dataset.v || null; m?.rerender?.(); scrollTo(0, 0); return; }
  if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'vib') { p.vib = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.vib) navigator.vibrate?.(30); }
  else if (a === 'son') { p.son = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.son) window.FB?.go('set'); }
@@ -165,6 +183,8 @@ document.addEventListener('change', e => { if (e.target.id === 'rg-rest') { cons
 document.addEventListener('change', e => { const k = e.target.dataset?.rgt; if (!k) return; const p = get(); if (p.rap[k]) { p.rap[k] = e.target.value; put(p); reminders(p); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rg-rest') e.target.blur(); if (e.key === 'Enter' && (e.target.id === 'rg-du' || e.target.id === 'rg-dn')) document.querySelector('[data-rg=drvadd]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-nom') document.querySelector('[data-rg=nom]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-foyer') document.querySelector('[data-rg=foyer]')?.click(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply());
+// revenir sur la liste des réglages quand on change d'onglet
+document.addEventListener('click', e => { if (e.target.closest('[data-lm=tab],[data-ux=mreg]')) SEC = null; }, true);
 
 window.RG = { view, apply, get };
 })();

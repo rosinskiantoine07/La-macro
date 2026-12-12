@@ -518,7 +518,7 @@ function vRoutine(r) {
 }
 function vPicker(has) {
  const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
- if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">Force, cardio + renfo, PPL, haut/bas, full body, fessiers + haut du corps : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
+ if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">Force, cardio + renfo, poussée-tirage-jambes, haut et bas du corps, corps entier, fessiers + haut du corps : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
  return `<div class="card"><div class="mx-mh"><h3>${has ? 'Programmes prêts' : 'Commencer en 1 minute'}</h3></div>
  <p class="mut" style="margin:4px 0 6px">5 questions, et ton programme est prêt.</p>
  <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq mu-goals">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
@@ -529,7 +529,7 @@ function vPicker(has) {
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  <div class="mu-pds">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(dd.n)}</b><small>${dd.ex.length} exercices</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
- <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Push, Pull, Legs : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Poussée, tirage, jambes : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer</button></div></div>`;
 }
 function rValidate() {
@@ -635,7 +635,7 @@ function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
- const rd = restDef(), fab = `<button id="mufab" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 22)}<span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
+ const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
  const has = !!(r || ps.length), tab = MV || (LIB() ? 'libre' : has ? 'seance' : 'progs');
  const T = [['seance', 'Séance'], ['libre', 'Libre'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
  const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
@@ -646,7 +646,7 @@ function view() {
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
  else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
- return fab + bar + h;
+ return bar + (tab === 'seance' ? fab : '') + h;
 }
 /* Exercices complémentaires proposés selon le mouvement du cycle */
 const ACCS = {
