@@ -538,7 +538,7 @@ function rValidate() {
   const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
  ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, undo: { i: r.i, ids, d: D } };
- set(ops); delete RD[dkey(r)]; toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
+ set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
  const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
@@ -687,7 +687,7 @@ function validate(id) {
  }
  if (e1rm(K, R) > oldBest && oldBest) msg += ' · nouveau record';
  ops[`mxm.${me()}.${id}`] = { ...p, i, cyc, ref, res, fails, undo: { ...before, ids, d: D } };
- set(ops); delete DR[id]; toast(msg); startRest(restDef(), true);
+ set(ops); delete DR[id]; window.FB?.go(cyc > (p.cyc || 1) ? 'done' : 'set'); toast(msg); startRest(restDef(), true);
 }
 function undo(id) {
  const p = prog(id); if (!p?.undo) return; const u = p.undo, ops = {};
@@ -711,7 +711,7 @@ function startRest(s, soft, lab) {
 function tick() {
  if (!RT) return; const left = Math.max(0, Math.round((RT.end - Date.now()) / 1000)), el = $('#murest'); if (!el) return;
  el.querySelector('span').textContent = `${RT.lab} ${Math.floor(left / 60)}:${p2(left % 60)}`;
- if (!left) { stopRest(); navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
+ if (!left) { stopRest(); window.FB ? FB.go('rest') : navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
 }
 function stopRest() { if (RT && RT.end > Date.now() + 1000) window.NATIVE?.restCancel(); clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
 
@@ -813,12 +813,12 @@ document.addEventListener('click', e => {
   case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
   case 'vid': { const l = logs().find(x => x.kind === 'v'); open({ mode: 'vid', e: { ex: l?.ex || '', min: l ? Math.round(l.dur / 60) : '' } }); break; }
   case 'savevid': { const x = SH.e; if (!x.ex) return toast('Indique le nom de la séance'); const m = Math.round(num(x.min)); if (!m) return toast('Indique la durée');
-   set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: x.ex, kind: 'v', dur: m * 60 } }); close(); toast('Séance enregistrée'); break; }
+   set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: x.ex, kind: 'v', dur: m * 60 } }); close(); window.FB?.go('done'); toast('Séance enregistrée'); break; }
   case 'savelog': {
    const x = SH.e; if (!x.ex) return toast('Indique l’exercice'); const R = Math.round(num(x.reps)); if (!R) return toast('Indique le nombre de reps');
    const K = num(x.kg), ob = best(x.ex), eid = uid();
    set({ [`mxml.${me()}.${eid}`]: { d: today(), t: hm(), ex: x.ex, kg: K, reps: R, sets: Math.max(1, Math.round(num(x.sets))) } });
-   close(); toast(ob && e1rm(K, R) > ob ? `Nouveau record : max estimé ${kg(e1rm(K, R))} kg` : 'Perf enregistrée'); break;
+   close(); window.FB?.go('set'); toast(ob && e1rm(K, R) > ob ? `Nouveau record : max estimé ${kg(e1rm(K, R))} kg` : 'Perf enregistrée'); break;
   }
   case 'rep': { const p = prog(id); if (!p) break; const d = draftOf(p); d.reps = Math.max(0, Math.round(num(d.reps)) + +b.dataset.d); rr(); break; }
   case 'done': validate(id); break;
@@ -846,7 +846,7 @@ document.addEventListener('click', e => {
   /* − et + changent la valeur sur place (pas de redessin : le champ garde sa place et le lecteur d'écran annonce la nouvelle valeur) */
   case 'gkg': { GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); const i = $('#mugkg'); if (i) { i.value = kg(GD.kg); i.style.width = gw(i.value); } else guideDraw(); break; }
   case 'grep': { GD.reps = Math.max(0, GD.reps + +b.dataset.d); const i = $('#mugrp'); if (i) { i.value = GD.reps; i.style.width = gw(i.value); } else guideDraw(); break; }
-  case 'gok': { const r = RTN(), q = rdraft(r).ex[GD.k]; if (!GD.reps) return toast('Indique les reps faites'); q.rs[GD.j] = String(GD.reps); if (DAY(r).ex[GD.k].inc) q.kg = GD.kg; navigator.vibrate?.(30); guideNext(true); break; }
+  case 'gok': { const r = RTN(), q = rdraft(r).ex[GD.k]; if (!GD.reps) return toast('Indique les reps faites'); q.rs[GD.j] = String(GD.reps); if (DAY(r).ex[GD.k].inc) q.kg = GD.kg; window.FB ? FB.go('set') : navigator.vibrate?.(30); guideNext(true); break; }
   case 'gskip': if (DAY(RTN()).circuit) guideNext(false); else { GD.j = 1e3; guideNext(false); } break;
   case 'gend': GD.end = true; stopRest(); guideDraw(); break;
   case 'gback': GD.end = false; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;

@@ -1197,12 +1197,12 @@ function loadZX() { if (window.ZXing) return Promise.resolve(); return new Promi
 async function startScan() {
  const v = $('#mxv'), st = $('#mxst'); if (!v) return;
  if (!navigator.mediaDevices?.getUserMedia) { st.textContent = 'Caméra indisponible ici : tape les chiffres ou utilise une photo.'; return; }
- const done = code => { if (!SH || SH.mode !== 'scan') return; navigator.vibrate?.(60); stopScan(); lookup(code); };
+ const done = code => { if (!SH || SH.mode !== 'scan') return; window.FB ? FB.go('scan') : navigator.vibrate?.(60); stopScan(); lookup(code); };
  if (window.NATIVE) { st.textContent = 'Ouverture du scanner…'; const code = await NATIVE.scan(); if (code) return done(code); st.textContent = 'Scan annulé : tape les chiffres ou réessaie.'; return; }
  // après le 1er code, on continue ~1 s pour attraper les autres produits visibles dans le cadre
  const seen = new Set(); let wait = 0;
  const hit = codes => { if (!SH || SH.mode !== 'scan') return; const n = seen.size; codes.forEach(c => c && seen.add(c)); if (seen.size === n) return;
-  if (!wait) { navigator.vibrate?.(60); wait = setTimeout(() => { if (!SH || SH.mode !== 'scan') return; stopScan(); found([...seen]); }, 1000); }
+  if (!wait) { window.FB ? FB.go('scan') : navigator.vibrate?.(60); wait = setTimeout(() => { if (!SH || SH.mode !== 'scan') return; stopScan(); found([...seen]); }, 1000); }
   if (st) st.textContent = seen.size > 1 ? `${seen.size} codes-barres lus…` : 'Code-barres lu…'; };
  try {
   if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats?.() || []).includes('ean_13')) {

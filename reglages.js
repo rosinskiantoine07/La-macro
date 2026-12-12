@@ -5,7 +5,7 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MM = () => window.MM;
-const DEF = { theme: 'auto', motion: 'auto', vib: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
+const DEF = { theme: 'auto', motion: 'auto', vib: true, son: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
 const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs')) || {}; return { ...DEF, ...p, rap: { ...DEF.rap, ...(p.rap || {}) } }; } catch (e) { return { ...DEF, rap: { ...DEF.rap } }; } };
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -34,6 +34,45 @@ apply();
 // vibrations coupées : navigator.vibrate ne fait plus rien
 const vib0 = navigator.vibrate?.bind(navigator);
 navigator.vibrate = (...a) => get().vib && vib0 ? vib0(...a) : false;
+/* Petits retours quand une action est réussie : vibration + son court (window.FB.go).
+   scan = article lu, set = série faite, rest = fin du repos, done = séance enregistrée (plus marquant).
+   Sons fabriqués sur place (Web Audio), discrets, en mode « ambiant » : ils suivent le bouton silencieux
+   de l'iPhone et ne coupent pas la musique. Vibrations : moteur de l'iPhone dans l'app (native.js),
+   navigator.vibrate sur Android ; Safari sur iPhone ne permet pas de vibrer depuis un site. */
+let AC = null;
+const ctx = () => {
+ if (AC) return AC; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+ try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+ try { AC = new A(); } catch (e) { AC = null; } return AC;
+};
+// iPhone : le son ne peut démarrer qu'après un appui, on réveille le moteur au premier appui
+const wake = () => { if (!get().son) return; const c = ctx(); if (c && c.state !== 'running') c.resume().catch(() => {}); };
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
+// note : fréquence, début (s), durée (s), volume, forme
+const note = (c, f, t0, d, v, type = 'sine') => {
+ const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+ o.type = type; o.frequency.setValueAtTime(f, t);
+ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+ o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+};
+const SONS = {
+ scan: c => { note(c, 1760, 0, 0.09, 0.07); note(c, 2637, 0.005, 0.06, 0.02); },
+ set: c => { note(c, 784, 0, 0.12, 0.07, 'triangle'); note(c, 1175, 0.07, 0.16, 0.07, 'triangle'); },
+ rest: c => { note(c, 988, 0, 0.14, 0.08, 'triangle'); note(c, 988, 0.2, 0.2, 0.08, 'triangle'); },
+ done: c => { [523, 659, 784].forEach((f, i) => note(c, f, i * 0.09, 0.22, 0.08, 'triangle')); note(c, 1047, 0.27, 0.6, 0.09, 'triangle'); note(c, 1568, 0.27, 0.5, 0.025); }
+};
+const VIB = { scan: 60, set: 30, rest: [200, 100, 200], done: [250, 120, 250] };
+window.FB = {
+ go(k) {
+  try { navigator.vibrate?.(VIB[k] || 30); } catch (e) {}
+  if (!get().son || !SONS[k] || document.hidden) return;
+  const c = ctx(); if (!c) return;
+  const play = () => { try { SONS[k](c); } catch (e) {} };
+  if (c.state === 'running') play(); else c.resume().then(play).catch(() => {});
+ },
+ canVib: () => !!window.NATIVE || ('vibrate' in navigator && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+};
+
 // animations réduites : les figures d'exercices restent sur leur position de départ
 new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
 
@@ -47,6 +86,9 @@ function view() {
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
+  ${window.FB?.canVib?.() ? '' : '<p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Sur iPhone, Safari ne laisse pas un site faire vibrer le téléphone : les vibrations marcheront dans l’app de l’App Store.</p>'}
+  <p class="tf-lab">Sons de validation</p>${seg('son', p.son ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Sons de validation')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Un petit son quand un article est scanné, une série faite, le repos fini et la séance enregistrée. Rien ne sonne si l’iPhone est en silencieux, et ta musique continue.</p>
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de l’iPhone (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
  h += `<h2>${svg(IC.bell, 18)} Rappels</h2><div class="card">${RAP.map(([k, l, d]) => `<div class="tf-rap"><label class="grow" for="rg-${k}">${l}</label><input type="time" id="rg-${k}" data-rgt="${k}" value="${esc(p.rap[k] || '')}" aria-label="Heure : ${l}"><button class="s ${p.rap[k] ? 'on' : ''}" data-rg="rap" data-k="${k}" data-d="${d}" aria-pressed="${!!p.rap[k]}">${p.rap[k] ? 'Activé' : 'Activer'}</button></div>`).join('')}
   <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
@@ -103,6 +145,7 @@ document.addEventListener('click', e => {
  const a = b.dataset.rg, p = get(), m = MM();
  if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'vib') { p.vib = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.vib) navigator.vibrate?.(30); }
+ else if (a === 'son') { p.son = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.son) window.FB?.go('set'); }
  else if (a === 'rap') { const k = b.dataset.k, inp = document.getElementById('rg-' + k); p.rap[k] = p.rap[k] ? '' : (inp?.value || b.dataset.d); put(p); reminders(p); m?.rerender?.(); m?.toast?.(p.rap[k] ? `Rappel activé à ${p.rap[k].replace(':', ' h ')}` : 'Rappel désactivé'); }
  else if (a === 'nom') { const v = ($('#rg-nom')?.value || '').trim().slice(0, 30), me = window.MX?.me?.(); if (!v || !me) return; m?.setMany?.({ [`mxp.${me}.name`]: v }); m?.toast?.('Prénom enregistré'); }
  else if (a === 'foyer') { const v = ($('#rg-foyer')?.value || '').trim().slice(0, 40), me = window.MX?.me?.(), fy = m?.S?.mxfoyer || {}; if (fy.owner && fy.owner !== me) return; m?.setMany?.({ 'mxfoyer.nom': v || undefined, ...(fy.owner ? {} : { 'mxfoyer.owner': me }) }); m?.toast?.('Nom du foyer enregistré'); }
