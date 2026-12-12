@@ -139,7 +139,7 @@ body .mx-hero .mx-eq{font-size:var(--t-m)}
 body .mx-hero .mx-eq b{font-size:min(calc(20*var(--u)),27px);color:#fff}
 body .mx-hero .mx-bar{background:rgba(255,255,255,.12);height:8px}
 body .mx-hero .mx-ml b{font-size:var(--t-l);color:#fff}
-body .mx-date b{font:700 min(calc(20*var(--u)),27px) var(--fd);text-transform:capitalize}
+body .mx-date b{font:700 min(calc(20*var(--u)),27px) var(--fd)}
 body .mx-date .s{width:40px;height:40px;padding:0;display:grid;place-items:center;background:var(--card)}
 body .mx-type{margin:0 0 12px}
 body .mx-type .s{background:var(--card)}
@@ -311,6 +311,10 @@ a.mu-yt{display:block;text-align:center;background:var(--pri);color:var(--onp);t
 .mug-st{display:flex;align-items:center;gap:14px}
 .mug-st button{width:54px;height:54px;border-radius:50%;padding:0;font-size:min(calc(28*var(--u)),38px);line-height:1;background:rgba(255,255,255,.1);color:#fff}
 .mug-st b{font:700 min(calc(46*var(--u)),62px)/1 var(--fd);min-width:92px;text-align:center;font-variant-numeric:tabular-nums}.mug-st b small{font-size:var(--t-l);color:#A3ADA5}
+.mug-v{display:flex;min-width:84px;align-items:baseline;justify-content:center;gap:2px;padding:4px 8px;border-radius:18px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.12);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:text}
+.mug-v input{all:unset;box-sizing:border-box;min-width:1.6ch;font:700 min(calc(46*var(--u)),62px)/1.1 var(--fd);color:#fff;text-align:center;font-variant-numeric:tabular-nums;caret-color:#8FD3B0}
+.mug-v small{font-size:var(--t-l);color:#A3ADA5}
+.mug-v:focus-within{border-color:#8FD3B0;box-shadow:0 0 0 3px rgba(143,211,176,.35)}
 .mug-tip{color:#A3ADA5;font-size:var(--t-s);margin:8px 0 0}
 .mug-b{display:grid;gap:8px}.mug-b .p{display:flex;align-items:center;justify-content:center;gap:8px;background:#8FD3B0;color:var(--ink);font-size:var(--t-l);padding:18px}
 .mug-b .row .big{background:rgba(255,255,255,.1);color:#fff;font-size:var(--t-m)}
@@ -719,3 +723,69 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){html:not(.th-light):root{--mut:#CDD5CE;--bd:#6E7A71}}
 .tf-por{display:block;color:var(--pri);font-size:var(--t-s);font-weight:500;margin-top:2px}
+
+/* Pas de zoom au double appui (le zoom à deux doigts reste possible, utile pour bien lire) */
+*,*::before,*::after{touch-action:manipulation}
+
+/* Glisser pour supprimer (swipe.js) : la ligne glisse, un bouton rouge arrondi apparaît à droite */
+.sw-on{position:relative;will-change:transform;z-index:1}
+.sw-act{position:absolute;left:100%;top:3px;bottom:3px;width:0;margin-left:6px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:6px;
+ background:#C62F28;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:14px;box-shadow:0 6px 18px rgba(198,47,40,.28),0 1px 0 rgba(255,255,255,.35) inset;
+ font:600 var(--t-s,15px)/1 inherit;font-family:inherit;white-space:nowrap;min-height:0;cursor:pointer}
+.sw-act span{overflow:hidden;text-overflow:clip}
+.sw-act.far{background:#B0241E}
+@media (prefers-contrast:more){.sw-act{background:#A31D17;border-color:#fff}}
+/* Muscu libre */
+.mu-lsub{display:block;font-weight:400;font-size:var(--t-s);color:var(--mut);margin-top:2px}
+.mu-lhd{display:flex;align-items:center;gap:12px;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:5}
+.mu-lhd small{display:block;color:var(--mut);font-size:var(--t-s)}.mu-lhd b{font:700 var(--t-l)/1.2 var(--fd);font-variant-numeric:tabular-nums}
+.mu-lx .mu-ln{display:block;font:700 var(--t-b)/1.25 var(--fd)}.mu-lx .mu-th{flex:none}
+.mu-ls{margin:10px 0 2px}.mu-ls .mu-h{padding:6px 0}.mu-ln2{color:var(--mut);font-size:var(--t-s);min-width:64px}
+.mu-le{display:grid;gap:8px;margin:12px 0}
+.mu-lf{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.mu-lf>span{font-size:var(--t-m)}.mu-lf>span small{display:block;color:var(--mut);font-size:var(--t-xs)}
+.mu-lf .mx-step.sm input{width:68px}
+.mu-lu{all:unset;cursor:pointer;font-size:var(--t-m);min-height:44px;display:inline-flex;align-items:center;gap:6px}.mu-lu small{color:var(--pri);font-size:var(--t-xs);text-decoration:underline}
+.mu-lu:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.mu-ladd{margin-top:4px}.mu-lend{margin:10px 0 76px}
+.mu-lpl{max-height:58vh;overflow:auto;margin-top:6px}
+.mu-lpl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 6px;min-height:48px;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;color:inherit}
+.mu-lpl button.mu-lnew{color:var(--pri);font-weight:600}
+.mu-lpl .mu-h4{margin:12px 0 2px}
+
+/* tour 2026-12-12 : l'en-tête collant des fenêtres prend le même verre que la fenêtre */
+.sheet .mx-top{background:var(--bar);-webkit-backdrop-filter:saturate(170%) blur(24px);backdrop-filter:saturate(170%) blur(24px)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.sheet .mx-top{background:var(--card)}}
+#rpm .sheet .mx-top,#abm .sheet .mx-top{background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+.tf-rgl{padding-top:4px;padding-bottom:4px}.tf-rgl .opt:last-child{border-bottom:0}
+.tf-back{display:inline-flex;align-items:center;gap:4px;margin:0 0 4px;color:var(--pri);background:none;padding-left:0}
+h2.tf-rgt{font:700 var(--t-l)/1.2 var(--fd);margin:4px 0 10px;color:var(--txt)}
+/* Muscu : le chrono de repos est un bouton dans la page (plus de 2e rond par-dessus le contenu), 5 onglets entiers */
+#mufab{position:static;justify-content:flex-start;width:100%;height:auto;border-radius:14px;flex-direction:row;gap:8px;margin:0 0 12px;padding:12px 16px;box-shadow:none;background:var(--fill);color:var(--txt)}
+#mufab span{margin-left:auto;font:700 var(--t-b)/1 var(--fd);color:var(--pri)}
+.mu-cv{overflow-x:auto;scrollbar-width:none}.mu-cv::-webkit-scrollbar{display:none}
+.mu-cv button{flex:1 1 auto;min-width:0;padding-left:6px;padding-right:6px;font-size:min(calc(15*var(--u)),19px);white-space:nowrap}
+/* Repas : chaque plat est une ligne à toucher (vignette prête pour la photo du plat, flèche) */
+.tf-plb{display:flex;align-items:center;gap:12px;background:none;box-shadow:none;border:0;padding:8px 0;min-height:56px;text-align:left;color:var(--txt);font:inherit;min-width:0;border-radius:12px}
+.tf-plb .grow{min-width:0}.tf-plb b{display:block;font-weight:600}.tf-plb small{display:block}
+.tf-plb>svg:last-child{flex:none;color:var(--mut)}
+.tf-th{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;background:var(--pri2);color:var(--pri);overflow:hidden}
+.tf-th img{width:100%;height:100%;object-fit:cover}
+.tf-plb:active{background:var(--fill)}
+/* iPad : Aujourd'hui sur 2 colonnes */
+.tf-j2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.tf-j2>div{min-width:0}
+@media (min-width:820px){body:has(.tf-j2) #app{max-width:1100px}}
+/* Sombre : la carte « À faire maintenant » reste verte mais foncée, seul son bouton ressort */
+@media (prefers-color-scheme:dark){html:not(.th-light) .tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC;border-color:rgba(143,211,176,.22)}
+ html:not(.th-light) .tf-today .oi{background:rgba(143,211,176,.16);color:#8FD3B0}
+ html:not(.th-light) .tf-today button.p{background:var(--pri);color:var(--onp)}}
+html.th-dark .tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC;border-color:rgba(143,211,176,.22)}
+html.th-dark .tf-today .oi{background:rgba(143,211,176,.16);color:#8FD3B0}
+html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
+/* Petits-déj et collations : journée type (portion, autre idée, noter) et choix de la semaine */
+.tf-lib li>button[data-rp=ptog]{flex:1;min-width:0}.tf-pxl small{display:block}
+.tf-day-l li small.tf-dos{font-size:var(--t-xs);color:var(--mut);margin-top:2px}
+.tf-jact{flex-basis:100%;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+.tf-jact button{display:inline-flex;align-items:center;gap:6px;min-height:40px}
+.tf-jok{display:inline-flex;align-items:center;gap:6px;color:var(--pri);font-size:var(--t-s);font-weight:600;min-height:40px}
+.mx-idee{max-width:100%;text-align:left}.mx-idee span{overflow-wrap:anywhere}

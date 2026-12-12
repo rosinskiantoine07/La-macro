@@ -182,6 +182,13 @@ const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Course
 // Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
 const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
+const WIDE = matchMedia('(min-width: 820px)');
+WIDE.addEventListener?.('change', () => render());
+function deuxCol(v) {
+ const t = document.createElement('div'); t.innerHTML = v; const top = [], L = [], R = [];
+ [...t.children].forEach(c => (c.matches('.mx-date,.mx-type,.ban') ? top : c.matches('.mx-hero,.mx-jn') ? L : R).push(c.outerHTML));
+ return R.length && L.length ? `${top.join('')}<div class="tf-j2"><div>${L.join('')}</div><div>${R.join('')}</div></div>` : v;
+}
 function render() {
  if (!S) return;
  if (SANTE) return santeScreen();
@@ -199,6 +206,8 @@ function render() {
   if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
   if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
+ // iPad : Aujourd'hui sur 2 colonnes (calories, journal et eau à gauche ; le reste à droite)
+ if (tab === 'jour' && WIDE.matches && window.MX?.ready?.()) v = deuxCol(v);
 /* Accord explicite pour les données de santé (RGPD art. 9), une fois par profil, avant toute saisie */
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }

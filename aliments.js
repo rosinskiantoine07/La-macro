@@ -87,3 +87,177 @@ window.ALIM = [
  ['Boisson énergisante',45,0,11,0,250,'1 canette'],['Vin blanc',80,0.1,1,0,125,'1 verre'],['Champagne',80,0.2,1.5,0,100,'1 flûte'],['Cidre',40,0,4,0,250,''],['Pastis / apéritif anisé',270,0,2.5,0,20,'1 dose'],
  ['Boisson isotonique',25,0,6,0,500,'1 bouteille'],['Lait chocolaté',75,3.2,11,1.5,250,'1 verre'],['Shaker protéiné (whey + eau)',45,9,1,0.5,330,'1 shaker'],
 ];
+
+/* ---------- Produits de supermarché courants (drive) : ajoutés à la suite, les numéros des aliments existants ne bougent pas.
+   [nom, kcal, prot, gluc, lip, portion, libellé, autres noms possibles (marques, variantes)] ---------- */
+window.ALIM = window.ALIM.concat([
+ // Crèmerie
+ ['Skyr aromatisé',80,9,10,0.2,140,'1 pot','vanille fraise citron myrtille framboise mangue coco siggis'],['Skyr à boire',65,8,7,0.3,250,'1 bouteille','boire drink'],
+ ['Yaourt brassé nature',80,3.8,6,4.5,125,'1 pot','velouté veloute bulgare'],['Yaourt aromatisé',85,3.6,13,1.5,125,'1 pot','vanille fraise abricot citron'],
+ ['Yaourt de brebis',95,5,4.5,6,125,'1 pot','brebis'],['Yaourt au soja',50,4,2.5,2.3,100,'1 pot','sojasun soja vegetal'],['Yaourt à la grecque sucré',140,4,14,8,150,'1 pot','grecque'],
+ ['Lait fermenté à boire (type Actimel)',75,2.7,12,1.5,100,'1 bouteille','actimel'],['Kéfir',55,3.3,4.5,2.5,250,'1 verre','kefir'],
+ ['Crème dessert vanille',120,3,19,3,125,'1 pot','danette caramel'],['Liégeois chocolat',150,3,20,6,100,'1 pot','liegeois cafe'],['Mousse au chocolat',190,4.5,22,9,60,'1 pot','mousse'],
+ ['Flan caramel',110,3,18,2.5,100,'1 pot','flanby creme caramel'],['Panna cotta',230,3,22,14,100,'1 pot',''],['Tiramisu',280,5,28,16,100,'1 pot',''],['Île flottante',130,4.5,18,4,120,'1 pot','ile flottante'],
+ ['Semoule au lait',120,3.5,19,3,100,'1 pot',''],['Crème liquide légère 12 %',140,2.5,4,12,20,'1 c. à soupe','crème cuisine legere'],
+ ['Emmental râpé',380,28,0,30,30,'','rape gruyere'],['Mozzarella râpée',290,22,2,22,30,'','rapee pizza'],['Mini fromage (type Babybel)',320,22,0,26,22,'1 mini','babybel'],
+ ['Fromage fondu en portions (type Vache qui rit)',240,10,7,19,16,'1 portion','vache qui rit kiri apericube'],['Coulommiers',300,20,0.5,24,30,'1 portion',''],
+ ['Saint-Nectaire',340,23,0,28,30,'1 portion','nectaire'],['Cantal',380,24,0,31,30,'1 portion',''],['Tomme',340,24,0,27,30,'1 portion','savoie'],['Morbier',340,23,0,27,30,'1 portion',''],
+ ['Munster',330,21,0,27,30,'1 portion',''],['Bleu (fromage)',350,20,0,30,30,'1 portion','auvergne fourme ambert'],['Gouda',360,25,0,28,30,'1 portion','edam maasdam leerdammer'],
+ ['Mascarpone',430,4.5,4,44,30,'',''],['Burrata',230,11,2,20,125,'1 burrata',''],['Fromage de chèvre frais',200,11,3,16,30,'','chevre'],['Fromage de brebis',400,25,0,33,30,'1 portion','ossau iraty'],
+ ['Halloumi',320,22,2,25,50,'',''],['Reblochon',330,20,0,28,30,'1 portion',''],['Fromage blanc nature',75,7,4,3.5,100,'','faisselle'],
+ // Traiteur, apéritif
+ ['Bruschetta',250,8,30,10,40,'1 toast','bruschette toast'],['Préparation pour bruschetta (bocal)',110,1.5,7,8,30,'1 c. à soupe','bruschetta tartinade sauce'],
+ ['Tapenade',300,2,3,31,15,'1 c. à soupe',''],['Guacamole',150,1.5,6,13,30,'',''],['Tzatziki',110,4,4,8.5,30,'',''],['Caviar d’aubergine',150,1.5,7,13,30,'','aubergine'],
+ ['Tarama',480,6,5,50,20,'','taramasalata'],['Rillettes de thon ou de saumon',300,12,3,27,30,'','rillette thon saumon sardine'],['Terrine',250,15,3,20,30,'','pate campagne'],
+ ['Mousse de canard',320,10,4,30,30,'','foie'],['Foie gras',460,7,3,47,40,'',''],['Jambon de volaille',110,20,1.5,2.5,30,'1 tranche','poulet dinde'],
+ ['Rôti de porc cuit (tranches)',160,25,1,6.5,30,'1 tranche','roti'],['Saucisson cuit à l’ail',280,14,2,24,30,'','ail'],['Mortadelle',300,15,1,27,20,'1 tranche',''],
+ ['Coppa',380,28,1,30,10,'1 tranche',''],['Bresaola',160,33,0.5,3,10,'1 tranche','viande grisons'],['Pancetta',380,15,0.5,35,10,'1 tranche',''],['Jambon fumé (type Speck)',300,28,0.5,21,15,'1 tranche','speck'],
+ ['Salami',400,22,1.5,34,10,'1 tranche','rosette'],['Andouillette',210,18,1,15,150,'1 andouillette',''],['Boudin noir',280,12,2,25,100,'1 boudin',''],['Boudin blanc',250,11,4,21,100,'1 boudin',''],
+ ['Saucisse de Morteau',330,16,1,29,100,'','montbeliard fumee'],['Saucisse de volaille',220,14,2,17,50,'1 saucisse','poulet'],['Saucisses cocktail',300,12,2,27,10,'1 saucisse','cocktail'],
+ ['Tuiles salées (type Pringles)',520,5,52,32,30,'1 poignée','pringles tuile'],['Biscuits apéritif soufflés',520,11,50,30,30,'1 poignée','curly crackers soufflé apero monster munch'],
+ ['Biscuits salés (type TUC)',480,8,64,21,25,'5 biscuits','tuc'],['Bretzels',380,10,75,4,30,'',''],['Samoussa',250,6,25,14,50,'1 samoussa','samosa'],['Gyoza',200,7,28,6,25,'1 gyoza','ravioli asiatique'],
+ // Viandes et poissons crus (drive)
+ ['Filet de poulet cru',110,23.5,0,1.5,120,'1 filet','blanc escalope aiguillette'],['Pilons de poulet',180,18,0,12,100,'1 pilon','pilon'],['Ailes de poulet',200,18,0,14,50,'1 aile','wings aile'],
+ ['Poulet entier cru',160,19,0,9.5,200,'',''],['Pavé de bœuf',125,22,0,4,150,'1 pavé','rumsteck rumsteak steak'],['Côte de bœuf',220,19,0,16,300,'',''],
+ ['Bœuf à braiser',160,20,0,9,200,'','pot feu paleron joue'],['Carpaccio de bœuf',120,21,0,4,100,'','carpaccio'],['Tartare de bœuf',150,20,1,7,150,'1 tartare','tartare'],
+ ['Côtelettes d’agneau',280,17,0,24,100,'','agneau'],['Escalope de veau crue',110,22,0,2,120,'1 escalope','veau'],['Échine de porc',220,18,0,16,150,'','echine'],
+ ['Poitrine de porc',300,15,0,27,100,'','poitrine'],['Travers de porc',290,17,0,25,200,'','ribs travers'],['Brandade de morue',150,8,10,8,300,'',''],
+ ['Pavé de saumon cru',200,20,0,13,125,'1 pavé','saumon'],['Filet de colin cru',75,17,0,0.8,120,'1 filet','lieu colin merlu'],['Hareng fumé',220,17,0,17,50,'','hareng'],
+ ['Anchois',180,25,0,9,20,'',''],['Truite fumée',150,23,0,6.5,40,'1 tranche',''],['Bâtonnets de poisson pané',200,12,18,9,30,'1 bâtonnet','colin pane'],
+ ['Maquereau au vin blanc',180,15,3,12,125,'1 boîte',''],['Panga',75,15,0,1.5,150,'1 filet','tilapia'],['Gambas',90,20,0,1,100,'','gambas'],
+ // Plats préparés
+ ['Gratin de pâtes',150,7,15,7,300,'',''],['Cassoulet',130,8,10,6.5,400,'1 assiette',''],['Petit salé aux lentilles',120,8,10,5,400,'1 assiette','petit sale'],
+ ['Raviolis en conserve',90,3.5,13,2.5,400,'1 assiette','ravioli bolognaise boite'],['Lentilles cuisinées',100,6,12,3,300,'',''],['Tartiflette',180,8,12,11,300,'',''],
+ ['Salade de pâtes',180,5,20,9,200,'',''],['Salade piémontaise',160,4,13,10,200,'','piemontaise'],['Céleri rémoulade',140,1.5,4,13,100,'','celeri'],
+ ['Carottes râpées',80,0.8,7,5,100,'','carotte rapee'],['Coleslaw',140,1,8,11,100,'',''],['Sandwich poulet crudités',230,11,26,8,200,'1 sandwich','sandwich'],
+ ['Pizza jambon fromage',230,11,27,8,150,'1 part','reine regina royale'],['Pizza chorizo',260,11,28,11,150,'1 part',''],['Tarte flambée',260,9,27,13,150,'1 part','flammekueche flammenkuche'],
+ ['Feuilleté salé (friand)',330,8,25,22,100,'1 friand','friand'],['Hot-dog',260,9,27,13,150,'1 hot-dog',''],['Quenelles',190,6,14,12,100,'1 quenelle',''],
+ ['Tortellini',280,11,40,8,125,'','tortelloni cappelletti'],['Nouilles instantanées',450,9,60,19,70,'1 sachet','ramen yum'],['Croquettes de pommes de terre',190,2.5,25,9,150,'',''],
+ ['Pommes noisettes',200,2.5,27,9,150,'',''],['Épinards à la crème',70,3,4,4,200,'',''],['Soupe en brique',40,1,5,1.5,300,'1 bol','veloute mouline'],
+ // Épicerie
+ ['Blé précuit (type Ebly)',350,12,70,2,80,'1 portion','ebly'],['Petits pois carottes',60,3.5,8,0.5,200,'',''],['Champignons en conserve',20,2,1,0.3,100,'','emince'],
+ ['Haricots à la sauce tomate',85,5,13,0.5,200,'','baked beans'],['Coulis de tomate',30,1.3,5,0.3,100,'','passata'],['Sauce arrabbiata',60,1.5,8,2,100,'',''],
+ ['Sauce curry',100,1.5,10,6,50,'',''],['Sauce samouraï / algérienne',450,1,10,45,20,'','samourai algerienne biggy andalouse burger'],['Bouillon cube',250,10,20,15,10,'1 cube','bouillon'],
+ ['Céréales fourrées',450,7,67,16,30,'1 bol','tresor fourre'],['Pain de mie complet',250,9,42,4,25,'1 tranche',''],['Pain au lait',340,9,55,9,35,'1 pain',''],
+ ['Cacao en poudre sucré',380,5,82,3,15,'1 c. à soupe','nesquik poulain chocolat'],['Biscuits fourrés chocolat',470,6,68,19,15,'1 biscuit','prince pepito fourre'],
+ ['Palets bretons',510,6,60,27,10,'1 palet','galettes bretonnes'],['Sablés',490,6,65,22,10,'1 sablé',''],['Gaufrettes',520,5,62,28,10,'1 gaufrette',''],
+ ['Barquettes',380,4.5,76,6,15,'1 barquette',''],['Brownie',430,5,52,22,40,'',''],['Muffin',400,5,50,20,75,'1 muffin',''],['Financier',430,6,45,25,30,'1 financier',''],
+ ['Cake aux fruits',380,5,55,15,40,'1 tranche','cake'],['Donut',420,6,48,22,60,'1 donut','doughnut beignet'],['Éclair au chocolat',260,6,30,13,80,'1 éclair','eclair'],
+ ['Tarte au citron',340,4,45,16,100,'1 part',''],['Flan pâtissier',200,4,30,7,100,'1 part','flan'],['Macaron',420,7,60,17,12,'1 macaron',''],['Chouquettes',390,9,45,19,10,'1 chouquette',''],['Galette des rois',450,7,45,27,100,'1 part','frangipane'],
+ ['Rocher praliné',570,7,48,38,12,'1 rocher','ferrero praline'],['Pâte de fruits',300,0.3,75,0,15,'1 pâte',''],['Pâte feuilletée',400,5.5,38,25,230,'','feuilletee'],
+ ['Pâte brisée',420,6,44,24,230,'','brisee'],['Pâte à pizza',270,7.5,50,4,260,'',''],['Pâtes à lasagnes',355,12.5,71,1.5,100,'','feuilles'],
+ // Surgelés
+ ['Bâtonnet glacé chocolat',330,4,30,21,70,'1 bâtonnet','magnum esquimau'],['Cône glacé',300,4,36,15,70,'1 cône','cornetto'],['Crème glacée chocolat',220,4,26,11,60,'1 boule',''],
+ // Fruits, légumes
+ ['Mâche',20,2,1.5,0.4,50,'','mache'],['Roquette',25,2.6,2,0.7,50,'',''],['Chou blanc',25,1.3,4,0.2,100,'','chou'],['Chou de Bruxelles',40,3.4,5,0.4,100,'','bruxelles'],
+ ['Navet',20,0.8,4,0.1,100,'',''],['Fenouil',20,1.2,3,0.2,100,'',''],['Panais',70,1.2,15,0.3,100,'',''],['Courge butternut',45,1,10,0.1,150,'','butternut'],['Échalote',70,2.5,15,0.1,20,'','echalote'],
+ ['Gingembre',80,1.8,15,0.8,5,'',''],['Persil, herbes fraîches',40,3,3,0.8,5,'','persil coriandre basilic ciboulette menthe'],['Citron vert',30,0.7,8,0.2,60,'1 citron','lime'],
+ ['Grenade',80,1.7,14,1.2,100,'',''],['Litchis',70,0.8,16,0.4,100,'',''],['Kaki',70,0.6,17,0.2,150,'1 kaki',''],['Fruit de la passion',97,2.2,13,0.7,30,'1 fruit','passion'],
+ // Boissons
+ ['Thé glacé',20,0,4.7,0,330,'1 canette','ice tea lipton fuze'],['Eau minérale',0,0,0,0,250,'1 verre','eau cristaline evian volvic vittel badoit perrier gazeuse source'],
+ ['Eau aromatisée',20,0,4.8,0,500,'1 bouteille',''],['Limonade',40,0,10,0,250,'1 verre',''],['Sirop à diluer',260,0,65,0,20,'1 dose','grenadine menthe teisseire'],
+ ['Jus multifruits',50,0.4,11,0.1,200,'1 verre','multifruit'],['Nectar de fruits',55,0.3,13,0.1,200,'1 verre','nectar'],['Bière sans alcool',25,0.3,5,0,250,'1 demi',''],
+ ['Vin rosé',80,0.1,1,0,125,'1 verre','rose'],['Alcool fort (whisky, rhum, vodka)',230,0,0,0,30,'1 dose','whisky rhum vodka gin'],['Kombucha',15,0,3.5,0,330,'1 bouteille',''],
+ ['Boisson protéinée',60,8,5,0.5,300,'1 bouteille','hipro proteine lait proteine'],['Café en capsules ou moulu',2,0.1,0,0,150,'1 tasse','capsule dosette moulu grain nespresso'],
+]);
+
+/* Autres noms pour les aliments déjà présents (marques, mots du drive) */
+window.ALIMSYN = {
+ 'Soda sucré': 'coca cola pepsi fanta orangina sprite schweppes', 'Soda light / zéro': 'zero light', 'Pâte à tartiner chocolat noisette': 'nutella',
+ 'Knacki / saucisse de Strasbourg': 'knack', 'Yaourt protéiné (type HiPro)': 'hipro proteine', 'Fromage frais (type Saint Moret)': 'moret boursin', 'Barre chocolatée (type Mars)': 'mars snickers twix bounty kinder bueno',
+ 'Pain suédois / Wasa': 'wasa', 'Biscuits secs (type petit beurre)': 'petit beurre', 'Céréales chocolatées': 'chocapic coco pops trésor',
+ 'Chocolat noir 70 %': 'noir', 'Œuf entier': 'oeufs plein air', 'Lait demi-écrémé': 'lactel candia', 'Jus d’orange': 'tropicana', 'Bâtonnets de surimi': 'surimi',
+ 'Whey (protéine en poudre)': 'proteine', 'Steak végétal (soja)': 'vegetal veggie', 'Houmous': 'hummus', 'Café noir': 'cafe', 'Corn flakes': 'petales mais'
+};
+
+/* ---------- Trouver l'aliment courant le plus proche d'un nom de produit (photo du drive, recherche)
+   Nettoie le nom (marques, poids, abréviations des tickets), tolère les fautes de lecture, et repère le mot principal. ---------- */
+window.MATCH = (() => {
+ const N = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’`´]/g, ' ').replace(/[^a-z0-9%]+/g, ' ').trim();
+ // abréviations fréquentes des commandes drive et des tickets
+ const AB = { yt: 'yaourt', yrt: 'yaourt', yaour: 'yaourt', yogourt: 'yaourt', yoghourt: 'yaourt', fro: 'fromage', from: 'fromage', fromag: 'fromage', choc: 'chocolat', chocol: 'chocolat', nat: 'nature',
+  pdt: 'pomme terre', pdterre: 'pomme terre', pomm: 'pomme', leg: 'legume', legum: 'legume', jamb: 'jambon', sauc: 'saucisse', sciss: 'saucisse', vol: 'volaille', blc: 'blanc', bl: 'blanc', bf: 'boeuf', bœuf: 'boeuf',
+  vbf: 'boeuf', vde: 'viande', vian: 'viande', hach: 'hache', emment: 'emmental', emmen: 'emmental', mozza: 'mozzarella', parmes: 'parmesan', camemb: 'camembert', fra: 'frais', fche: 'fraiche', frche: 'fraiche',
+  cr: 'creme', crm: 'creme', ecr: 'ecreme', dem: 'demi', ss: 'sans', av: 'avec', pt: 'petit', pts: 'petit', gd: 'grand', gde: 'grande', ptit: 'petit', boul: 'boulette', poul: 'poulet', pou: 'poulet',
+  dind: 'dinde', past: 'pasteurise', confit: 'confiture', conf: 'confiture', biscu: 'biscuit', bisc: 'biscuit', cereal: 'cereale', cer: 'cereale', compt: 'compote', comp: 'compote', jus: 'jus', bte: 'boite',
+  surg: 'surgele', surgel: 'surgele', cong: 'surgele', sce: 'sauce', tom: 'tomate', tomat: 'tomate', hcts: 'haricot', har: 'haricot', hv: 'haricot vert', haric: 'haricot', carot: 'carotte',
+  oeu: 'oeuf', oeuf: 'oeuf', saum: 'saumon', cab: 'cabillaud', crev: 'crevette', lard: 'lardon', jbon: 'jambon', jbn: 'jambon', saucis: 'saucisson', fil: 'filet', esc: 'escalope', escal: 'escalope',
+  lt: 'lait', lait: 'lait', ecreme: 'ecreme', entier: 'entier', crem: 'creme', mayo: 'mayonnaise', vinaig: 'vinaigrette', moutard: 'moutarde', huil: 'huile', oliv: 'olive', tourn: 'tournesol', boiss: 'boisson',
+  bruschet: 'bruschetta', brusch: 'bruschetta', skir: 'skyr', skyre: 'skyr', patisse: 'patisserie', vienn: 'viennoiserie', crois: 'croissant', bag: 'baguette', bagu: 'baguette', tranch: 'tranche', tr: 'tranche' };
+ // marques et mots du drive qui ne disent rien du produit (enlevés seulement pour trouver l'aliment courant)
+ const BR = ['marque repere', 'reflets de france', 'nos regions ont du talent', 'eco plus', 'bonne maman', 'fleury michon', 'pere dodu', 'maitre coq', 'le gaulois', 'petit navire', 'paysan breton', 'la laitiere', 'saint michel', 'st michel', 'label rouge', 'taureau aile', 'carte noire', 'isla delice', 'systeme u',
+  'cote d or', 'elle vire', 'william saurin', 'jean roze', 'justin bridou', 'monique ranou', 'tous les jours', 'top budget', 'bien vu', 'mon marche', 'pierre martinet', 'la belle henriette'];
+ const NOISE = new Set(('de du des la le les l d au aux a et en pour sur avec un une par x lot pack offre format familial maxi mini promo prix bas lot de sachet sachets boite boites barquette barquettes pot pots bouteille bouteilles brique briques '
+  + 'bocal flacon tube etui paquet paquets piece pieces unite unites kg g gr grs ml cl l litre litres vrac bio origine france francais francaise fr pc ue cat categorie cal calibre env environ '
+  + 'carrefour leclerc auchan intermarche casino monoprix lidl aldi netto systeme u super hyper drive simpl repere eco president danone lactel candia yoplait activia nestle panzani barilla lustucru bonduelle daucy cassegrain '
+  + 'findus picard mccain sodebo harrys jacquet lu herta isla delice labeyrie guyader saupiquet connetable galbani entremont bridel bridelice lactalis siggis ehrmann malo lesieur puget amora maille heinz knorr maggi '
+  + 'liebig buitoni charal bigard socopa cochonou aoste materne andros alsa francine ancel vahine rivoire bjorg gerble alpro sojasun quaker kelloggs milka lindt heudebert lipton tropicana joker oasis '
+  + 'cristaline evian volvic vittel badoit pouce chabrior paturages ferrero kinder ricore nescafe senseo nespresso lavazza ethiquable').split(' '));
+ // états de cuisson : ne comptent pas comme mot du produit, mais « cuit » est écarté quand le produit du drive est cru
+ const STATE = new Set('cuit cuite cuits cuites cru crue crus crues egoutte egouttes egouttee seche seches sec grille grillee grilles roti rotie'.split(' '));
+ const STOP = new Set('de du des la le les et en au aux avec sans a un une type pour sur ou moyenne'.split(' '));
+ const sing = w => w.length > 3 ? w.replace(/(eaux)$/, 'eau').replace(/(aux)$/, 'al').replace(/[sx]$/, '') : w;
+ function clean(name) {
+  let t = ' ' + N(String(name || '').replace(/1\s*\/\s*2/g, ' demi ')) + ' ';
+  t = t.replace(/\b\d+\s*x\s*\d+([.,]\d+)?\s*(g|gr|kg|ml|cl|l)\b/g, ' ').replace(/\b\d+([.,]\d+)?\s*(g|gr|grs|kg|ml|cl|l|litres?|%\s*mg|% mg)\b/g, ' ').replace(/\bx\s*\d+\b|\b\d+\s*x\b/g, ' ');
+  BR.forEach(b => { t = t.replace(new RegExp('\\b' + b + '\\b', 'g'), ' '); });
+  return t.split(/\s+/).filter(Boolean).map(w => AB[w] || w).join(' ').split(' ').filter(w => w && !/^\d/.test(w) && w !== '%' && !NOISE.has(w));
+ }
+ const words = t => N(t).split(/\s+/).filter(w => w.length >= 2 && !STOP.has(w) && !/^\d/.test(w) && w !== '%').map(sing);
+ const lev1 = (a, b) => { // au plus une faute de lecture (lettre en trop, en moins ou changée)
+  if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return e + (a.length - i) + (b.length - j) <= 1;
+ };
+ const near = (q, c) => q === c || (c.length >= 4 && q.length >= 4 && (q.startsWith(c) || c.startsWith(q)) && Math.min(q.length, c.length) >= Math.max(q.length, c.length) * 0.6) || (q.length >= 5 && c.length >= 5 && lev1(q, c));
+ const PREP = new WeakMap();
+ function prep(list) {
+  let p = PREP.get(list); if (p) return p;
+  const syn = window.ALIMSYN || {}, extra = {}; (window.ALIM || []).forEach(a => { if (a[7]) extra[a[0]] = a[7]; });
+  p = list.map((f, i) => {
+   const main = f.name.replace(/\([^)]*\)/g, ' '), inPar = (f.name.match(/\(([^)]*)\)/g) || []).join(' ');
+   const alts = main.split('/').map(s => words(s)).map(ws => ({ core: ws.filter(w => !STATE.has(w)), cuit: ws.some(w => /^cuit/.test(w) || w === 'grille' || w === 'roti') })).filter(a => a.core.length);
+   return { f, i, n: N(f.name), alts, syn: words(inPar + ' ' + (syn[f.name] || '') + ' ' + (extra[f.name] || '')) };
+  });
+  PREP.set(list, p); return p;
+ }
+ const CACHE = new Map();
+ /* Renvoie { f, s } : l'aliment le plus proche et la confiance (0 à 1), ou null */
+ function best(name, list) {
+  const ck = name + '|' + list.length; if (CACHE.has(ck)) return CACHE.get(ck);
+  const q = clean(name).map(sing), qCuit = q.some(w => /^cuit/.test(w) || w === 'grille' || w === 'roti');
+  let top = null;
+  const qw = q.map((x, k) => k ? 1 : 2), qsum = qw.reduce((x, y) => x + y, 0), lowQ = /\b0 ?%|light|allege|zero|0 ?mg/.test(N(name));
+  if (q.length) prep(list).forEach(c => {
+   const synAll = q.map((x, k) => c.syn.some(sy => near(x, sy)) ? k : -1).filter(k => k >= 0);
+   c.alts.forEach(a => {
+    const pos = a.core.map(w => q.findIndex(x => near(x, w))), headHit = pos[0] >= 0, synIdx = synAll;
+    if (!headHit && !synIdx.length) return;
+    // part du nom de l'aliment retrouvée (un autre nom connu, comme une marque, compte comme le mot principal)
+    const wsum = a.core.reduce((s, w, k) => s + (k ? 1 : 2), 0), got = a.core.reduce((s, w, k) => s + (pos[k] >= 0 ? (k ? 1 : 2) : 0), 0);
+    const cand = (got + Math.min(wsum - got, synIdx.length * 2)) / wsum;
+    // part du nom du produit expliquée (le premier mot compte double : c'est souvent le produit lui-même)
+    const ex = new Set([...pos.filter(x => x >= 0), ...synIdx]), qcov = [...ex].reduce((s, k) => s + qw[k], 0) / qsum;
+    let s = 0.6 * cand + 0.4 * qcov;
+    if (a.cuit && !qCuit) s -= 0.3;
+    if (!lowQ && /\b0 ?%|allege|light|zero/.test(c.n)) s -= 0.05;
+    const n = ex.size, first = Math.min(...ex, 99), k = [s, -first, n, -c.i];
+    if (!top || k[0] > top.k[0] + 1e-9 || (Math.abs(k[0] - top.k[0]) < 1e-9 && (k[1] > top.k[1] || (k[1] === top.k[1] && (k[2] > top.k[2] || (k[2] === top.k[2] && k[3] > top.k[3])))))) top = { f: c.f, s: Math.max(0, Math.min(1, s)), k };
+   });
+  });
+  const r = top && top.s >= 0.5 ? { f: top.f, s: top.s } : null;
+  if (CACHE.size > 3000) CACHE.clear(); CACHE.set(ck, r); return r;
+ }
+ /* Classe une liste pour la recherche (quand aucun nom ne contient exactement les mots tapés) */
+ function rank(query, list, n = 8) {
+  const q = clean(query).map(sing); if (!q.length) return [];
+  return prep(list).map(c => { const ws = [...c.alts.flatMap(a => a.core), ...c.syn]; const hit = q.filter(x => ws.some(w => near(x, w))).length; return { f: c.f, s: hit / q.length, l: c.f.name.length }; })
+   .filter(o => o.s >= 0.5).sort((a, b) => b.s - a.s || a.l - b.l).slice(0, n).map(o => o.f);
+ }
+ /* Nom lisible pour chercher en ligne : abréviations développées, poids enlevés, marque gardée */
+ function expand(name) {
+  return N(String(name || '').replace(/1\s*\/\s*2/g, ' demi ')).replace(/\b\d+\s*x\s*\d+([.,]\d+)?\s*(g|gr|kg|ml|cl|l)\b/g, ' ').replace(/\b\d+([.,]\d+)?\s*(g|gr|grs|kg|ml|cl|l)\b/g, ' ').replace(/\bx\s*\d+\b/g, ' ')
+   .split(/\s+/).filter(Boolean).map(w => AB[w] || w).filter(w => !/^\d+$/.test(w)).join(' ').replace(/\s+/g, ' ').trim();
+ }
+ return { best, rank, clean, expand, norm: N };
+})();

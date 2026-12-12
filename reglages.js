@@ -5,7 +5,8 @@
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MM = () => window.MM;
-const DEF = { theme: 'auto', motion: 'auto', vib: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
+const APPAREIL = () => /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ? 'l’iPad' : 'l’iPhone';
+const DEF = { theme: 'auto', motion: 'auto', vib: true, son: true, rap: { repas: '', seance: '', courses: '', cuisine: '' }, prep: 'dim', pas: 8000 };
 const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs')) || {}; return { ...DEF, ...p, rap: { ...DEF.rap, ...(p.rap || {}) } }; } catch (e) { return { ...DEF, rap: { ...DEF.rap } }; } };
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -18,7 +19,8 @@ const IC = {
  eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
  heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
  data: '<ellipse cx="12" cy="6" rx="7" ry="2.5"/><path d="M5 6v12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V6M5 12c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5"/>',
- wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>'
+ wave: '<path d="M3 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', back: '<path d="m15 6-6 6 6 6"/>'
 };
 
 /* Applique le thème et les animations (appelé au démarrage, avant le premier affichage) */
@@ -34,6 +36,45 @@ apply();
 // vibrations coupées : navigator.vibrate ne fait plus rien
 const vib0 = navigator.vibrate?.bind(navigator);
 navigator.vibrate = (...a) => get().vib && vib0 ? vib0(...a) : false;
+/* Petits retours quand une action est réussie : vibration + son court (window.FB.go).
+   scan = article lu, set = série faite, rest = fin du repos, done = séance enregistrée (plus marquant).
+   Sons fabriqués sur place (Web Audio), discrets, en mode « ambiant » : ils suivent le bouton silencieux
+   de l'iPhone et ne coupent pas la musique. Vibrations : moteur de l'iPhone dans l'app (native.js),
+   navigator.vibrate sur Android ; Safari sur iPhone ne permet pas de vibrer depuis un site. */
+let AC = null;
+const ctx = () => {
+ if (AC) return AC; const A = window.AudioContext || window.webkitAudioContext; if (!A) return null;
+ try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
+ try { AC = new A(); } catch (e) { AC = null; } return AC;
+};
+// iPhone : le son ne peut démarrer qu'après un appui, on réveille le moteur au premier appui
+const wake = () => { if (!get().son) return; const c = ctx(); if (c && c.state !== 'running') c.resume().catch(() => {}); };
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, wake, { capture: true, passive: true }));
+// note : fréquence, début (s), durée (s), volume, forme
+const note = (c, f, t0, d, v, type = 'sine') => {
+ const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + t0;
+ o.type = type; o.frequency.setValueAtTime(f, t);
+ g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+ o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
+};
+const SONS = {
+ scan: c => { note(c, 1760, 0, 0.09, 0.07); note(c, 2637, 0.005, 0.06, 0.02); },
+ set: c => { note(c, 784, 0, 0.12, 0.07, 'triangle'); note(c, 1175, 0.07, 0.16, 0.07, 'triangle'); },
+ rest: c => { note(c, 988, 0, 0.14, 0.08, 'triangle'); note(c, 988, 0.2, 0.2, 0.08, 'triangle'); },
+ done: c => { [523, 659, 784].forEach((f, i) => note(c, f, i * 0.09, 0.22, 0.08, 'triangle')); note(c, 1047, 0.27, 0.6, 0.09, 'triangle'); note(c, 1568, 0.27, 0.5, 0.025); }
+};
+const VIB = { scan: 60, set: 30, rest: [200, 100, 200], done: [250, 120, 250] };
+window.FB = {
+ go(k) {
+  try { navigator.vibrate?.(VIB[k] || 30); } catch (e) {}
+  if (!get().son || !SONS[k] || document.hidden) return;
+  const c = ctx(); if (!c) return;
+  const play = () => { try { SONS[k](c); } catch (e) {} };
+  if (c.state === 'running') play(); else c.resume().then(play).catch(() => {});
+ },
+ canVib: () => !!window.NATIVE || ('vibrate' in navigator && !/iPhone|iPad|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+};
+
 // animations réduites : les figures d'exercices restent sur leur position de départ
 new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
 
@@ -43,11 +84,14 @@ const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séanc
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
  let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
-  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de l’iPhone.</p>
+  <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de ${APPAREIL()}.</p>
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de l’iPhone (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
+  ${window.FB?.canVib?.() ? '' : '<p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Sur iPhone, Safari ne laisse pas un site faire vibrer le téléphone : les vibrations marcheront dans l’app de l’App Store.</p>'}
+  <p class="tf-lab">Sons de validation</p>${seg('son', p.son ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Sons de validation')}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Un petit son quand un article est scanné, une série faite, le repos fini et la séance enregistrée. Rien ne sonne si ${APPAREIL()} est en silencieux, et ta musique continue.</p>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de ${APPAREIL()} (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
  h += `<h2>${svg(IC.bell, 18)} Rappels</h2><div class="card">${RAP.map(([k, l, d]) => `<div class="tf-rap"><label class="grow" for="rg-${k}">${l}</label><input type="time" id="rg-${k}" data-rgt="${k}" value="${esc(p.rap[k] || '')}" aria-label="Heure : ${l}"><button class="s ${p.rap[k] ? 'on' : ''}" data-rg="rap" data-k="${k}" data-d="${d}" aria-pressed="${!!p.rap[k]}">${p.rap[k] ? 'Activé' : 'Activer'}</button></div>`).join('')}
   <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
 const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?.() || window.RP?.DRIVES || [];
@@ -71,13 +115,14 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p></div>`;
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans l’iPhone, et VoiceOver lit chaque bouton.</p></div>`;
- h += `<h2>${svg(IC.heart, 18)} Santé et Strava</h2><div class="card"><p style="margin:0">${window.NATIVE ? 'Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.' : 'Bientôt : connexion directe à Apple Santé et à Strava dans l’app iPhone, sans réglage.'}</p></div>`;
- h += `<h2>${svg(IC.user, 18)} Noms</h2><div class="card">
-  <label class="tf-lab" for="rg-nom" style="margin-top:0;display:block">Mon prénom</label><div class="row"><input id="rg-nom" maxlength="30" value="${esc(prof.name || '')}" autocomplete="given-name" enterkeyhint="done"><button class="p" data-rg="nom">OK</button></div>
-  ${boss ? `<label class="tf-lab" for="rg-foyer" style="display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
-   : `<p class="tf-lab">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
-  <button class="s" style="margin-top:12px" data-lm="tab" data-t="obj">Objectifs, portions et foyer</button></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans les réglages de ${APPAREIL()}, et VoiceOver lit chaque bouton.</p></div>`;
+ if (window.NATIVE) h += `<h2>${svg(IC.heart, 18)} Apple Santé</h2><div class="card"><p style="margin:0">Tes pas, tes courses et tes séances arrivent d’Apple Santé : réglages dans Objectifs.</p></div>`;
+ h += `<h2>${svg(IC.user, 18)} Foyer</h2><div class="card">
+  
+  ${boss ? `<label class="tf-lab" for="rg-foyer" style="margin-top:0;display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
+   : `<p class="tf-lab" style="margin-top:0">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
+  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ton prénom, ton objectif et tes portions se règlent dans Objectifs.</p>
+  <button class="s" style="margin-top:10px" data-lm="tab" data-t="obj">Ouvrir Objectifs</button></div>`;
  h += `<h2>${svg(IC.data, 18)} Mes données</h2><div class="card tf-aide">
   <button class="s" data-mx="export">Exporter mon historique</button>
   <button class="s" data-lm="tab" data-t="obj">Gérer le foyer et les profils</button>
@@ -88,7 +133,22 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
   <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions</a></div>`;
- return h;
+ return pages(h);
+}
+
+/* Réglages en 5 pages : la liste d'abord, puis une page par thème */
+let SEC = null;
+const PAGES = [
+ ['moi', IC.user, 'Moi et mon foyer', 'Ce qui t’intéresse, régime, nom du foyer', /Ce qui t’intéresse|Mon alimentation|Foyer<\/h2>|Apple Santé/],
+ ['vue', IC.sun, 'Apparence et confort', 'Thème, animations, sons, grands boutons', /Apparence<\/h2>|Accessibilité<\/h2>/],
+ ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
+ ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, drive, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
+ ['cpt', IC.data, 'Compte et aide', 'Mes données, abonnement, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
+];
+function pages(h) {
+ const parts = h.split(/(?=<h2>)/), pg = PAGES.find(x => x[0] === SEC);
+ if (!pg) return `<div class="card ux-list tf-rgl">${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
+ return `<button class="s tf-back" data-rg="sec" data-v="">${svg(IC.back, 18)} Réglages</button><h2 class="tf-rgt">${pg[2]}</h2>${parts.filter(x => pg[4].test(x)).join('')}`;
 }
 
 function reminders(p = get()) {
@@ -101,13 +161,15 @@ function reminders(p = get()) {
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
  const a = b.dataset.rg, p = get(), m = MM();
+ if (a === 'sec') { SEC = b.dataset.v || null; m?.rerender?.(); scrollTo(0, 0); return; }
  if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'vib') { p.vib = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.vib) navigator.vibrate?.(30); }
+ else if (a === 'son') { p.son = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.son) window.FB?.go('set'); }
  else if (a === 'rap') { const k = b.dataset.k, inp = document.getElementById('rg-' + k); p.rap[k] = p.rap[k] ? '' : (inp?.value || b.dataset.d); put(p); reminders(p); m?.rerender?.(); m?.toast?.(p.rap[k] ? `Rappel activé à ${p.rap[k].replace(':', ' h ')}` : 'Rappel désactivé'); }
  else if (a === 'nom') { const v = ($('#rg-nom')?.value || '').trim().slice(0, 30), me = window.MX?.me?.(); if (!v || !me) return; m?.setMany?.({ [`mxp.${me}.name`]: v }); m?.toast?.('Prénom enregistré'); }
  else if (a === 'foyer') { const v = ($('#rg-foyer')?.value || '').trim().slice(0, 40), me = window.MX?.me?.(), fy = m?.S?.mxfoyer || {}; if (fy.owner && fy.owner !== me) return; m?.setMany?.({ 'mxfoyer.nom': v || undefined, ...(fy.owner ? {} : { 'mxfoyer.owner': me }) }); m?.toast?.('Nom du foyer enregistré'); }
  else if (a === 'drvadd') { const n = ($('#rg-dn')?.value || '').trim().slice(0, 30); let u = ($('#rg-du')?.value || '').trim().replace(/\s/g, ''); if (u && !/^https?:\/\//i.test(u)) u = 'https://' + u; if (!n) return $('#rg-dn')?.focus(); if (!/^https?:\/\/[^/]+\.[a-z]{2,}/i.test(u)) { m?.toast?.('Lien incomplet, par ex. lidl.fr'); return $('#rg-du')?.focus(); } const id = 'd' + Date.now().toString(36); m?.setMany?.({ [`mxdrv.${id}`]: { n, u: u.slice(0, 300), t: Date.now() } }); m?.toast?.(`${n} ajouté à tes drives`); }
- else if (a === 'drvdel') { const i = +b.dataset.i; m?.setMany?.({ [`mxdrv.${b.dataset.id}`]: undefined }); if (p.drive === i) p.drive = null; else if (p.drive > i) p.drive--; put(p); m?.toast?.('Site retiré'); }
+ else if (a === 'drvdel') { const i = +b.dataset.i, id = b.dataset.id, was = m?.S?.mxdrv?.[id], pd = p.drive; m?.setMany?.({ [`mxdrv.${id}`]: undefined }); if (p.drive === i) p.drive = null; else if (p.drive > i) p.drive--; put(p); m?.toast?.('Site retiré', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxdrv.${id}`]: was }); p.drive = pd; put(p); m?.rerender?.(); } } : undefined); }
  else if (a === 'prep') { p.prep = b.dataset.v; put(p); reminders(p); m?.rerender?.(); m?.toast?.(`Cuisine le ${p.prep === 'sam' ? 'samedi' : 'dimanche'}`); }
  else if (a === 'pas') { p.pas = +b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'rest') { try { localStorage.setItem('mxrest', b.dataset.v); } catch (e) {} m?.rerender?.(); m?.toast?.('Repos par défaut enregistré'); }
@@ -121,6 +183,8 @@ document.addEventListener('change', e => { if (e.target.id === 'rg-rest') { cons
 document.addEventListener('change', e => { const k = e.target.dataset?.rgt; if (!k) return; const p = get(); if (p.rap[k]) { p.rap[k] = e.target.value; put(p); reminders(p); } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rg-rest') e.target.blur(); if (e.key === 'Enter' && (e.target.id === 'rg-du' || e.target.id === 'rg-dn')) document.querySelector('[data-rg=drvadd]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-nom') document.querySelector('[data-rg=nom]')?.click(); if (e.key === 'Enter' && e.target.id === 'rg-foyer') document.querySelector('[data-rg=foyer]')?.click(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => apply());
+// revenir sur la liste des réglages quand on change d'onglet
+document.addEventListener('click', e => { if (e.target.closest('[data-lm=tab],[data-ux=mreg]')) SEC = null; }, true);
 
 window.RG = { view, apply, get };
 })();

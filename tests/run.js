@@ -61,6 +61,50 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au moins 10 plats végétariens', r.vege >= 10, r.vege);
   await p.close(); }
 
+ console.log('Petits-déjeuners et collations');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const wk = RP.weekKey(), o = {}, noted = [];
+   Object.assign(MX, { isToday: () => true, targetsToday: () => ({ kcal: 2800, p: 170 }), has: s => noted.some(x => x.src === s), quick: x => noted.push(x) });
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2800 }, pdj: 'sale' }, b: { name: 'Julie', part: 'auto', targets: { kcal: 1800 }, nogo: ['vegetarien', 'lactose'] } };
+   o.inconnu = RP.PETITS.flatMap(x => Object.keys(x.ing).filter(n => !RP.ING[n]).map(n => x.id + ':' + n));
+   o.nb = [RP.PETITS.filter(x => x.t === 'pdj').length, RP.PETITS.filter(x => x.t === 'col').length];
+   const lis = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+   let d = lis(RP.journee()); o.pdj = d.querySelector('.tf-day-l li span.grow')?.textContent; o.dos = d.querySelector('.tf-dos')?.textContent; o.btn = d.querySelectorAll('[data-rp=jadd]').length;
+   o.sale = RP.PETITS.find(x => x.nom === o.pdj)?.st;
+   document.body.appendChild(d); d.querySelector('[data-rp=jalt][data-v=b]').click(); o.pdj2 = lis(RP.journee()).querySelector('.tf-day-l li span.grow')?.textContent;
+   d.remove(); d = lis(RP.journee()); document.body.appendChild(d); d.querySelector('[data-rp=jadd]').click(); o.noted = noted[0]; o.apres = lis(RP.journee()).querySelectorAll('.tf-jok').length; d.remove();
+   o.idee = RP.idee('s');
+   const liste0 = RP.restants();
+   MM.S.mxpx = { [wk]: ['xskyrgr', 'xtartjam', 'xhoumous'] }; MM.S.mxmp = { [wk]: { d: [], c: 'midi' } };
+   const items = [...lis(RP.courses()).querySelectorAll('.tf-list li')].map(x => x.textContent);
+   o.liste = items; o.liste0 = liste0; o.dbg = [RP.petitsSem(wk), RP.restants(), RP.view().includes('ptog')];
+   o.card = lis(RP.view()).querySelectorAll('[data-rp=ptog].on').length;
+   MX.me = () => 'b'; o.julie = lis(RP.journee()).querySelector('.tf-day-l li span.grow')?.textContent;
+   return o; });
+  check('chaque ingrédient des petits-déj et collations a ses valeurs', !r.inconnu.length, r.inconnu.join(', '));
+  check('au moins 10 petits-déjeuners et 12 collations', r.nb[0] >= 10 && r.nb[1] >= 12, r.nb.join('/'));
+  check('journée type : petit-déj salé quand on aime le salé', r.sale === 'sale', r.pdj);
+  check('journée type : la portion est écrite', /\d/.test(r.dos || ''), r.dos);
+  check('« Autre idée » change le petit-déjeuner', r.pdj2 && r.pdj2 !== r.pdj, `${r.pdj} / ${r.pdj2}`);
+  check('« Noter » ajoute au journal du matin', r.noted?.meal === 'b' && r.noted.kcal > 0 && r.apres === 1, JSON.stringify(r.noted));
+  check('idée de collation pour le journal', r.idee?.meal === 's' && r.idee.kcal > 0, JSON.stringify(r.idee));
+  check('choisis pour la semaine : ingrédients dans la liste', r.liste0 === 0 && r.liste.some(x => /Skyr/.test(x)) && r.liste.some(x => /Houmous/.test(x)), r.liste.join(' | ') + JSON.stringify(r.dbg));
+  check('choisis pour la semaine : cochés dans Repas (onglet petit-déj)', r.card === 2, r.card);
+  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt|cottage/i.test(r.julie || 'x'), r.julie);
+  check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Rangement au placard');
+ { const { p } = await fresh();
+  const cas = { 'Frites allumettes McCain 1kg': 'congel', 'Pommes frites surgelées': 'congel', 'Glace vanille': 'congel', 'Mousse au chocolat': 'frigo', 'Céréales chocolat': 'placard', 'Papillotes chocolat': 'placard', 'Yaourt nature x8': 'frigo', 'Jambon cuit 4 tranches': 'frigo', 'Riz basmati 1kg': 'placard', 'Lait de coco': 'placard', 'Coca-Cola 1,5L': 'boissons', 'Jus d’orange': 'boissons', 'Thé vert': 'boissons', 'Eau minérale': 'boissons', 'Gel douche': 'hygiene', 'Eau de javel': 'hygiene', 'Piles AA': 'hygiene', 'Liquide vaisselle': 'hygiene', 'Croquettes chat': 'hygiene', 'Papier toilette': 'hygiene', 'Pâte à tartiner': 'placard', 'Crème fraîche épaisse': 'frigo', 'Gâteau au café': 'placard' };
+  const faux = await p.evaluate(c => Object.entries(c).filter(([n, z]) => RP.stockGuess(n) !== z).map(([n, z]) => `${n} → ${RP.stockGuess(n)} (attendu ${z})`), cas);
+  check('chaque produit va dans la bonne zone', !faux.length, faux.join(' ; '));
+  await p.evaluate(() => { MM.S.mxst = { a: { n: 'Frites allumettes', g: 1, z: 'hygiene', u: 1 }, b: { n: 'Gel douche', g: 1, z: 'hygiene', u: 1 } }; localStorage.removeItem('tf_zfix1'); RP.courses?.(); });
+  const z = await p.evaluate(() => [MM.S.mxst.a.z, MM.S.mxst.b.z]);
+  check('les frites déjà mal rangées repartent au congélo', z[0] === 'congel' && z[1] === 'hygiene', z.join(','));
+  await p.close(); }
+
  console.log('Photo de commande drive');
  { const p = await b.newPage(); await p.goto(url);
   await p.evaluate(() => { const low = t => String(t || '').toLowerCase(); window.MM = { S: {}, norm: t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ') }; });
@@ -81,6 +125,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('trop dur : on ne monte pas', r.low.kg === 60, r.low.kg);
   await p.close(); }
 
+ console.log('Séance guidée : poids tapé au clavier');
+ { const { p, errs } = await fresh();
+  await p.evaluate(() => { const b = document.createElement('button'); b.dataset.mu = 'pkstart'; document.body.append(b); b.click(); const g = document.createElement('button'); g.dataset.mu = 'go'; document.body.append(g); g.click(); });
+  const kgIn = await p.$('#mugkg');
+  check('le poids est un champ où on peut écrire', !!kgIn);
+  if (kgIn) {
+   await kgIn.fill(''); await p.type('#mugkg', '22,5');
+   const v1 = await p.$eval('#mugkg', i => i.value);
+   await p.click('[data-mu=gkg][data-d^="-"]'); const v2 = await p.$eval('#mugkg', i => i.value);
+   await p.click('[data-mu=gkg]:not([data-d^="-"])'); await p.click('[data-mu=gkg]:not([data-d^="-"])'); const v3 = await p.$eval('#mugkg', i => i.value);
+   await p.fill('#mugkg', '30.5'); await p.$eval('#mugkg', i => i.blur()); const v4 = await p.$eval('#mugkg', i => i.value);
+   await p.fill('#mugrp', ''); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
+   await p.click('[data-mu=gok]');
+   const saved = await p.evaluate(() => ({ kg: document.querySelector('#mugkg')?.value, dot: document.querySelector('.mug-dots i.ok')?.textContent }));
+   check('on tape 22,5 avec la virgule', v1 === '22,5', v1);
+   check('le bouton moins enlève un pas', /^\d+(,\d+)?$/.test(v2) && parseFloat(v2.replace(',', '.')) < 22.5, v2);
+   check('le bouton plus ajoute un pas', parseFloat(v3.replace(',', '.')) > parseFloat(v2.replace(',', '.')), v3);
+   check('le point devient une virgule', v4 === '30,5', v4);
+   check('les reps se tapent aussi, plus garde la valeur tapée', r1 === '10', r1);
+   check('« Série faite » garde le poids tapé pour la série suivante', saved.kg === '30,5' && saved.dot === '10', JSON.stringify(saved));
+  }
+  check('pas d’erreur pendant la séance', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Abonnement');
  { const { p } = await fresh();
   const r = await p.evaluate(() => [AB.premium, AB.gate('plats', 9), AB.gate('cuisson'), AB.gate('prog')]);
@@ -92,6 +160,59 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
   const plans = await p.evaluate(() => [...document.querySelectorAll('[data-ab=plan]')].map(x => x.textContent.trim()));
   check('deux formules : Solo et Famille', plans.join(',') === 'Solo,Famille', plans.join(','));
+  await p.close(); }
+
+ console.log('Valeurs des produits courants');
+ { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  const cas = { 'Bruschetta tomate basilic 4x': 'Bruschetta', 'BRUSCHET. TOM.': 'Bruschetta', 'SKYR VANILLE 450G': 'Skyr aromatisé', 'Skyr fraise Marque Repère 4x100g': 'Skyr aromatisé',
+   'Ice tea pêche 1,5L': 'Thé glacé', 'Tapenade olives noires': 'Tapenade', 'Riz basmati Taureau Ailé 1kg': 'Riz basmati cru', 'Pois chiches 400g': 'Pois chiches en conserve égouttés',
+   'Kiri x12': 'Fromage fondu en portions (type Vache qui rit)', 'Barres protéinées': 'Barre protéinée', 'Galette des rois': 'Galette des rois', 'Vin rosé Côtes de Provence': 'Vin rosé' };
+  const faux = await p.evaluate(c => { const L = window.ALIM.map(([name, kcal, pr, cg, f]) => ({ name, per100: { kcal, p: pr, c: cg, f } }));
+   return Object.entries(c).filter(([n, w]) => MATCH.best(n, L)?.f.name !== w).map(([n, w]) => `${n} → ${MATCH.best(n, L)?.f.name || 'rien'} (attendu ${w})`); }, cas);
+  check('les produits du drive trouvent leur aliment courant', !faux.length, faux.join(' ; '));
+  const ex = await p.evaluate(() => MATCH.expand('YT NAT BRASSE 8x125g'));
+  check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
+  await p.close(); }
+
+ console.log('Muscu libre');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 90));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear();
+   MM.S.mxml = { a: { e1: { d: '2026-12-01', t: '10:00', ex: 'Squat', kg: 60, rs: [8, 8], reps: 8, sets: 2 } } };
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
+   draw(); click('[data-mu=mv][data-v=libre]'); o.tab = !!q('[data-mu=lpick]');
+   click('[data-mu=lpick]'); await w(); o.sheet = !!q('[data-lq]');
+   const i = q('[data-lq]'); i.value = 'Squat'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
+   o.prefill = [q('[data-li=kg]').value, q('[data-li=r]').value];
+   click('[data-mu=lst][data-f=kg][data-d="1"]'); o.plus = q('[data-li=kg]').value;
+   click('[data-mu=lok]'); o.rest = !!document.getElementById('murest');
+   const k = q('[data-li=kg]'); k.value = '65,5'; k.dispatchEvent(new Event('input', { bubbles: true })); click('[data-mu=lok]');
+   o.sets = document.querySelectorAll('.mu-ls .mu-h').length;
+   click('[data-mu=lpick]'); await w(); const j = q('[data-lq]'); j.value = 'Mon exo maison'; j.dispatchEvent(new Event('input', { bubbles: true })); o.newBtn = q('.mu-lnew')?.textContent.trim(); click('.mu-lnew'); await w();
+   click('[data-mu=lunit][data-k="1"]'); click('[data-mu=lok][data-k="1"]');
+   o.saved = !!localStorage.getItem('tf_libre.a');
+   click('[data-mu=lend]');
+   o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u }));
+   o.cleared = !localStorage.getItem('tf_libre.a');
+   click('[data-mu=mv][data-v=suivi]'); o.hist = q('.mu-hist')?.textContent || '';
+   click('[data-mu=mv][data-v=libre]'); o.again = !!q('[data-mu=lagain]'); click('[data-mu=lagain]'); o.againN = document.querySelectorAll('.mu-lx').length;
+   return o; });
+  check('onglet Libre : bouton pour commencer', r.tab && r.sheet);
+  check('exercice repris avec le poids et les reps de la dernière fois', r.prefill.join('/') === '60/8', r.prefill.join('/'));
+  check('+ ajoute 2,5 kg', r.plus === '62,5', r.plus);
+  check('série notée : le chrono de repos part', r.rest);
+  check('deux séries notées', r.sets === 2, r.sets);
+  check('on peut taper un nouvel exercice', /Ajouter « Mon exo maison »/.test(r.newBtn || ''), r.newBtn);
+  check('séance gardée si l’appli se ferme', r.saved);
+  const sq = r.logs.find(e => e.ex === 'Squat'), mx = r.logs.find(e => e.ex === 'Mon exo maison');
+  check('enregistrée : poids de chaque série', sq && sq.ks.join('/') === '62.5/65.5' && sq.rs.join('/') === '8/8' && sq.kg === 65.5, JSON.stringify(r.logs));
+  check('enregistrée : exercice en secondes', mx && mx.u === 's' && mx.rs[0] === 30, JSON.stringify(mx));
+  check('séance en cours effacée après enregistrement', r.cleared);
+  check('historique : détail par série', /8 × 62,5 kg, 8 × 65,5 kg/.test(r.hist), r.hist.slice(0, 200));
+  check('« Refaire ma dernière séance libre »', r.again && r.againN === 2, r.againN);
+  check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
  await b.close();

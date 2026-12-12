@@ -5,10 +5,12 @@
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
      mxpl.<id> = { nom, ing: { ingrédient: grammes } }   plats créés par le foyer
-     mxp.<profil>.pdj = 'sucre' | 'sale'  petit-déjeuner préféré
+     mxp.<profil>.pdj / .col = 'sucre' | 'sale'  petit-déjeuner et collations préférés
+     mxpx.<lundi> = [ids]                petits-déjeuners et collations choisis pour la semaine (liste de courses, 7 jours)
      mxp.<profil>.nogo / .non / .aime     goûts (régimes, aliments refusés, aliments adorés)
      mxl.<id>     = { n, q }            articles ajoutés à la main
-     mxlc.<lundi>.<clé> = 1             articles cochés de la semaine */
+     mxlc.<lundi>.<clé> = 1             articles cochés de la semaine
+     mxlx.<lundi>.<clé> = 1             articles des plats retirés de la liste cette semaine */
 (() => {
 'use strict';
 const $ = s => document.querySelector(s);
@@ -38,14 +40,21 @@ const ING = {
  'Tofu ferme': [145, 14, 'Frais'], 'Lentilles vertes': [330, 24, 'Épicerie'], 'Champignons de Paris': [22, 3, 'Fruits et légumes'], 'Aubergines': [24, 1, 'Fruits et légumes'],
  'Feuilles de lasagne': [355, 12.5, 'Épicerie'], 'Ricotta': [150, 8, 'Frais'], 'Haut de cuisse de poulet': [160, 19, 'Boucherie'], 'Tomates': [20, 0.9, 'Fruits et légumes'],
  'Concombre': [13, 0.6, 'Fruits et légumes'], 'Edamame (surgelés)': [120, 11, 'Frais'], 'Lait demi-écrémé': [46, 3.3, 'Frais'],
- 'Cottage cheese': [98, 11, 'Frais'], 'Flocons d’avoine': [370, 13, 'Épicerie'], 'Banane': [90, 1.1, 'Fruits et légumes', 120], 'Gnocchis': [150, 3.5, 'Frais'], 'Miel': [304, 0.3, 'Épicerie'], 'Cornichons': [15, 0.5, 'Épicerie']
+ 'Cottage cheese': [98, 11, 'Frais'], 'Flocons d’avoine': [370, 13, 'Épicerie'], 'Banane': [90, 1.1, 'Fruits et légumes', 120], 'Gnocchis': [150, 3.5, 'Frais'], 'Miel': [304, 0.3, 'Épicerie'], 'Cornichons': [15, 0.5, 'Épicerie'],
+ /* petits-déjeuners et collations */
+ 'Skyr': [62, 11, 'Frais'], 'Granola': [450, 9, 'Épicerie'], 'Fruits rouges (surgelés)': [45, 1, 'Frais'], 'Pomme': [54, 0.3, 'Fruits et légumes', 150],
+ 'Amandes': [620, 21, 'Épicerie'], 'Beurre de cacahuète': [600, 25, 'Épicerie'], 'Compote sans sucres ajoutés': [60, 0.3, 'Épicerie', 100], 'Avocat': [160, 2, 'Fruits et légumes', 150],
+ 'Fromage frais léger': [150, 8, 'Frais'], 'Pain complet': [245, 9, 'Épicerie'], 'Galettes de riz': [380, 8, 'Épicerie', 8], 'Houmous': [300, 7, 'Frais'],
+ 'Whey (protéine de lait)': [380, 78, 'Épicerie'], 'Emmental': [380, 28, 'Frais'], 'Boisson végétale avoine': [45, 0.5, 'Boissons'], 'Saumon fumé': [180, 22, 'Poissonnerie'], 'Chocolat noir 70 %': [570, 8, 'Épicerie']
 };
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
-const HYG = /lessive|papier (toilette|wc|hygien)|essuie|sopalin|mouchoir|shampo|apres.?shampo|gel douche|douche|dentifrice|brosse a dent|bain de bouche|deodorant|eponge|sac poubelle|poubelle|couche|lingette|nettoy|javel|vaisselle|lave.?vaisselle|pastille|adoucissant|coton|rasoir|mousse a raser|savon|litiere|croquette|patee|ampoule|\bpiles?\b|serviette|tampon|protege|creme (mains|visage|hydrat)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect|detartr|degraiss|sac congelation|film alimentaire|aluminium|papier cuisson|allumette|bougie|filtre a cafe/;
-const BOIS = /\beau\b|eau (minerale|gazeuse|de source)|cristaline|evian|vittel|volvic|badoit|perrier|\bjus\b|nectar|soda|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirop|boisson|smoothie|biere|\bvin\b|vin (rouge|blanc|rose)|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|\bcafe\b|capsules?|dosettes?|\bthe\b|infusion|tisane|lait (d.avoine|d.amande|de soja|de riz)/;
+const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
+const BOIS = /\b(eau|eaux|cristaline|evian|vittel|volvic|badoit|perrier|jus|nectar|sodas?|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirops?|boissons?|smoothies?|bieres?|vins?|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|cafe|capsules?|dosettes?|the|infusions?|tisanes?|lait (d.avoine|d.amande|de soja|de riz))\b/;
+/* Mots d'aliment : passent avant hygiène et boissons (« frites allumettes », « mousse au chocolat », « gâteau au café », « eau » dans « pâtes cuisson eau »…) */
+const FOOD = /\b(frites?|pommes? de terre|potatoes|chips|chocolat\w*|pizzas?|quiches?|tartes?|gateaux?|biscuits?|cookies?|brioches?|pains?|baguettes?|viennoiseries?|cereales?|muesli|poulet|dinde|boeuf|porc|veau|agneau|jambon|lardons?|saucisses?|saucisson|steaks?|hache|viande|poissons?|saumon|thon|cabillaud|colin|crevettes?|surimi|oeufs?|fromages?|emmental|comte|mozzarella|ricotta|yaourts?|skyr|creme (fraiche|dessert|glacee|liquide|epaisse)|beurre|glaces?|sorbets?|batonnets? glaces?|legumes?|haricots?|petits pois|carottes?|courgettes?|epinards?|brocolis?|salades?|tomates?|fruits?|pommes?|bananes?|compotes?|riz|pates|spaghetti|coquillettes|lentilles|pois chiches|semoule|farine|sucre|confiture|miel|nutella|pate a tartiner|sauce|ketchup|mayonnaise|moutarde|soupes?|veloute|plats? cuisines?|lasagnes?|nuggets?|cordons? bleus?|poelee|nems?|samoussas?)\b/;
 const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const famille = n => { const t = nrm0(n); return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
+const famille = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); if (/\b(eau de javel|javel)\b/.test(t)) return 'Hygiène et entretien'; if (FOOD.test(t) && !/\b(jus|nectar|smoothie|boisson|sirop|lait (d.avoine|d.amande|de soja|de riz)|capsules?|dosettes?|cafe (moulu|en grains?|soluble))\b/.test(t)) return null; return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
 /* Plats prêts : grammes crus pour UNE portion standard */
 const PLATS = [
@@ -208,7 +217,7 @@ const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
 const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
-const LAIT = /yaourt|creme|fromage|feta|mozzarella|ricotta|cottage|lait(?! de coco)|beurre/;
+const LAIT = /yaourt|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|whey|lait(?! de coco)|beurre(?! de cacahuete)/;
 const PORC = /porc|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
 /* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */
@@ -255,6 +264,15 @@ const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a
 function besoin(pl, seul) {
  const tot = {}, cuit = pl.k || [];
  slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; const d = byId(id), f = factor(pl, d), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
+ if (!seul) for (const [n, g] of Object.entries(besoinPetits(pl))) tot[n] = (tot[n] || 0) + g;
+ return tot;
+}
+/* Petits-déjeuners et collations choisis : 7 jours, un petit-déj et une collation par jour et par personne, à tour de rôle, au goût de chacun */
+const PDJ_PART = 0.22;
+function besoinPetits(pl) {
+ const tot = {}, L = petitsSem(pl.wk).map(petitById); if (!L.length) return tot;
+ profils().filter(p => pl.who.includes(p.id)).forEach(p => ['pdj', 'col'].forEach(t => { const M = L.filter(x => x.t === t && !bloque(p, x)); if (!M.length) return;
+  for (let j = 0; j < 7; j++) { const x = M[j % M.length], f = t === 'pdj' && p.auto ? Math.max(0.7, Math.min(1.5, p.kcal * PDJ_PART / x.kcal)) : t === 'pdj' ? p.part : 1; for (const n in x.ing) tot[n] = (tot[n] || 0) + x.ing[n] * f; } }));
  return tot;
 }
 /* À acheter = besoin − ce qui est déjà au placard */
@@ -267,14 +285,21 @@ function needs(pl) {
 const stock = () => S().mxst || {};
 const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
 const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
+/* Poids moyen d'une pièce, pour écrire « ≈ 4 oignons » à côté des grammes */
+const PIECE = { 'Oignons': [110, 'oignon'], 'Poivrons': [160, 'poivron'], 'Carottes': [100, 'carotte'], 'Courgettes': [250, 'courgette'], 'Aubergines': [300, 'aubergine'],
+ 'Tomates': [120, 'tomate'], 'Concombre': [300, 'concombre'], 'Brocoli': [400, 'brocoli'], 'Pommes de terre': [150, 'pomme de terre', 'pommes de terre'], 'Patates douces': [250, 'patate douce', 'patates douces'],
+ 'Blanc de poulet': [130, 'filet'], 'Escalope de dinde': [120, 'escalope'], 'Pavé de saumon': [125, 'pavé'], 'Dos de cabillaud': [125, 'dos', 'dos'], 'Haut de cuisse de poulet': [110, 'haut de cuisse', 'hauts de cuisse'] };
+const piece = (n, g) => { const p = PIECE[n]; if (!p) return ''; const k = Math.max(1, Math.round(g / p[0])); const w = k > 1 ? (p[2] || p[1] + 's') : p[1]; return ` · ≈ ${k}${w.length <= 10 ? ' ' + w : ''}`; };
 function qty(n, g) {
  const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
- return g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} kg` : `${Math.ceil(g / 10) * 10} g`;
+ if (/^(Lait demi|Boisson végétale)/.test(n)) return g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} L` : `${Math.ceil(g / 50) * 50} ml`;
+ return (g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} kg` : `${Math.ceil(g / 10) * 10} g`) + piece(n, g);
 }
 function liste() {
  const pl = plan(), chk = S().mxlc?.[pl.wk] || {};
- const auto = needs(pl).map(x => ({ ...x, ok: !!chk[x.k] }));
+ const nope = S().mxlx?.[pl.wk] || {}; // articles des plats retirés de la liste cette semaine (glisser ou croix)
+ const auto = needs(pl).filter(x => !nope[x.k]).map(x => ({ ...x, ok: !!chk[x.k] }));
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
  return { pl, chk, items: [...auto, ...man] };
 }
@@ -287,6 +312,7 @@ const IC = {
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
@@ -306,14 +332,14 @@ function view() {
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
  let h = `<h2>Semaine du ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${etapes(pl)}`;
  if (!pl.d.length) {
-  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Cuisine-les le dimanche.</li><li>Ta liste de courses se remplit toute seule.</li></ol>
+  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-imp" data-rp="imp">${svg(IC.book, 18)} Importer une recette depuis un lien<small>TikTok, Instagram, Marmiton…</small></button></div>`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
   const reste = liste().items.filter(x => !x.ok).length, cur = pl.d.every(id => pl.k.includes(id)) ? 3 : reste ? 1 : 2;
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><div class="grow"><button class="tf-link" data-rp="rec" data-id="${id}">${esc(d.nom)}</button><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></div>${cur === 1 && !ck ? '' : `<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${cur === 1 && !ck ? '' : `<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
   ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button><button class="grow" data-rp="cookplan">Plan de cuisson</button></div>`
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
@@ -324,6 +350,7 @@ function view() {
   const base = pl.c === 'both' ? 10 : 5, plus = [...new Set(sl.slice(base))];
   if (plus.length) h += `<div class="card"><p class="tf-lab" style="margin-top:0">En plus cette semaine</p><p style="margin:0">${plus.map(id => esc(byId(id).nom)).join(', ')}</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Une portion de chaque, pour le week-end ou à mettre au congélateur.</p></div>`;
  }
+ h += petitsCard(pl);
  h += `<details class="card tf-det" ${fo('reg')}><summary><h3>Réglages de la semaine</h3><span class="mut" style="font-size:var(--t-s)">${pl.c === 'both' ? 'midis et soirs' : 'midis'} · ${pl.who.length} pers.</span></summary>
   <p class="tf-lab">Repas préparés à l’avance</p>
   <div class="seg" role="group" aria-label="Repas préparés"><button data-rp="c" data-v="midi" class="${pl.c === 'midi' ? 'on' : ''}" aria-pressed="${pl.c === 'midi'}">Midis (5)</button><button data-rp="c" data-v="both" class="${pl.c === 'both' ? 'on' : ''}" aria-pressed="${pl.c === 'both'}">Midis et soirs (10)</button></div>
@@ -342,11 +369,30 @@ function view() {
  return h;
 }
 
+/* Petits-déj et collations de la semaine : on coche, les ingrédients vont dans la liste */
+let PXT = 'pdj';
+function petitsCard(pl) {
+ const ch = petitsSem(pl.wk), n = ch.length;
+ const grp = t => { const L = PETITS.filter(x => x.t === t).map(x => ({ x, no: refus(x, pl.who) })).filter(({ no }) => no.length < pl.who.length || !pl.who.length).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
+  return `<ul class="tf-lib tf-pxl">${L.map(({ x, no }) => { const on = ch.includes(x.id); return `<li><button data-rp="ptog" data-id="${x.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(x.nom)}</b><small class="mut">${x.st === 'sale' ? 'Salé' : 'Sucré'} · ${x.kcal} kcal · ${x.p} g protéines</small>${no.length ? `<small class="tf-no">Ne plaît pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`; };
+ return `<details class="card tf-det" ${fo('px')}><summary><h3>Petits-déj et collations</h3><span class="mut" style="font-size:var(--t-s)">${n ? `${n} choisi${n > 1 ? 's' : ''}` : 'à choisir'}</span></summary>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Coche ceux que tu veux cette semaine : de quoi en faire 7 jours pour chacun arrive dans ta liste de courses, et ta journée type te les propose, à la bonne portion.</p>
+  <div class="seg" role="tablist" aria-label="Petits-déj ou collations" style="margin-top:10px">${[['pdj', 'Petit-déjeuner'], ['col', 'Collations']].map(([t, l]) => { const k = ch.filter(id => petitById(id).t === t).length; return `<button role="tab" data-rp="pxt" data-v="${t}" class="${PXT === t ? 'on' : ''}" aria-selected="${PXT === t}">${l}${k ? ` · ${k}` : ''}</button>`; }).join('')}</div>
+  ${grp(PXT)}</details>`;
+}
+
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
 const SHUT = new Set(), ZOPEN = new Set();
 document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
+/* Une fois par appareil : remet à sa place ce que l'ancien tri avait mal rangé (ex. « Frites allumettes » dans Hygiène) */
+function fixZones() {
+ try { if (localStorage.getItem('tf_zfix1')) return; localStorage.setItem('tf_zfix1', '1'); } catch { return; }
+ const o = {}; Object.entries(stock()).forEach(([k, x]) => { if (!x?.n || !['hygiene', 'boissons'].includes(x.z)) return; const z = stockGuess(x.n); if (z !== x.z && !famille(x.n)) o[`mxst.${k}`] = { ...x, z }; });
+ if (Object.keys(o).length) MM()?.setMany?.(o);
+}
 function courses() {
+ fixZones();
  const { pl, items } = liste(), rest = items.filter(x => !x.ok).length, nst = Object.values(stock()).filter(x => x?.n && x.g > 0).length;
  let h = `<div class="seg tf-cv" role="tablist" aria-label="Courses"><button role="tab" data-rp="cv" data-v="liste" class="${CV === 'liste' ? 'on' : ''}" aria-selected="${CV === 'liste'}">${svg(IC.cart, 17)} Liste${rest ? ` · ${rest}` : ''}</button><button role="tab" data-rp="cv" data-v="placard" class="${CV === 'placard' ? 'on' : ''}" aria-selected="${CV === 'placard'}">${svg(IC.box, 17)} Placard${nst ? ` · ${nst}` : ''}</button><button role="tab" data-rp="cv" data-v="drive" class="${CV === 'drive' ? 'on' : ''}" aria-selected="${CV === 'drive'}">${svg(IC.scan, 17)} Mon drive</button></div>`;
  if (CV === 'placard') return h + placard();
@@ -354,7 +400,7 @@ function courses() {
  h += `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : ''}</li>`, ok = items.filter(x => x.ok);
+ else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
   h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
@@ -504,13 +550,17 @@ document.addEventListener('click', async e => {
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
  else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
   const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
- else if (a === 'delpl') { m?.setMany?.({ [`mxpl.${b.dataset.id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + b.dataset.id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé'); }
+ else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
  else if (a === 'col') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.col`]: b.dataset.v }); }
  else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
+ else if (a === 'ptog') { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id, on = L.includes(id); m?.setMany?.({ [`mxpx.${wk}`]: on ? L.filter(x => x !== id) : [...L, id] }); if (!on) m?.toast?.(`Ajouté à la semaine : ${petitById(id)?.nom}`); setTimeout(() => $(`[data-rp=ptog][data-id="${id}"]`)?.focus(), 60); }
+ else if (a === 'pxt') { PXT = b.dataset.v; m?.rerender?.(); }
+ else if (a === 'jalt') { JOFF[b.dataset.v]++; m?.rerender?.(); setTimeout(() => $(`[data-rp=jalt][data-v="${b.dataset.v}"]`)?.focus(), 60); }
+ else if (a === 'jadd') { const r = JROWS[+b.dataset.i]; if (r?.id) window.MX?.quick?.({ meal: r.meal, name: r.nom, ...macro(r.kcal, r.p), src: srcOf(r) }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
  else if (a === 'cv') { CV = b.dataset.v; document.getElementById('tfhave')?.remove(); m?.rerender?.(); scrollTo(0, 0); }
@@ -531,6 +581,7 @@ document.addEventListener('click', async e => {
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
+ else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
  else if (a === 'share') { const t = 'Liste de courses\n\n' + (texte(liste().items) || 'Rien à acheter pour l’instant.'); if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text: t }); } catch (e) { if (e?.name !== 'AbortError') shareSheet(t); } } else shareSheet(t); }
@@ -558,8 +609,8 @@ function ranger() {
  const { pl, items } = liste(), st = stock(), o = {};
  items.filter(x => x.ok).forEach(x => {
   if (x.id) { o[`mxl.${x.id}`] = undefined;
-   // boissons et produits d'hygiène achetés : rangés au placard, comptés à l'unité
-   if (x.r !== 'Ajouts') { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || zoneDef(x.r), u: 1 }; }
+   // articles ajoutés à la main : rangés au placard dans la bonne zone, comptés à l’unité
+   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || (x.r === 'Ajouts' ? stockGuess(x.n) : zoneDef(x.r)), u: 1 }; }
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
@@ -575,10 +626,11 @@ function cuisiner(id) {
 }
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
- if (/surgel|congel/.test(nrm0(n))) return 'congel';
+ const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
+ if (/\b(surgel\w*|congel\w*|glaces?|sorbets?|batonnets? glaces?|frites?|potatoes|nuggets?|poelee|nems?|samoussas?|pizza surgel\w*)\b/.test(t)) return 'congel';
  const f = famille(n); if (f) return zoneDef(f);
- const ing = Object.keys(ING).find(k => slug(k) === slug(n) || nrm0(n).includes(nrm0(k).split(' ')[0])); if (ing) return zoneDef(ING[ing][2]);
- return /surgel|glace|congel/.test(nrm0(n)) ? 'congel' : /lait|yaourt|skyr|fromage|creme|beurre|oeuf|jambon|poulet|viande|poisson|saumon|steak|salade|legume|fruit/.test(nrm0(n)) ? 'frigo' : 'placard';
+ const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
+ return /\b(lait|yaourts?|skyr|fromages?|emmental|comte|mozzarella|ricotta|creme fraiche|creme (dessert|liquide|epaisse)|beurre|oeufs?|jambon|lardons?|saucisses?|poulet|dinde|boeuf|porc|veau|viande|hache|steaks?|poissons?|saumon|cabillaud|crevettes?|surimi|salades?|quiches?|cordons? bleus?|tofu|houmous|mousses? au chocolat|flans?|liegeois|panna cotta|tiramisu|pate (feuilletee|brisee|sablee|a pizza)|traiteur|frais|fraiche)\b/.test(t) && !/\b(uht|lait de coco|en poudre|longue conservation)\b/.test(t) ? 'frigo' : 'placard';
 }
 function addStock() {
  const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
@@ -614,49 +666,102 @@ function addItem() {
 
 
 /* ---------- Journée type du coach : petit-déjeuner, midi, collation, soir pour tenir kcal et protéines ---------- */
-const PDJ = {
- sucre: [['Porridge : flocons d’avoine, lait et banane', 450, 20], ['Fromage blanc 0 %, granola et fruits rouges', 380, 28], ['Pancakes protéinés : œufs, avoine et banane', 420, 26]],
- sale: [['Œufs brouillés, pain complet et avocat', 480, 24], ['Tartines complètes, jambon et fromage frais', 400, 28], ['Omelette de 3 œufs et pain complet', 420, 27]]
-};
-const COLL = {
- sucre: [['Skyr et une pomme', 180, 17], ['Shaker de whey et lait', 220, 30], ['Fromage blanc et compote', 190, 14], ['Tartine au beurre de cacahuète', 250, 9], ['Poignée d’amandes et une banane', 260, 7], ['Yaourt grec et miel', 200, 10]],
- sale: [['Deux œufs durs et tomates cerises', 170, 13], ['Jambon blanc et galettes de riz', 160, 14], ['Houmous et bâtonnets de carottes', 180, 6], ['Thon et pain complet', 230, 22], ['Fromage et une tranche de pain complet', 240, 11], ['Cottage cheese et concombre', 140, 15]]
-};
+/* Grammes pour UNE portion standard. t = 'pdj' | 'col', st = 'sucre' | 'sale' */
+const PETITS = [
+ ['porridge', 'pdj', 'sucre', 'Porridge avoine, lait et banane', { 'Flocons d’avoine': 60, 'Lait demi-écrémé': 250, 'Banane': 120 }],
+ ['skyrgr', 'pdj', 'sucre', 'Skyr, granola et fruits rouges', { 'Skyr': 200, 'Granola': 40, 'Fruits rouges (surgelés)': 100 }],
+ ['pancakes', 'pdj', 'sucre', 'Pancakes protéinés : œufs, avoine et banane', { 'Œufs': 120, 'Flocons d’avoine': 50, 'Banane': 120, 'Lait demi-écrémé': 50 }],
+ ['fbpomme', 'pdj', 'sucre', 'Fromage blanc, pomme, amandes et miel', { 'Fromage blanc 0 %': 250, 'Pomme': 150, 'Amandes': 15, 'Miel': 10 }],
+ ['tartcac', 'pdj', 'sucre', 'Tartines beurre de cacahuète, banane et un verre de lait', { 'Pain complet': 70, 'Beurre de cacahuète': 20, 'Banane': 120, 'Lait demi-écrémé': 200 }],
+ ['porrveg', 'pdj', 'sucre', 'Porridge à la boisson d’avoine, pomme et amandes', { 'Flocons d’avoine': 60, 'Boisson végétale avoine': 250, 'Pomme': 150, 'Amandes': 15 }],
+ ['oeufav', 'pdj', 'sale', 'Œufs brouillés, pain complet et avocat', { 'Œufs': 120, 'Pain complet': 60, 'Avocat': 75 }],
+ ['tartjam', 'pdj', 'sale', 'Tartines complètes, jambon, fromage frais et tomate', { 'Pain complet': 70, 'Jambon blanc': 60, 'Fromage frais léger': 30, 'Tomates': 100 }],
+ ['omelette', 'pdj', 'sale', 'Omelette de 3 œufs, emmental et pain complet', { 'Œufs': 180, 'Emmental': 20, 'Pain complet': 50 }],
+ ['tartsau', 'pdj', 'sale', 'Tartines de saumon fumé et fromage frais', { 'Pain complet': 70, 'Saumon fumé': 50, 'Fromage frais léger': 30 }],
+ ['wrapdinde', 'pdj', 'sale', 'Wrap œuf, dinde et fromage frais', { 'Tortillas de blé': 60, 'Œufs': 60, 'Blanc de dinde (tranches)': 40, 'Fromage frais léger': 20 }],
+ ['tarthou', 'pdj', 'sale', 'Tartines houmous, œufs durs et tomate', { 'Pain complet': 70, 'Houmous': 40, 'Œufs': 120, 'Tomates': 100 }],
+ ['skyrpom', 'col', 'sucre', 'Skyr et une pomme', { 'Skyr': 150, 'Pomme': 150 }],
+ ['whey', 'col', 'sucre', 'Shaker de whey et lait', { 'Whey (protéine de lait)': 30, 'Lait demi-écrémé': 250 }],
+ ['fbcomp', 'col', 'sucre', 'Fromage blanc et compote', { 'Fromage blanc 0 %': 200, 'Compote sans sucres ajoutés': 100 }],
+ ['grecmiel', 'col', 'sucre', 'Yaourt grec et miel', { 'Yaourt grec 0 %': 150, 'Miel': 10 }],
+ ['bcac', 'col', 'sucre', 'Tartine au beurre de cacahuète', { 'Pain complet': 40, 'Beurre de cacahuète': 15 }],
+ ['banam', 'col', 'sucre', 'Une banane et une poignée d’amandes', { 'Banane': 120, 'Amandes': 20 }],
+ ['choco', 'col', 'sucre', 'Deux carrés de chocolat noir et une pomme', { 'Chocolat noir 70 %': 20, 'Pomme': 150 }],
+ ['oeufsdurs', 'col', 'sale', 'Deux œufs durs et tomates cerises', { 'Œufs': 120, 'Tomates': 100 }],
+ ['jamgal', 'col', 'sale', 'Jambon blanc et galettes de riz', { 'Jambon blanc': 60, 'Galettes de riz': 16 }],
+ ['houmous', 'col', 'sale', 'Houmous et bâtonnets de carottes', { 'Houmous': 50, 'Carottes': 120 }],
+ ['thonpain', 'col', 'sale', 'Thon et pain complet', { 'Thon au naturel': 80, 'Pain complet': 40 }],
+ ['emmpain', 'col', 'sale', 'Emmental et une tranche de pain complet', { 'Emmental': 30, 'Pain complet': 40 }],
+ ['cottage', 'col', 'sale', 'Cottage cheese et concombre', { 'Cottage cheese': 150, 'Concombre': 150 }],
+ ['edamame', 'col', 'sale', 'Edamame au sel', { 'Edamame (surgelés)': 150 }],
+ ['dindeconc', 'col', 'sale', 'Tranches de dinde et concombre', { 'Blanc de dinde (tranches)': 60, 'Concombre': 150 }]
+].map(([id, t, st, nom, ing]) => { const n = Object.keys(ing).map(nrm), tags = [];
+ if (n.some(x => /jambon|dinde|poulet|boeuf|bacon|porc/.test(x))) tags.push('viande'); if (n.some(x => /thon|saumon|cabillaud|crevette/.test(x))) tags.push('poisson');
+ return { ...mkPlat('x' + id, nom, tags, 0, ing), t, st }; });
+const petitById = id => PETITS.find(x => x.id === id);
+/* Choisis pour la semaine (liste de courses) */
+const petitsSem = wk => arr(S().mxpx?.[wk || weekKey()]).filter(petitById);
+const ENTIER = /^(Œufs|Galettes|Tortillas|Compote)/;
+/* Une portion à la taille de la personne : œufs et fruits en entiers ou demis, le reste à 5 g près ; kcal recalculées */
+function dose(x, f) {
+ const ing = {}; for (const [n, g] of Object.entries(x.ing)) { const u = ING[n]?.[3], h = ENTIER.test(n) ? 1 : 2; ing[n] = u ? Math.max(1 / h, Math.round(g * f / u * h) / h) * u : Math.max(5, Math.round(g * f / 5) * 5); }
+ let kcal = 0, p = 0; for (const n in ing) { kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
+ return { ing, kcal: Math.round(kcal), p: Math.round(p) };
+}
+const UN = { 'Œufs': ['œuf', 'œufs'], 'Banane': ['banane', 'bananes'], 'Pomme': ['pomme', 'pommes'], 'Avocat': ['avocat', 'avocats'], 'Tortillas de blé': ['wrap', 'wraps'], 'Galettes de riz': ['galette de riz', 'galettes de riz'], 'Compote sans sucres ajoutés': ['compote', 'compotes'] };
+const dosage = ing => Object.entries(ing).map(([n, g]) => { const u = ING[n]?.[3]; if (u) { const k = g / u, w = UN[n] || [n.toLowerCase(), n.toLowerCase()]; return `${k === 0.5 ? '½' : String(k).replace('.5', ' ½')} ${k > 1 ? w[1] : w[0]}`; }
+ return `${n.replace(/ \(.*\)$/, '').replace(/ 0 %| 70 %/, '').toLowerCase()} ${g} ${/^(Lait|Boisson)/.test(n) ? 'ml' : 'g'}`; }).join(' · ');
 let JOPEN = false;
 const FOLD = new Set();
 const fo = k => `data-fold="${k}" ${FOLD.has(k) ? 'open' : ''}`;
 document.addEventListener('toggle', e => { const k = e.target?.dataset?.fold; if (k) e.target.open ? FOLD.add(k) : FOLD.delete(k); }, true);
 document.addEventListener('toggle', e => { if (e.target?.classList?.contains('tf-jt')) JOPEN = e.target.open; }, true);
-function journee() {
- const m = MM(), me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return '';
- const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return '';
+const JOFF = { b: 0, s: 0 }; let JROWS = [];
+const macro = (kcal, p) => { const r = Math.max(0, kcal - p * 4); return { kcal, p, c: Math.round(r * 0.55 / 4), f: Math.round(r * 0.45 / 9) }; };
+/* Choix des idées : d'abord celles choisies pour la semaine, au goût de la personne (sucré / salé, régimes, n'aime pas) */
+function pool(t, st, pf, wk) {
+ const ok = PETITS.filter(x => x.t === t && !bloque(pf, x)), mine = petitsSem(wk).map(petitById).filter(x => x.t === t && ok.includes(x));
+ const by = L => L.filter(x => x.st === st);
+ return by(mine).length ? by(mine) : mine.length ? mine : by(ok).length ? by(ok) : ok.length ? ok : PETITS.filter(x => x.t === t);
+}
+function jcalc() {
+ const me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return null;
+ const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return null;
  const pl = plan(), sl = slots(pl), wd = new Date().getDay(), doy = Math.floor(Date.now() / 864e5);
  const pf = profils().find(x => x.id === me) || { nogo: [], non: [], aime: [], part: 1 };
  const ok = d => !bloque(pf, d);
  let midi = null, soir = null;
  if (wd >= 1 && wd <= 5 && pl.who.includes(me)) { const i = wd - 1; midi = pl.c === 'both' ? sl[i * 2] : sl[i]; soir = pl.c === 'both' ? sl[i * 2 + 1] : null; }
  const light = allPlats().filter(d => d.tags.includes('leger') && ok(d)), any = allPlats().filter(ok);
- const row = (lab, nom, kcal, p, note) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note });
+ const row = (lab, nom, kcal, p, note, x) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note, ...x });
  const rows = [];
  const dm = midi ? byId(midi) : any[doy % any.length], ds = soir ? byId(soir) : light[(doy + 1) % light.length] || any[(doy + 3) % any.length];
  const fs = soir ? soirF(pl, ds) : 1, pm = partOf(pf, dm), ps2 = partOf(pf, ds);
  const lunch = row('Midi', dm.nom, dm.kcal * pm, dm.p * pm, midi ? 'plat préparé' : 'idée'), dinner = row('Soir', ds.nom, ds.kcal * ps2 * fs, ds.p * ps2 * fs, soir ? (fs < 1 ? 'plat préparé, portion légère' : 'plat préparé') : 'idée légère');
- const style = prof.pdj === 'sale' ? 'sale' : 'sucre';
+ const style = prof.pdj === 'sale' ? 'sale' : 'sucre', cst = prof.col === 'sale' ? 'sale' : 'sucre';
  let rest = T - lunch.kcal - dinner.kcal, restP = Pt - lunch.p - dinner.p;
- const L = PDJ[style], b = L[doy % L.length], bf = Math.max(0.7, Math.min(1.5, (rest * 0.55) / b[1]));
- const brk = row('Petit-déjeuner', b[0], b[1] * bf, b[2] * bf, bf > 1.1 ? 'portion généreuse' : bf < 0.9 ? 'petite portion' : '');
+ const L = pool('pdj', style, pf), b = L[(doy + JOFF.b) % L.length], bf = Math.max(0.7, Math.min(1.5, (rest * 0.55) / b.kcal)), bd = dose(b, bf);
+ const brk = row('Petit-déjeuner', b.nom, bd.kcal, bd.p, bf > 1.1 ? 'portion généreuse' : bf < 0.9 ? 'petite portion' : '', { id: b.id, meal: 'b', dos: dosage(bd.ing), alt: L.length > 1 ? 'b' : '' });
  rest -= brk.kcal; restP -= brk.p;
  rows.push(brk, lunch);
- /* Collations : en priorité les plus riches en protéines s'il en manque, sinon les plus simples */
- const cst = prof.col === 'sale' ? 'sale' : 'sucre', C = [...COLL[cst]].sort((x, y) => restP > 15 ? y[2] / y[1] - x[2] / x[1] : x[1] - y[1]);
- for (const c of C) { if (rest < 120) break; if (c[1] > rest + 80) continue; rows.push(row('Collation', c[0], c[1], c[2], '')); rest -= c[1]; restP -= c[2]; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
+ /* Collations : en priorité les plus riches en protéines s'il en manque, sinon les plus légères ; « Autre idée » fait tourner la liste */
+ const C0 = [...pool('col', cst, pf)].sort((x, y) => restP > 15 ? y.p / y.kcal - x.p / x.kcal : x.kcal - y.kcal), o = JOFF.s % C0.length, C = [...C0.slice(o), ...C0.slice(0, o)];
+ for (const c of C) { if (rest < 120) break; if (c.kcal > rest + 80) continue; rows.push(row('Collation', c.nom, c.kcal, c.p, '', { id: c.id, meal: 's', dos: dosage(c.ing), alt: C0.length > 1 ? 's' : '' })); rest -= c.kcal; restP -= c.p; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
  rows.push(dinner);
+ return { rows, T, Pt, style, cst };
+}
+const srcOf = r => `jt:${r.id}`;
+/* Idée pour un repas vide du journal (petit-déjeuner ou collation) */
+function idee(meal) { const j = jcalc(); const r = j?.rows.find(x => x.meal === meal && !window.MX?.has?.(srcOf(x))); return r ? { ...r, ...macro(r.kcal, r.p), src: srcOf(r) } : null; }
+function journee() {
+ const j = jcalc(); if (!j) return ''; const { rows, T, Pt, style, cst } = j; JROWS = rows;
  const tk = rows.reduce((a, r) => a + r.kcal, 0), tp = rows.reduce((a, r) => a + r.p, 0);
  return `<details class="card tf-coach tf-det tf-jt" ${JOPEN ? 'open' : ''}><summary><h3>Ta journée type</h3><span class="mut" style="font-size:var(--t-s);margin-right:4px">${tk.toLocaleString('fr-FR')} kcal · ${tp} g de prot.</span></summary><div class="tf-pdjs"><span>Petit-déjeuner</span><div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div>
   <span>Collations</span><div class="seg tf-pdj" role="group" aria-label="Collations"><button data-rp="col" data-v="sucre" class="${cst === 'sucre' ? 'on' : ''}" aria-pressed="${cst === 'sucre'}">Sucré</button><button data-rp="col" data-v="sale" class="${cst === 'sale' ? 'on' : ''}" aria-pressed="${cst === 'sale'}">Salé</button></div></div>
-  <ul class="tf-day-l">${rows.map(r => `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b></li>`).join('')}</ul>
+  <ul class="tf-day-l">${rows.map((r, i) => { const done = r.id && window.MX?.has?.(srcOf(r));
+   return `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b>${r.dos ? `<small class="tf-dos">${esc(r.dos)}</small>` : ''}${r.id ? `<span class="tf-jact">${r.alt && !done ? `<button class="s" data-rp="jalt" data-v="${r.alt}" aria-label="Autre idée de ${r.lab.toLowerCase()}">${svg(IC.dice, 16)} Autre idée</button>` : ''}${done ? `<span class="tf-jok">${svg(IC.check, 16)} Noté</span>` : `<button class="s p" data-rp="jadd" data-i="${i}" aria-label="Noter ${esc(r.nom)} dans mon journal">${svg(IC.plus, 16)} Noter</button>`}</span>` : ''}</li>`; }).join('')}</ul>
   <p class="tf-tot">Total : <b>${tk.toLocaleString('fr-FR')} kcal</b> sur ${Math.round(T).toLocaleString('fr-FR')} · <b>${tp} g</b> de protéines sur ${Math.round(Pt)} g</p>
-  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir.</p></details>`;
+  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Choisis tes petits-déj et collations de la semaine dans Repas : ils arrivent dans ta liste de courses.</p></details>`;
 }
 
 /* Plats du meal prep prévus aujourd'hui pour un profil (ajoutés tout seuls au journal) */
@@ -667,5 +772,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
