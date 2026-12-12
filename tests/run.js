@@ -61,6 +61,15 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au moins 10 plats végétariens', r.vege >= 10, r.vege);
   await p.close(); }
 
+ console.log('Photo de commande drive');
+ { const p = await b.newPage(); await p.goto(url);
+  await p.evaluate(() => { const low = t => String(t || '').toLowerCase(); window.MM = { S: {}, norm: t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ') }; });
+  await p.addScriptTag({ path: path.join(ROOT, 'drive.js') });
+  const r = await p.evaluate(() => DR.parseOrder('Épicerie sucrée (4)\nSucre en poudre Daddy 1kg 1,25 €\nBoissons\nJus d\'orange Tropicana 1L 2,99 €\nÉpicerie salée 3 articles\nCrèmerie\nProduits laitiers\nHygiène & Beauté\nPain et viennoiserie\nFromage râpé Emmental 200g 2,19 €'));
+  check('les titres de rayons ne deviennent pas des produits', r.length === 3 && !r.some(x => /epicerie|épicerie|boissons|crèmerie|laitiers|beauté|viennoiserie/i.test(x)), JSON.stringify(r));
+  check('« Sucre en poudre » et « Jus d’orange » restent des produits', r.some(x => /^Sucre en poudre/.test(x)) && r.some(x => /^Jus d/.test(x)), JSON.stringify(r));
+  await p.close(); }
+
  console.log('Charges muscu');
  { const { p } = await fresh();
   const r = await p.evaluate(() => {
