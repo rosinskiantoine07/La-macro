@@ -1459,6 +1459,7 @@ window.MX = {
  switchProfile: () => openSheet({ mode: 'pick' }),
  left: () => { const t = totals(peek(today()).entries), T = targetsFor(today()); return { kcal: Math.round(T.kcal - t.kcal), p: Math.round(T.p - t.p) }; },
  add: m => { day = today(); openSheet({ mode: 'add', meal: m || mealNow(), q: '' }); },
+ delEntry: id => { const dd = dayOf(day); if (!dd.entries.some(x => x.id === id)) return; undo = { d: day, e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries = dd.entries.filter(x => x.id !== id); save(); rerender(); undoToast('Supprimé du journal'); },
  water: l => { const dd = dayOf(today()); dd.wl = Math.round((waterOf(dd) + l) * 100) / 100; delete dd.water; save(); rerender(); toast(`Eau : ${L(dd.wl)} aujourd’hui`); }
 };
 })();

@@ -719,3 +719,15 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 }
 @media (prefers-contrast:more) and (prefers-color-scheme:dark){html:not(.th-light):root{--mut:#CDD5CE;--bd:#6E7A71}}
 .tf-por{display:block;color:var(--pri);font-size:var(--t-s);font-weight:500;margin-top:2px}
+
+/* Pas de zoom au double appui (le zoom à deux doigts reste possible, utile pour bien lire) */
+*,*::before,*::after{touch-action:manipulation}
+
+/* Glisser pour supprimer (swipe.js) : la ligne glisse, un bouton rouge arrondi apparaît à droite */
+.sw-on{position:relative;will-change:transform;z-index:1}
+.sw-act{position:absolute;left:100%;top:3px;bottom:3px;width:0;margin-left:6px;padding:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:6px;
+ background:#C62F28;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:14px;box-shadow:0 6px 18px rgba(198,47,40,.28),0 1px 0 rgba(255,255,255,.35) inset;
+ font:600 var(--t-s,15px)/1 inherit;font-family:inherit;white-space:nowrap;min-height:0;cursor:pointer}
+.sw-act span{overflow:hidden;text-overflow:clip}
+.sw-act.far{background:#B0241E}
+@media (prefers-contrast:more){.sw-act{background:#A31D17;border-color:#fff}}
