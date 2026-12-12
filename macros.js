@@ -360,6 +360,12 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-pre{white-space:pre-wrap;word-break:break-all;font-size:var(--t-xs);background:rgba(118,118,128,.1);border-radius:10px;padding:8px;margin:6px 0 0;user-select:all;-webkit-user-select:all}
 .mx-kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:.5px solid var(--bd);font-size:var(--t-s)}.mx-kv:last-child{border:0}.mx-kv .s{margin:0}
 .mx-sm{display:flex;align-items:center;gap:6px}.mx-sm .mx-fr{flex:1}.mx-sm .mx-x{flex:none}
+.mx-ed{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:var(--pri)}
+.mx-favsave{width:100%;justify-content:flex-start;margin:8px 0 4px;flex-wrap:wrap;color:var(--pri);text-align:left}.mx-favsave .mx-i{color:#FF9500}.mx-favsave small{flex-basis:100%;padding-left:24px;color:var(--mut);font-weight:400;font-size:var(--t-xs)}
+.mx-favnone{padding:4px 0 6px}.mx-favnone p{margin:4px 0;font-size:var(--t-s);line-height:1.4}
+.mx-jfav{width:36px;height:36px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:#C77700}
+.mx-jchips{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}.mx-chip{display:inline-flex;align-items:center;gap:5px;min-height:36px;border-radius:18px}.mx-chip small{color:var(--mut);font-weight:400}
+.mx-emi{gap:6px}.mx-emi>span:first-child{flex:1;min-width:0}.mx-emq{display:flex;align-items:center;gap:4px}.mx-emq input{width:72px;text-align:right;padding:8px}
 .mx-star{color:#FF9500;margin-right:4px}.mx-star .mx-i{vertical-align:-1px}
 .mx-favb{margin:0 0 4px}.mx-favb.on{color:#FF9500}
 .mx-meas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}.mx-meas label{display:grid;gap:3px;font-size:var(--t-s);color:var(--mut)}.mx-meas small{font-size:var(--t-xs);min-height:14px}
@@ -446,7 +452,7 @@ function vJour() {
  h += vMenuDuJour(d);
  h += `<div class="card mx-jn"><div class="mx-mh"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
-  return `<div class="mx-jm"><div class="mx-jh"><b>${n}</b><span class="mut">${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length > 1 ? `<button class="s mx-ib" data-mx="savemeal" data-m="${k}" aria-label="Enregistrer ce repas">${ico(I.bookmark, 14)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter au ${n.toLowerCase()}">${ico(I.plus, 16)}</button></div>
+  return `<div class="mx-jm"><div class="mx-jh"><b>${n}</b><span class="mut">${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ce ${n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter au ${n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${es.length ? '' : favChips(k)}
   ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? 'plat préparé' : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>`;
  }).join('')}</div>`;
  const WL = waterGoal(), n = waterOf(d), bt = Math.ceil(Math.max(WL, n) / 0.5);
@@ -958,10 +964,13 @@ function drawSheet() {
  else if (SH.mode === 'qty') s.innerHTML = sheetQty();
  else if (SH.mode === 'dish') s.innerHTML = sheetDish();
  else if (SH.mode === 'savemeal') { const es = peek(day).entries.filter(e => e.meal === SH.meal), t = totals(es);
-  s.innerHTML = head('Enregistrer ce repas') + `<p class="mut" style="margin-top:-4px">${es.length} aliments · ${fmt(t.kcal)} kcal. Tu le retrouveras en haut de « Ajouter », pour le noter en un geste.</p>
-  <label class="mx-g" style="grid-template-columns:1fr;font-size:var(--t-s);color:var(--mut)">Nom du repas<input id="mxmn" value="${esc(MN[SH.meal] + ' habituel')}" autocomplete="off"></label>
-  <div>${es.map(e => `<div class="mx-kv"><span>${esc(e.name)}</span><span class="mut">${e.quick ? 'rapide' : fmt(e.grams) + ' g'}</span></div>`).join('')}</div>
-  <div class="bar"><button class="p" data-mx="savemealok">Enregistrer</button></div>`; }
+  const same = Object.values(X.meals || {}).find(m => m.k === SH.meal), dn = same ? same.name : MN[SH.meal] + ' habituel';
+  s.innerHTML = head('Mettre en favori') + `<p class="mut" style="margin-top:-4px">${es.length} aliment${es.length > 1 ? 's' : ''} · ${fmt(t.kcal)} kcal. Tu le retrouveras en haut de « Ajouter » et dans ton journal, pour le noter en un geste.</p>
+  <label class="mx-g" style="grid-template-columns:1fr;font-size:var(--t-s);color:var(--mut)">Nom du repas<input id="mxmn" value="${esc(dn)}" maxlength="40" autocomplete="off"></label>
+  <div>${es.map(e => `<div class="mx-kv"><span>${esc(e.name)}</span><span class="mut">${e.quick ? fmt(mac(e).kcal) + ' kcal' : esc(mealAmt(e))}</span></div>`).join('')}</div>
+  <p class="mx-fine">Même nom qu’un favori existant : il est remplacé par ce repas.</p>
+  <div class="bar"><button class="p mx-ib" data-mx="savemealok">${ico(I.starF, 16)}Mettre en favori</button></div>`; }
+ else if (SH.mode === 'editmeal') s.innerHTML = sheetEditMeal();
  else if (SH.mode === 'pick') s.innerHTML = head('Profil') + vPick(false).replace('<div class="card">', '<div>');
  else if (SH.mode === 'form') s.innerHTML = sheetForm();
  else if (SH.mode === 'quick') { const q = SH.q || {}, i = (n, l, w) => `<label${w ? ' class="w"' : ''}>${l}<input name="${n}" ${n === 'name' ? '' : 'inputmode="decimal"'} value="${esc(q[n] ?? '')}" autocomplete="off"></label>`;
@@ -969,9 +978,41 @@ function drawSheet() {
  if (SH.mode === 'add') setTimeout(() => { if (!SH.q) return; const i = $('#mxq'); i?.focus(); i?.setSelectionRange?.(i.value.length, i.value.length); }, 30);
 }
 
-function mealRows(ms) {
+/* ---------- Repas favoris : un repas complet (plusieurs aliments + quantités) noté en un geste ---------- */
+const sortMeals = (ms, k) => ms.sort((a, b) => (b[1].k === k) - (a[1].k === k) || (b[1].u || 0) - (a[1].u || 0) || a[1].name.localeCompare(b[1].name));
+const mealSub = m => { const t = totals(m.items); return `${m.items.length} aliment${m.items.length > 1 ? 's' : ''} · P ${r0(t.p)} · G ${r0(t.c)} · L ${r0(t.f)}`; };
+function mealRows(ms, title = 'Mes repas favoris') {
  if (!ms.length) return '';
- return `<div class="mx-h4">Repas enregistrés</div>` + ms.map(([id, m]) => { const t = totals(m.items); return `<div class="mx-sm"><button class="mx-fr" data-mx="usemeal" data-id="${esc(id)}"><span><b>${esc(m.name)}</b><small>${m.items.length} aliment${m.items.length > 1 ? 's' : ''} · P ${r0(t.p)} · G ${r0(t.c)} · L ${r0(t.f)}</small></span><span>${fmt(t.kcal)} <small>kcal</small></span></button><button class="mx-x" data-mx="delmeal" data-id="${esc(id)}" aria-label="Retirer ce repas">×</button></div>`; }).join('');
+ return `<div class="mx-h4">${title}</div>` + ms.map(([id, m]) => { const t = totals(m.items); return `<div class="mx-sm"><button class="mx-fr" data-mx="usemeal" data-id="${esc(id)}" aria-label="Ajouter ${esc(m.name)}, ${fmt(t.kcal)} kilocalories"><span><b><span class="mx-star">${ico(I.starF, 13)}</span>${esc(m.name)}</b><small>${mealSub(m)}</small></span><span>${fmt(t.kcal)} <small>kcal</small></span></button><button class="mx-ed" data-mx="editmeal" data-id="${esc(id)}" aria-label="Modifier ${esc(m.name)}">${ico(I.edit, 17)}</button></div>`; }).join('');
+}
+function favBlock(ms) {
+ const cur = peek(day).entries.filter(e => e.meal === SH.meal), nm = MN[SH.meal].toLowerCase();
+ const save = cur.length ? `<button class="mx-ib mx-favsave" data-mx="savemeal" data-m="${SH.meal}">${ico(I.star, 16)}Mettre mon ${nm} en favori<small>${cur.length} aliment${cur.length > 1 ? 's' : ''} déjà notés</small></button>` : '';
+ if (ms.length) return mealRows(ms) + save;
+ return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.</p>`}</div>`;
+}
+function favChips(k) {
+ const ms = sortMeals(Object.entries(X.meals || {}).filter(([, m]) => m.k === k), k).slice(0, 2);
+ return ms.length ? `<div class="mx-jchips">${ms.map(([id, m]) => `<button class="s mx-chip" data-mx="usefav" data-id="${esc(id)}" data-m="${k}" aria-label="Ajouter ${esc(m.name)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}${esc(m.name)}<small>${fmt(totals(m.items).kcal)} kcal</small></button>`).join('')}</div>` : '';
+}
+function useMeal(id, meal) {
+ const m = X.meals?.[id]; if (!m) return; undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
+ dayOf(day).entries.push(...m.items.map(x => ({ ...JSON.parse(JSON.stringify(x)), id: uid(), meal })));
+ m.u = Date.now(); m.items.forEach(x => remember(x.foodId)); save(); rerender(); undoToast(`${m.name} ajouté · ${MN[meal]}`);
+}
+const mealAmt = e => e.quick ? '' : e.pcs ? nb(e.pcs) + ' ' + plural(e.pcs, e.ul) : fmt(e.grams) + ' g';
+function sheetEditMeal() {
+ const m = SH.draft, ok = m.items.length;
+ return head('Modifier le favori') + `<label class="mx-g" style="grid-template-columns:1fr;font-size:var(--t-s);color:var(--mut)">Nom<input id="mxmn" value="${esc(m.name)}" maxlength="40" autocomplete="off"></label>
+ <div class="seg" style="margin:10px 0" role="group" aria-label="Repas proposé en premier">${MEALS.map(([k, n]) => `<button data-mx="emk" data-m="${k}" class="${m.k === k ? 'on' : ''}" aria-pressed="${m.k === k}">${n.replace('Petit-déjeuner', 'Matin')}</button>`).join('')}</div>
+ <div class="mx-h4">Aliments</div>${m.items.map((e, i) => `<div class="mx-kv mx-emi"><span>${esc(e.name)}</span>${e.quick ? `<span class="mut">${fmt(mac(e).kcal)} kcal</span>` : `<label class="mx-emq"><input data-ei="${i}" inputmode="decimal" value="${e.pcs ? nb(e.pcs) : fmt(e.grams)}" aria-label="Quantité de ${esc(e.name)}"><span class="mut">${e.pcs ? esc(plural(e.pcs, e.ul)) : 'g'}</span></label>`}<button class="mx-x" data-mx="emdel" data-i="${i}" aria-label="Retirer ${esc(e.name)}">×</button></div>`).join('') || '<p class="mut">Plus aucun aliment.</p>'}
+ <p class="mx-fine">Pour ajouter un aliment : ajoute-le dans ton journal, puis remets le repas en favori sous le même nom.</p>
+ <div class="bar"><button data-mx="delmeal" data-id="${esc(SH.id)}" class="mx-del">Supprimer</button><button class="p" data-mx="emok" ${ok ? '' : 'disabled'}>Enregistrer</button></div>`;
+}
+function readEditMeal() {
+ const m = SH.draft; m.name = ($('#mxmn')?.value || '').trim().slice(0, 40) || m.name;
+ document.querySelectorAll('[data-ei]').forEach(i => { const e = m.items[+i.dataset.ei], v = num(i.value); if (!e || !(v > 0)) return;
+  if (e.pcs) { const per = e.grams / e.pcs; e.pcs = v; e.grams = Math.round(v * per * 10) / 10; } else e.grams = Math.round(v * 10) / 10; });
 }
 /* Recherche en ligne : lancée toute seule quand on arrête de taper, ou par le bouton */
 let oT = 0;
@@ -983,7 +1024,7 @@ function runOff(silent) {
 }
 function list() {
  const q = norm((SH.q || '').trim()), groups = [], favs = (X.favs || []).map(getFood).filter(Boolean), meals = Object.entries(X.meals || {});
- let mh = mealRows(q ? meals.filter(([, m]) => norm(m.name).includes(q)) : meals.sort((a, b) => a[1].name.localeCompare(b[1].name)));
+ let mh = q ? mealRows(meals.filter(([, m]) => norm(m.name).includes(q))) : favBlock(sortMeals(meals, SH.meal));
  if (!q) {
   if (favs.length) groups.push(['Favoris', favs]);
   const rec = X.recent.filter(id => !(X.favs || []).includes(id)).map(getFood).filter(Boolean); if (rec.length) groups.push(['Récents', rec.slice(0, 15)]);
@@ -1294,13 +1335,19 @@ document.addEventListener('click', e => {
   case 'mform': { const it = SH.items[+b.dataset.i]; openSheet({ mode: 'form', meal: SH.meal, ret: SH, form: { barcode: it.code, name: it.name || '', brand: it.brand || '', note: it.note } }); break; }
   case 'fav': { const id = SH.food.id; SH.grams = num($('#mxg')?.value) || SH.grams; X.favs = (X.favs || []).includes(id) ? X.favs.filter(x => x !== id) : [id, ...(X.favs || [])];
    if (!getFood(id) && !SH.food.base && !SH.food.fp) FOODS[id] = strip(SH.food); save(); drawSheet(); break; }
-  case 'savemeal': openSheet({ mode: 'savemeal', meal: b.dataset.m }); break;
-  case 'savemealok': { const nm = ($('#mxmn')?.value || '').trim() || MN[SH.meal]; const items = peek(day).entries.filter(e => e.meal === SH.meal).map(({ id, meal, ...r }) => JSON.parse(JSON.stringify(r)));
-   X.meals = X.meals || {}; X.meals['m' + uid()] = { name: nm.slice(0, 40), items }; save(); closeSheet(); toast(`Repas « ${nm} » enregistré`); break; }
-  case 'usemeal': { const m = X.meals?.[b.dataset.id]; if (!m) break; undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) }; const meal = SH.meal;
-   dayOf(day).entries.push(...m.items.map(x => ({ ...JSON.parse(JSON.stringify(x)), id: uid(), meal }))); save(); closeSheet(); rerender(); undoToast(`${m.name} ajouté · ${MN[meal]}`); break; }
-  case 'delmeal': { const id = b.dataset.id; if (delArm !== id) { delArm = id; setTimeout(() => { if (delArm === id) delArm = null; }, 3000); toast('Touche encore × pour retirer ce repas enregistré'); break; }
-   delArm = null; delete X.meals[id]; save(); $('#mxl').innerHTML = list(); break; }
+  case 'savemeal': openSheet({ mode: 'savemeal', meal: b.dataset.m, ret: SH?.mode === 'add' ? SH : null }); break;
+  case 'savemealok': { const nm = (($('#mxmn')?.value || '').trim() || MN[SH.meal]).slice(0, 40); const items = peek(day).entries.filter(e => e.meal === SH.meal).map(({ id, meal, ...r }) => JSON.parse(JSON.stringify(r)));
+   X.meals = X.meals || {}; const old = Object.keys(X.meals).find(i => norm(X.meals[i].name) === norm(nm));
+   X.meals[old || 'm' + uid()] = { name: nm, items, k: SH.meal, u: Date.now() }; save(); const r = SH.ret;
+   if (r) openSheet(r); else closeSheet(); rerender(); toast(old ? `Favori « ${nm} » mis à jour` : `« ${nm} » ajouté à tes favoris`); break; }
+  case 'usemeal': { const meal = SH.meal; closeSheet(); useMeal(b.dataset.id, meal); break; }
+  case 'usefav': useMeal(b.dataset.id, b.dataset.m); break;
+  case 'editmeal': { const m = X.meals?.[b.dataset.id]; if (!m) break; openSheet({ mode: 'editmeal', id: b.dataset.id, draft: JSON.parse(JSON.stringify(m)), ret: SH }); break; }
+  case 'emk': readEditMeal(); SH.draft.k = b.dataset.m; drawSheet(); break;
+  case 'emdel': readEditMeal(); SH.draft.items.splice(+b.dataset.i, 1); drawSheet(); break;
+  case 'emok': { readEditMeal(); const m = SH.draft; if (!m.items.length) break; X.meals[SH.id] = m; save(); const r = SH.ret; r ? openSheet(r) : closeSheet(); rerender(); toast('Favori enregistré'); break; }
+  case 'delmeal': { const id = b.dataset.id; if (delArm !== id) { delArm = id; setTimeout(() => { if (delArm === id) delArm = null; }, 3000); toast('Touche encore « Supprimer » pour retirer ce favori'); break; }
+   delArm = null; const nm = X.meals?.[id]?.name; delete X.meals[id]; save(); const r = SH?.ret; r ? openSheet(r) : closeSheet(); rerender(); toast(`« ${nm} » retiré de tes favoris`); break; }
   case 'mk': msel = b.dataset.k; rerender(); break;
   case 'meas': { const v = {}; document.querySelectorAll('[data-ms]').forEach(i => { const n = num(i.value); if (n >= 10 && n <= 250) v[i.dataset.ms] = Math.round(n * 10) / 10; });
    if (!Object.keys(v).length) { toast('Indique au moins une mesure en cm'); break; } X.meas = X.meas || {}; X.meas[today()] = v; save(); rerender(); toast('Mensurations notées'); break; }
