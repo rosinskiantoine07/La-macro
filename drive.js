@@ -91,13 +91,22 @@ let cur = 0;
 const SKIP = /total|tva|livraison|retrait|commande|panier|pay[ée]|carte|remise|economis|quantit|prix|ajout|supprim|fid[ée]lit|ticket|caisse|magasin|drive|leclerc|merci|date|heure|client|code|article|sous.?total|promo|bon d|frais|offert|mode de|€\s*\/|\/\s*kg|\/\s*l\b|^\s*x?\d+\s*$|rayon|cr[ée]neau|modifier|disponib|r[ée]capitulatif|substitu/i;
 // adresses, avoirs, en-têtes et mentions du bon de commande (pas des produits)
 const NOPROD = /\b(rue|avenue|av\.|bd|boulevard|chemin|all[ée]e|impasse|route|quai|lieu.?dit|parc d|zone|zac|za|zi|cedex|bp|cs)\b|\b\d{5}\b|distribution|hypermarch|supermarch|\b(sas|sarl|sa|eurl|siret|siren|rcs|naf|ape)\b|t[ée]l[ée]phone|\bt[ée]l\b|adresse|ci-dessous|ci-dessus|\bsur \d|\bpage\b|\bavoirs?\b|rembours|annul|\b(m|mme|mr|mlle)\.? [a-z]|monsieur|madame|factur|n[°o] ?\d|www|https?:|@|e-?mail|bonjour|conditions|cgv|horaire|ouvert|r[ée]f[ée]rence|\bref\b|\bean\b|signature|consigne|emballage|sac(s)? (de caisse|cabas)|points?\b|solde|montant|r[èe]glement|esp[èe]ces|rendu|net [àa] payer|[àa] payer|preparat|pr[ée]par[ée]|vendeur|op[ée]rateur|terminal|transaction|autoris|contrat|garantie|service client/i;
+/* Titres de rayons du drive (« Épicerie sucrée », « Boissons », « Crèmerie (4) »…) : jamais des produits.
+   Une ligne n'est ignorée que si TOUS ses mots sont des mots de rayon, pour garder « Sucre en poudre » ou « Jus d'orange ». */
+const CATW = new Set(('epicerie sucree sucre sale salee boisson boissons liquide liquides cremerie produit produits laitier laitiers frais fraiche fraiches fruit fruits legume legumes '
+ + 'boucherie volaille volailles charcuterie traiteur surgele surgeles poissonnerie poisson poissons viande viandes mer marée maree pain pains patisserie patisseries viennoiserie viennoiseries boulangerie '
+ + 'hygiene beaute entretien droguerie bebe bebes animalerie animaux maison cuisine petit dejeuner petit-dejeuner apero aperitif aperitifs bio cave vin vins alcool alcools biere bieres '
+ + 'parapharmacie sante soin soins monde saveurs conserve conserves feculent feculents condiment condiments sauce sauces cafe the thes chocolat chocolats biscuit biscuits gateau gateaux '
+ + 'confiserie confiseries dessert desserts cereale cereales oeuf oeufs fromage fromages yaourt yaourts lait laits eau eaux soda sodas jus papeterie textile bazar univers rayon rayons categorie categories').split(' '));
+const STOPW = /^(et|de|des|du|la|le|les|l|d|a|au|aux|en|pour|mes|vos|nos|&|article|articles|produit\(s\)|ref|refs)$/;
+const isRayon = l => { const w = norm(l).replace(/\(\s*\d+\s*\)|\b\d+\b/g, ' ').split(/[^a-z0-9-]+/).filter(x => x && !STOPW.test(x)); return w.length > 0 && w.length <= 5 && w.every(x => CATW.has(x) || CATW.has(x.replace(/s$/, ''))); };
 function parseOrder(txt) {
  const lines = txt.split(/\n/).map(l => l.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
  const out = [];
  lines.forEach(l => {
   let t = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim();
   const letters = (t.match(/[a-zà-ÿœ]/gi) || []).length, words = t.split(' ').filter(w => /[a-zà-ÿ]{2,}/i.test(w)).length;
-  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || t.length > 90) return;
+  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || isRayon(t) || t.length > 90) return;
   out.push(t);
  });
  // fusionne une ligne coupée (nom sur 2 lignes) quand la suivante commence en minuscule
