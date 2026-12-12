@@ -42,10 +42,12 @@ const ING = {
 };
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
-const HYG = /lessive|papier (toilette|wc|hygien)|essuie|sopalin|mouchoir|shampo|apres.?shampo|gel douche|douche|dentifrice|brosse a dent|bain de bouche|deodorant|eponge|sac poubelle|poubelle|couche|lingette|nettoy|javel|vaisselle|lave.?vaisselle|pastille|adoucissant|coton|rasoir|mousse a raser|savon|litiere|croquette|patee|ampoule|\bpiles?\b|serviette|tampon|protege|creme (mains|visage|hydrat)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect|detartr|degraiss|sac congelation|film alimentaire|aluminium|papier cuisson|allumette|bougie|filtre a cafe/;
-const BOIS = /\beau\b|eau (minerale|gazeuse|de source)|cristaline|evian|vittel|volvic|badoit|perrier|\bjus\b|nectar|soda|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirop|boisson|smoothie|biere|\bvin\b|vin (rouge|blanc|rose)|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|\bcafe\b|capsules?|dosettes?|\bthe\b|infusion|tisane|lait (d.avoine|d.amande|de soja|de riz)/;
+const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
+const BOIS = /\b(eau|eaux|cristaline|evian|vittel|volvic|badoit|perrier|jus|nectar|sodas?|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirops?|boissons?|smoothies?|bieres?|vins?|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|cafe|capsules?|dosettes?|the|infusions?|tisanes?|lait (d.avoine|d.amande|de soja|de riz))\b/;
+/* Mots d'aliment : passent avant hygiène et boissons (« frites allumettes », « mousse au chocolat », « gâteau au café », « eau » dans « pâtes cuisson eau »…) */
+const FOOD = /\b(frites?|pommes? de terre|potatoes|chips|chocolat\w*|pizzas?|quiches?|tartes?|gateaux?|biscuits?|cookies?|brioches?|pains?|baguettes?|viennoiseries?|cereales?|muesli|poulet|dinde|boeuf|porc|veau|agneau|jambon|lardons?|saucisses?|saucisson|steaks?|hache|viande|poissons?|saumon|thon|cabillaud|colin|crevettes?|surimi|oeufs?|fromages?|emmental|comte|mozzarella|ricotta|yaourts?|skyr|creme (fraiche|dessert|glacee|liquide|epaisse)|beurre|glaces?|sorbets?|batonnets? glaces?|legumes?|haricots?|petits pois|carottes?|courgettes?|epinards?|brocolis?|salades?|tomates?|fruits?|pommes?|bananes?|compotes?|riz|pates|spaghetti|coquillettes|lentilles|pois chiches|semoule|farine|sucre|confiture|miel|nutella|pate a tartiner|sauce|ketchup|mayonnaise|moutarde|soupes?|veloute|plats? cuisines?|lasagnes?|nuggets?|cordons? bleus?|poelee|nems?|samoussas?)\b/;
 const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const famille = n => { const t = nrm0(n); return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
+const famille = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); if (/\b(eau de javel|javel)\b/.test(t)) return 'Hygiène et entretien'; if (FOOD.test(t) && !/\b(jus|nectar|smoothie|boisson|sirop|lait (d.avoine|d.amande|de soja|de riz)|capsules?|dosettes?|cafe (moulu|en grains?|soluble))\b/.test(t)) return null; return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
 /* Plats prêts : grammes crus pour UNE portion standard */
 const PLATS = [
@@ -346,7 +348,14 @@ function view() {
 let CV = 'liste', ZF = 'tout';
 const SHUT = new Set(), ZOPEN = new Set();
 document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
+/* Une fois par appareil : remet à sa place ce que l'ancien tri avait mal rangé (ex. « Frites allumettes » dans Hygiène) */
+function fixZones() {
+ try { if (localStorage.getItem('tf_zfix1')) return; localStorage.setItem('tf_zfix1', '1'); } catch { return; }
+ const o = {}; Object.entries(stock()).forEach(([k, x]) => { if (!x?.n || !['hygiene', 'boissons'].includes(x.z)) return; const z = stockGuess(x.n); if (z !== x.z && !famille(x.n)) o[`mxst.${k}`] = { ...x, z }; });
+ if (Object.keys(o).length) MM()?.setMany?.(o);
+}
 function courses() {
+ fixZones();
  const { pl, items } = liste(), rest = items.filter(x => !x.ok).length, nst = Object.values(stock()).filter(x => x?.n && x.g > 0).length;
  let h = `<div class="seg tf-cv" role="tablist" aria-label="Courses"><button role="tab" data-rp="cv" data-v="liste" class="${CV === 'liste' ? 'on' : ''}" aria-selected="${CV === 'liste'}">${svg(IC.cart, 17)} Liste${rest ? ` · ${rest}` : ''}</button><button role="tab" data-rp="cv" data-v="placard" class="${CV === 'placard' ? 'on' : ''}" aria-selected="${CV === 'placard'}">${svg(IC.box, 17)} Placard${nst ? ` · ${nst}` : ''}</button><button role="tab" data-rp="cv" data-v="drive" class="${CV === 'drive' ? 'on' : ''}" aria-selected="${CV === 'drive'}">${svg(IC.scan, 17)} Mon drive</button></div>`;
  if (CV === 'placard') return h + placard();
@@ -558,8 +567,8 @@ function ranger() {
  const { pl, items } = liste(), st = stock(), o = {};
  items.filter(x => x.ok).forEach(x => {
   if (x.id) { o[`mxl.${x.id}`] = undefined;
-   // boissons et produits d'hygiène achetés : rangés au placard, comptés à l'unité
-   if (x.r !== 'Ajouts') { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || zoneDef(x.r), u: 1 }; }
+   // articles ajoutés à la main : rangés au placard dans la bonne zone, comptés à l’unité
+   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || (x.r === 'Ajouts' ? stockGuess(x.n) : zoneDef(x.r)), u: 1 }; }
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
@@ -575,10 +584,11 @@ function cuisiner(id) {
 }
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
- if (/surgel|congel/.test(nrm0(n))) return 'congel';
+ const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
+ if (/\b(surgel\w*|congel\w*|glaces?|sorbets?|batonnets? glaces?|frites?|potatoes|nuggets?|poelee|nems?|samoussas?|pizza surgel\w*)\b/.test(t)) return 'congel';
  const f = famille(n); if (f) return zoneDef(f);
- const ing = Object.keys(ING).find(k => slug(k) === slug(n) || nrm0(n).includes(nrm0(k).split(' ')[0])); if (ing) return zoneDef(ING[ing][2]);
- return /surgel|glace|congel/.test(nrm0(n)) ? 'congel' : /lait|yaourt|skyr|fromage|creme|beurre|oeuf|jambon|poulet|viande|poisson|saumon|steak|salade|legume|fruit/.test(nrm0(n)) ? 'frigo' : 'placard';
+ const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
+ return /\b(lait|yaourts?|skyr|fromages?|emmental|comte|mozzarella|ricotta|creme fraiche|creme (dessert|liquide|epaisse)|beurre|oeufs?|jambon|lardons?|saucisses?|poulet|dinde|boeuf|porc|veau|viande|hache|steaks?|poissons?|saumon|cabillaud|crevettes?|surimi|salades?|quiches?|cordons? bleus?|tofu|houmous|mousses? au chocolat|flans?|liegeois|panna cotta|tiramisu|pate (feuilletee|brisee|sablee|a pizza)|traiteur|frais|fraiche)\b/.test(t) && !/\b(uht|lait de coco|en poudre|longue conservation)\b/.test(t) ? 'frigo' : 'placard';
 }
 function addStock() {
  const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
@@ -667,5 +677,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

@@ -121,8 +121,7 @@ function bestKnown(t, ps) {
  return bs >= 0.5 ? best : null;
 }
 function review(txt) {
- const NF = /lessive|papier|essuie|shampo|gel douche|dentifrice|deodorant|eponge|poubelle|couche|lingette|nettoy|javel|vaisselle|adoucissant|coton|rasoir|savon|litiere|croquette|ampoule|pile/;
- const ps = products(), items = parseOrder(txt).map(t => { const fam = window.RP?.famille?.(t) || (NF.test(norm(t)) ? 'Hygiène et entretien' : null), nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: !k }; });
+ const ps = products(), items = parseOrder(txt).map(t => { const fam = window.RP?.famille?.(t) || null, nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: !k }; });
  if (!items.length) return toast('Aucun produit repéré : essaie une capture plus nette, ou « Coller le texte »');
  openSheet({ mode: 'review', items });
 }
@@ -206,12 +205,12 @@ document.addEventListener('click', async e => {
   const ps = products(), u = {};
   let np = 0, nr = 0;
   items.forEach(x => { const t = x.t.trim().slice(0, 80);
-   // hygiène et boissons : rangés au placard dans leur propre zone ; les aliments et boissons gardent leurs valeurs nutritionnelles
-   if ((x.nf || x.bois) && window.RP?.stockAdd) { Object.assign(u, RP.stockAdd(t, x.nf ? 'hygiene' : 'boissons')); nr++; }
+   // tout ce qui est commandé part au placard, dans la bonne zone (frigo, congélo, placard, boissons, hygiène) ; les aliments gardent aussi leurs valeurs nutritionnelles
+   if (window.RP?.stockAdd) { Object.assign(u, RP.stockAdd(t, x.nf ? 'hygiene' : x.bois ? 'boissons' : RP.stockGuess(t))); nr++; }
    if (x.nf) return;
    const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) { u['mxprod.' + kk] = { name: t, from: 'photo', at: new Date().toISOString().slice(0, 10) }; np++; } });
   if (Object.keys(u).length) await MM().setMany(u);
-  closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (boissons, hygiène)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
+  closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (frigo, congélo, placard…)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
  }
  else if (a === 'auto') auto();
  else if (a === 'stop') { if (Q) Q.stop = true; }

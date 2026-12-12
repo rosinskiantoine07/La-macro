@@ -61,6 +61,16 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au moins 10 plats végétariens', r.vege >= 10, r.vege);
   await p.close(); }
 
+ console.log('Rangement au placard');
+ { const { p } = await fresh();
+  const cas = { 'Frites allumettes McCain 1kg': 'congel', 'Pommes frites surgelées': 'congel', 'Glace vanille': 'congel', 'Mousse au chocolat': 'frigo', 'Céréales chocolat': 'placard', 'Papillotes chocolat': 'placard', 'Yaourt nature x8': 'frigo', 'Jambon cuit 4 tranches': 'frigo', 'Riz basmati 1kg': 'placard', 'Lait de coco': 'placard', 'Coca-Cola 1,5L': 'boissons', 'Jus d’orange': 'boissons', 'Thé vert': 'boissons', 'Eau minérale': 'boissons', 'Gel douche': 'hygiene', 'Eau de javel': 'hygiene', 'Piles AA': 'hygiene', 'Liquide vaisselle': 'hygiene', 'Croquettes chat': 'hygiene', 'Papier toilette': 'hygiene', 'Pâte à tartiner': 'placard', 'Crème fraîche épaisse': 'frigo', 'Gâteau au café': 'placard' };
+  const faux = await p.evaluate(c => Object.entries(c).filter(([n, z]) => RP.stockGuess(n) !== z).map(([n, z]) => `${n} → ${RP.stockGuess(n)} (attendu ${z})`), cas);
+  check('chaque produit va dans la bonne zone', !faux.length, faux.join(' ; '));
+  await p.evaluate(() => { MM.S.mxst = { a: { n: 'Frites allumettes', g: 1, z: 'hygiene', u: 1 }, b: { n: 'Gel douche', g: 1, z: 'hygiene', u: 1 } }; localStorage.removeItem('tf_zfix1'); RP.courses?.(); });
+  const z = await p.evaluate(() => [MM.S.mxst.a.z, MM.S.mxst.b.z]);
+  check('les frites déjà mal rangées repartent au congélo', z[0] === 'congel' && z[1] === 'hygiene', z.join(','));
+  await p.close(); }
+
  console.log('Photo de commande drive');
  { const p = await b.newPage(); await p.goto(url);
   await p.evaluate(() => { const low = t => String(t || '').toLowerCase(); window.MM = { S: {}, norm: t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ') }; });
