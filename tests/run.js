@@ -140,6 +140,47 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
 
+ console.log('Muscu libre');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 90));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear();
+   MM.S.mxml = { a: { e1: { d: '2026-12-01', t: '10:00', ex: 'Squat', kg: 60, rs: [8, 8], reps: 8, sets: 2 } } };
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
+   draw(); click('[data-mu=mv][data-v=libre]'); o.tab = !!q('[data-mu=lpick]');
+   click('[data-mu=lpick]'); await w(); o.sheet = !!q('[data-lq]');
+   const i = q('[data-lq]'); i.value = 'Squat'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
+   o.prefill = [q('[data-li=kg]').value, q('[data-li=r]').value];
+   click('[data-mu=lst][data-f=kg][data-d="1"]'); o.plus = q('[data-li=kg]').value;
+   click('[data-mu=lok]'); o.rest = !!document.getElementById('murest');
+   const k = q('[data-li=kg]'); k.value = '65,5'; k.dispatchEvent(new Event('input', { bubbles: true })); click('[data-mu=lok]');
+   o.sets = document.querySelectorAll('.mu-ls .mu-h').length;
+   click('[data-mu=lpick]'); await w(); const j = q('[data-lq]'); j.value = 'Mon exo maison'; j.dispatchEvent(new Event('input', { bubbles: true })); o.newBtn = q('.mu-lnew')?.textContent.trim(); click('.mu-lnew'); await w();
+   click('[data-mu=lunit][data-k="1"]'); click('[data-mu=lok][data-k="1"]');
+   o.saved = !!localStorage.getItem('tf_libre.a');
+   click('[data-mu=lend]');
+   o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u }));
+   o.cleared = !localStorage.getItem('tf_libre.a');
+   click('[data-mu=mv][data-v=suivi]'); o.hist = q('.mu-hist')?.textContent || '';
+   click('[data-mu=mv][data-v=libre]'); o.again = !!q('[data-mu=lagain]'); click('[data-mu=lagain]'); o.againN = document.querySelectorAll('.mu-lx').length;
+   return o; });
+  check('onglet Libre : bouton pour commencer', r.tab && r.sheet);
+  check('exercice repris avec le poids et les reps de la dernière fois', r.prefill.join('/') === '60/8', r.prefill.join('/'));
+  check('+ ajoute 2,5 kg', r.plus === '62,5', r.plus);
+  check('série notée : le chrono de repos part', r.rest);
+  check('deux séries notées', r.sets === 2, r.sets);
+  check('on peut taper un nouvel exercice', /Ajouter « Mon exo maison »/.test(r.newBtn || ''), r.newBtn);
+  check('séance gardée si l’appli se ferme', r.saved);
+  const sq = r.logs.find(e => e.ex === 'Squat'), mx = r.logs.find(e => e.ex === 'Mon exo maison');
+  check('enregistrée : poids de chaque série', sq && sq.ks.join('/') === '62.5/65.5' && sq.rs.join('/') === '8/8' && sq.kg === 65.5, JSON.stringify(r.logs));
+  check('enregistrée : exercice en secondes', mx && mx.u === 's' && mx.rs[0] === 30, JSON.stringify(mx));
+  check('séance en cours effacée après enregistrement', r.cleared);
+  check('historique : détail par série', /8 × 62,5 kg, 8 × 65,5 kg/.test(r.hist), r.hist.slice(0, 200));
+  check('« Refaire ma dernière séance libre »', r.again && r.againN === 2, r.againN);
+  check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

@@ -567,17 +567,82 @@ function vVideos() {
  <p class="mut" style="font-size:var(--t-xs);margin:8px 0 0">Les liens ouvrent une recherche YouTube sur la chaîne : choisis la vidéo qui te tente.</p></div>`;
 }
 
+/* ---------- Muscu libre : je choisis mes exercices, je note chaque série, le repos part tout seul ----------
+   Séance en cours gardée sur l'appareil (localStorage tf_libre.<profil>) : rien n'est perdu si l'appli se ferme.
+   À la fin, chaque exercice devient une perf mxml (rs = reps de chaque série, ks = poids de chaque série). */
+const LK = () => `tf_libre.${me()}`;
+const LIB = () => { try { return JSON.parse(localStorage.getItem(LK()) || 'null'); } catch (e) { return null; } };
+const libSave = L => { try { L ? localStorage.setItem(LK(), JSON.stringify(L)) : localStorage.removeItem(LK()); } catch (e) {} };
+const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem('tf_prefs') || '{}').petits; } catch (e) {} return sm ? 1.25 : 2.5; };
+const exAll = () => { const m = new Map(); [...exList(logs().filter(e => e.kind !== 'v')), ...EXS, ...Object.keys(HOW)].forEach(x => { const k = norm(nm(x)); if (x && !m.has(k)) m.set(k, x); }); return [...m.values()]; };
+const lastTxt = ex => { const l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex)); if (!l) return '';
+ return `Dernière fois (${new Date(l.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}) : ${setsTxt(l)}`; };
+function setsTxt(e) {
+ const u = e.u === 's' ? ' s' : '', rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps), ks = e.ks || rs.map(() => e.kg || 0);
+ if (ks.every(k => k === ks[0])) return `${rs.length > 1 && rs.every(r => r === rs[0]) ? rs.length + ' × ' + rs[0] + (u || ' reps') : rs.join(', ') + (u || ' reps')}${ks[0] ? ' à ' + kg(ks[0]) + ' kg' : ''}`;
+ return rs.map((r, j) => `${r}${u}${ks[j] ? ' × ' + kg(ks[j]) + ' kg' : ''}`).join(', ');
+}
+const lastSess = () => { const L = logs().filter(e => e.day === 'Séance libre'); if (!L.length) return null; const k = L[0].d + L[0].t; return L.filter(e => e.d + e.t === k).reverse(); };
+function libAdd(ex) {
+ const L = LIB() || { t0: Date.now(), ex: [] }, l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex));
+ const u = l?.u || (/(^|[\s(])(gainage|planche|chaise|cardio|v[ée]lo|rameur|corde)/i.test(ex) ? 's' : undefined);
+ L.ex.push({ ex, u, kg: l ? (l.ks?.[0] ?? l.kg ?? 0) : 0, r: l ? (l.rs?.[0] ?? l.reps ?? 10) : u === 's' ? 30 : 10, sets: [] });
+ libSave(L); return L.ex.length - 1;
+}
+function vLibre() {
+ const L = LIB();
+ if (!L) { const ls = lastSess();
+  return `<div class="card mu-lib0"><h3 style="margin-top:0">Muscu libre</h3><p class="mut" style="margin:4px 0 14px">Fais ta séance à ta façon : choisis tes exercices, note chaque série (poids et reps). Le chrono de repos se lance tout seul après chaque série.</p>
+  <button class="p big" data-mu="lpick">${ico(I.plus)} Commencer : choisir un exercice</button>
+  ${ls ? `<button class="big" data-mu="lagain" style="margin-top:8px">Refaire ma dernière séance libre<small class="mu-lsub">${esc(ls.map(e => nm(e.ex)).slice(0, 4).join(', '))}${ls.length > 4 ? '…' : ''}</small></button>` : ''}</div>`;
+ }
+ const n = L.ex.reduce((s, x) => s + x.sets.length, 0), sec = x => x.u === 's';
+ return `<div class="card mu-lhd"><div class="grow"><small>Séance libre en cours</small><b><span id="mult">0:00</span> · ${n} série${n > 1 ? 's' : ''}</b></div><button class="s" data-mu="lcancel">Abandonner</button></div>
+ ${L.ex.map((x, k) => `<div class="card mu-lx" id="mulx${k}">
+  <div class="row" style="align-items:flex-start">${fig(x.ex, 40, true) ? `<span class="mu-th">${fig(x.ex, 40, true)}</span>` : ''}<div class="grow"><b class="mu-ln">${esc(nm(x.ex))}${HOW[x.ex] ? ` <button class="mu-q" data-mu="lhow" data-k="${k}" aria-label="Comment faire ${esc(nm(x.ex))}">?</button>` : ''}</b><small class="mut">${esc(lastTxt(x.ex)) || (sec(x) ? 'Première fois : tiens tant que la position reste propre.' : 'Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.')}</small></div><button class="s mu-del" data-mu="lrmex" data-k="${k}" aria-label="Retirer ${esc(nm(x.ex))}">${ico(I.x, 14)}</button></div>
+  ${x.sets.length ? `<div class="mu-ls">${x.sets.map((s, j) => `<div class="mu-h"><span class="mu-ln2">Série ${j + 1}</span><b class="grow">${s.r}${sec(x) ? ' s' : ' reps'}${s.kg ? ` × ${kg(s.kg)} kg` : ''}</b><button class="s mu-del" data-mu="ldel" data-k="${k}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">${ico(I.x, 14)}</button></div>`).join('')}</div>` : ''}
+  <div class="mu-le">
+   <div class="mu-lf"><span>Poids <small>(0 = poids du corps)</small></span><div class="mx-step sm"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="-1" aria-label="Moins lourd">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" data-li="kg" data-k="${k}" value="${kg(x.kg)}" aria-label="Poids en kilos pour ${esc(nm(x.ex))}"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="1" aria-label="Plus lourd">+</button><em>kg</em></div></div>
+   <div class="mu-lf"><span><button class="mu-lu" data-mu="lunit" data-k="${k}" aria-label="${sec(x) ? 'En secondes, passer en répétitions' : 'En répétitions, passer en secondes'}">${sec(x) ? 'Secondes' : 'Reps'} <small>changer</small></button></span><div class="mx-step sm"><button data-mu="lst" data-k="${k}" data-f="r" data-d="-1" aria-label="Moins">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" data-li="r" data-k="${k}" value="${x.r}" aria-label="${sec(x) ? 'Secondes' : 'Répétitions'} pour ${esc(nm(x.ex))}"><button data-mu="lst" data-k="${k}" data-f="r" data-d="1" aria-label="Plus">+</button><em>${sec(x) ? 's' : 'reps'}</em></div></div>
+  </div>
+  <button class="p big" data-mu="lok" data-k="${k}">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 20)} Série ${x.sets.length + 1} faite</button></div>`).join('')}
+ <button class="big mu-ladd" data-mu="lpick">${ico(I.plus)} Ajouter un exercice</button>
+ <button class="p big mu-lend" data-mu="lend">Terminer et enregistrer</button>`;
+}
+function libPickDraw() {
+ const q = norm(SH.q || ''), all = exAll(), L = q ? all.filter(x => norm(nm(x)).includes(q) || norm(x).includes(q)) : all, recent = new Set(exList(logs().filter(e => e.kind !== 'v')).slice(0, 8).map(norm));
+ const exact = q && all.some(x => norm(nm(x)) === q || norm(x) === q);
+ const it = x => `<button data-mu="ladd" data-v="${esc(x)}">${fig(x, 30, false) ? `<span class="mu-th">${fig(x, 30, false)}</span>` : ''}<span class="grow">${esc(nm(x))}</span>${ico(I.plus, 16)}</button>`;
+ const list = $('#mulpl'); const h = `${q && !exact ? `<button class="mu-lnew" data-mu="ladd" data-v="${esc(SH.q.trim())}">${ico(I.plus, 16)}<span class="grow">Ajouter « ${esc(SH.q.trim())} »</span></button>` : ''}
+ ${!q && recent.size ? `<h4 class="mu-h4">Tes exercices</h4>${all.filter(x => recent.has(norm(x))).map(it).join('')}<h4 class="mu-h4">Tous les exercices</h4>${all.filter(x => !recent.has(norm(x))).map(it).join('')}` : L.map(it).join('') || (q ? '' : '<p class="mut">Tape le nom de ton exercice.</p>')}`;
+ if (list) { list.innerHTML = h; return; }
+ $('#mus').innerHTML = `<div class="mx-mh"><h3>Choisir un exercice</h3><button class="s" data-mu="close">Fermer</button></div>
+ <label class="mu-f">Cherche ou tape un nouvel exercice<input data-lq="1" type="search" value="${esc(SH.q || '')}" placeholder="Ex. développé couché, gainage…" autocomplete="off" enterkeyhint="done"></label>
+ <div id="mulpl" class="mu-lpl">${h}</div>`;
+}
+function libEnd() {
+ const L = LIB(); if (!L) return; const D = today(), t = hm(), ops = {}; let rec = '', n = 0;
+ L.ex.forEach(x => { if (!x.sets.length) return; const rs = x.sets.map(s => s.r), ks = x.sets.map(s => s.kg || 0);
+  const bi = x.sets.reduce((b, s, j) => (x.u !== 's' && e1rm(s.kg, s.r) > e1rm(x.sets[b].kg, x.sets[b].r)) || (x.u === 's' && s.r > x.sets[b].r) ? j : b, 0), bs = x.sets[bi];
+  if (x.u !== 's' && bs.kg) { const ob = best(x.ex); if (ob && e1rm(bs.kg, bs.r) > ob) rec = `Nouveau record sur ${nm(x.ex)} : max estimé ${kg(e1rm(bs.kg, bs.r))} kg`; }
+  ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', ...(x.u ? { u: x.u } : {}) }; n++; });
+ if (!n) return toast('Note au moins une série');
+ set(ops); libSave(null); stopRest(); MV = 'libre'; toast(rec || `Séance enregistrée · ${n} exercice${n > 1 ? 's' : ''}`);
+}
+setInterval(() => { const e = $('#mult'); if (!e) return; const L = LIB(); if (!L) return; const s = Math.floor((Date.now() - L.t0) / 1000); e.textContent = s >= 3600 ? `${Math.floor(s / 3600)} h ${p2(Math.floor(s / 60) % 60)}` : `${Math.floor(s / 60)}:${p2(s % 60)}`; }, 1000);
+
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 22)}<span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
- const has = !!(r || ps.length), tab = MV || (has ? 'seance' : 'progs');
- const T = [['seance', 'Ma séance'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
+ const has = !!(r || ps.length), tab = MV || (LIB() ? 'libre' : has ? 'seance' : 'progs');
+ const T = [['seance', 'Séance'], ['libre', 'Libre'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
  const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="card"><h3 style="margin-top:0">Pas encore de séance prévue</h3><p class="mut" style="margin:4px 0 12px">Choisis un programme prêt en 1 minute, ou un cycle de force sur un mouvement.</p><div class="row"><button class="p grow" data-mu="mv" data-v="progs">Voir les programmes</button><button class="grow" data-mu="mv" data-v="cycles">Cycles de force</button></div></div>` : '') + logs2;
+ if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="card"><h3 style="margin-top:0">Pas encore de séance prévue</h3><p class="mut" style="margin:4px 0 12px">Choisis un programme prêt en 1 minute, ou un cycle de force sur un mouvement.</p><div class="row"><button class="p grow" data-mu="mv" data-v="progs">Voir les programmes</button><button class="grow" data-mu="mv" data-v="cycles">Cycles de force</button></div><button class="big" data-mu="mv" data-v="libre" style="margin-top:8px">Ou fais une séance libre</button></div>` : '') + logs2;
+ else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
  else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
@@ -666,7 +731,7 @@ function vHist(L) {
  const days = {}; L.slice(0, 40).forEach(e => (days[e.d] = days[e.d] || []).push(e));
  const fd = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
  const nd = Object.keys(days).length;
- return `<details class="card tf-det mu-hist" ${HOPEN ? 'open' : ''}><summary><h3>Historique</h3><span class="mut" style="margin-left:auto;margin-right:8px;font-size:var(--t-s)">${nd} jour${nd > 1 ? 's' : ''} · dernier ${esc(new Date(Object.keys(days)[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span></summary><div class="mu-hsc">${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div></details>`;
+ return `<details class="card tf-det mu-hist" ${HOPEN ? 'open' : ''}><summary><h3>Historique</h3><span class="mut" style="margin-left:auto;margin-right:8px;font-size:var(--t-s)">${nd} jour${nd > 1 ? 's' : ''} · dernier ${esc(new Date(Object.keys(days)[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span></summary><div class="mu-hsc">${Object.entries(days).map(([d, es]) => `<div class="mu-hd">${esc(fd(d))}</div>${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(nm(e.ex))}</b><small>${e.kind === 'v' ? `${Math.round(e.dur / 60)} min` : e.ks ? setsTxt(e) : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} reps`}${e.kg && !e.ks ? ' à ' + kg(e.kg) + ' kg' : ''}${e.day ? ` · ${esc(e.day.split(' · ')[0])}` : ''}${e.l ? ` · ${esc(e.l)} (objectif ${e.tgt})` : ''}</small></div>${e.l ? `<span class="mu-ok ${e.ok ? '' : 'ko'}">${e.ok ? 'Réussi' : 'Raté'}</span>` : ''}<button class="s mu-del" data-mu="del" data-id="${e.id}" aria-label="Supprimer">${ico(I.x, 14)}</button></div>`).join('')}`).join('')}</div></details>`;
 }
 
 /* ---------- Actions ---------- */
@@ -724,7 +789,7 @@ const dl = `<datalist id="muex">${EXS.map(x => `<option value="${esc(x)}">`).joi
 function draw() {
  const el = $('#mus'); if (!SH) return;
  if (SH.mode === 'how') {
-  const x = SH.x, h = HOW[x.ex], al = altsOf(x.ex);
+  const x = SH.x, h = HOW[x.ex], al = SH.lib ? [] : altsOf(x.ex);
   el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
@@ -732,6 +797,7 @@ function draw() {
   ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:var(--t-xs);margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
+ if (SH.mode === 'lpick') return libPickDraw();
  if (SH.mode === 'vid') {
   const e = SH.e;
   el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
@@ -809,6 +875,23 @@ document.addEventListener('click', e => {
   case 'saveprog': MV = 'seance'; saveProg(); break;
   case 'rmprog': if (confirm('Supprimer ce cycle ? Tes perfs restent dans l’historique.')) { set({ [`mxm.${me()}.${SH.p.id}`]: undefined }); close(); toast('Cycle supprimé'); } break;
   case 'log': open({ mode: 'log', e: { ex: lastOf('')?.ex || '', sets: 1, reps: '', kg: '' } }); break;
+  case 'lpick': open({ mode: 'lpick', q: '' }); setTimeout(() => $('[data-lq]')?.focus(), 60); break;
+  case 'ladd': { const k = libAdd(b.dataset.v); close(); MV = 'libre'; rr(); setTimeout(() => $('#mulx' + k)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); break; }
+  case 'lagain': { const ls = lastSess(); if (ls) ls.forEach(e => libAdd(e.ex)); rr(); break; }
+  case 'lhow': { const x = LIB()?.ex[+b.dataset.k]; if (x) open({ mode: 'how', lib: 1, x: { ex: x.ex } }); break; }
+  case 'lst': { const L = LIB(), k = +b.dataset.k, x = L?.ex[k]; if (!x) break; const f = b.dataset.f, d = +b.dataset.d;
+   x[f] = f === 'kg' ? Math.max(0, Math.round((num(x.kg) + d * LSTEP()) * 100) / 100) : Math.max(0, Math.round(num(x.r)) + d * (x.u === 's' ? 5 : 1)); libSave(L);
+   const i = document.querySelector(`[data-li="${f}"][data-k="${k}"]`); if (i) i.value = f === 'kg' ? kg(x.kg) : x.r; break; }
+  case 'lunit': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; x.u = x.u === 's' ? undefined : 's'; x.r = x.u === 's' ? 30 : 10; libSave(L); rr(); break; }
+  case 'lok': { const L = LIB(), k = +b.dataset.k, x = L?.ex[k]; if (!x) break; if (!num(x.r)) return toast(x.u === 's' ? 'Indique les secondes tenues' : 'Indique les reps faites');
+   x.sets.push({ kg: num(x.kg), r: Math.round(num(x.r)) }); libSave(L); navigator.vibrate?.(30); startRest(restDef()); rr(); break; }
+  case 'ldel': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; const j = +b.dataset.j, was = x.sets[j]; x.sets.splice(j, 1); libSave(L); rr();
+   MM()?.toast?.('Série supprimée', { label: 'Annuler', fn: () => { const L2 = LIB(), x2 = L2?.ex[+b.dataset.k]; if (x2) { x2.sets.splice(j, 0, was); libSave(L2); rr(); } } }); break; }
+  case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
+   MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
+  case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
+  case 'lend': libEnd(); break;
+  case 'golibre': MV = 'libre'; MM()?.go?.('muscu'); break;
   case 'vcat': vidCat = +b.dataset.v; rr(); break;
   case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
   case 'vid': { const l = logs().find(x => x.kind === 'v'); open({ mode: 'vid', e: { ex: l?.ex || '', min: l ? Math.round(l.dur / 60) : '' } }); break; }
@@ -884,6 +967,8 @@ document.addEventListener('input', e => {
   else { const x = d.acc[+t.dataset.k] = d.acc[+t.dataset.k] || {}; x[{ as: 'sets', ar: 'reps', ak: 'kg' }[f]] = t.value; }
   return;
  }
+ if (t.dataset.lq && SH?.mode === 'lpick') { SH.q = t.value; libPickDraw(); return; }
+ if (t.dataset.li) { const L = LIB(), x = L?.ex[+t.dataset.k]; if (!x) return; if (t.dataset.li === 'kg') { t.value = t.value.replace(/[^0-9.,]/g, '').replace('.', ','); x.kg = Math.min(999, Math.round(num(t.value) * 100) / 100); } else { t.value = t.value.replace(/\D/g, '').slice(0, 4); x.r = parseInt(t.value, 10) || 0; } libSave(L); return; }
  if (t.dataset.vf && SH?.mode === 'vid') { SH.e[t.dataset.vf] = t.value; return; }
  if (t.dataset.sf && SH?.mode === 'log') { SH.e[t.dataset.sf] = t.value; const est = e1rm(num(SH.e.kg), num(SH.e.reps)), el = $('#muest'); if (el && est) el.innerHTML = `Max estimé : <b>${kg(est)} kg</b>`; return; }
  if ((t.dataset.pf === 'max' || t.dataset.pf === 'pct') && SH?.p) {
@@ -894,10 +979,10 @@ document.addEventListener('input', e => {
 
 window.MU = { _advice: x => advice(x), view, after: () => {}, logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Raccourci de l'accueil : séance du jour du programme suivi */
- card: () => { try { if (!me()) return ''; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
+ card: () => { try { if (!me()) return ''; const LL = LIB(); if (LL) return `<div class="card tf-today"><div class="grow"><small>Séance libre en cours</small><b>${LL.ex.length} exercice${LL.ex.length > 1 ? 's' : ''}</b><span>${LL.ex.reduce((s, x) => s + x.sets.length, 0)} séries notées</span></div><button class="p" data-mu="golibre">Reprendre</button></div>`; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };
 /* Champ de la séance guidée : tout sélectionner au toucher pour retaper direct, « OK » ferme le clavier, valeur remise au propre en sortant */
-document.addEventListener('focusin', e => { if (e.target.dataset?.gi) setTimeout(() => e.target.select?.(), 0); });
-document.addEventListener('keydown', e => { if (e.target.dataset?.gi && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('focusin', e => { if (e.target.dataset?.gi || e.target.dataset?.li) setTimeout(() => e.target.select?.(), 0); });
+document.addEventListener('keydown', e => { if ((e.target.dataset?.gi || e.target.dataset?.li || e.target.dataset?.lq) && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 document.addEventListener('focusout', e => { const t = e.target; if (!t.dataset?.gi || !GD) return; t.value = t.dataset.gi === 'kg' ? kg(GD.kg) : GD.reps; t.style.width = gw(t.value); });
 })();

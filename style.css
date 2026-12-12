@@ -735,3 +735,20 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .sw-act span{overflow:hidden;text-overflow:clip}
 .sw-act.far{background:#B0241E}
 @media (prefers-contrast:more){.sw-act{background:#A31D17;border-color:#fff}}
+/* Muscu libre */
+.mu-lsub{display:block;font-weight:400;font-size:var(--t-s);color:var(--mut);margin-top:2px}
+.mu-lhd{display:flex;align-items:center;gap:12px;position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:5}
+.mu-lhd small{display:block;color:var(--mut);font-size:var(--t-s)}.mu-lhd b{font:700 var(--t-l)/1.2 var(--fd);font-variant-numeric:tabular-nums}
+.mu-lx .mu-ln{display:block;font:700 var(--t-b)/1.25 var(--fd)}.mu-lx .mu-th{flex:none}
+.mu-ls{margin:10px 0 2px}.mu-ls .mu-h{padding:6px 0}.mu-ln2{color:var(--mut);font-size:var(--t-s);min-width:64px}
+.mu-le{display:grid;gap:8px;margin:12px 0}
+.mu-lf{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
+.mu-lf>span{font-size:var(--t-m)}.mu-lf>span small{display:block;color:var(--mut);font-size:var(--t-xs)}
+.mu-lf .mx-step.sm input{width:68px}
+.mu-lu{all:unset;cursor:pointer;font-size:var(--t-m);min-height:44px;display:inline-flex;align-items:center;gap:6px}.mu-lu small{color:var(--pri);font-size:var(--t-xs);text-decoration:underline}
+.mu-lu:focus-visible{outline:2px solid var(--pri);outline-offset:2px;border-radius:6px}
+.mu-ladd{margin-top:4px}.mu-lend{margin:10px 0 76px}
+.mu-lpl{max-height:58vh;overflow:auto;margin-top:6px}
+.mu-lpl button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 6px;min-height:48px;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;color:inherit}
+.mu-lpl button.mu-lnew{color:var(--pri);font-weight:600}
+.mu-lpl .mu-h4{margin:12px 0 2px}
