@@ -215,6 +215,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Plan de cuisson : minuteurs');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'ux.js') });
+  const r = await p.evaluate(async () => {
+   const q = s => document.querySelector(s), click = s => q(s).click(), o = {};
+   const ids = RP.PLATS.filter(d => RP.etapes(d.id).some(t => /\d+\s*min/.test(t))).slice(0, 2).map(d => d.id);
+   UX.cook(ids);
+   for (let i = 0; i < 40 && !q('[data-ux=ktimer]'); i++) click('[data-ux=knext]');
+   click('[data-ux=ktimer]'); o.one = document.querySelectorAll('.ux-tr').length; o.lance = !!q('.ux-ton');
+   click('[data-ux=knext]'); o.apres = document.querySelectorAll('.ux-tr').length;
+   click('[data-ux=tpick]'); click('[data-ux=tnew][data-m="5"]'); o.deux = document.querySelectorAll('.ux-tr').length;
+   const v0 = q('.ux-tr .ux-tv').textContent; click('[data-ux=tadd]'); o.plus = [v0, q('.ux-tr .ux-tv').textContent];
+   click('[data-ux=kclose]'); o.pastille = !!q('#uxtm'); click('#uxtm'); o.rouvert = !!q('#uxk.on') && document.querySelectorAll('.ux-tr').length === 2;
+   click('.ux-tr [data-ux=tdel]'); o.un = document.querySelectorAll('.ux-tr').length;
+   return o; });
+  check('minuteur lancé et affiché en bas', r.one === 1 && r.lance, JSON.stringify(r));
+  check('il reste à l’étape suivante', r.apres === 1, r.apres);
+  check('deux minuteurs en même temps', r.deux === 2, r.deux);
+  check('+1 min ajoute une minute', r.plus[0] !== r.plus[1], r.plus.join(' → '));
+  check('fermé : pastille qui rouvre le plan avec les minuteurs', r.pastille && r.rouvert);
+  check('on arrête un minuteur', r.un === 1, r.un);
+  check('minuteurs : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

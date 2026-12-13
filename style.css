@@ -698,6 +698,20 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .ux-kt{margin:0;font:600 min(calc(26*var(--u)),40px)/1.3 var(--fu);outline:none}
 .ux-timer{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.1)!important;color:#fff!important;margin-top:8px}
 .ux-k .mug-b .big:not(.p){background:rgba(255,255,255,.1);color:#fff}
+.ux-ton{opacity:.85;font-size:var(--t-s);padding:10px;border-radius:14px}
+.ux-tb{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.ux-tr{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:16px;padding:6px 6px 6px 12px}
+.ux-tr.fini{background:#F3B54A;color:#17211C;animation:uxt 1s ease-in-out infinite alternate}
+@keyframes uxt{to{background:#FFD27A}}
+.ux-tl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:var(--t-s)}.ux-tl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux-tv{font:700 var(--t-l,20px)/1 var(--fu);font-variant-numeric:tabular-nums}
+.ux-tbt{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.14);color:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.ux-tr.fini .ux-tbt{background:#17211C;color:#fff}
+.ux-tplus{align-self:flex-start;border:1px dashed rgba(255,255,255,.4);background:none}
+.ux-tp{display:flex;flex-wrap:wrap;gap:6px}
+#uxtm{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top));z-index:21;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 6px 20px rgba(23,33,28,.25)}
+#uxtm.fini{background:#F3B54A;color:#17211C}
+#uxtm .ux-tv{font-size:var(--t-m)}
 .tf-cookb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}
 /* étapes de la semaine (Repas) */
 .ux-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px;padding:0;list-style:none;counter-reset:st}
