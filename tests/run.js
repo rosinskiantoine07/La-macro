@@ -257,6 +257,34 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('minuteurs : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Micro-animations');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'anim.js') });
+  await p.addStyleTag({ content: '.tf-pulse,.tf-swap{animation:x 5s}@keyframes x{to{opacity:1}}' });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), raf = () => new Promise(k => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(k, 20)))), o = {};
+   app.innerHTML = '<button data-dr="ok" data-k="x">Valider</button><button data-ux="tok" data-id="a"><svg></svg>Ok</button><label><input type="checkbox" data-rp="chk" data-k="pain"> Pain</label><button data-mx="fav"><svg></svg></button><button data-mu="vers">Autre</button>';
+   const q = s => app.querySelector(s);
+   q('[data-dr=ok]').click(); await raf(); o.pulse = q('[data-dr=ok]').classList.contains('tf-pulse');
+   // l'écran est redessiné après le clic : on anime le nouveau bouton
+   q('[data-ux=tok]').addEventListener('click', () => { app.querySelector('[data-ux=tok]').outerHTML = '<button data-ux="tok" data-id="a"><svg></svg>Ok</button>'; });
+   q('[data-ux=tok]').click(); await raf(); o.redessine = q('[data-ux=tok]').classList.contains('tf-pulse');
+   q('[data-rp=chk]').click(); await raf(); o.coche = q('[data-rp=chk]').classList.contains('tf-swap');
+   q('[data-mx=fav]').click(); await raf(); o.etoile = q('[data-mx=fav] svg').classList.contains('tf-swap');
+   q('[data-mu=vers]').click(); await raf(); o.rien = !q('[data-mu=vers]').className;
+   const b = q('[data-dr=ok]'); b.classList.remove('tf-pulse'); b.click(); await raf(); o.repete = !b.classList.contains('tf-pulse');
+   document.documentElement.classList.add('no-motion'); ANIM._last['mx:fav'] = 0; q('[data-mx=fav] svg').classList.remove('tf-swap'); q('[data-mx=fav]').click(); await raf(); o.coupe = !q('[data-mx=fav] svg').classList.contains('tf-swap');
+   return o; });
+  check('pulsation quand on valide', r.pulse);
+  check('pulsation aussi sur le bouton redessiné (écran mis à jour)', r.redessine);
+  check('case cochée : icône qui apparaît avec un flou', r.coche);
+  check('étoile favori : changement avec un flou', r.etoile);
+  check('bouton ordinaire : pas d’animation', r.rien);
+  check('action répétée vite : plus d’animation (fréquent = sobre)', r.repete);
+  check('« Réduire les animations » coupe tout', r.coupe);
+  check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

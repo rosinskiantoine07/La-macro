@@ -819,3 +819,8 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 :root.th-dark .tf-apple{background:#fff;color:#000;border-color:#fff}:root.th-dark .tf-google{background:#131314;color:#E3E3E3;border-color:#8E918F}
 .tf-ou{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--mut);font-size:var(--t-s,.9rem)}
 .tf-ou::before,.tf-ou::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+/* Micro-animations (anim.js) : pulsation pour confirmer, changement d'icône avec un flou */
+.tf-pulse{animation:tfpulse .42s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tfpulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(47,107,79,.45)}35%{transform:scale(1.06)}100%{transform:scale(1);box-shadow:0 0 0 12px rgba(47,107,79,0)}}
+.tf-swap{animation:tfswap .28s ease-out}
+@keyframes tfswap{from{filter:blur(4px);opacity:.15;transform:scale(.6)}to{filter:none;opacity:1;transform:none}}
