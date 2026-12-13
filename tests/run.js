@@ -45,6 +45,37 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Créer mon plat : recherche en tapant, cru ou cuit');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>'); });
+  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.fill('#rpnom', 'Bol poulet riz');
+  const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug span', l => l.map(x => x.textContent)); };
+  const s1 = await sug('poulet'), s2 = await sug('pates'), s3 = await sug('courgete'), s4 = await sug('creme fraiche');
+  check('« poulet » propose le blanc de poulet en premier', s1[0] === 'Blanc de poulet', JSON.stringify(s1));
+  check('sans accent : « pates » trouve « Pâtes »', s2.includes('Pâtes'), JSON.stringify(s2));
+  check('une faute de frappe : « courgete » trouve la courgette', s3.some(x => /courgette/i.test(x)), JSON.stringify(s3));
+  check('aliments courants aussi (crème fraîche)', s4.some(x => /crème/i.test(x)), JSON.stringify(s4));
+  await sug('poulet'); await p.press('#rpis', 'Enter');
+  const g1 = await p.evaluate(() => document.activeElement.dataset.rpi); await p.fill('[data-rpi=g][data-i="0"]', '150');
+  await sug('riz basm'); await p.click('#rpis-0'); await p.fill('[data-rpi=g][data-i="1"]', '200');
+  const cru = await p.$eval('#rpm .tf-calc b', x => x.textContent);
+  const nbCC = await p.$$eval('#rpm .tf-cc', l => l.length);
+  await p.click('[data-rp=cuit][data-i="1"][data-v="1"]');
+  const cuit = await p.$eval('#rpm .tf-calc b', x => x.textContent), hint = await p.$$eval('#rpm .tf-ir .tf-irn', l => l[1]?.textContent || '');
+  const sansDoublon = await sug('poulet');
+  await p.click('[data-rp=savenew]');
+  const pl = await p.evaluate(() => Object.values(MM.S.mxpl || {})[0]);
+  check('Entrée ajoute la 1re suggestion et met le curseur sur les grammes', g1 === 'g', g1);
+  check('choix cru/cuit proposé pour poulet et riz', nbCC === 2, nbCC);
+  check('riz pesé cuit : moins de kcal que pesé cru', parseInt(cuit) < parseInt(cru), cru + ' → ' + cuit);
+  check('le poids cru est affiché sous un ingrédient pesé cuit', /≈ 77 g cru/.test(hint), hint);
+  check('un ingrédient déjà dans le plat n’est plus proposé', !sansDoublon.includes('Blanc de poulet'), JSON.stringify(sansDoublon));
+  check('plat enregistré en grammes crus', pl && pl.ing['Blanc de poulet'] === 150 && pl.ing['Riz basmati'] === 77, JSON.stringify(pl));
+  check('pas d’erreur JS', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Catalogue de plats');
  { const { p } = await fresh();
   const r = await p.evaluate(() => ({ n: RP.PLATS.length, sansEtapes: RP.PLATS.filter(d => !RP.etapes(d.id).length).map(d => d.id),
