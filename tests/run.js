@@ -215,6 +215,21 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
 
+ console.log('Import de recette : description TikTok / Instagram');
+ { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
+  const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';
+  await p.addScriptTag({ content: ingTxt.replace(/;\s*}$/, '}') });
+  const r = await p.evaluate(() => [
+   RI.parse({ texte: '16K likes, 48 comments - chef on Dec 1: "Recette wrap thon protéiné 🌯 Pour 2 wraps : 1 bo&#xee;te de thon, 2 &#x153;ufs, 80g de yaourt grec, 1/2 c.c de tabasco, 2 tortillas, 30g de fromage r&#xe2;p&#xe9;. Retrouve plus de recettes sur mon profil !"' }, RP.ING),
+   RI.parse({ texte: 'INGRÉDIENTS (4 pers) 🍗 600g poulet 🍚 250g riz 🥦 1 brocoli 🧅 1 oignon 🥄 3 cs sauce soja #mealprep' }, RP.ING),
+   RI.parse({ texte: 'Wrap poulet: 2 tortillas, poulet 150g, salade, sauce yaourt 2cs, cheddar 30g, mayo light 1 cs 🔥 #wrap' }, RP.ING)]);
+  const g = (x, n) => +x.rows.find(y => y.n === n)?.g;
+  check('Instagram : entités HTML décodées, thon et œufs trouvés', g(r[0], 'Thon au naturel') === 125 && g(r[0], 'Œufs') === 60 && r[0].portions === 2, JSON.stringify(r[0].rows));
+  check('Instagram : titre propre, aucun « likes » ni code dans les non reconnus', r[0].titre === 'Wrap thon protéiné' && !r[0].nr.some(x => /like|comment|&#/.test(x)), r[0].titre + ' | ' + r[0].nr.join(';'));
+  check('TikTok : émojis comme puces, portions « 4 pers », cuillères à soupe', r[1].portions === 4 && g(r[1], 'Blanc de poulet') === 150 && g(r[1], 'Brocoli') === 100 && g(r[1], 'Sauce soja') === 11, JSON.stringify(r[1]));
+  check('« poulet 150g », « 2cs » et « mayo light » reconnus', g(r[2], 'Blanc de poulet') === 150 && g(r[2], 'Yaourt grec 0 %') === 30 && g(r[2], 'Fromage râpé') === 30 && r[2].rows.some(y => /Mayonnaise/.test(y.n)), JSON.stringify(r[2].rows));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
