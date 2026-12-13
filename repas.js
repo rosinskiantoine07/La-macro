@@ -321,10 +321,16 @@ const drives = () => [...DRIVES, ...Object.entries(S().mxdrv || {}).filter(([, x
 
 /* ---------- Écran Repas ---------- */
 /* Où en est la semaine : Choisir → Acheter → Cuisiner → Manger */
+// étape en cours : calculée toute seule, ou choisie en touchant une étape (mxet.<lundi>)
+function etapeCur(pl) {
+ if (!pl.d.length) return 0;
+ if (pl.d.every(id => pl.k.includes(id))) return 3;
+ const f = S().mxet?.[pl.wk]; if (f >= 1 && f <= 3) return f;
+ return liste().items.filter(x => !x.ok).length ? 1 : 2;
+}
 function etapes(pl) {
- const reste = liste().items.filter(x => !x.ok).length, cuit = pl.d.length && pl.d.every(id => pl.k.includes(id));
- const cur = !pl.d.length ? 0 : cuit ? 3 : reste ? 1 : 2;
- return `<ol class="ux-steps" aria-label="Étapes de la semaine">${['Choisir', 'Acheter', 'Cuisiner', 'Manger'].map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"${i === cur ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`;
+ const cur = etapeCur(pl);
+ return `<ol class="ux-steps" aria-label="Étapes de la semaine">${['Choisir', 'Acheter', 'Cuisiner', 'Manger'].map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"><button data-rp="etape" data-v="${i}"${i === cur ? ' aria-current="step"' : ''} aria-label="Étape ${i + 1} : ${l}${i === cur ? ' (en cours)' : ''}">${l}</button></li>`).join('')}</ol>`;
 }
 function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
@@ -336,12 +342,13 @@ function view() {
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-imp" data-rp="imp">${svg(IC.book, 18)} Importer une recette depuis un lien<small>TikTok, Instagram, Marmiton…</small></button></div>`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
-  const reste = liste().items.filter(x => !x.ok).length, cur = pl.d.every(id => pl.k.includes(id)) ? 3 : reste ? 1 : 2;
+  const reste = liste().items.filter(x => !x.ok).length, cur = etapeCur(pl);
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
   h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${`<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
-  ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button><button class="grow" data-rp="cookplan">Plan de cuisson</button></div>`
+  ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><button class="big tf-next" data-rp="etape" data-v="2">${svg(IC.check, 18)} Courses faites, je passe à Cuisiner</button><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
+   : !pl.d.every(id => pl.k.includes(id)) ? `<p class="mut" style="margin:12px 0 0">Coche « J’ai cuisiné » sur chaque plat prêt, ou lance le plan de cuisson.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="cookplan">Plan de cuisson</button><button class="grow" data-rp="etape" data-v="2">Revenir à Cuisiner</button></div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
   h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -538,6 +545,7 @@ document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
  const a = b.dataset.rp, m = MM();
  if (a === 'pick') openPick();
+ else if (a === 'etape') { const v = +b.dataset.v, pl = plan(); if (!v || !pl.d.length) { openPick(); return; } if (v === 3 && pl.d.every(id => pl.k.includes(id))) return; m?.setMany?.({ [`mxet.${pl.wk}`]: v }); }
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }

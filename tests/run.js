@@ -240,6 +240,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-ux=kclose]'); o.pastille = !!q('#uxtm'); click('#uxtm'); o.rouvert = !!q('#uxk.on') && document.querySelectorAll('.ux-tr').length === 2;
    click('.ux-tr [data-ux=tdel]'); o.un = document.querySelectorAll('.ux-tr').length;
    const wk = RP.weekKey(); MM.S.mxmp = { [wk]: { d: ids, c: 'midi', k: [] } }; MM.S.mxl = { x: { n: 'Pain', ok: false } };
+   const app = q('#app'); app.innerHTML = RP.view(); o.cur1 = q('.ux-steps [aria-current]')?.textContent; click('[data-rp=etape][data-v="2"].tf-next'); app.innerHTML = RP.view(); o.cur2 = q('.ux-steps [aria-current]')?.textContent; o.p2 = q('#app .card button.p.big')?.textContent || '';
+   click('.ux-steps [data-v="1"]'); app.innerHTML = RP.view(); o.cur3 = q('.ux-steps [aria-current]')?.textContent; app.innerHTML = '';
    click('[data-ux=kclose]'); const h = document.createElement('div'); h.innerHTML = RP.view(); o.btns = h.querySelectorAll('[data-rp=cuit]').length;
    UX.cook(ids); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
    return o; });
@@ -249,6 +251,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('+1 min ajoute une minute', r.plus[0] !== r.plus[1], r.plus.join(' → '));
   check('fermé : pastille qui rouvre le plan avec les minuteurs', r.pastille && r.rouvert);
   check('on arrête un minuteur', r.un === 1, r.un);
+  check('étapes touchables : « Courses faites » passe à Cuisiner, on peut revenir', r.cur1 === 'Acheter' && r.cur2 === 'Cuisiner' && /Plan de cuisson/.test(r.p2) && r.cur3 === 'Acheter', [r.cur1, r.cur2, r.p2, r.cur3].join(' / '));
   check('« J’ai cuisiné » visible même s’il reste des courses', r.btns === 2, r.btns);
   check('fin du plan : « J’ai cuisiné » coche tous les plats', /J’ai cuisiné/.test(r.fin) && r.k === 2, r.fin + ' ' + r.k);
   check('minuteurs : aucune erreur', errs.length === 0, errs.join(' | '));
