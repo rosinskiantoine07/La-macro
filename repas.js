@@ -312,7 +312,7 @@ const IC = {
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
- chev: '<path d="m9 6 6 6-6 6"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
@@ -473,6 +473,44 @@ function openRec(id, from) {
 }
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null, IMP = null;
+/* Cuit ou cru : poids cuit → poids cru (riz ×2,6, pâtes ×2,3, viande −25 %…). 1 = pas de différence, le choix n'est pas proposé */
+const CUISSON = [[/\b(cuit|cuite|cuits|cuites|conserve|roti|rotie|grille|grillee|cuisine|puree|compote|surgele)\b/, 1], [/\briz\b/, 2.6], [/\b(pates|spaghetti|tagliatelle|penne|coquillette|macaroni|nouille|lasagne|gnocchi)/, 2.3],
+ [/\b(quinoa|boulgour|semoule|couscous|ble|epeautre|sarrasin|orge|millet|polenta)\b/, 2.5], [/\b(lentille|pois chiche|haricot (rouge|blanc|sec)|flageolet|pois casse|feve)/, 2.5], [/\bflocons? d.avoine\b/, 3],
+ [/\b(poulet|dinde|boeuf|porc|veau|agneau|canard|steak|hache|escalope|saucisse|merguez|chipolata|filet mignon|cote|roti|lardon|jambon cru|viande)/, 0.75],
+ [/\b(saumon|thon frais|cabillaud|colin|merlu|lieu|truite|dorade|bar|sardine|maquereau|crevette|poisson|calamar|moule|gambas)/, 0.8], [/\bchampignon/, 0.6], [/\bepinard/, 0.8],
+ [/\b(courgette|aubergine|poivron|brocoli|chou|haricot vert|carotte|oignon|poireau|tomate fraiche|petits? pois|butternut|potiron|potimarron|celeri|navet|asperge)/, 0.9]];
+const cuisF = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); for (const [re, f] of CUISSON) if (re.test(t)) return f; return 1; };
+/* grammes crus d'une ligne (ce que l'app garde pour la liste de courses et les calculs) */
+const gCru = r => { const g = +String(r.g).replace(',', '.') || 0; return r.c ? g / cuisF(r.n) : g; };
+const ingNew = (round) => { const ing = {}; NEW.rows.forEach(r => { const g = gCru(r); if (ING[r.n] && g > 0) ing[r.n] = (ing[r.n] || 0) + g; }); if (round) for (const n in ing) ing[n] = Math.round(ing[n]); return ing; };
+/* Recherche d'ingrédients en tapant : ingrédients des plats puis aliments courants (accents, pluriels et une faute tolérés) */
+let ICAT = null;
+const icat = () => ICAT || (ICAT = [...Object.keys(ING).map(n => ({ name: n, ing: 1 })), ...(window.ALIM || []).filter(a => !ING[a[0]]).map(a => ({ name: a[0], a }))]);
+function iSearch(q) {
+ const N = window.MATCH?.norm || (t => nrm0(t).replace(/[^a-z0-9]+/g, ' ').trim()), qn = N(q); if (!qn) return [];
+ const qw = qn.split(' ').filter(Boolean), sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
+ const hits = []; icat().forEach((c, i) => { const n = N(c.name), ws = n.split(' '); let s = 0;
+  if (!qw.every(w => ws.some(x => x.startsWith(sg(w)) || sg(x) === sg(w)))) return;
+  s = (c.ing ? 4 : 0) + (n.startsWith(qn) ? 2 : ws[0].startsWith(sg(qw[0])) ? 1 : 0) - n.length / 100; hits.push({ c, s }); });
+ hits.sort((a, b) => b.s - a.s); let out = hits.map(h => h.c);
+ if (out.length < 4 && window.MATCH?.rank) { const fz = MATCH.rank(q, icat(), 8).filter(c => !out.includes(c)); out = [...out, ...fz]; }
+ return out.filter(c => !used.has(c.name)).slice(0, 8);
+}
+let ISUG = [];
+function iSugHTML(q) {
+ ISUG = iSearch(q); if (!String(q).trim()) return '';
+ if (!ISUG.length) return `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>`;
+ return ISUG.map((c, k) => { const v = c.ing ? ING[c.name] : [c.a[1], c.a[2]]; return `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}"><span class="grow">${esc(c.name)}</span><small class="mut">${Math.round(v[0])} kcal · ${String(Math.round(v[1] * 10) / 10).replace('.', ',')} g prot. /100 g</small></button></li>`; }).join('');
+}
+function iPick(k) {
+ const c = ISUG[k]; if (!c || !NEW) return;
+ if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; ICAT = null; }
+ const g = c.ing ? (ING[c.name][3] || 100) : (c.a[5] || 100);
+ NEW.rows = NEW.rows.filter(r => r.n); NEW.rows.push({ n: c.name, g: String(Math.round(g)) }); NEW.q = '';
+ sheetNew(); const i = $(`#rpm [data-rpi=g][data-i="${NEW.rows.length - 1}"]`); i?.focus(); i?.select?.();
+}
+const RP_RAY = n => { const t = nrm0(n); return /poulet|dinde|boeuf|porc|veau|agneau|steak|viande|saucisse|merguez|jambon|lardon/.test(t) ? 'Boucherie' : /saumon|thon|cabillaud|crevette|poisson|colin|sardine|maquereau/.test(t) ? 'Poissonnerie'
+ : /lait|yaourt|fromage|creme|beurre|oeuf|skyr|feta|mozzarella|emmental/.test(t) ? 'Frais' : /pomme|banane|tomate|salade|courgette|carotte|oignon|poivron|legume|fruit|champignon|epinard|brocoli|avocat|citron|ail|herbe/.test(t) ? 'Fruits et légumes' : 'Épicerie'; };
 /* Import d'une recette : lien (lu par le serveur) ou texte collé (description de la vidéo) */
 function sheetImp() {
  const s = $('#rpm .sheet'); if (!s) return;
@@ -503,23 +541,29 @@ async function impGo() {
 }
 function sheetNew() {
  const s = $('#rpm .sheet'); if (!s) return;
- const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; });
+ const ing = ingNew();
  const d = mkPlat('x', NEW.nom || 'Mon plat', autoTags(ing), 0, ing);
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Créer mon plat</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
   ${NEW.src ? `<p class="tf-impok">Recette lue depuis ${esc(NEW.src)}${NEW.por > 1 ? `, quantités divisées par ${NEW.por} portions` : ''}. Vérifie les ingrédients et les grammes${NEW.et?.length ? `, ${NEW.et.length} étapes gardées` : ''}.${NEW.nr?.length ? `<br><span class="mut">Non reconnus, à choisir dans la liste si besoin : ${esc(NEW.nr.join(', '))}</span>` : ''}</p>` : ''}
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
-  <p class="tf-lab">Ingrédients pour une portion (cru)</p>
-  ${NEW.rows.map((r, i) => `<div class="row tf-ir"><select data-rpi="n" data-i="${i}" aria-label="Ingrédient ${i + 1}"><option value="">Choisir…</option>${Object.keys(ING).sort((a, b) => a.localeCompare(b, 'fr')).map(n => `<option ${n === r.n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><input data-rpi="g" data-i="${i}" inputmode="numeric" value="${esc(r.g)}" placeholder="g" aria-label="Grammes"><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer l’ingrédient">${svg(IC.x, 16)}</button></div>`).join('')}
-  <button class="s" data-rp="addrow" style="margin-top:6px">${svg(IC.plus, 16)} Ajouter un ingrédient</button>
+  <p class="tf-lab">Ingrédients pour une portion</p>
+  ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
+  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="cuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="cuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
+  <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
+  <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
+  <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
   <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
- const k = i.dataset.rpi; if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
+ const k = i.dataset.rpi;
+ if (k === 'q') { NEW.q = i.value; const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
+ if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
+ if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-irn small'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`; }
  const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
- const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; }); const d = mkPlat('x', '', [], 0, ing);
+ const ing = ingNew(); const d = mkPlat('x', '', [], 0, ing);
  c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
 });
 let lastFocus = null;
@@ -551,13 +595,16 @@ document.addEventListener('click', async e => {
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
- else if (a === 'new') { NEW = { nom: '', rows: [{ n: '', g: '' }, { n: '', g: '' }, { n: '', g: '' }] }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'new') { NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
  else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
- else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
- else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
- else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
+ else if (a === 'addrow') { sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'ipick') iPick(+b.dataset.k);
+ else if (a === 'nrq') { NEW.q = NEW.nr[+b.dataset.k] || ''; sheetNew(); const i = $('#rpis'); i?.focus(); }
+ else if (a === 'cuit') { const r = NEW.rows[+b.dataset.i]; if (!r) return; r.c = b.dataset.v === '1'; sheetNew(); $(`#rpm [data-rp=cuit][data-i="${b.dataset.i}"][data-v="${b.dataset.v}"]`)?.focus(); }
+ else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'savenew') { const ing = ingNew(true);
   const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
@@ -603,6 +650,8 @@ document.addEventListener('change', e => {
  MM()?.setMany?.({ [`mxlc.${plan().wk}.${b.dataset.k}`]: b.checked ? 1 : undefined });
 });
 document.addEventListener('keydown', e => {
+ if (e.target.id === 'rpis') { if (e.key === 'Enter') { e.preventDefault(); if (ISUG.length && NEW?.q?.trim()) iPick(0); return; } if (e.key === 'ArrowDown') { e.preventDefault(); $('#rpis-0')?.focus(); return; } if (e.key === 'Escape' && NEW?.q) { e.preventDefault(); e.stopPropagation(); NEW.q = ''; e.target.value = ''; $('#rpisl').innerHTML = ''; return; } }
+ if (e.target.classList?.contains('tf-isug') && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const k = +e.target.dataset.k + (e.key === 'ArrowDown' ? 1 : -1); (k < 0 ? $('#rpis') : $(`#rpis-${k}`))?.focus(); return; }
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();

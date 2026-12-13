@@ -508,7 +508,15 @@ button svg{vertical-align:-4px}
 .tf-day-l li b{font-size:var(--t-s);font-weight:600;white-space:nowrap}
 .tf-tot{margin:10px 0 0;font-size:var(--t-s)}
 /* Créer mon plat */
-.tf-ir{margin-bottom:8px}.tf-ir select{flex:1}.tf-ir input{width:84px;flex:none;text-align:right}
+.tf-ir{margin-bottom:8px;padding:8px 10px;border-radius:14px;background:var(--fill)}.tf-ir .row{align-items:center;gap:8px}.tf-ir select{flex:1}.tf-ir input{width:76px;flex:none;text-align:right}
+.tf-irn{font-weight:600;min-width:0;overflow-wrap:anywhere}.tf-irn small{display:block;font-weight:400;font-size:var(--t-xs,.8em)}.tf-g{color:var(--mut);margin-left:-4px}
+.tf-cc{display:flex;gap:6px;margin-top:6px}.tf-cc button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--bd);background:transparent;color:inherit;font:inherit;font-size:var(--t-s)}
+.tf-cc button[aria-pressed=true]{background:var(--pri);border-color:transparent;color:var(--onp,#fff);font-weight:600}
+.tf-is{margin:10px 0 4px}.tf-isw{display:flex;align-items:center;gap:8px;border-radius:14px;padding:0 12px;border:1.5px solid var(--pri);background:var(--card,transparent)}.tf-isw svg{flex:none;color:var(--mut)}
+.tf-isw input,.tf-isw input:focus{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;min-height:46px;font:inherit;color:inherit;outline:none;padding:0;width:auto}.tf-isw:focus-within{box-shadow:0 0 0 3px rgba(31,107,76,.25)}
+.tf-isl{list-style:none;margin:4px 0 0;padding:0}.tf-isl li{margin:0}.tf-isug{display:flex;width:100%;align-items:center;gap:8px;text-align:left;min-height:46px;padding:8px 12px;border:0;border-bottom:1px solid rgba(127,127,127,.15);background:transparent;color:inherit;font:inherit}
+.tf-isug small{flex:none;font-size:var(--t-xs,.78em)}.tf-isug:active,.tf-isug:focus-visible{background:rgba(31,107,76,.1)}.tf-isno{padding:10px 12px;font-size:var(--t-s)}
+.tf-nrq{font-size:var(--t-s);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tf-chip{border:1px solid var(--bd);background:transparent;color:inherit;border-radius:999px;padding:6px 10px;font:inherit;font-size:var(--t-s)}
 .tf-calc{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--pri2);color:var(--pri)}
 .tf-lib li{position:relative}.tf-lib li .tf-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto;background:none;border:0;padding:8px}.tf-lib li:has(.tf-del)>button:first-child{padding-right:44px}
 #rpm .sheet{background:var(--card)}#toast{z-index:40}
