@@ -248,12 +248,14 @@ function offToFood(p, code) {
   serving: num(p.serving_quantity), servingLabel: String(p.serving_size || '').slice(0, 40), src: 'off', missing: kc == null
  };
 }
+const tfetch = (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).finally(() => clearTimeout(t)); };
 const codeVars = c => { const v = [c]; if (c.length === 12) v.push('0' + c); if (c.length === 13 && c[0] === '0') v.push(c.slice(1)); if (c.length === 14 && c[0] === '0') v.push(c.slice(1)); return v; };
 async function offProduct(code) {
  // essaie aussi l'autre écriture du même code (12 ou 13 chiffres) ; garde la fiche la plus complète
  let best = null;
  for (const c of codeVars(code)) {
-  const r = await fetch(`${OFF}/api/v2/product/${encodeURIComponent(c)}.json?fields=${OFF_FIELDS}`);
+  if (!navigator.onLine) throw new Error('hors ligne');
+  const r = await tfetch(`${OFF}/api/v2/product/${encodeURIComponent(c)}.json?fields=${OFF_FIELDS}`, 8000);
   if (r.status === 404) continue;
   if (!r.ok) { if (best) break; throw new Error('Open Food Facts ne répond pas (' + r.status + ')'); }
   const j = await r.json(); if (j.status !== 1 || !j.product) continue;
@@ -265,7 +267,6 @@ async function offProduct(code) {
 /* Recherche en ligne : le moteur rapide d'Open Food Facts (search-a-licious) d'abord, l'ancien en secours.
    Résultats gardés 7 jours sur le téléphone : la même recherche revient tout de suite. */
 const OFFQ = (() => { try { return JSON.parse(localStorage.getItem('mx:offq')) || {}; } catch (e) { return {}; } })();
-const tfetch = (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal }).finally(() => clearTimeout(t)); };
 async function offFast(q) {
  const r = await tfetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=fr&page_size=40&fields=${OFF_FIELDS}`, 6000);
  if (!r.ok) throw new Error('Recherche indisponible (' + r.status + ')');
@@ -278,6 +279,7 @@ async function offSlow(q) {
 }
 async function offSearch(q) {
  const k = norm(q).trim(), c = OFFQ[k]; if (c && Date.now() - c.t < 7 * 864e5) return c.r;
+ if (!navigator.onLine) { if (c) return c.r; throw new Error('hors ligne'); }
  let r; try { r = await offFast(q); if (!r.length) r = await offSlow(q); } catch (e) { r = await offSlow(q); }
  // les produits dont le nom contient tous les mots cherchés d'abord
  const w = k.split(/\s+/).filter(Boolean), sc = f => { const s = norm(f.name + ' ' + f.brand); return w.filter(x => s.includes(x)).length * 2 + (norm(f.name).startsWith(w[0] || '') ? 1 : 0); };
@@ -1029,7 +1031,7 @@ let oT = 0;
 function runOff(silent) {
  const q = (SH?.q || '').trim(); if (!q || busy) return; busy = true; const l0 = $('#mxl'); if (l0) l0.innerHTML = list();
  offSearch(q).then(r => { if (!SH || (SH.q || '').trim() !== q) return; SH.off = r; if (!r.length && !silent) toast('Aucun produit trouvé en ligne'); })
-  .catch(() => { if (!silent) toast('La recherche en ligne ne répond pas, réessaie plus tard'); })
+  .catch(() => { if (!silent) toast(navigator.onLine ? 'La recherche en ligne ne répond pas, réessaie plus tard' : 'Hors ligne : la recherche en ligne reviendra avec le réseau. Tes aliments et le drive restent cherchables.'); })
   .finally(() => { busy = false; const l = $('#mxl'); if (l && SH) l.innerHTML = list(); });
 }
 function list() {

@@ -55,23 +55,66 @@ const loadSB = () => window.supabase ? Promise.resolve(window.supabase) : new Pr
 let S = null, CODE = null, store = null;
 // api : { get, patch(ops), url, key, chan } — ancien espace par code (Menu Maison) ou serveur Toque & Forme (comptes)
 const codeApi = code => ({ get: () => rpc('nc_get', { p_code: code }), patch: ops => rpc('nc_patch', { p_code: code, p_ops: ops }), url: SUPA_URL, key: SUPA_KEY, chan: 'ch:' + normCode(code) });
+/* Hors ligne (supermarché, salle de sport) : la dernière copie du foyer est gardée sur le téléphone (IndexedDB)
+   et les modifications faites sans réseau attendent dans une file (localStorage) puis partent au retour du réseau. */
+const IDB = (() => { let db = null; const open = () => db || (db = new Promise((ok, ko) => { const r = indexedDB.open('tf-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }));
+ const tx = (m, f) => open().then(d => new Promise((ok, ko) => { const t = d.transaction('d', m), q = f(t.objectStore('d')); t.oncomplete = () => ok(q?.result); t.onerror = () => ko(t.error); }));
+ return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => {}), del: k => tx('readwrite', s => s.delete(k)).catch(() => {}) }; })();
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('réseau trop lent')), ms))]);
+const isNet = e => !navigator.onLine || /fetch|network|réseau|load failed|timeout|abort/i.test(e?.message || '');
+let OFFLINE = false;
+function setOffline(v, queued) {
+ if (OFFLINE === v) return; OFFLINE = v; document.documentElement.classList.toggle('tf-off', v);
+ if (v) toast('Hors ligne : tout reste utilisable, tes changements partiront au retour du réseau');
+ else if (queued) toast('Réseau revenu : modifications enregistrées');
+}
 async function supaStore(code, cb, api = codeApi(code)) {
- let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
- const r = await api.get(); if (r) { d = r.data; rev = r.rev; }
- const pull = async () => { if (busy) return; const r = await api.get().catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
+ const CK = 'doc:' + api.chan, QK = 'tf_q:' + api.chan;
+ let d = null, rev = 0, busy = 0, ch = null, flushing = null, sent = 0;
+ let Q = (() => { try { return JSON.parse(LS.get(QK)) || []; } catch (e) { return []; } })();
+ const saveQ = () => Q.length ? LS.set(QK, JSON.stringify(Q)) : LS.del(QK);
+ const apply = (o, ops) => ops.forEach(x => x.d ? delPath(o, x.p) : setPath(o, x.p, x.v));
+ const keep = () => IDB.set(CK, { d, rev });
+ const cached = await IDB.get(CK);
+ try {
+  const r = await (cached ? withTimeout(api.get(), 6000) : api.get());
+  if (r) { d = r.data || {}; rev = r.rev; Q.forEach(ops => apply(d, ops)); keep(); } else if (cached) IDB.del(CK);
+ } catch (e) {
+  if (!cached || !isNet(e)) throw e;
+  d = cached.d; rev = cached.rev; setOffline(true);
+ }
+ const flush = () => flushing || (flushing = (async () => {
+  while (Q.length) {
+   if (!navigator.onLine) { setOffline(true); return false; }
+   const prev = rev;
+   try { const nr = await withTimeout(api.patch(Q[0]), 15000); rev = nr !== prev + 1 ? -1 : nr; Q.shift(); saveQ(); sent++; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }
+   catch (e) { if (isNet(e)) { setOffline(true); return false; } toast('Modification refusée par le serveur : ' + e.message); Q.shift(); saveQ(); }
+  }
+  setOffline(false, sent); sent = 0; keep(); return true;
+ })().finally(() => { flushing = null; }));
+ const pull = async () => {
+  if (busy || flushing) return;
+  if (Q.length && !(await flush())) return;
+  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); return null; });
+  if (!r) return; setOffline(false);
+  if (r.rev !== rev && !Q.length && !busy) { d = r.data; rev = r.rev; keep(); cb(structuredClone(d)); }
+ };
  const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
  return {
   exists: () => !!d,
-  start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
+  start: () => {
+   cb(structuredClone(d)); live(); setInterval(pull, 30000);
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+   addEventListener('online', () => pull()); addEventListener('offline', () => setOffline(true));
+   if (Q.length || OFFLINE) pull();
+  },
   setMany: o => {
    // garde-fou : l'appli ne touche jamais aux menus, à la liste ni aux plats
    const bad = Object.keys(o).filter(p => !/^mx[a-z]*\./.test(p)); if (bad.length) { console.warn('Écriture refusée', bad); return Promise.resolve(); }
    const ops = Object.entries(o).map(([p, v]) => v === undefined ? { p, d: true } : { p, v });
-   Object.entries(o).forEach(([p, v]) => v === undefined ? delPath(d, p) : setPath(d, p, v)); cb(structuredClone(d)); busy++;
-   q = q.then(() => { const prev = rev; return api.patch(ops).then(nr => { rev = nr !== prev + 1 ? -1 : nr; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }); })
-    .catch(() => toast('Pas de connexion : la dernière modification n’est pas enregistrée'))
-    .finally(() => { busy--; if (rev === -1) pull(); });
-   return q;
+   apply(d, ops); cb(structuredClone(d));
+   Q.push(ops); saveQ(); keep(); busy++;
+   return flush().finally(() => { busy--; if (rev === -1 && !Q.length) pull(); });
   }
  };
 }
@@ -212,7 +255,7 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
@@ -344,6 +387,8 @@ function oauthReturn() {
 }
 const oldCode = () => LS.get('lm_code');
 async function afterLogin(msg) {
+ // foyer déjà connu : on l'ouvre tout de suite (copie du téléphone si pas de réseau), la vérification complète ne sert qu'en cas de souci
+ if (FOYER && !LS.get('tf_join') && !msg) { try { return await connectTF(FOYER); } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } } }
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Connexion…</div>';
  try {
   const inv = LS.get('tf_join'); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
@@ -381,8 +426,10 @@ async function tfInvite() {
  const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${location.origin}${location.pathname}#rejoindre=${c}`;
  return { code: c.replace(/(.{5})(?=.)/, '$1-'), link };
 }
-function tfLogout(silent) { LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) location.reload(); }
-async function tfDelete() { await trpc('tf_delete_account'); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
+// déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
+const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
+function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
+async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
