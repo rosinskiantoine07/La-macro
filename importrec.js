@@ -92,8 +92,9 @@ function parse(d, ING) {
  return { titre: /^ingr|^recette$/i.test(ti) ? '' : ti, portions: p, rows: Object.entries(rows).map(([n, g]) => ({ n, g: String(Math.round(g / p)) })), nr: [...new Set(nr.map(nomNr).filter(Boolean))].slice(0, 5), nut, et: et.map(s => s.replace(/\s+/g, ' ').slice(0, 300)) };
 }
 async function fetchRec(url) {
- const f = window.MM?.fn; if (!f?.url) throw new Error('hors-ligne');
- const r = await fetch(`${f.url}/functions/v1/recette`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
+ const f = window.MM?.fn; if (!f?.url || !navigator.onLine) throw new Error('hors-ligne');
+ const ac = new AbortController(); setTimeout(() => ac.abort(), 25000);
+ const r = await fetch(`${f.url}/functions/v1/recette`, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
  const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
 }
 /* Photo (capture d'écran) de la description : lecture du texte sur le téléphone (Tesseract, comme pour le drive) */

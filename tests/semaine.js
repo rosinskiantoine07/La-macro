@@ -1,0 +1,155 @@
+/* Test de bout en bout de Toque & Forme, dans la vraie app (index.html) avec un faux serveur :
+   une semaine complète (choisir les plats → courses → plan de cuisson → journal), une séance de muscu,
+   puis tout hors ligne (rechargement sans réseau, modifications gardées et envoyées au retour du réseau).
+   Lancer : node tests/semaine.js   (Playwright + Chrome, comme tests/run.js ; openssl pour le certificat local) */
+const path = require('path'), fs = require('fs'), https = require('https'), os = require('os'), { execSync } = require('child_process');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const ROOT = path.resolve(__dirname, '..');
+const chrome = ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+let ok = 0, ko = 0;
+const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+
+// Serveur https local (le service worker n'est installé qu'en https)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-')), key = path.join(tmp, 'k.pem'), cert = path.join(tmp, 'c.pem');
+execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout "${key}" -out "${cert}" -days 1 -subj /CN=localhost`, { stdio: 'ignore' });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+ const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'https://x').pathname));
+ if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+ r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+
+// Faux serveur Supabase : un foyer, lecture (tf_get) et écritures par chemins (tf_patch)
+let wk = '', OFF = false;
+let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
+const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
+const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
+async function fakeSupa(route) {
+ if (OFF) return route.abort('internetdisconnected');
+ const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
+ const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
+ if (u.pathname.includes('/auth/v1/')) return json({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { email: 'test@exemple.fr' }, external: {} });
+ if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
+ if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
+ if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; patches++; return json(DOC.rev); }
+ if (f === 'recette') return json({ erreur: 'site' }, 400);
+ return json(null);
+}
+
+(async () => {
+ await new Promise(r => srv.listen(0, '127.0.0.1', r));
+ const URL0 = `https://localhost:${srv.address().port}/index.html`;
+ const b = await pw.chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), args: ['--ignore-certificate-errors'] });
+ const ctx = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'allow', locale: 'fr-FR' });
+ await ctx.route(/supabase\.co/, fakeSupa);
+ await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
+ await ctx.routeWebSocket?.(/supabase\.co/, () => {});
+ await ctx.addInitScript(() => {
+  if (localStorage.getItem('tf_sess')) return;
+  localStorage.setItem('tf_sess', JSON.stringify({ at: 'x', rt: 'y', exp: Date.now() + 864e5, email: 'test@exemple.fr' }));
+  localStorage.setItem('tf_foyer', 'f1'); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour');
+ });
+ const p = await ctx.newPage(), errs = [];
+ await p.clock.setSystemTime(new Date('2026-12-15T12:30:00')); // un mardi midi : semaine en cours, repas prévu au journal
+ p.on('pageerror', e => errs.push(e.message));
+ const tab = async t => { await p.click(`nav [data-lm=tab][data-t=${t}]`); await p.waitForTimeout(250); };
+ const txt = async () => (await p.textContent('#app')).replace(/\s+/g, ' ');
+ const sheetOpen = () => p.$('.sheet.on, [role=dialog].on');
+
+ console.log('Ouverture');
+ await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 });
+ check('l’app s’ouvre sur Aujourd’hui avec le profil', /Aujourd/.test(await p.textContent('header h1')), await p.textContent('header h1'));
+ await p.waitForFunction(() => navigator.serviceWorker?.controller || navigator.serviceWorker?.ready.then(() => true), null, { timeout: 15000 }).catch(() => {});
+
+ console.log('1. Choisir les plats de la semaine');
+ await tab('repas');
+ await p.click('[data-rp=pick]');
+ await p.waitForSelector('#rpm [data-rp=tog]');
+ const ids = await p.$$eval('#rpm [data-rp=tog]', l => l.slice(0, 3).map(x => x.dataset.id));
+ for (const id of ids) await p.click(`#rpm [data-rp=tog][data-id="${id}"]`);
+ await p.click('#rpm [data-rp=ok]'); await p.waitForTimeout(400);
+ wk = Object.keys(DOC.data.mxmp || {})[0] || '';
+ check('3 plats choisis et enregistrés sur le serveur', JSON.stringify(DOC.data.mxmp?.[wk]?.d) === JSON.stringify(ids), JSON.stringify(DOC.data.mxmp));
+ check('Repas propose la liste de courses', /à acheter/.test(await txt()));
+
+ console.log('2. Courses');
+ await tab('courses');
+ const items = await p.$$('#app [data-rp=chk]');
+ check('la liste de courses contient les ingrédients des plats', items.length >= 5, items.length);
+ const ks = await p.$$eval('#app [data-rp=chk]', l => l.slice(0, 3).map(x => x.dataset.k));
+ for (const k of ks) { await p.click(`#app [data-rp=chk][data-k="${k}"]`); await p.waitForTimeout(150); }
+ await p.waitForTimeout(300);
+ check('articles cochés enregistrés', Object.keys(DOC.data.mxlc?.[wk] || {}).length >= 3, JSON.stringify(DOC.data.mxlc));
+
+ console.log('3. Cuisiner avec le plan de cuisson');
+ await tab('repas');
+ const et = await p.$('[data-rp=etape][data-v="2"]'); if (et) await et.click(); await p.waitForTimeout(300);
+ const plan = await p.$('[data-rp=cookplan]');
+ check('bouton « Plan de cuisson » présent', !!plan);
+ if (plan) {
+  await plan.click(); await p.waitForSelector('#uxk', { state: 'visible', timeout: 5000 }).catch(() => {});
+  const nb = await p.$$eval('#uxk [data-ux]', l => l.map(x => x.dataset.ux));
+  check('le plan de cuisson s’ouvre', nb.length > 0, JSON.stringify(nb));
+  for (let i = 0; i < 40 && !(await p.$('#uxk [data-ux=kdone]')); i++) { const n = await p.$('#uxk [data-ux=knext]'); if (!n) break; await n.click(); await p.waitForTimeout(80); }
+  const fini = await p.$('#uxk [data-ux=kdone]');
+  check('dernière étape : « J’ai cuisiné, c’est fini »', !!fini, JSON.stringify(await p.$$eval('#uxk [data-ux]', l => l.map(x => x.dataset.ux))));
+  if (fini) { await fini.click(); await p.waitForTimeout(400); }
+  check('les 3 plats sont marqués cuisinés', (DOC.data.mxmp?.[wk]?.k || []).length === 3, JSON.stringify(DOC.data.mxmp?.[wk]?.k));
+ }
+
+ console.log('4. Journal');
+ await tab('jour');
+ const noms = await p.evaluate(ids => ids.map(id => RP.byId(id)?.nom), ids);
+ const jt = await txt();
+ check('le plat prévu ce midi arrive tout seul dans le journal', noms.some(n => n && jt.includes(n)), JSON.stringify(noms) + ' / ' + jt.slice(0, 200));
+
+ console.log('5. Séance de muscu libre');
+ await tab('muscu');
+ await p.click('[data-mu=mv][data-v=libre]');
+ await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]');
+ await p.fill('[data-lq]', 'squat'); await p.waitForTimeout(150);
+ await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
+ await p.fill('[data-li=kg][data-k="0"]', '60'); await p.fill('[data-li=r][data-k="0"]', '8').catch(() => {});
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
+ await p.click('[data-mu=lend]'); await p.waitForTimeout(500);
+ const ml = Object.values(DOC.data.mxml?.a || {});
+ check('séance libre enregistrée sur le serveur (2 séries à 60 kg)', ml.length === 1 && ml[0].sets === 2 && ml[0].kg === 60, JSON.stringify(ml));
+
+ console.log('6. Hors ligne');
+ const avant = patches;
+ OFF = true; await ctx.setOffline(true);
+ await p.reload(); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }).catch(() => {});
+ check('sans réseau, l’app se rouvre (copie du téléphone)', !!(await p.$('nav [data-lm=tab]')), (await txt()).slice(0, 120));
+ check('pastille « Hors ligne » visible', await p.$eval('.tf-offp', e => getComputedStyle(e).display !== 'none').catch(() => false));
+ await tab('courses');
+ const n0 = Object.keys(DOC.data.mxl || {}).length;
+ await p.fill('#rpadd', 'Bananes'); await p.click('[data-rp=add]'); await p.waitForTimeout(300);
+ check('hors ligne : l’article ajouté s’affiche tout de suite', /Bananes/.test(await txt()));
+ const q = await p.evaluate(() => Object.keys(localStorage).filter(k => k.startsWith('tf_q:')).map(k => JSON.parse(localStorage.getItem(k)).length));
+ check('hors ligne : l’ajout attend dans la file', q[0] >= 1 && patches === avant, JSON.stringify(q));
+ await p.reload(); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }).catch(() => {});
+ check('hors ligne : rien n’est perdu en rechargeant', /Bananes/.test(await txt()) && await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('tf_q:'))));
+ for (const t of ['jour', 'repas', 'muscu', 'courses']) { await tab(t); }
+ check('hors ligne : tous les onglets s’ouvrent', /Courses/.test(await p.textContent('header h1')));
+ await tab('muscu'); await p.click('[data-mu=mv][data-v=libre]');
+ await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]'); await p.fill('[data-lq]', 'pompes'); await p.waitForTimeout(150);
+ await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.waitForTimeout(300);
+ check('hors ligne : une séance de muscu s’enregistre quand même', /Séance enregistrée|record/i.test(await p.textContent('#toast')), await p.textContent('#toast'));
+ OFF = false; await ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event('online')));
+ await p.waitForTimeout(1500);
+ check('réseau revenu : la modification part sur le serveur', Object.values(DOC.data.mxl || {}).some(x => x.n === 'Bananes') && Object.keys(DOC.data.mxl).length === n0 + 1, JSON.stringify(DOC.data.mxl));
+ check('réseau revenu : la séance hors ligne est arrivée', Object.values(DOC.data.mxml?.a || {}).length === 2, Object.values(DOC.data.mxml?.a || {}).length);
+ check('réseau revenu : la file est vide', await p.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('tf_q:'))));
+ check('réseau revenu : la pastille disparaît', await p.$eval('.tf-offp', e => getComputedStyle(e).display === 'none').catch(() => true));
+ console.log('7. Réseau très lent (une barre au supermarché)');
+ let lent = true; await ctx.route(/supabase\.co/, async r => { if (lent) await new Promise(x => setTimeout(x, 20000)); return r.fallback(); });
+ const t0 = Date.now(); await p.reload(); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }).catch(() => {});
+ const dt = Date.now() - t0; lent = false;
+ check('serveur qui ne répond pas : l’app s’ouvre quand même en moins de 10 s', !!(await p.$('nav [data-lm=tab]')) && dt < 10000, dt + ' ms');
+ check('aucune erreur JavaScript', errs.length === 0, errs.join(' | '));
+
+ await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
+ console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

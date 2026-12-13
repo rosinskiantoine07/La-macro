@@ -865,3 +865,7 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 .tf-reveal .tf-ring .v{animation:tfring .9s .45s ease-out backwards}
 @keyframes tfring{from{stroke-dashoffset:345.6}}
 .tf-ring text{fill:#fff;font:700 30px var(--fd)}
+
+/* Hors ligne : petite pastille discrète dans l'en-tête (les changements attendent le réseau) */
+.tf-offp{display:none;align-self:center;padding:3px 9px;border-radius:999px;font-size:var(--t-s,13px);font-weight:600;color:var(--warn,#8a5a00);background:color-mix(in srgb,var(--warn,#8a5a00) 14%,transparent)}
+html.tf-off .tf-offp{display:inline-flex}
