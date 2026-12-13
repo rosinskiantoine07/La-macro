@@ -190,7 +190,7 @@ function draw() {
   s.innerHTML = head(esc(p.name)) + `<p class="mut" style="margin-top:-4px">${p.st === 'exact' ? 'Valeurs exactes' + (p.fp.src === 'moi' ? ' (saisies)' : ' (Open Food Facts)') : p.st === 'check' ? 'À vérifier' : p.st === 'avg' ? 'Valeurs moyennes du type de produit' : 'Pas encore de valeurs'}${v ? ` · ${r0(v.kcal)} kcal · P ${r0(v.p)} · G ${r0(v.c)} · L ${r0(v.f)} pour 100 g` : ''}</p>
   <div class="row"><input id="drq" type="search" value="${esc(clean(p.name))}" autocomplete="off"><button class="p mx-ib" data-dr="search">${ic(I.search, 16)}Chercher</button></div>
   <div id="drres">${SHT.res ? cands(SHT.res) : ''}</div>
-  <div class="row" style="margin-top:10px"><input id="drean" inputmode="numeric" placeholder="Ou le code-barres (chiffres)" autocomplete="off"><button data-dr="ean">OK</button></div>
+  <div class="row" style="margin-top:10px"><input id="drean" inputmode="numeric" placeholder="Ou le code-barres (chiffres)" autocomplete="off"><button data-dr="ean">Chercher</button></div>
   <details style="margin-top:12px"><summary class="mut">Saisir les valeurs de l’étiquette</summary>
   <form id="drf" class="mx-form" style="margin-top:8px"><label>Énergie (kcal)<input name="kcal" inputmode="decimal" value="${v ? r0(v.kcal) : ''}"></label><label>Protéines (g)<input name="p" inputmode="decimal" value="${v ? v.p : ''}"></label><label>Glucides (g)<input name="c" inputmode="decimal" value="${v ? v.c : ''}"></label><label>Lipides (g)<input name="f" inputmode="decimal" value="${v ? v.f : ''}"></label><button class="p w" type="submit">Enregistrer pour le foyer</button></form></details>
   ${p.fp ? '<button class="big tf-dang" data-dr="reset" style="margin-top:12px">Revenir aux valeurs moyennes</button>' : ''}`;

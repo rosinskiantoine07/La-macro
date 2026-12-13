@@ -987,7 +987,7 @@ function drawSheet() {
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
-  <div class="row"><input id="mxean" inputmode="numeric" placeholder="Ou tape les chiffres" autocomplete="off"><button class="p" data-mx="ean">OK</button></div>
+  <div class="row"><input id="mxean" inputmode="numeric" placeholder="Ou tape les chiffres" autocomplete="off"><button class="p" data-mx="ean">Chercher</button></div>
   <label class="mx-file" style="margin-top:8px"><button tabindex="-1" style="width:100%;pointer-events:none">Lire depuis une photo</button><input type="file" id="mxph" accept="image/*" multiple></label>
   <p class="mx-fine">Plusieurs produits ? Prends-les ensemble en photo, codes-barres visibles : je les lis tous et tu les ajoutes en une fois.</p>
   <p class="mx-fine">Produits trouvés dans Open Food Facts, la base libre et collaborative. Chaque produit scanné reste ensuite disponible sans connexion.</p>`;
@@ -1007,7 +1007,7 @@ function drawSheet() {
  else if (SH.mode === 'pick') s.innerHTML = head('Profil') + vPick(false).replace('<div class="card">', '<div>');
  else if (SH.mode === 'form') s.innerHTML = sheetForm();
  else if (SH.mode === 'quick') { const q = SH.q || {}, i = (n, l, w) => `<label${w ? ' class="w"' : ''}>${l}<input name="${n}" ${n === 'name' ? '' : 'inputmode="decimal"'} value="${esc(q[n] ?? '')}" autocomplete="off"></label>`;
-  s.innerHTML = head('Ajout rapide') + `<p class="mut" style="margin-top:-4px">Pour un resto, un plat sans étiquette ou des macros déjà connues.</p><form id="mxqf" class="mx-form">${i('name', 'Nom (facultatif)', 1)}${i('kcal', 'Calories (kcal)')}${i('p', 'Protéines (g)')}${i('c', 'Glucides (g)')}${i('f', 'Lipides (g)')}<p class="mx-fine w" id="mxqk"></p></form>${mealSeg(SH.meal, 'qmeal')}<div class="bar">${SH.entryId ? '<button data-mx="del" class="mx-del">Supprimer</button>' : ''}<button class="p" data-mx="qsave">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>`; }
+  s.innerHTML = head('Ajout rapide') + `<p class="mut" style="margin-top:-4px">Pour un resto, un plat sans étiquette ou des macros déjà connues.</p><form id="mxqf" class="mx-form">${i('name', 'Nom (facultatif)', 1)}${i('kcal', 'Calories (kcal)')}${i('p', 'Protéines (g)')}${i('c', 'Glucides (g)')}${i('f', 'Lipides (g)')}<p class="mx-fine w" id="mxqk"></p></form>${mealSeg(SH.meal, 'qmeal')}<div class="bar"><button class="p" data-mx="qsave">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}`; }
  if (SH.mode === 'add') setTimeout(() => { if (!SH.q) return; const i = $('#mxq'); i?.focus(); i?.setSelectionRange?.(i.value.length, i.value.length); }, 30);
 }
 
@@ -1044,7 +1044,7 @@ function sheetEditMeal() {
  <div class="seg" style="margin:10px 0" role="group" aria-label="Repas proposé en premier">${MEALS.map(([k, n]) => `<button data-mx="emk" data-m="${k}" class="${m.k === k ? 'on' : ''}" aria-pressed="${m.k === k}">${n.replace('Petit-déjeuner', 'Matin')}</button>`).join('')}</div>
  <div class="mx-h4">Aliments</div>${m.items.map((e, i) => `<div class="mx-kv mx-emi"><span>${esc(e.name)}</span>${e.quick ? `<span class="mut">${fmt(mac(e).kcal)} kcal</span>` : `<label class="mx-emq"><input data-ei="${i}" inputmode="decimal" value="${e.pcs ? nb(e.pcs) : fmt(e.grams)}" aria-label="Quantité de ${esc(e.name)}"><span class="mut">${e.pcs ? esc(plural(e.pcs, e.ul)) : 'g'}</span></label>`}<button class="mx-x" data-mx="emdel" data-i="${i}" aria-label="Retirer ${esc(e.name)}">×</button></div>`).join('') || '<p class="mut">Plus aucun aliment.</p>'}
  <p class="mx-fine">Pour ajouter un aliment : ajoute-le dans ton journal, puis remets le repas en favori sous le même nom.</p>
- <div class="bar"><button data-mx="delmeal" data-id="${esc(SH.id)}" class="mx-del">Supprimer</button><button class="p" data-mx="emok" ${ok ? '' : 'disabled'}>Enregistrer</button></div>`;
+ <div class="bar"><button class="p" data-mx="emok" ${ok ? '' : 'disabled'}>Enregistrer</button></div><button data-mx="delmeal" data-id="${esc(SH.id)}" class="mx-del mx-dell">Supprimer ce favori</button>`;
 }
 function readEditMeal() {
  const m = SH.draft; m.name = ($('#mxmn')?.value || '').trim().slice(0, 40) || m.name;
@@ -1095,7 +1095,7 @@ function sheetQty() {
    <div class="mx-step"><button type="button" data-mx="pc" data-d="-0.5" aria-label="Moins">−</button><input id="mxpc" inputmode="decimal" value="${nb(pcs)}" aria-label="Nombre"><button type="button" data-mx="pc" data-d="0.5" aria-label="Plus">+</button><em id="mxpl">${esc(plural(pcs, u.l))} · ${fmt(g)} g</em></div>
    <div class="chips">${[1, 2, 3, 4].map(v => `<button data-mx="pcs" data-v="${v}" class="${v === pcs ? 'on' : ''}">${v} ${esc(plural(v, u.l))}</button>`).join('')}</div>
    ${mealSeg(SH.meal, 'qmeal')}
-   <div class="bar">${SH.entryId ? '<button data-mx="del" class="mx-del">Supprimer</button>' : ''}<button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>
+   <div class="bar"><button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}
    ${f.id && X.foods[f.id] ? `<button class="s" data-mx="editfood">Modifier les valeurs du produit</button>` : ''}
    <p class="mx-fine">1 ${esc(u.l)} = ${fmt(u.g)} g · pour 100 g : ${r0(f.per100.kcal)} kcal · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}</p>`;
  }
@@ -1110,7 +1110,7 @@ function sheetQty() {
   <div class="mx-qin"><input id="mxg" type="number" inputmode="decimal" min="0" step="1" value="${r0(g)}" aria-label="Quantité en grammes"><span>g</span></div>
   <div class="chips">${chips.map(([l, v]) => `<button data-mx="chip" data-g="${v}" class="${Math.abs(v - g) < .5 ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   ${mealSeg(SH.meal, 'qmeal')}
-  <div class="bar">${SH.entryId ? '<button data-mx="del" class="mx-del">Supprimer</button>' : ''}<button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>
+  <div class="bar"><button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}
   ${f.id && X.foods[f.id] ? `<button class="s" data-mx="editfood">Modifier les valeurs du produit</button>` : ''}
   <p class="mx-fine">Pour 100 g : ${r0(f.per100.kcal)} kcal · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}${f.src === 'off' ? ' · source Open Food Facts' : f.src === 'menu' ? ' · calculé depuis les ingrédients du plat' : ''}</p>`;
 }
@@ -1123,7 +1123,7 @@ function sheetDish() {
  ${SH.added?.length ? `<div class="ban w" style="margin-top:10px">Absent de la fiche du plat dans Menu Maison : ${esc(SH.added.join(', ').toLowerCase())}. Ajouté avec une portion type, ajuste si besoin (ou mets 0).</div>` : ''}
  ${SH.unknown?.length ? `<p class="mx-fine">Pas compté (valeurs inconnues) : ${esc(SH.unknown.join(', '))}</p>` : ''}
  ${mealSeg(SH.meal, 'qmeal')}
- <div class="bar">${SH.entryId ? '<button data-mx="del" class="mx-del">Supprimer</button>' : ''}<button class="p" data-mx="dsave">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>`;
+ <div class="bar"><button class="p" data-mx="dsave">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}`;
 }
 function saveDish() {
  const n = partsNut(SH.parts); if (!n.grams) return toast('Indique une quantité');
