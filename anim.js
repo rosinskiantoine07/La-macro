@@ -41,5 +41,15 @@
 
   document.addEventListener('click', e => { const el = e.target.closest?.(ACT); if (el && !el.matches('input')) quand(el); }, true);
   document.addEventListener('change', e => { if (e.target.matches?.('input[type=checkbox]')) quand(e.target); }, true);
-  window.ANIM = { pulse: el => !off() && el && fx(el, 'pulse'), swap: el => !off() && el && fx(el, 'swap'), _last: last };
+  // 2. agrandir au lieu de remplacer : la fiche grandit depuis la carte touchée (et y retourne en se fermant)
+  const inset = (src, el) => { const a = src.getBoundingClientRect(), b = el.getBoundingClientRect(), c = v => Math.max(0, v).toFixed(1) + 'px';
+    return `inset(${c(a.top - b.top)} ${c(b.right - a.right)} ${c(b.bottom - a.bottom)} ${c(a.left - b.left)} round 16px)`; };
+  const ok = (src, el) => !off() && src?.isConnected && el?.animate && src.getBoundingClientRect().height > 0;
+  const grow = (src, el) => { if (!ok(src, el)) return false; const e = 'cubic-bezier(.2,.8,.2,1)';
+    el.animate([{ clipPath: inset(src, el) }, { clipPath: 'inset(0 round 24px)' }], { duration: 380, easing: e });
+    el.parentElement?.animate([{ backgroundColor: 'rgba(23,33,28,0)' }, {}], { duration: 380, easing: e }); return true; };
+  const shrink = (src, el, done) => { if (!ok(src, el)) return false; const e = 'cubic-bezier(.4,0,.6,1)';
+    el.parentElement?.animate([{}, { backgroundColor: 'rgba(23,33,28,0)' }], { duration: 260, easing: e, fill: 'forwards' });
+    el.animate([{ clipPath: 'inset(0 round 24px)', opacity: 1 }, { clipPath: inset(src, el), opacity: .4 }], { duration: 260, easing: e, fill: 'forwards' }).onfinish = done; return true; };
+  window.ANIM = { grow, shrink, pulse: el => !off() && el && fx(el, 'pulse'), swap: el => !off() && el && fx(el, 'swap'), _last: last };
 })();

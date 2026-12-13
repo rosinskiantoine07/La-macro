@@ -89,14 +89,15 @@ function openSheet(html) { back = document.activeElement; $('#uxs').innerHTML = 
 function closeSheet() { $('#uxm').classList.remove('on'); }
 const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
 function quick() {
- const L = [];
- L.push(row(IC.meal, 'Noter un repas', 'Chercher un aliment ou un plat', 'qmeal'));
- L.push(row(IC.scan, 'Scanner un produit', 'Code-barres', 'qscan'));
- L.push(row(IC.cart, 'Ajouter aux courses', '', 'qcourse'));
- if (has('muscu') || !buts()) L.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
- L.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'));
- L.push(row(IC.scale, 'Noter mon poids', '', 'qweight'));
- openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">${L.join('')}</div>`);
+ // Loi de Hick : peu de choix d'un coup. D'abord tes repas habituels (un toucher), puis 2 actions, le reste replié.
+ const H = window.MX?.habituels?.() || { L: [] };
+ const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
+ const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
+ if (has('muscu') || !buts()) plus.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
+ plus.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight'));
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
+ <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>
+ <details class="ux-more tf-det"><summary>Plus : courses, séance, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
@@ -201,6 +202,7 @@ document.addEventListener('click', e => {
   case 'cookplan': { const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
   case 'gorepas': MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
   case 'gocourses': MM()?.go?.('courses'); break;
+  case 'qfav': closeSheet(); MM()?.go?.('jour'); window.MX?.useFav?.(b.dataset.id); break;
   case 'qmeal': closeSheet(); MM()?.go?.('jour'); setTimeout(() => window.MX?.add?.(), 60); break;
   case 'qscan': closeSheet(); window.MX?.scan?.(); break;
   case 'qcourse': closeSheet(); MM()?.go?.('courses'); setTimeout(() => { if (!$('#rpadd')) $('[data-rp=cv][data-v=liste]')?.click(); setTimeout(() => $('#rpadd')?.focus(), 60); }, 60); break;

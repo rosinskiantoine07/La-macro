@@ -466,9 +466,10 @@ function recette() {
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
 }
+const recSrc = id => document.querySelector(`#app [data-rp=rec][data-id="${CSS.escape(String(id))}"]`) || lastFocus;
 function openRec(id, from) {
  if (from === 'view') { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); }
- REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
+ REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; if (from === 'view') window.ANIM?.grow?.(recSrc(id), $('#rpm .sheet')); $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
 }
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null, IMP = null;
@@ -536,7 +537,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { $('#rpm')?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
+function closePick() { const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }

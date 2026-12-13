@@ -282,6 +282,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('bouton ordinaire : pas d’animation', r.rien);
   check('action répétée vite : plus d’animation (fréquent = sobre)', r.repete);
   check('« Réduire les animations » coupe tout', r.coupe);
+  const r2 = await p.evaluate(async () => {
+   const app = document.getElementById('app'), o = {};
+   MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view(); app.querySelector('[data-mu=mv][data-v=seance]')?.click(); app.innerHTML = MU.view();
+   o.focus = app.querySelectorAll('.tf-focus').length; o.gros = app.querySelectorAll('.tf-focus ~ * .p, .mu-qa').length; o.liens = app.querySelectorAll('.tf-lnks button').length;
+   const card = document.createElement('div'); card.style.cssText = 'position:fixed;top:100px;left:20px;width:200px;height:60px'; document.body.appendChild(card);
+   const sh = document.createElement('div'); sh.style.cssText = 'position:fixed;top:0;left:0;width:390px;height:800px'; document.body.appendChild(sh);
+   document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
+   let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
+   return o; });
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 4, JSON.stringify(r2));
+  check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
