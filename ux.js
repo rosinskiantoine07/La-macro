@@ -89,14 +89,15 @@ function openSheet(html) { back = document.activeElement; $('#uxs').innerHTML = 
 function closeSheet() { $('#uxm').classList.remove('on'); }
 const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
 function quick() {
- const L = [];
- L.push(row(IC.meal, 'Noter un repas', 'Chercher un aliment ou un plat', 'qmeal'));
- L.push(row(IC.scan, 'Scanner un produit', 'Code-barres', 'qscan'));
- L.push(row(IC.cart, 'Ajouter aux courses', '', 'qcourse'));
- if (has('muscu') || !buts()) L.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
- L.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'));
- L.push(row(IC.scale, 'Noter mon poids', '', 'qweight'));
- openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">${L.join('')}</div>`);
+ // Loi de Hick : peu de choix d'un coup. D'abord tes repas habituels (un toucher), puis 2 actions, le reste replié.
+ const H = window.MX?.habituels?.() || { L: [] };
+ const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
+ const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
+ if (has('muscu') || !buts()) plus.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
+ plus.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight'));
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
+ <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>
+ <details class="ux-more tf-det"><summary>Plus : courses, séance, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
@@ -113,32 +114,77 @@ const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = wind
  if (po.length) L.push(`Remplis les boîtes. Par repas : ${po.map(x => `${x.name} ${x.long} (environ ${x.g} g)`).join(', ')}.`);
  L.forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: L.length, t })); }); return out; };
 const minsIn = t => { const m = String(t).match(/(\d+)\s*(?:à\s*\d+\s*)?min/); return m ? +m[1] : 0; };
+function reopen(c) {
+ CK = c; try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
+ back = document.activeElement; $('#uxk').classList.add('on'); document.body.style.overflow = 'hidden'; drawCook();
+}
 function cook(ids, title) {
  const RP = window.RP; if (!RP?.byId) return;
  // plan du dimanche : les plats les plus longs d'abord, pour lancer les cuissons pendant qu'on prépare le reste
  ids = [...ids].sort((a, b) => (+RP.byId(b)?.min || 0) - (+RP.byId(a)?.min || 0));
- CK = { ids, s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
+ CK = { ids, plan: ids.every(id => RP.plan?.().d?.includes(id)), s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
  if (!CK.s.length) return;
  try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
  if (!$('#uxk')) document.body.insertAdjacentHTML('beforeend', '<div id="uxk" role="dialog" aria-modal="true" aria-labelledby="uxkt"></div>');
  back = document.activeElement; $('#uxk').classList.add('on'); document.body.style.overflow = 'hidden'; drawCook();
 }
 function drawCook() {
- const s = CK.s[CK.k], last = CK.k === CK.s.length - 1, m = minsIn(s.t), multi = CK.ids.length > 1;
+ const s = CK.s[CK.k], last = CK.k === CK.s.length - 1, m = minsIn(s.t), multi = CK.ids.length > 1, key = `${s.id}|${s.j}`, on = TMS.find(t => t.key === key && !t.done);
  $('#uxk').innerHTML = `<div class="ux-k">
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
  <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
- ${m ? `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} <span id="uxkm">Lancer un minuteur de ${m} min</span></button>` : ''}</div>
- <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? 'Terminé' : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
+ ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}</div>
+ <div id="uxtb" class="ux-tb">${barHTML()}</div>
+ <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
+ mini();
 }
-function closeCook() { clearInterval(TM); TM = null; try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = ''; CK = null; back?.focus?.(); }
-function timer(m) {
- clearInterval(TM); const end = Date.now() + m * 60000;
- const tick = () => { const s = Math.max(0, Math.round((end - Date.now()) / 1000)), el = $('#uxkm'); if (el) el.textContent = s ? `Minuteur : ${Math.floor(s / 60)}:${z(s % 60)}` : 'C’est prêt !';
-  if (!s) { clearInterval(TM); TM = null; try { navigator.vibrate?.([300, 150, 300]); } catch (e) {} MM()?.toast?.('Minuteur terminé'); } };
- tick(); TM = setInterval(tick, 1000);
+function closeCook() {
+ try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = '';
+ LAST = TMS.length ? CK : null; CK = null; PICKT = false; mini(); back?.focus?.();
+}
+
+/* ---------- Minuteurs : plusieurs à la fois, toujours visibles en bas (même en changeant d'étape
+   ou en fermant le mode cuisine), calculés sur l'heure de fin pour rester justes si l'écran se met en veille ---------- */
+let TMS = [], LAST = null, PICKT = false, NT = 0;
+const left = t => Math.max(0, Math.round((t.end - Date.now()) / 1000));
+const mmss = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${z(Math.floor(s % 3600 / 60))}` : `${Math.floor(s / 60)}:${z(s % 60)}`;
+const tTxt = t => t.done ? 'Prêt !' : mmss(left(t));
+function barHTML() {
+ const rows = TMS.map(t => `<div class="ux-tr${t.done ? ' fini' : ''}" data-tid="${t.id}"><span class="ux-tl">${svg(IC.clock, 18)}<span>${esc(t.lab)}</span></span>
+  <b class="ux-tv" role="timer" aria-label="${esc(t.lab)}">${tTxt(t)}</b>
+  ${t.done ? `<button class="ux-tbt" data-ux="tok" data-id="${t.id}">OK</button>` : `<button class="ux-tbt" data-ux="tadd" data-id="${t.id}" aria-label="Ajouter 1 minute à ${esc(t.lab)}">+1 min</button><button class="ux-tbt ux-tx" data-ux="tdel" data-id="${t.id}" aria-label="Arrêter le minuteur ${esc(t.lab)}">${svg(IC.x, 16)}</button>`}</div>`).join('');
+ const pick = PICKT ? `<div class="ux-tp" role="group" aria-label="Durée du minuteur">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map(n => `<button class="ux-tbt" data-ux="tnew" data-m="${n}">${n} min</button>`).join('')}<button class="ux-tbt ux-tx" data-ux="tpick" aria-label="Fermer">${svg(IC.x, 16)}</button></div>`
+  : `<button class="ux-tbt ux-tplus" data-ux="tpick">+ Minuteur</button>`;
+ return rows + pick;
+}
+function addTimer(m, lab, key) {
+ TMS.push({ id: ++NT, lab: lab || 'Minuteur', key: key || '', end: Date.now() + m * 60000, done: false });
+ if (!TM) TM = setInterval(tick, 1000);
+ redraw();
+}
+function redraw() { const b = $('#uxtb'); if (b) b.innerHTML = barHTML(); if (CK && $('#uxk.on')) { const k = CK.k; /* bouton de l'étape à jour */ const s = CK.s[k]; if (minsIn(s.t)) { const kc = $('#uxk .ux-timer'); const on = TMS.find(t => t.key === `${s.id}|${s.j}` && !t.done); if (kc && (!!on) !== kc.classList.contains('ux-ton')) drawCook(); } } mini(); }
+function tick() {
+ let ring = null;
+ TMS.forEach(t => { if (!t.done && !left(t)) { t.done = true; ring = t; } const el = document.querySelector(`[data-tid="${t.id}"] .ux-tv`); if (el) el.textContent = tTxt(t); });
+ const mi = $('#uxtm .ux-tv'); if (mi) mi.textContent = miniTxt();
+ if (ring) {
+  try { window.FB ? window.FB.go('rest') : navigator.vibrate?.([300, 150, 300]); } catch (e) {}
+  MM()?.toast?.(`${ring.lab} : c’est prêt !`); redraw();
+ }
+ if (!TMS.some(t => !t.done) && TM) { clearInterval(TM); TM = null; }
+}
+const miniTxt = () => { const run = TMS.filter(t => !t.done).sort((a, b) => a.end - b.end), d = TMS.filter(t => t.done).length;
+ return d ? `${d > 1 ? d + ' minuteurs prêts' : 'Prêt !'}` : run.length ? `${mmss(left(run[0]))}${run.length > 1 ? ` · +${run.length - 1}` : ''}` : ''; };
+// pastille hors du mode cuisine : les minuteurs continuent, un appui rouvre le plan à la même étape
+function mini() {
+ let el = $('#uxtm'); const show = !CK && TMS.length && LAST;
+ if (!show) { el?.remove(); return; }
+ if (!el) { document.body.insertAdjacentHTML('beforeend', '<button id="uxtm" data-ux="kback"></button>'); el = $('#uxtm'); }
+ el.className = TMS.some(t => t.done) ? 'fini' : '';
+ el.setAttribute('aria-label', `Minuteurs de cuisine : ${miniTxt()}. Rouvrir le plan de cuisson`);
+ el.innerHTML = `${svg(IC.clock, 18)}<b class="ux-tv">${miniTxt()}</b>`;
 }
 
 /* ---------- Clics ---------- */
@@ -156,6 +202,7 @@ document.addEventListener('click', e => {
   case 'cookplan': { const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
   case 'gorepas': MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
   case 'gocourses': MM()?.go?.('courses'); break;
+  case 'qfav': closeSheet(); MM()?.go?.('jour'); window.MX?.useFav?.(b.dataset.id); break;
   case 'qmeal': closeSheet(); MM()?.go?.('jour'); setTimeout(() => window.MX?.add?.(), 60); break;
   case 'qscan': closeSheet(); window.MX?.scan?.(); break;
   case 'qcourse': closeSheet(); MM()?.go?.('courses'); setTimeout(() => { if (!$('#rpadd')) $('[data-rp=cv][data-v=liste]')?.click(); setTimeout(() => $('#rpadd')?.focus(), 60); }, 60); break;
@@ -166,10 +213,16 @@ document.addEventListener('click', e => {
   case 'mobj': closeSheet(); MM()?.go?.('obj'); break;
   case 'mreg': closeSheet(); MM()?.go?.('reglages'); break;
   case 'mwho': closeSheet(); window.MX?.switchProfile?.(); break;
-  case 'kclose': case 'kdone': if (a === 'kdone') MM()?.toast?.('Bravo, la cuisine est faite ! Pense à cocher « J’ai cuisiné » dans Repas.'); closeCook(); break;
+  case 'kclose': closeCook(); break;
+  case 'kdone': { const ids = CK?.plan ? CK.ids : null; closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
   case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
   case 'kprev': CK.k = Math.max(0, CK.k - 1); drawCook(); break;
-  case 'ktimer': timer(+b.dataset.m); break;
+  case 'ktimer': { const st = CK?.s[CK.k]; if (st) addTimer(+b.dataset.m, `Étape ${st.j + 1}${CK.ids.length > 1 ? ' · ' + st.nom : ''}`, `${st.id}|${st.j}`); break; }
+  case 'tpick': PICKT = !PICKT; redraw(); if (PICKT) $('#uxtb [data-ux=tnew]')?.focus?.(); break;
+  case 'tnew': { PICKT = false; addTimer(+b.dataset.m, `Minuteur ${b.dataset.m} min`); break; }
+  case 'tadd': { const t = TMS.find(x => x.id === +b.dataset.id); if (t) { t.end += 60000; redraw(); } break; }
+  case 'tdel': case 'tok': TMS = TMS.filter(x => x.id !== +b.dataset.id); if (!TMS.length) LAST = null; redraw(); if (CK) drawCook(); break;
+  case 'kback': if (LAST) { const L = LAST; LAST = null; reopen(L); } break;
  }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });

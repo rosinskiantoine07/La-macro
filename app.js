@@ -55,23 +55,66 @@ const loadSB = () => window.supabase ? Promise.resolve(window.supabase) : new Pr
 let S = null, CODE = null, store = null;
 // api : { get, patch(ops), url, key, chan } — ancien espace par code (Menu Maison) ou serveur Toque & Forme (comptes)
 const codeApi = code => ({ get: () => rpc('nc_get', { p_code: code }), patch: ops => rpc('nc_patch', { p_code: code, p_ops: ops }), url: SUPA_URL, key: SUPA_KEY, chan: 'ch:' + normCode(code) });
+/* Hors ligne (supermarché, salle de sport) : la dernière copie du foyer est gardée sur le téléphone (IndexedDB)
+   et les modifications faites sans réseau attendent dans une file (localStorage) puis partent au retour du réseau. */
+const IDB = (() => { let db = null; const open = () => db || (db = new Promise((ok, ko) => { const r = indexedDB.open('tf-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('d'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); }));
+ const tx = (m, f) => open().then(d => new Promise((ok, ko) => { const t = d.transaction('d', m), q = f(t.objectStore('d')); t.oncomplete = () => ok(q?.result); t.onerror = () => ko(t.error); }));
+ return { get: k => tx('readonly', s => s.get(k)).catch(() => null), set: (k, v) => tx('readwrite', s => s.put(v, k)).catch(() => {}), del: k => tx('readwrite', s => s.delete(k)).catch(() => {}) }; })();
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, ko) => setTimeout(() => ko(new Error('réseau trop lent')), ms))]);
+const isNet = e => !navigator.onLine || /fetch|network|réseau|load failed|timeout|abort/i.test(e?.message || '');
+let OFFLINE = false;
+function setOffline(v, queued) {
+ if (OFFLINE === v) return; OFFLINE = v; document.documentElement.classList.toggle('tf-off', v);
+ if (v) toast('Hors ligne : tout reste utilisable, tes changements partiront au retour du réseau');
+ else if (queued) toast('Réseau revenu : modifications enregistrées');
+}
 async function supaStore(code, cb, api = codeApi(code)) {
- let d = null, rev = 0, q = Promise.resolve(), busy = 0, ch = null;
- const r = await api.get(); if (r) { d = r.data; rev = r.rev; }
- const pull = async () => { if (busy) return; const r = await api.get().catch(() => null); if (r && r.rev !== rev) { d = r.data; rev = r.rev; cb(structuredClone(d)); } };
+ const CK = 'doc:' + api.chan, QK = 'tf_q:' + api.chan;
+ let d = null, rev = 0, busy = 0, ch = null, flushing = null, sent = 0;
+ let Q = (() => { try { return JSON.parse(LS.get(QK)) || []; } catch (e) { return []; } })();
+ const saveQ = () => Q.length ? LS.set(QK, JSON.stringify(Q)) : LS.del(QK);
+ const apply = (o, ops) => ops.forEach(x => x.d ? delPath(o, x.p) : setPath(o, x.p, x.v));
+ const keep = () => IDB.set(CK, { d, rev });
+ const cached = await IDB.get(CK);
+ try {
+  const r = await (cached ? withTimeout(api.get(), 6000) : api.get());
+  if (r) { d = r.data || {}; rev = r.rev; Q.forEach(ops => apply(d, ops)); keep(); } else if (cached) IDB.del(CK);
+ } catch (e) {
+  if (!cached || !isNet(e)) throw e;
+  d = cached.d; rev = cached.rev; setOffline(true);
+ }
+ const flush = () => flushing || (flushing = (async () => {
+  while (Q.length) {
+   if (!navigator.onLine) { setOffline(true); return false; }
+   const prev = rev;
+   try { const nr = await withTimeout(api.patch(Q[0]), 15000); rev = nr !== prev + 1 ? -1 : nr; Q.shift(); saveQ(); sent++; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }
+   catch (e) { if (isNet(e)) { setOffline(true); return false; } toast('Modification refusée par le serveur : ' + e.message); Q.shift(); saveQ(); }
+  }
+  setOffline(false, sent); sent = 0; keep(); return true;
+ })().finally(() => { flushing = null; }));
+ const pull = async () => {
+  if (busy || flushing) return;
+  if (Q.length && !(await flush())) return;
+  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); return null; });
+  if (!r) return; setOffline(false);
+  if (r.rev !== rev && !Q.length && !busy) { d = r.data; rev = r.rev; keep(); cb(structuredClone(d)); }
+ };
  const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
  return {
   exists: () => !!d,
-  start: () => { cb(structuredClone(d)); live(); setInterval(pull, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); },
+  start: () => {
+   cb(structuredClone(d)); live(); setInterval(pull, 30000);
+   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+   addEventListener('online', () => pull()); addEventListener('offline', () => setOffline(true));
+   if (Q.length || OFFLINE) pull();
+  },
   setMany: o => {
    // garde-fou : l'appli ne touche jamais aux menus, à la liste ni aux plats
    const bad = Object.keys(o).filter(p => !/^mx[a-z]*\./.test(p)); if (bad.length) { console.warn('Écriture refusée', bad); return Promise.resolve(); }
    const ops = Object.entries(o).map(([p, v]) => v === undefined ? { p, d: true } : { p, v });
-   Object.entries(o).forEach(([p, v]) => v === undefined ? delPath(d, p) : setPath(d, p, v)); cb(structuredClone(d)); busy++;
-   q = q.then(() => { const prev = rev; return api.patch(ops).then(nr => { rev = nr !== prev + 1 ? -1 : nr; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }); })
-    .catch(() => toast('Pas de connexion : la dernière modification n’est pas enregistrée'))
-    .finally(() => { busy--; if (rev === -1) pull(); });
-   return q;
+   apply(d, ops); cb(structuredClone(d));
+   Q.push(ops); saveQ(); keep(); busy++;
+   return flush().finally(() => { busy--; if (rev === -1 && !Q.length) pull(); });
   }
  };
 }
@@ -212,7 +255,7 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
@@ -291,6 +334,11 @@ const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').in
   <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
 function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
+  <div class="tf-oauth">
+   <button class="big tf-apple" data-lm="oauth" data-p="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Continuer avec Apple</button>
+   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
+  </div>
+  <p class="tf-ou" aria-hidden="true"><span>ou avec ton e-mail</span></p>
   <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
   <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
@@ -316,8 +364,31 @@ async function tfVerify() {
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
  try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
 }
+/* Connexion Apple / Google (Supabase Auth) : on part chez Apple ou Google, puis on revient ici avec la session dans l'adresse (#access_token=…). */
+const PROV = { apple: 'Apple', google: 'Google' };
+async function tfOAuth(p) {
+ if (!PROV[p]) return;
+ const off = m => loginScreen(m || `La connexion avec ${PROV[p]} arrive bientôt. En attendant, utilise ton e-mail juste en dessous.`);
+ if (window.NATIVE?.oauth) { try { saveSess(await window.NATIVE.oauth(p, authCall)); return afterLogin(); } catch (e) { return off(/annul|cancel/i.test(e.message) ? 'Connexion annulée.' : null); } }
+ try { const st = await fetch(`${TF_URL}/auth/v1/settings`, { headers: { apikey: TF_KEY } }).then(r => r.json()); if (!st?.external?.[p]) return off(); } catch (e) { return off('Connexion impossible : vérifie le réseau.'); }
+ LS.set('tf_keep', '1');
+ location.href = `${TF_URL}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+}
+// Retour d'Apple / Google : lit la session (ou l'erreur) dans l'adresse puis l'efface. Renvoie true si c'était un retour de connexion.
+function oauthReturn() {
+ const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+ const at = h.get('access_token'), err = h.get('error_description') || q.get('error_description');
+ if (!at && !err) return false;
+ history.replaceState(null, '', location.pathname);
+ if (err) { loginScreen(/cancel|denied|annul/i.test(err) ? 'Connexion annulée.' : 'Connexion refusée : ' + err.replace(/\+/g, ' ')); return true; }
+ let email = ''; try { email = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) {}
+ saveSess({ access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: { email } });
+ afterLogin(); return true;
+}
 const oldCode = () => LS.get('lm_code');
 async function afterLogin(msg) {
+ // foyer déjà connu : on l'ouvre tout de suite (copie du téléphone si pas de réseau), la vérification complète ne sert qu'en cas de souci
+ if (FOYER && !LS.get('tf_join') && !msg) { try { return await connectTF(FOYER); } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } } }
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Connexion…</div>';
  try {
   const inv = LS.get('tf_join'); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
@@ -355,8 +426,10 @@ async function tfInvite() {
  const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${location.origin}${location.pathname}#rejoindre=${c}`;
  return { code: c.replace(/(.{5})(?=.)/, '$1-'), link };
 }
-function tfLogout(silent) { LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) location.reload(); }
-async function tfDelete() { await trpc('tf_delete_account'); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
+// déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
+const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
+function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
+async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
@@ -386,6 +459,7 @@ document.addEventListener('click', e => {
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
  else if (a === 'tfsend') tfSend();
  else if (a === 'tfverify') tfVerify();
+ else if (a === 'oauth') tfOAuth(b.dataset.p);
  else if (a === 'tfback') loginScreen();
  else if (a === 'tfretry') afterLogin();
  else if (a === 'tfcreate') tfCreate();
@@ -401,6 +475,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 window.addEventListener('DOMContentLoaded', () => {
  if (SANTE?.c) return connect(SANTE.c);
  if (STRAVA_RET?.c) return connect(STRAVA_RET.c);
+ if (TF && oauthReturn()) return;
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
  if (TF) { if (fromHash) { LS.set('tf_join', fromHash); history.replaceState(null, '', location.pathname); } return SESS ? afterLogin() : loginScreen(); }
  const c = fromHash || LS.get('lm_code');

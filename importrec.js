@@ -10,9 +10,9 @@ const SYN = [
  [/blanc.* poulet|filet.* poulet|escalope.* poulet|aiguillette|^poulet\b|\bpoulet$/, 'Blanc de poulet'], [/dinde/, 'Escalope de dinde'],
  [/steak hache|boeuf hache|viande hachee|hache de boeuf/, 'Bœuf haché 5 %'], [/saumon/, 'Pavé de saumon'], [/cabillaud|colin|merlu|poisson blanc/, 'Dos de cabillaud'],
  [/\bthon\b/, 'Thon au naturel'], [/crevette/, 'Crevettes décortiquées'], [/\boeuf|\boeufs\b/, 'Œufs'], [/blanc d.oeuf/, 'Œufs'],
- [/skyr|yaourt grec|fromage blanc|faisselle/, m => /fromage blanc|faisselle/.test(m) ? 'Fromage blanc 0 %' : 'Yaourt grec 0 %'], [/cottage/, 'Cottage cheese'],
+ [/skyr|yaourt|fromage blanc|faisselle/, m => /fromage blanc|faisselle/.test(m) ? 'Fromage blanc 0 %' : 'Yaourt grec 0 %'], [/cottage/, 'Cottage cheese'],
  [/\bcreme\b/, m => /7|allege|legere|15/.test(m) ? (/7/.test(m) ? 'Crème légère 7 %' : 'Crème légère 15 %') : 'Crème légère 15 %'],
- [/mozza/, 'Mozzarella light'], [/feta/, 'Feta'], [/gruyere|emmental|comte|fromage rape|parmesan/, 'Fromage râpé'],
+ [/mozza/, 'Mozzarella light'], [/feta/, 'Feta'], [/gruyere|emmental|comte|fromage rape|parmesan|cheddar|raclette|mimolette/, 'Fromage râpé'],
  [/\briz\b/, 'Riz basmati'], [/spaghetti|penne|tagliatelle|coquillette|fusilli|macaroni|linguine|\bpates?\b/, 'Pâtes'], [/quinoa/, 'Quinoa'], [/semoule|couscous/, 'Semoule'],
  [/gnocchi/, 'Gnocchis'], [/lentille/, 'Lentilles corail'], [/pois chiche/, 'Pois chiches (conserve)'], [/haricot.* rouge/, 'Haricots rouges (conserve)'], [/haricot.* vert/, 'Haricots verts'],
  [/tomate.* concass|coulis|pulpe de tomate|sauce tomate|passata|tomates? pelee/, 'Tomates concassées'], [/lait de coco/, 'Lait de coco léger'], [/soja/, 'Sauce soja'],
@@ -21,15 +21,32 @@ const SYN = [
  [/oignon|echalote/, 'Oignons'], [/carotte/, 'Carottes'], [/epinard/, 'Épinards'], [/mais\b/, 'Maïs (conserve)'], [/bacon/, 'Bacon 3 %'], [/allumette.* jambon|des de jambon/, 'Allumettes de jambon'],
  [/jambon/, 'Jambon blanc'], [/filet mignon|porc/, 'Filet mignon de porc'], [/moutarde/, 'Moutarde'], [/flocons? d.avoine|avoine/, 'Flocons d’avoine'], [/banane/, 'Banane'], [/pesto/, 'Pesto'], [/miel/, 'Miel'], [/cornichon/, 'Cornichons']
 ];
-const SKIP = /^(sel|poivre|eau|epices?|herbes?|persil|ciboulette|coriandre|basilic|thym|origan|paprika|cumin|curry|curcuma|piment|ail|gousses? d.ail|citron|jus de citron|levure|bicarbonate|vanille|cannelle|muscade|gingembre|garam|sucre|edulcorant|glacons?)\b/;
+const SKIP = /^(maizena|fecule|tabasco|sriracha|sauce piquante|sel|poivre|eau|epices?|herbes?|persil|ciboulette|coriandre|basilic|thym|origan|paprika|cumin|curry|curcuma|piment|ail|gousses? d.ail|citron|jus de citron|levure|bicarbonate|vanille|cannelle|muscade|gingembre|garam|sucre|edulcorant|glacons?)\b/;
 const RAY = n => /poulet|dinde|boeuf|porc|veau|agneau|steak|viande|saucisse|merguez/.test(n) ? 'Boucherie' : /saumon|thon|cabillaud|crevette|poisson|colin|sardine|maquereau/.test(n) ? 'Poissonnerie'
  : /fromage|yaourt|skyr|lait|creme|beurre|oeuf|jambon|lardon|bacon|mozza|feta|cottage/.test(n) ? 'Frais' : /pomme|banane|fruit|legume|salade|tomate|courgette|carotte|champignon|avocat|citron|poireau|chou|aubergine|concombre/.test(n) ? 'Fruits et légumes' : 'Épicerie';
 /* Grammes d'une unité de mesure ; « pièce » dépend de l'aliment */
 const UNIT = [[/^(kg|kilos?)$/, 1000], [/^(g|gr|grammes?)$/, 1], [/^ml$/, 1], [/^cl$/, 10], [/^(l|litres?)$/, 1000], [/^(cas|cs|cuilleres?asoupe|cuilleres?soupe|casoupe|csoupe|tbsp)$/, 15],
  [/^(cac|cc|cuilleres?acafe|cuilleres?cafe|cacafe|ccafe|tsp)$/, 5], [/^(gousses?)$/, 5], [/^(tranches?)$/, 30], [/^(boites?|conserves?)$/, 250], [/^(sachets?)$/, 100], [/^(pots?)$/, 125], [/^(verres?|tasses?|cups?|mugs?)$/, 200], [/^(pincees?)$/, 0.5]];
-const PIECE = [[/oeuf/, 60], [/tortilla|wrap/, 60], [/oignon/, 100], [/poivron/, 150], [/courgette/, 200], [/carotte/, 80], [/pomme.* de terre|patate/, 150], [/patate douce/, 250], [/poulet|escalope/, 130], [/steak/, 125], [/pave|saumon|cabillaud/, 125], [/tranche|jambon/, 40], [/pain/, 40], [/mozza/, 125], [/banane/, 120], [/avocat/, 150]];
+const PIECE = [[/oeuf/, 60], [/tortilla|wrap/, 60], [/oignon/, 100], [/poivron/, 150], [/courgette/, 200], [/carotte/, 80], [/pomme.* de terre|patate/, 150], [/patate douce/, 250], [/poulet|escalope/, 130], [/steak/, 125], [/pave|saumon|cabillaud/, 125], [/tranche|jambon/, 40], [/pain/, 40], [/mozza/, 125], [/banane/, 120], [/avocat/, 150], [/brocoli/, 400], [/chou.?fleur/, 600], [/concombre/, 300], [/tomate/, 120], [/citron/, 100], [/pomme/, 150]];
 const num = t => { t = String(t).replace(',', '.'); if (t === '½') return 0.5; if (t === '¼') return 0.25; if (t === '¾') return 0.75; if (/^\d+\/\d+$/.test(t)) { const [a, b] = t.split('/'); return +a / +b; } return parseFloat(t) || 0; };
 
+/* Entités HTML (&#xee; = î, &#x153; = œ…) et en-tête Instagram (« 16K likes, 48 comments - x on … : ») */
+const propre = t => String(t || '').replace(/&#x([\da-f]+);?/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);?/g, (_, n) => String.fromCodePoint(+n))
+ .replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+ .replace(/^\s*[\d.,]+\s?[km]?\s+(?:likes?|j.aime)[^:\n]{0,120}:\s*["“]?/i, '').replace(/["”]\.?\s*$/, '');
+/* « 1/2 c.c de tabasco » -> « tabasco » : seulement le nom, lisible, sans bruit (likes, codes…) */
+const nomNr = t => { const n = propre(t).replace(/^[\s\d.,/½¼¾]+/, '').replace(/^(?:g|gr|kg|ml|cl|l|c\.?\s?[àa]?\.?\s?[sc]\.?|cas|cac|cs|cc|cuill?[eè]res?\s?(?:à|a)?\s?(?:soupe|caf[ée])|bo[iî]tes?|sachets?|pots?|tranches?|pinc[ée]es?|verres?)\s+/i, '').replace(/^(?:de |d'|d’|du |des )/i, '').replace(/[.,;:!]+$/, '').trim();
+ return n.length >= 3 && n.length <= 30 && /\p{L}{3}/u.test(n) && !/likes?|comments?|commentaires?|j.aime|http|@|abonne|follow|profil/i.test(n) ? n.toLowerCase() : ''; };
+/* Découpe une description (souvent sur une seule ligne, avec des émojis comme puces) en lignes d'ingrédients */
+function decoupe(txt) {
+ const P = txt.replace(/\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*/gu, '\n').replace(/\b(ingr[ée]dients?|pour la sauce|sauce|marinade|garniture|pr[ée]paration|recette)\s*:/gi, '\n')
+  .split(/\n|•|·|;|▪|►|◦|,(?=\s+\p{L})|(?<=\D),(?=\s*\D)|(?<=\d\s?(?:g|gr|kg|ml|cl)),|\s[-–]\s|:\s+(?=\d)|(?=\b\d+\s?(?:g|gr|kg|ml|cl)\b)/iu).map(x => x.trim()).filter(Boolean);
+ const out = [];
+ for (const x of P) { const prev = out[out.length - 1];
+  // « poulet 150g » coupé en « poulet » + « 150g » : on recolle
+  if (prev && /^[\d.,]+\s?(?:g|gr|kg|ml|cl)\.?$/i.test(x) && !/\d/.test(prev) && prev.length < 40) out[out.length - 1] = prev + ' ' + x; else out.push(x); }
+ return out;
+}
 let CAT = null;
 function cat(ING) {
  if (CAT) return CAT;
@@ -38,19 +55,22 @@ function cat(ING) {
  return (CAT = out);
 }
 function match(name, ING) {
- const n = nrm(name); if (!n) return null;
+ const n = nrm(name).replace(/\bmayo\b/, 'mayonnaise').replace(/\bpdt\b/, 'pommes de terre'); if (!n) return null;
  for (const [re, v] of SYN) if (re.test(n)) { const nm = typeof v === 'function' ? v(n) : v; if (ING[nm]) return { n: nm }; }
- const w = n.split(' ').filter(x => !STOP.has(x) && !/^\d/.test(x)).map(sing); if (!w.length) return null;
+ const w = n.split(' ').filter(x => !STOP.has(x) && !/^\d/.test(x) && !/^(light|allegee?|legere?|zero|nature)$/.test(x)).map(sing); if (!w.length) return null;
  let best = null, bs = 0;
  for (const c of cat(ING)) { const hit = c.t.filter(x => w.includes(x)).length; if (!hit) continue; const s = hit / c.t.length + (c.t[0] === w[0] ? 0.3 : 0) + hit / w.length * 0.5 - (c.alim ? 0.05 : 0); if (s > bs) { bs = s; best = c; } }
  return bs >= 0.75 ? { n: best.n, nut: best.alim ? [best.k, best.p, RAY(nrm(best.n))] : null } : null;
 }
 /* « 200 g de poulet », « 2 œufs », « Poulet : 200g », « 1 c. à s. d'huile », « ½ oignon » */
+const CUIL = t => t.replace(/\b(?:c|cuil+(?:ere|er)?s?)\s?\.?\s?(?:a|de)?\.?\s?(?:s|soupe)\b\.?/g, ' cas ').replace(/\b(?:c|cuil+(?:ere|er)?s?)\s?\.?\s?(?:a|de)?\.?\s?(?:c|cafe|the)\b\.?/g, ' cac ').replace(/\b(\d)(cas|cac|cs|cc)\b/g, '$1 $2').replace(/\s+/g, ' ');
 function line(raw, ING, libre) {
- let t = nrm(raw.replace(/^[\s\-–•·*✅👉▪️►◦]+/u, '')).replace(/\(.*?\)/g, ' ').trim(); if (!t || t.length > 90) return null;
+ if (/^\s*\d{1,2}\s?[.)]\s+\p{L}{3}/u.test(raw) || /^\s*[\d.,]+\s?(?:min|minutes?|h|heures?|kcal|cal|°c?|degres?)\b/i.test(raw)) return null;
+ let t = CUIL(nrm(raw.replace(/^[\s\-–•·*✅👉▪️►◦]+/u, '')).replace(/\(.*?\)/g, ' ')).replace(/[\s.,;:!]+$/, '').trim(); if (!t || t.length > 90) return null;
  let q = 1, u = null, name = t, m, qte = false;
  if ((m = t.match(/^([\d.,/]+|½|¼|¾)\s*((?:[a-z]+\.? ?)(?:a ?(?:soupe|cafe|s\.?|c\.?)\b)?)?\s*(?:de |d |d')?(.*)$/))) { qte = true; q = num(m[1]); const un = (m[2] || '').replace(/[. ]/g, ''); const U = UNIT.find(([re]) => re.test(un)); if (U) { u = U[1]; name = m[3]; } else name = `${m[2] || ''} ${m[3]}`.trim(); }
- else if ((m = t.match(/^(.*?)[\s:]+([\d.,]+)\s*(kg|g|gr|grammes?|ml|cl|l)\b/))) { qte = true; name = m[1]; q = num(m[2]); u = UNIT.find(([re]) => re.test(m[3]))?.[1] || 1; }
+ else if ((m = t.match(/^(.*?)[\s:]+([\d.,]+)\s*(kg|g|gr|grammes?|ml|cl|l|cas|cac|cs|cc|boites?|conserves?|tranches?|sachets?|pots?|gousses?)\b/))) { qte = true; name = m[1]; q = num(m[2]); u = UNIT.find(([re]) => re.test(m[3]))?.[1] || 1; }
+ else if ((m = t.match(/^([a-z][a-z ]{2,30}?)\s+x?\s?(\d+)$/))) { qte = true; name = m[1]; q = num(m[2]); }
  else if (!/[a-z]{3}/.test(t) || !libre || t.length > 40) return null;
  name = name.replace(/^(de |d |d')/, '').trim();
  if (SKIP.test(name)) return { skip: true };
@@ -60,20 +80,44 @@ function line(raw, ING, libre) {
  return { n: f.n, g, nut: f.nut };
 }
 function parse(d, ING) {
- const txt = String(d.texte || ''), lignes = d.ingredients?.length ? d.ingredients : txt.split(/\n|•|·|;|✅|👉|▪️|(?<=\D),(?=\s*\D)|\s-\s|(?=\b\d+\s?(?:g|gr|kg|ml|cl)\b)/u);
- let por = +d.portions || 0; const pm = nrm(txt + ' ' + (d.titre || '')).match(/pour (\d+) (?:personnes?|portions?|parts?|pers)|(\d+) (?:portions?|parts?|personnes?)|pour (\d{1,2})\b(?!\s?(?:g|gr|kg|ml|cl|min|minutes?|euros?)\b)/); if (!por && pm) por = +(pm[1] || pm[2] || pm[3]);
+ const txt = propre(d.texte).replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/[ \t]+/g, ' ');
+ const lignes = d.ingredients?.length ? d.ingredients : decoupe(txt);
+ let por = +d.portions || 0; const pm = nrm(txt + ' ' + (d.titre || '')).match(/pour (\d+) (?:personnes?|portions?|parts?|pers|boites?|repas|jours?)|(\d+) (?:portions?|parts?|personnes?|pers)\b|pour (\d{1,2})\b(?!\s?(?:g|gr|kg|ml|cl|min|minutes?|euros?)\b)/); if (!por && pm) por = +(pm[1] || pm[2] || pm[3]);
  const rows = {}, nr = [], nut = {};
  const libre = !!d.ingredients?.length;
  for (const l of lignes) { const r = line(l, ING, libre); if (!r || r.skip) continue; if (r.nr) { nr.push(r.nr); continue; } rows[r.n] = (rows[r.n] || 0) + r.g; if (r.nut) nut[r.n] = r.nut; }
  const et = d.etapes?.length ? d.etapes : txt.split(/\n+|(?=\b\d\s?[.)-]\s)|(?=[EÉ]tape \d)/).map(s => s.replace(/#\S+/g, '').trim()).filter(s => s.length > 12 && !/http/.test(s) && (s.match(/\d+\s?(g|gr|kg|ml|cl)\b/gi) || []).length < 2 && !/^ingr[eé]dients?/i.test(s) && !/^[-–•*]/.test(s) && !/^[\d½¼,.]+\s?(g|gr|kg|ml|cl|c\b|cs|cas|cuil|[a-zé]+s?$)/i.test(s) && !/pour \d+ (pers|portion)/i.test(s)).map(s => s.replace(/^(\d\s?[.)-]|[EÉ]tape \d+\s?:?)\s*/, '')).slice(0, 12);
  const p = Math.max(1, por || 1);
- const ti = (d.titre || txt.split(/\n|[.!?:]|\bpour \d/i)[0] || '').replace(/#\S+/g, '').replace(/[^\p{L}\p{N} '’,&-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 60);
- return { titre: /^ingr|^recette$/i.test(ti) ? '' : ti, portions: p, rows: Object.entries(rows).map(([n, g]) => ({ n, g: String(Math.round(g / p)) })), nr: nr.slice(0, 8), nut, et: et.map(s => s.replace(/\s+/g, ' ').slice(0, 300)) };
+ const ti = (propre(d.titre) || txt.split(/\n|[.!?:(]|\p{Extended_Pictographic}|\bpour \d|\b\d+\s?(?:g|gr|kg)\b|ingr[ée]dient/iu)[0] || '').replace(/#\S+/g, '').replace(/[^\p{L}\p{N} '’,&-]/gu, '').replace(/\s+/g, ' ').trim().replace(/^(?:ma |la )?recette (?:de |du |des |d'|d’)?/i, '').replace(/^./, c => c.toUpperCase()).slice(0, 60);
+ return { titre: /^ingr|^recette$/i.test(ti) ? '' : ti, portions: p, rows: Object.entries(rows).map(([n, g]) => ({ n, g: String(Math.round(g / p)) })), nr: [...new Set(nr.map(nomNr).filter(Boolean))].slice(0, 5), nut, et: et.map(s => s.replace(/\s+/g, ' ').slice(0, 300)) };
 }
 async function fetchRec(url) {
- const f = window.MM?.fn; if (!f?.url) throw new Error('hors-ligne');
- const r = await fetch(`${f.url}/functions/v1/recette`, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
+ const f = window.MM?.fn; if (!f?.url || !navigator.onLine) throw new Error('hors-ligne');
+ const ac = new AbortController(); setTimeout(() => ac.abort(), 25000);
+ const r = await fetch(`${f.url}/functions/v1/recette`, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify({ url }) });
  const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
 }
-window.RI = { parse, fetch: fetchRec, nrm };
+/* Photo (capture d'écran) de la description : lecture du texte sur le téléphone (Tesseract, comme pour le drive) */
+function loadOCR() {
+ if (window.Tesseract) return Promise.resolve();
+ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); });
+}
+async function prep(file) {
+ const bmp = await createImageBitmap(file), sc = bmp.width < 1400 ? Math.min(2, 1400 / bmp.width) : 1, c = document.createElement('canvas');
+ c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+ const x = c.getContext('2d'); x.filter = 'grayscale(1) contrast(1.3)'; x.drawImage(bmp, 0, 0, c.width, c.height);
+ // TikTok en mode sombre : texte clair sur fond noir, on inverse pour la lecture
+ const d = x.getImageData(0, 0, c.width, c.height), px = d.data; let sum = 0; for (let i = 0; i < px.length; i += 400) sum += px[i];
+ if (sum / (px.length / 400) < 110) { for (let i = 0; i < px.length; i += 4) { px[i] = 255 - px[i]; px[i + 1] = 255 - px[i + 1]; px[i + 2] = 255 - px[i + 2]; } x.putImageData(d, 0, 0); }
+ return c;
+}
+async function ocr(files, onStep) {
+ onStep?.('Préparation du lecteur (la 1re fois peut prendre 20 s)…'); await loadOCR();
+ let cur = 0; const w = await Tesseract.createWorker('fra', 1, { logger: m => { if (m.status === 'recognizing text') onStep?.(`Lecture de la photo${files.length > 1 ? ` ${cur}/${files.length}` : ''}… ${Math.round(m.progress * 100)} %`); } });
+ let txt = '';
+ try { for (const f of files) { cur++; const r = await w.recognize(await prep(f)); txt += '\n' + r.data.text; } } finally { await w.terminate(); }
+ // lignes de l'interface TikTok (likes, « Voir la traduction », heure…) retirées
+ return txt.split('\n').map(l => l.trim()).filter(l => l && !/^(voir (la )?traduction|traduire|r[ée]pondre|\d+[,.]?\d*\s?[km]?\s*(j'aime|likes?|commentaires?)|il y a \d|\d{1,2}:\d{2})/i.test(l)).join('\n').trim();
+}
+window.RI = { parse, fetch: fetchRec, nrm, ocr, decoupe };
 })();

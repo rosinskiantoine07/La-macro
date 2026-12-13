@@ -508,7 +508,15 @@ button svg{vertical-align:-4px}
 .tf-day-l li b{font-size:var(--t-s);font-weight:600;white-space:nowrap}
 .tf-tot{margin:10px 0 0;font-size:var(--t-s)}
 /* Créer mon plat */
-.tf-ir{margin-bottom:8px}.tf-ir select{flex:1}.tf-ir input{width:84px;flex:none;text-align:right}
+.tf-ir{margin-bottom:8px;padding:8px 10px;border-radius:14px;background:var(--fill)}.tf-ir .row{align-items:center;gap:8px}.tf-ir select{flex:1}.tf-ir input{width:76px;flex:none;text-align:right}
+.tf-irn{font-weight:600;min-width:0;overflow-wrap:anywhere}.tf-irn small{display:block;font-weight:400;font-size:var(--t-xs,.8em)}.tf-g{color:var(--mut);margin-left:-4px}
+.tf-cc{display:flex;gap:6px;margin-top:6px}.tf-cc button{flex:1;min-height:36px;border-radius:10px;border:1px solid var(--bd);background:transparent;color:inherit;font:inherit;font-size:var(--t-s)}
+.tf-cc button[aria-pressed=true]{background:var(--pri);border-color:transparent;color:var(--onp,#fff);font-weight:600}
+.tf-is{margin:10px 0 4px}.tf-isw{display:flex;align-items:center;gap:8px;border-radius:14px;padding:0 12px;border:1.5px solid var(--pri);background:var(--card,transparent)}.tf-isw svg{flex:none;color:var(--mut)}
+.tf-isw input,.tf-isw input:focus{flex:1;border:0!important;background:transparent!important;box-shadow:none!important;min-height:46px;font:inherit;color:inherit;outline:none;padding:0;width:auto}.tf-isw:focus-within{box-shadow:0 0 0 3px rgba(31,107,76,.25)}
+.tf-isl{list-style:none;margin:4px 0 0;padding:0}.tf-isl li{margin:0}.tf-isug{display:flex;width:100%;align-items:center;gap:8px;text-align:left;min-height:46px;padding:8px 12px;border:0;border-bottom:1px solid rgba(127,127,127,.15);background:transparent;color:inherit;font:inherit}
+.tf-isug small{flex:none;font-size:var(--t-xs,.78em)}.tf-isug:active,.tf-isug:focus-visible{background:rgba(31,107,76,.1)}.tf-isno{padding:10px 12px;font-size:var(--t-s)}
+.tf-nrq{font-size:var(--t-s);margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tf-chip{border:1px solid var(--bd);background:transparent;color:inherit;border-radius:999px;padding:6px 10px;font:inherit;font-size:var(--t-s)}
 .tf-calc{margin:14px 0 12px;padding:12px 14px;border-radius:14px;background:var(--pri2);color:var(--pri)}
 .tf-lib li{position:relative}.tf-lib li .tf-del{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:auto;background:none;border:0;padding:8px}.tf-lib li:has(.tf-del)>button:first-child{padding-right:44px}
 #rpm .sheet{background:var(--card)}#toast{z-index:40}
@@ -569,7 +577,7 @@ h4.tf-lab{margin:16px 0 6px}
 .tf-steps{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
 .tf-link{background:none;border:0;padding:0;box-shadow:none;font:inherit;font-weight:600;color:var(--txt);text-align:left;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px;display:block}
 .tf-cv{margin:4px 0 8px}.tf-cv button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
-.tf-zf{margin:0 0 10px}.tf-deja{border-left:3px solid var(--acc,#2F6B4F)}
+.tf-zf{margin:0 0 10px}.tf-list li:has(.tf-zm){flex-wrap:wrap}.tf-zm{flex-basis:100%;flex-wrap:wrap;margin:6px 0 2px}.tf-deja{border-left:3px solid var(--acc,#2F6B4F)}
 #tfhave{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:18px;background:var(--card);color:var(--txt);box-shadow:0 10px 30px rgba(0,0,0,.18);border:1px solid rgba(47,107,79,.35);animation:tfhv .35s cubic-bezier(.2,.9,.3,1.3)}
 #tfhave svg{color:var(--acc,#2F6B4F);flex:none}#tfhave b{display:block}#tfhave small{display:block;color:var(--mut)}
 #tfhave.out{transition:opacity .3s,transform .3s;opacity:0;transform:translateY(12px)}
@@ -658,6 +666,8 @@ body:has(#murest) #mug .mug-bar{margin-bottom:62px}
 /* Import de recette par lien */
 .tf-imp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;width:100%;margin-top:10px;background:var(--seg);color:var(--txt);padding:12px;border-radius:14px;font-weight:600}
 .tf-imp small{flex-basis:100%;text-align:center;font-weight:400;color:var(--mut);font-size:var(--t-s)}
+.tf-impph{display:flex;width:100%;margin-top:10px;position:relative;overflow:hidden}.tf-impph input{position:absolute;inset:0;opacity:0;font-size:0}.tf-impph.dis{opacity:.75;pointer-events:none}
+.tf-imphelp{font-size:var(--t-s);margin:6px 2px 0}
 .tf-impok{background:rgba(31,107,76,.1);border-radius:12px;padding:10px 12px;font-size:var(--t-s);margin:8px 0}
 .tf-impmsg{color:var(--warn,#9A5B00);font-size:var(--t-s);margin:8px 0 0}
 #rptxt{border-radius:12px;padding:10px;font:inherit;font-size:var(--t-b);border:1px solid var(--line,#D8DDD5);background:var(--card)}
@@ -698,6 +708,20 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .ux-kt{margin:0;font:600 min(calc(26*var(--u)),40px)/1.3 var(--fu);outline:none}
 .ux-timer{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.1)!important;color:#fff!important;margin-top:8px}
 .ux-k .mug-b .big:not(.p){background:rgba(255,255,255,.1);color:#fff}
+.ux-ton{opacity:.85;font-size:var(--t-s);padding:10px;border-radius:14px}
+.ux-tb{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.ux-tr{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border-radius:16px;padding:6px 6px 6px 12px}
+.ux-tr.fini{background:#F3B54A;color:#17211C;animation:uxt 1s ease-in-out infinite alternate}
+@keyframes uxt{to{background:#FFD27A}}
+.ux-tl{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:var(--t-s)}.ux-tl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ux-tv{font:700 var(--t-l,20px)/1 var(--fu);font-variant-numeric:tabular-nums}
+.ux-tbt{min-height:44px;min-width:44px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.14);color:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+.ux-tr.fini .ux-tbt{background:#17211C;color:#fff}
+.ux-tplus{align-self:flex-start;border:1px dashed rgba(255,255,255,.4);background:none}
+.ux-tp{display:flex;flex-wrap:wrap;gap:6px}
+#uxtm{position:fixed;right:12px;top:calc(62px + env(safe-area-inset-top));z-index:21;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;background:var(--ink);color:#fff;box-shadow:0 6px 20px rgba(23,33,28,.25)}
+#uxtm.fini{background:#F3B54A;color:#17211C}
+#uxtm .ux-tv{font-size:var(--t-m)}
 .tf-cookb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:8px}
 /* étapes de la semaine (Repas) */
 .ux-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 12px;padding:0;list-style:none;counter-reset:st}
@@ -789,3 +813,59 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 .tf-jact button{display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .tf-jok{display:inline-flex;align-items:center;gap:6px;color:var(--pri);font-size:var(--t-s);font-weight:600;min-height:40px}
 .mx-idee{max-width:100%;text-align:left}.mx-idee span{overflow-wrap:anywhere}
+.ux-steps li button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;width:100%;border-radius:12px;font:inherit;color:inherit}
+.ux-steps li{counter-increment:none}.ux-steps li::before{display:none}
+.ux-steps li button::before{content:counter(st);counter-increment:st;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-weight:700;color:var(--mut)}
+.ux-steps li.ok button::before{content:"✓";background:var(--pri2);color:var(--pri)}
+.ux-steps li.cur button::before{background:var(--pri);color:var(--onp)}
+.ux-steps li button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.tf-next{width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+/* Connexion Apple / Google */
+.tf-oauth{display:grid;gap:10px;margin:18px 0 4px}
+.tf-oauth button{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;border-radius:14px;min-height:50px}
+.tf-apple{background:#000;color:#fff;border:1px solid #000}
+.tf-google{background:#fff;color:#1F1F1F;border:1px solid #747775}
+@media (prefers-color-scheme:dark){:root:not(.th-light) .tf-apple{background:#fff;color:#000;border-color:#fff}:root:not(.th-light) .tf-google{background:#131314;color:#E3E3E3;border-color:#8E918F}}
+:root.th-dark .tf-apple{background:#fff;color:#000;border-color:#fff}:root.th-dark .tf-google{background:#131314;color:#E3E3E3;border-color:#8E918F}
+.tf-ou{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--mut);font-size:var(--t-s,.9rem)}
+.tf-ou::before,.tf-ou::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
+/* Micro-animations (anim.js) : pulsation pour confirmer, changement d'icône avec un flou */
+.tf-pulse{animation:tfpulse .42s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes tfpulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(47,107,79,.45)}35%{transform:scale(1.06)}100%{transform:scale(1);box-shadow:0 0 0 12px rgba(47,107,79,0)}}
+.tf-swap{animation:tfswap .28s ease-out}
+@keyframes tfswap{from{filter:blur(4px);opacity:.15;transform:scale(.6)}to{filter:none;opacity:1;transform:none}}
+/* Loi de Fitts : gros boutons sous le pouce pendant la séance */
+.mu-lx .mx-step.sm{gap:8px}
+.mu-lx .mx-step.sm button{width:52px;height:52px;font-size:min(calc(26*var(--u)),34px)}
+.mu-lx .mx-step.sm input,.mu-lf .mx-step.sm input{width:84px;font-size:min(calc(28*var(--u)),36px);padding:6px}
+.mu-lx>.p.big{padding:18px;font-size:var(--t-l)}
+.mug-st button{width:64px;height:64px}
+/* Un seul point focal : la prochaine étape en grand, le reste en liens */
+.tf-focus{background:#1F5C47;color:#fff;border-radius:22px;padding:18px;margin:0 0 10px}
+.tf-focus small{color:rgba(255,255,255,.75);font-size:var(--t-s)}
+.tf-focus h3{font:700 min(calc(28*var(--u)),38px)/1.05 var(--fd);margin:2px 0 6px;color:#fff}
+.tf-focus p{margin:0 0 14px;color:rgba(255,255,255,.88)}
+.tf-focus .big{width:100%;background:#fff;color:#1F5C47}
+.tf-lnks{display:flex;flex-direction:column;align-items:center;gap:0;margin:4px 0 10px}
+.tf-lnks button{background:none;border:0;box-shadow:none;color:var(--mut);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px}
+/* Loi de Hick : fiche + avec les habituels d'abord, 2 actions, le reste replié */
+.ux-lab{font-size:var(--t-s);color:var(--mut);margin:6px 0 6px;font-weight:600}
+.ux-hab{display:grid;gap:6px;margin-bottom:12px}
+.ux-chip{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:10px 14px;min-height:52px}
+.ux-chip b{display:block;font-weight:600}.ux-chip small{display:block;color:var(--mut);font-size:var(--t-s)}.ux-chip>svg{color:var(--pri);flex:none}
+.ux-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}
+.ux-main .big{display:flex;align-items:center;justify-content:center;gap:8px}
+.ux-more>summary{color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+/* Révéler avec un masque : bilan de fin de séance (moment rare, donc animé) */
+.tf-reveal{animation:tfrev .6s cubic-bezier(.3,.7,.2,1)}
+@keyframes tfrev{from{clip-path:circle(0 at 50% 90%)}to{clip-path:circle(150% at 50% 90%)}}
+.tf-ring{width:130px;height:130px;margin:12px auto 4px;display:block}
+.tf-ring circle{fill:none;stroke-width:12;stroke:rgba(255,255,255,.12)}
+.tf-ring .v{stroke:#8FD3B0;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;stroke-dashoffset:var(--o)}
+.tf-reveal .tf-ring .v{animation:tfring .9s .45s ease-out backwards}
+@keyframes tfring{from{stroke-dashoffset:345.6}}
+.tf-ring text{fill:#fff;font:700 30px var(--fd)}
+
+/* Hors ligne : petite pastille discrète dans l'en-tête (les changements attendent le réseau) */
+.tf-offp{display:none;align-self:center;padding:3px 9px;border-radius:999px;font-size:var(--t-s,13px);font-weight:600;color:var(--warn,#8a5a00);background:color-mix(in srgb,var(--warn,#8a5a00) 14%,transparent)}
+html.tf-off .tf-offp{display:inline-flex}

@@ -34,7 +34,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.por = ids.map(id => RP.portions(id, RP.plan()));
    return o; });
   check('étape Acheter : un seul bouton principal, la liste', r.acheter.p.length === 1 && /Ma liste · \d+ à acheter/.test(r.acheter.p[0]), JSON.stringify(r.acheter.p));
-  check('étape Acheter : pas de « J’ai cuisiné »', r.acheter.cuit === 0);
+  check('étape Acheter : « J’ai cuisiné » reste possible (on peut cuisiner sans tout cocher)', r.acheter.cuit === 3, r.acheter.cuit);
   check('la liste de courses n’est pas vide', r.reste > 0, r.reste);
   check('tout coché : plus rien à acheter', r.reste2 === 0, r.reste2);
   check('étape Cuisiner : le plan de cuisson est le bouton principal', r.cuisiner.p.length === 1 && /Plan de cuisson/.test(r.cuisiner.p[0]), JSON.stringify(r.cuisiner.p));
@@ -43,6 +43,37 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('midis : 5 repas, midis et soirs : 10', r.slots === 5 && r.slots2 === 10, `${r.slots}/${r.slots2}`);
   check('portions : une par personne et par plat', r.por.every(x => x.length === 2), JSON.stringify(r.por.map(x => x.length)));
   check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Créer mon plat : recherche en tapant, cru ou cuit');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>'); });
+  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.fill('#rpnom', 'Bol poulet riz');
+  const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug span', l => l.map(x => x.textContent)); };
+  const s1 = await sug('poulet'), s2 = await sug('pates'), s3 = await sug('courgete'), s4 = await sug('creme fraiche');
+  check('« poulet » propose le blanc de poulet en premier', s1[0] === 'Blanc de poulet', JSON.stringify(s1));
+  check('sans accent : « pates » trouve « Pâtes »', s2.includes('Pâtes'), JSON.stringify(s2));
+  check('une faute de frappe : « courgete » trouve la courgette', s3.some(x => /courgette/i.test(x)), JSON.stringify(s3));
+  check('aliments courants aussi (crème fraîche)', s4.some(x => /crème/i.test(x)), JSON.stringify(s4));
+  await sug('poulet'); await p.press('#rpis', 'Enter');
+  const g1 = await p.evaluate(() => document.activeElement.dataset.rpi); await p.fill('[data-rpi=g][data-i="0"]', '150');
+  await sug('riz basm'); await p.click('#rpis-0'); await p.fill('[data-rpi=g][data-i="1"]', '200');
+  const cru = await p.$eval('#rpm .tf-calc b', x => x.textContent);
+  const nbCC = await p.$$eval('#rpm .tf-cc', l => l.length);
+  await p.click('[data-rp=cuit][data-i="1"][data-v="1"]');
+  const cuit = await p.$eval('#rpm .tf-calc b', x => x.textContent), hint = await p.$$eval('#rpm .tf-ir .tf-irn', l => l[1]?.textContent || '');
+  const sansDoublon = await sug('poulet');
+  await p.click('[data-rp=savenew]');
+  const pl = await p.evaluate(() => Object.values(MM.S.mxpl || {})[0]);
+  check('Entrée ajoute la 1re suggestion et met le curseur sur les grammes', g1 === 'g', g1);
+  check('choix cru/cuit proposé pour poulet et riz', nbCC === 2, nbCC);
+  check('riz pesé cuit : moins de kcal que pesé cru', parseInt(cuit) < parseInt(cru), cru + ' → ' + cuit);
+  check('le poids cru est affiché sous un ingrédient pesé cuit', /≈ 77 g cru/.test(hint), hint);
+  check('un ingrédient déjà dans le plat n’est plus proposé', !sansDoublon.includes('Blanc de poulet'), JSON.stringify(sansDoublon));
+  check('plat enregistré en grammes crus', pl && pl.ing['Blanc de poulet'] === 150 && pl.ing['Riz basmati'] === 77, JSON.stringify(pl));
+  check('pas d’erreur JS', !errs.length, errs.join(' | '));
   await p.close(); }
 
  console.log('Catalogue de plats');
@@ -103,6 +134,16 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await p.evaluate(() => { MM.S.mxst = { a: { n: 'Frites allumettes', g: 1, z: 'hygiene', u: 1 }, b: { n: 'Gel douche', g: 1, z: 'hygiene', u: 1 } }; localStorage.removeItem('tf_zfix1'); RP.courses?.(); });
   const z = await p.evaluate(() => [MM.S.mxst.a.z, MM.S.mxst.b.z]);
   check('les frites déjà mal rangées repartent au congélo', z[0] === 'congel' && z[1] === 'hygiene', z.join(','));
+  const t = await p.evaluate(async () => {
+   const w = ms => new Promise(r => setTimeout(r, ms)), draw = () => { document.getElementById('app').innerHTML = RP.courses(); };
+   MM.S.mxst = { y: { n: 'Yaourt nature', g: 8, z: 'frigo', u: 1 } }; MM.rerender = draw; draw();
+   document.querySelector('[data-rp=cv][data-v=placard]')?.click(); await w(20);
+   const o = {}; document.querySelector('[data-rp=zone][data-k=y]').click(); await w(20);
+   o.reste = MM.S.mxst.y.z; o.menu = document.querySelectorAll('[data-rp=zset][data-k=y]').length;
+   document.querySelector('[data-rp=zset][data-k=y][data-v=congel]').click(); await w(20);
+   o.apres = MM.S.mxst.y.z; o.ferme = document.querySelectorAll('[data-rp=zset]').length; return o; });
+  check('toucher la zone du yaourt ne le déplace pas, ça ouvre le choix', t.reste === 'frigo' && t.menu === 5, JSON.stringify(t));
+  check('choisir Congélo le range au congélo et ferme le choix', t.apres === 'congel' && t.ferme === 0, JSON.stringify(t));
   await p.close(); }
 
  console.log('Photo de commande drive');
@@ -174,6 +215,21 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
 
+ console.log('Import de recette : description TikTok / Instagram');
+ { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
+  const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';
+  await p.addScriptTag({ content: ingTxt.replace(/;\s*}$/, '}') });
+  const r = await p.evaluate(() => [
+   RI.parse({ texte: '16K likes, 48 comments - chef on Dec 1: "Recette wrap thon protéiné 🌯 Pour 2 wraps : 1 bo&#xee;te de thon, 2 &#x153;ufs, 80g de yaourt grec, 1/2 c.c de tabasco, 2 tortillas, 30g de fromage r&#xe2;p&#xe9;. Retrouve plus de recettes sur mon profil !"' }, RP.ING),
+   RI.parse({ texte: 'INGRÉDIENTS (4 pers) 🍗 600g poulet 🍚 250g riz 🥦 1 brocoli 🧅 1 oignon 🥄 3 cs sauce soja #mealprep' }, RP.ING),
+   RI.parse({ texte: 'Wrap poulet: 2 tortillas, poulet 150g, salade, sauce yaourt 2cs, cheddar 30g, mayo light 1 cs 🔥 #wrap' }, RP.ING)]);
+  const g = (x, n) => +x.rows.find(y => y.n === n)?.g;
+  check('Instagram : entités HTML décodées, thon et œufs trouvés', g(r[0], 'Thon au naturel') === 125 && g(r[0], 'Œufs') === 60 && r[0].portions === 2, JSON.stringify(r[0].rows));
+  check('Instagram : titre propre, aucun « likes » ni code dans les non reconnus', r[0].titre === 'Wrap thon protéiné' && !r[0].nr.some(x => /like|comment|&#/.test(x)), r[0].titre + ' | ' + r[0].nr.join(';'));
+  check('TikTok : émojis comme puces, portions « 4 pers », cuillères à soupe', r[1].portions === 4 && g(r[1], 'Blanc de poulet') === 150 && g(r[1], 'Brocoli') === 100 && g(r[1], 'Sauce soja') === 11, JSON.stringify(r[1]));
+  check('« poulet 150g », « 2cs » et « mayo light » reconnus', g(r[2], 'Blanc de poulet') === 150 && g(r[2], 'Yaourt grec 0 %') === 30 && g(r[2], 'Fromage râpé') === 30 && r[2].rows.some(y => /Mayonnaise/.test(y.n)), JSON.stringify(r[2].rows));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
@@ -213,6 +269,77 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('historique : détail par série', /8 × 62,5 kg, 8 × 65,5 kg/.test(r.hist), r.hist.slice(0, 200));
   check('« Refaire ma dernière séance libre »', r.again && r.againN === 2, r.againN);
   check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Plan de cuisson : minuteurs');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'ux.js') });
+  const r = await p.evaluate(async () => {
+   const q = s => document.querySelector(s), click = s => q(s).click(), o = {};
+   const ids = RP.PLATS.filter(d => RP.etapes(d.id).some(t => /\d+\s*min/.test(t))).slice(0, 2).map(d => d.id);
+   UX.cook(ids);
+   for (let i = 0; i < 40 && !q('[data-ux=ktimer]'); i++) click('[data-ux=knext]');
+   click('[data-ux=ktimer]'); o.one = document.querySelectorAll('.ux-tr').length; o.lance = !!q('.ux-ton');
+   click('[data-ux=knext]'); o.apres = document.querySelectorAll('.ux-tr').length;
+   click('[data-ux=tpick]'); click('[data-ux=tnew][data-m="5"]'); o.deux = document.querySelectorAll('.ux-tr').length;
+   const v0 = q('.ux-tr .ux-tv').textContent; click('[data-ux=tadd]'); o.plus = [v0, q('.ux-tr .ux-tv').textContent];
+   click('[data-ux=kclose]'); o.pastille = !!q('#uxtm'); click('#uxtm'); o.rouvert = !!q('#uxk.on') && document.querySelectorAll('.ux-tr').length === 2;
+   click('.ux-tr [data-ux=tdel]'); o.un = document.querySelectorAll('.ux-tr').length;
+   const wk = RP.weekKey(); MM.S.mxmp = { [wk]: { d: ids, c: 'midi', k: [] } }; MM.S.mxl = { x: { n: 'Pain', ok: false } };
+   const app = q('#app'); app.innerHTML = RP.view(); o.cur1 = q('.ux-steps [aria-current]')?.textContent; click('[data-rp=etape][data-v="2"].tf-next'); app.innerHTML = RP.view(); o.cur2 = q('.ux-steps [aria-current]')?.textContent; o.p2 = q('#app .card button.p.big')?.textContent || '';
+   click('.ux-steps [data-v="1"]'); app.innerHTML = RP.view(); o.cur3 = q('.ux-steps [aria-current]')?.textContent; app.innerHTML = '';
+   click('[data-ux=kclose]'); const h = document.createElement('div'); h.innerHTML = RP.view(); o.btns = h.querySelectorAll('[data-rp=cuit]').length;
+   UX.cook(ids); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
+   return o; });
+  check('minuteur lancé et affiché en bas', r.one === 1 && r.lance, JSON.stringify(r));
+  check('il reste à l’étape suivante', r.apres === 1, r.apres);
+  check('deux minuteurs en même temps', r.deux === 2, r.deux);
+  check('+1 min ajoute une minute', r.plus[0] !== r.plus[1], r.plus.join(' → '));
+  check('fermé : pastille qui rouvre le plan avec les minuteurs', r.pastille && r.rouvert);
+  check('on arrête un minuteur', r.un === 1, r.un);
+  check('étapes touchables : « Courses faites » passe à Cuisiner, on peut revenir', r.cur1 === 'Acheter' && r.cur2 === 'Cuisiner' && /Plan de cuisson/.test(r.p2) && r.cur3 === 'Acheter', [r.cur1, r.cur2, r.p2, r.cur3].join(' / '));
+  check('« J’ai cuisiné » visible même s’il reste des courses', r.btns === 2, r.btns);
+  check('fin du plan : « J’ai cuisiné » coche tous les plats', /J’ai cuisiné/.test(r.fin) && r.k === 2, r.fin + ' ' + r.k);
+  check('minuteurs : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Micro-animations');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'anim.js') });
+  await p.addStyleTag({ content: '.tf-pulse,.tf-swap{animation:x 5s}@keyframes x{to{opacity:1}}' });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), raf = () => new Promise(k => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(k, 20)))), o = {};
+   app.innerHTML = '<button data-dr="ok" data-k="x">Valider</button><button data-ux="tok" data-id="a"><svg></svg>Ok</button><label><input type="checkbox" data-rp="chk" data-k="pain"> Pain</label><button data-mx="fav"><svg></svg></button><button data-mu="vers">Autre</button>';
+   const q = s => app.querySelector(s);
+   q('[data-dr=ok]').click(); await raf(); o.pulse = q('[data-dr=ok]').classList.contains('tf-pulse');
+   // l'écran est redessiné après le clic : on anime le nouveau bouton
+   q('[data-ux=tok]').addEventListener('click', () => { app.querySelector('[data-ux=tok]').outerHTML = '<button data-ux="tok" data-id="a"><svg></svg>Ok</button>'; });
+   q('[data-ux=tok]').click(); await raf(); o.redessine = q('[data-ux=tok]').classList.contains('tf-pulse');
+   q('[data-rp=chk]').click(); await raf(); o.coche = q('[data-rp=chk]').classList.contains('tf-swap');
+   q('[data-mx=fav]').click(); await raf(); o.etoile = q('[data-mx=fav] svg').classList.contains('tf-swap');
+   q('[data-mu=vers]').click(); await raf(); o.rien = !q('[data-mu=vers]').className;
+   const b = q('[data-dr=ok]'); b.classList.remove('tf-pulse'); b.click(); await raf(); o.repete = !b.classList.contains('tf-pulse');
+   document.documentElement.classList.add('no-motion'); ANIM._last['mx:fav'] = 0; q('[data-mx=fav] svg').classList.remove('tf-swap'); q('[data-mx=fav]').click(); await raf(); o.coupe = !q('[data-mx=fav] svg').classList.contains('tf-swap');
+   return o; });
+  check('pulsation quand on valide', r.pulse);
+  check('pulsation aussi sur le bouton redessiné (écran mis à jour)', r.redessine);
+  check('case cochée : icône qui apparaît avec un flou', r.coche);
+  check('étoile favori : changement avec un flou', r.etoile);
+  check('bouton ordinaire : pas d’animation', r.rien);
+  check('action répétée vite : plus d’animation (fréquent = sobre)', r.repete);
+  check('« Réduire les animations » coupe tout', r.coupe);
+  const r2 = await p.evaluate(async () => {
+   const app = document.getElementById('app'), o = {};
+   MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view(); app.querySelector('[data-mu=mv][data-v=seance]')?.click(); app.innerHTML = MU.view();
+   o.focus = app.querySelectorAll('.tf-focus').length; o.gros = app.querySelectorAll('.tf-focus ~ * .p, .mu-qa').length; o.liens = app.querySelectorAll('.tf-lnks button').length;
+   const card = document.createElement('div'); card.style.cssText = 'position:fixed;top:100px;left:20px;width:200px;height:60px'; document.body.appendChild(card);
+   const sh = document.createElement('div'); sh.style.cssText = 'position:fixed;top:0;left:0;width:390px;height:800px'; document.body.appendChild(sh);
+   document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
+   let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
+   return o; });
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 4, JSON.stringify(r2));
+  check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
+  check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
  await b.close();

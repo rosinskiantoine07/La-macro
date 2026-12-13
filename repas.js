@@ -308,11 +308,12 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 /* ---------- Icônes (traits, pas d'emoji) ---------- */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+ cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
  plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
- chev: '<path d="m9 6 6 6-6 6"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
@@ -321,10 +322,16 @@ const drives = () => [...DRIVES, ...Object.entries(S().mxdrv || {}).filter(([, x
 
 /* ---------- Écran Repas ---------- */
 /* Où en est la semaine : Choisir → Acheter → Cuisiner → Manger */
+// étape en cours : calculée toute seule, ou choisie en touchant une étape (mxet.<lundi>)
+function etapeCur(pl) {
+ if (!pl.d.length) return 0;
+ if (pl.d.every(id => pl.k.includes(id))) return 3;
+ const f = S().mxet?.[pl.wk]; if (f >= 1 && f <= 3) return f;
+ return liste().items.filter(x => !x.ok).length ? 1 : 2;
+}
 function etapes(pl) {
- const reste = liste().items.filter(x => !x.ok).length, cuit = pl.d.length && pl.d.every(id => pl.k.includes(id));
- const cur = !pl.d.length ? 0 : cuit ? 3 : reste ? 1 : 2;
- return `<ol class="ux-steps" aria-label="Étapes de la semaine">${['Choisir', 'Acheter', 'Cuisiner', 'Manger'].map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"${i === cur ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`;
+ const cur = etapeCur(pl);
+ return `<ol class="ux-steps" aria-label="Étapes de la semaine">${['Choisir', 'Acheter', 'Cuisiner', 'Manger'].map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"><button data-rp="etape" data-v="${i}"${i === cur ? ' aria-current="step"' : ''} aria-label="Étape ${i + 1} : ${l}${i === cur ? ' (en cours)' : ''}">${l}</button></li>`).join('')}</ol>`;
 }
 function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
@@ -336,12 +343,13 @@ function view() {
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-imp" data-rp="imp">${svg(IC.book, 18)} Importer une recette depuis un lien<small>TikTok, Instagram, Marmiton…</small></button></div>`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
-  const reste = liste().items.filter(x => !x.ok).length, cur = pl.d.every(id => pl.k.includes(id)) ? 3 : reste ? 1 : 2;
+  const reste = liste().items.filter(x => !x.ok).length, cur = etapeCur(pl);
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${cur === 1 && !ck ? '' : `<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
-  ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button><button class="grow" data-rp="cookplan">Plan de cuisson</button></div>`
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${`<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
+  ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><button class="big tf-next" data-rp="etape" data-v="2">${svg(IC.check, 18)} Courses faites, je passe à Cuisiner</button><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
+   : !pl.d.every(id => pl.k.includes(id)) ? `<p class="mut" style="margin:12px 0 0">Coche « J’ai cuisiné » sur chaque plat prêt, ou lance le plan de cuisson.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="cookplan">Plan de cuisson</button><button class="grow" data-rp="etape" data-v="2">Revenir à Cuisiner</button></div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
   h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -383,7 +391,7 @@ function petitsCard(pl) {
 
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
-const SHUT = new Set(), ZOPEN = new Set();
+const SHUT = new Set(), ZOPEN = new Set(); let ZEDIT = null;
 document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
 /* Une fois par appareil : remet à sa place ce que l'ancien tri avait mal rangé (ex. « Frites allumettes » dans Hygiène) */
 function fixZones() {
@@ -420,9 +428,9 @@ function placard() {
   if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
-  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
+  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
  h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Touche le nom de la zone d’un produit pour le déplacer.</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
  return h;
 }
 
@@ -459,19 +467,60 @@ function recette() {
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
 }
+const recSrc = id => document.querySelector(`#app [data-rp=rec][data-id="${CSS.escape(String(id))}"]`) || lastFocus;
 function openRec(id, from) {
  if (from === 'view') { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); }
- REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
+ REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; if (from === 'view') window.ANIM?.grow?.(recSrc(id), $('#rpm .sheet')); $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
 }
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null, IMP = null;
+/* Cuit ou cru : poids cuit → poids cru (riz ×2,6, pâtes ×2,3, viande −25 %…). 1 = pas de différence, le choix n'est pas proposé */
+const CUISSON = [[/\b(cuit|cuite|cuits|cuites|conserve|roti|rotie|grille|grillee|cuisine|puree|compote|surgele)\b/, 1], [/\briz\b/, 2.6], [/\b(pates|spaghetti|tagliatelle|penne|coquillette|macaroni|nouille|lasagne|gnocchi)/, 2.3],
+ [/\b(quinoa|boulgour|semoule|couscous|ble|epeautre|sarrasin|orge|millet|polenta)\b/, 2.5], [/\b(lentille|pois chiche|haricot (rouge|blanc|sec)|flageolet|pois casse|feve)/, 2.5], [/\bflocons? d.avoine\b/, 3],
+ [/\b(poulet|dinde|boeuf|porc|veau|agneau|canard|steak|hache|escalope|saucisse|merguez|chipolata|filet mignon|cote|roti|lardon|jambon cru|viande)/, 0.75],
+ [/\b(saumon|thon frais|cabillaud|colin|merlu|lieu|truite|dorade|bar|sardine|maquereau|crevette|poisson|calamar|moule|gambas)/, 0.8], [/\bchampignon/, 0.6], [/\bepinard/, 0.8],
+ [/\b(courgette|aubergine|poivron|brocoli|chou|haricot vert|carotte|oignon|poireau|tomate fraiche|petits? pois|butternut|potiron|potimarron|celeri|navet|asperge)/, 0.9]];
+const cuisF = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); for (const [re, f] of CUISSON) if (re.test(t)) return f; return 1; };
+/* grammes crus d'une ligne (ce que l'app garde pour la liste de courses et les calculs) */
+const gCru = r => { const g = +String(r.g).replace(',', '.') || 0; return r.c ? g / cuisF(r.n) : g; };
+const ingNew = (round) => { const ing = {}; NEW.rows.forEach(r => { const g = gCru(r); if (ING[r.n] && g > 0) ing[r.n] = (ing[r.n] || 0) + g; }); if (round) for (const n in ing) ing[n] = Math.round(ing[n]); return ing; };
+/* Recherche d'ingrédients en tapant : ingrédients des plats puis aliments courants (accents, pluriels et une faute tolérés) */
+let ICAT = null;
+const icat = () => ICAT || (ICAT = [...Object.keys(ING).map(n => ({ name: n, ing: 1 })), ...(window.ALIM || []).filter(a => !ING[a[0]]).map(a => ({ name: a[0], a }))]);
+function iSearch(q) {
+ const N = window.MATCH?.norm || (t => nrm0(t).replace(/[^a-z0-9]+/g, ' ').trim()), qn = N(q); if (!qn) return [];
+ const qw = qn.split(' ').filter(Boolean), sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
+ const hits = []; icat().forEach((c, i) => { const n = N(c.name), ws = n.split(' '); let s = 0;
+  if (!qw.every(w => ws.some(x => x.startsWith(sg(w)) || sg(x) === sg(w)))) return;
+  s = (c.ing ? 4 : 0) + (n.startsWith(qn) ? 2 : ws[0].startsWith(sg(qw[0])) ? 1 : 0) - n.length / 100; hits.push({ c, s }); });
+ hits.sort((a, b) => b.s - a.s); let out = hits.map(h => h.c);
+ if (out.length < 4 && window.MATCH?.rank) { const fz = MATCH.rank(q, icat(), 8).filter(c => !out.includes(c)); out = [...out, ...fz]; }
+ return out.filter(c => !used.has(c.name)).slice(0, 8);
+}
+let ISUG = [];
+function iSugHTML(q) {
+ ISUG = iSearch(q); if (!String(q).trim()) return '';
+ if (!ISUG.length) return `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>`;
+ return ISUG.map((c, k) => { const v = c.ing ? ING[c.name] : [c.a[1], c.a[2]]; return `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}"><span class="grow">${esc(c.name)}</span><small class="mut">${Math.round(v[0])} kcal · ${String(Math.round(v[1] * 10) / 10).replace('.', ',')} g prot. /100 g</small></button></li>`; }).join('');
+}
+function iPick(k) {
+ const c = ISUG[k]; if (!c || !NEW) return;
+ if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; ICAT = null; }
+ const g = c.ing ? (ING[c.name][3] || 100) : (c.a[5] || 100);
+ NEW.rows = NEW.rows.filter(r => r.n); NEW.rows.push({ n: c.name, g: String(Math.round(g)) }); NEW.q = '';
+ sheetNew(); const i = $(`#rpm [data-rpi=g][data-i="${NEW.rows.length - 1}"]`); i?.focus(); i?.select?.();
+}
+const RP_RAY = n => { const t = nrm0(n); return /poulet|dinde|boeuf|porc|veau|agneau|steak|viande|saucisse|merguez|jambon|lardon/.test(t) ? 'Boucherie' : /saumon|thon|cabillaud|crevette|poisson|colin|sardine|maquereau/.test(t) ? 'Poissonnerie'
+ : /lait|yaourt|fromage|creme|beurre|oeuf|skyr|feta|mozzarella|emmental/.test(t) ? 'Frais' : /pomme|banane|tomate|salade|courgette|carotte|oignon|poivron|legume|fruit|champignon|epinard|brocoli|avocat|citron|ail|herbe/.test(t) ? 'Fruits et légumes' : 'Épicerie'; };
 /* Import d'une recette : lien (lu par le serveur) ou texte collé (description de la vidéo) */
 function sheetImp() {
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Importer une recette</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
   <p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Colle le lien d’une vidéo TikTok ou Instagram, ou d’une recette Marmiton, 750g, CuisineAZ… On récupère les ingrédients, les étapes, et on calcule les kcal et protéines par portion.</p>
   <label class="tf-lab" for="rpurl">Lien de la recette</label><input id="rpurl" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="https://www.tiktok.com/@…" value="${esc(IMP.url)}">
-  <label class="tf-lab" for="rptxt">Ou colle le texte de la recette</label><textarea id="rptxt" rows="5" placeholder="Ex. 200 g de poulet, 80 g de riz, 1 c. à s. de miel…" style="width:100%">${esc(IMP.txt)}</textarea>
+  <label class="tf-lab" for="rptxt">${IMP.lu ? 'Description de la vidéo (tu peux la corriger)' : 'Ou colle le texte de la recette'}</label><textarea id="rptxt" rows="${IMP.lu ? 8 : 5}" placeholder="Ex. 200 g de poulet, 80 g de riz, 1 c. à s. de miel…" style="width:100%">${esc(IMP.txt)}</textarea>
+  <label class="dr-file tf-impph ${IMP.ocr ? 'dis' : ''}">${svg(IC.cam, 18)} ${IMP.ocr ? esc(IMP.ocr) : 'Photo de la description'}<input type="file" id="rpocr" accept="image/*" multiple ${IMP.ocr ? 'disabled' : ''} aria-label="Lire une capture d’écran de la description"></label>
+  <p class="mut tf-imphelp">Sur TikTok, ouvre la description en entier, fais une capture d’écran, puis choisis-la ici : l’app lit le texte toute seule.</p>
   ${IMP.msg ? `<p class="tf-impmsg" role="status">${esc(IMP.msg)}</p>` : ''}
   <button class="p big" data-rp="impgo" ${IMP.busy ? 'disabled' : ''} style="margin-top:12px">${IMP.busy ? 'Lecture de la recette…' : 'Récupérer la recette'}</button>`;
 }
@@ -483,35 +532,44 @@ async function impGo() {
   if (!/^https?:\/\//i.test(IMP.url)) IMP.url = 'https://' + IMP.url;
   try { src = new URL(IMP.url).hostname.replace(/^www\.|^vm\.|^m\./, ''); } catch (e) { IMP.msg = 'Ce lien n’est pas valide.'; return sheetImp(); }
   IMP.busy = true; sheetImp();
-  try { const j = await window.RI.fetch(IMP.url); d = { ...j, texte: [j.texte, IMP.txt].filter(Boolean).join('\n') }; }
-  catch (e) { IMP.busy = false; if (!IMP.txt) { IMP.msg = e.message === 'site' ? 'Ce site n’est pas encore pris en charge. Copie le texte de la recette et colle-le ci-dessous.' : (e.message === 'connexion' ? 'Ta connexion a expiré : ferme et rouvre l’app, puis réessaie.' : /^bloque/.test(e.message) ? 'Ce site refuse la lecture automatique. Copie la liste des ingrédients et colle-la ci-dessous.' : 'Impossible de lire ce lien pour le moment. Copie la recette et colle-la ci-dessous.') + ` (code : ${String(e.message || 'inconnu').slice(0, 40)})`; return sheetImp(); } }
+  try { const j = await window.RI.fetch(IMP.url); IMP.lu = j.texte || ''; d = { ...j, texte: [j.texte, IMP.txt].filter(Boolean).join('\n') }; }
+  catch (e) { IMP.busy = false; if (!IMP.txt) { IMP.msg = e.message === 'hors-ligne' || e.name === 'AbortError' ? (navigator.onLine ? 'La lecture du lien prend trop de temps (réseau faible). Réessaie, ou colle le texte de la recette ci-dessous.' : 'Pas de réseau : l’import par lien a besoin d’internet. Colle le texte de la recette ci-dessous, ou réessaie plus tard.') : e.message === 'site' ? 'Ce site n’est pas encore pris en charge. Copie le texte de la recette et colle-le ci-dessous.' : (e.message === 'connexion' ? 'Ta connexion a expiré : ferme et rouvre l’app, puis réessaie.' : /^bloque/.test(e.message) ? 'Ce site refuse la lecture automatique. Copie la liste des ingrédients et colle-la ci-dessous.' : 'Impossible de lire ce lien pour le moment. Copie la recette et colle-la ci-dessous.') + ` (code : ${String(e.message || 'inconnu').slice(0, 40)})`; return sheetImp(); } }
   IMP.busy = false;
  }
  const r = window.RI.parse(d, ING);
- if (!r.rows.length) { IMP.msg = d.texte || d.ingredients?.length ? 'On n’a pas trouvé de quantités d’ingrédients. Copie la liste (ex. « 200 g de poulet ») et colle-la ci-dessous.' : 'La vidéo ne contient pas la recette en description. Colle la liste des ingrédients ci-dessous.'; return sheetImp(); }
+ if (!r.rows.length) {
+  // on montre ce qu'on a lu : la personne voit la description et peut la compléter, sans copier-coller depuis TikTok
+  if (IMP.lu && !IMP.txt) { IMP.txt = IMP.lu; IMP.url = ''; }
+  IMP.msg = IMP.lu ? 'Voici la description de la vidéo, mais on n’y a pas trouvé de quantités. Ajoute-les dans le texte (ex. « 200 g de poulet ») ou prends en photo la description complète.' : d.texte || d.ingredients?.length ? 'On n’a pas trouvé de quantités d’ingrédients. Ajoute-les (ex. « 200 g de poulet ») ou prends en photo la description.' : 'La vidéo ne contient pas la recette en description. Prends en photo la liste des ingrédients ou écris-la ci-dessous.'; return sheetImp(); }
  for (const n in r.nut) if (!ING[n]) ING[n] = r.nut[n];
  NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, por: r.portions };
  IMP = null; sheetNew(); $('#rpnom')?.focus();
 }
 function sheetNew() {
  const s = $('#rpm .sheet'); if (!s) return;
- const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; });
+ const ing = ingNew();
  const d = mkPlat('x', NEW.nom || 'Mon plat', autoTags(ing), 0, ing);
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Créer mon plat</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
-  ${NEW.src ? `<p class="tf-impok">Recette lue depuis ${esc(NEW.src)}${NEW.por > 1 ? `, quantités divisées par ${NEW.por} portions` : ''}. Vérifie les ingrédients et les grammes${NEW.et?.length ? `, ${NEW.et.length} étapes gardées` : ''}.${NEW.nr?.length ? `<br><span class="mut">Non reconnus, à choisir dans la liste si besoin : ${esc(NEW.nr.join(', '))}</span>` : ''}</p>` : ''}
+  ${NEW.src ? `<p class="tf-impok">${NEW.nr?.length ? `${svg(IC.check, 16)} ` : ''}Recette ${/texte|photo/.test(NEW.src) ? 'lue' : `importée de ${esc(NEW.src.replace(/\.(com|fr|org|tv)$/, '').replace(/^./, c => c.toUpperCase()))}`}${NEW.por > 1 ? `, pour une portion sur ${NEW.por}` : ''}. Vérifie les quantités.${NEW.nr?.length ? `<br><span class="mut">À ajouter toi-même : ${esc(NEW.nr.join(', '))}</span>` : ''}</p>` : ''}
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
-  <p class="tf-lab">Ingrédients pour une portion (cru)</p>
-  ${NEW.rows.map((r, i) => `<div class="row tf-ir"><select data-rpi="n" data-i="${i}" aria-label="Ingrédient ${i + 1}"><option value="">Choisir…</option>${Object.keys(ING).sort((a, b) => a.localeCompare(b, 'fr')).map(n => `<option ${n === r.n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><input data-rpi="g" data-i="${i}" inputmode="numeric" value="${esc(r.g)}" placeholder="g" aria-label="Grammes"><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer l’ingrédient">${svg(IC.x, 16)}</button></div>`).join('')}
-  <button class="s" data-rp="addrow" style="margin-top:6px">${svg(IC.plus, 16)} Ajouter un ingrédient</button>
+  <p class="tf-lab">Ingrédients pour une portion</p>
+  ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
+  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="cuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="cuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
+  <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
+  <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
+  <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
   <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
- const k = i.dataset.rpi; if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
+ const k = i.dataset.rpi;
+ if (k === 'q') { NEW.q = i.value; const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
+ if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
+ if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-irn small'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`; }
  const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
- const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = (ing[r.n] || 0) + +r.g; }); const d = mkPlat('x', '', [], 0, ing);
+ const ing = ingNew(); const d = mkPlat('x', '', [], 0, ing);
  c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
 });
 let lastFocus = null;
@@ -529,7 +587,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { $('#rpm')?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
+function closePick() { const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -538,17 +596,21 @@ document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
  const a = b.dataset.rp, m = MM();
  if (a === 'pick') openPick();
+ else if (a === 'etape') { const v = +b.dataset.v, pl = plan(); if (!v || !pl.d.length) { openPick(); return; } if (v === 3 && pl.d.every(id => pl.k.includes(id))) return; m?.setMany?.({ [`mxet.${pl.wk}`]: v }); }
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
- else if (a === 'new') { NEW = { nom: '', rows: [{ n: '', g: '' }, { n: '', g: '' }, { n: '', g: '' }] }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'new') { NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
  else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
- else if (a === 'addrow') { NEW.rows.push({ n: '', g: '' }); sheetNew(); }
- else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); if (!NEW.rows.length) NEW.rows.push({ n: '', g: '' }); sheetNew(); }
- else if (a === 'savenew') { const ing = {}; NEW.rows.forEach(r => { if (ING[r.n] && +r.g > 0) ing[r.n] = Math.round((ing[r.n] || 0) + +r.g); });
+ else if (a === 'addrow') { sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'ipick') iPick(+b.dataset.k);
+ else if (a === 'nrq') { NEW.q = NEW.nr[+b.dataset.k] || ''; sheetNew(); const i = $('#rpis'); i?.focus(); }
+ else if (a === 'cuit') { const r = NEW.rows[+b.dataset.i]; if (!r) return; r.c = b.dataset.v === '1'; sheetNew(); $(`#rpm [data-rp=cuit][data-i="${b.dataset.i}"][data-v="${b.dataset.v}"]`)?.focus(); }
+ else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'savenew') { const ing = ingNew(true);
   const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
@@ -567,7 +629,8 @@ document.addEventListener('click', async e => {
  else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
  else if (a === 'addst') addStock();
  else if (a === 'unst') { const k = b.dataset.k, was = stock()[k]; m?.setMany?.({ [`mxst.${k}`]: undefined }); if (was) m?.toast?.(`Retiré : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}`]: was }) }); }
- else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % ZONES.length][0] }); }
+ else if (a === 'zone') { const k = b.dataset.k; ZEDIT = ZEDIT === k ? null : k; m?.rerender?.(); setTimeout(() => $(`[data-rp=${ZEDIT ? 'zset' : 'zone'}][data-k="${k}"]${ZEDIT ? '.on' : ''}`)?.focus(), 60); }
+ else if (a === 'zset') { const k = b.dataset.k, x = stock()[k], z = b.dataset.v; ZEDIT = null; if (!x) return m?.rerender?.(); const was = x.z || 'placard'; if (z === was) { m?.rerender?.(); } else { m?.setMany?.({ [`mxst.${k}.z`]: z }); m?.rerender?.(); m?.toast?.(`${x.n} : rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[z]}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}.z`]: was }) }); } setTimeout(() => $(`[data-rp=zone][data-k="${k}"]`)?.focus(), 60); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
@@ -588,11 +651,22 @@ document.addEventListener('click', async e => {
  else if (a === 'sharecopy') { const ta = $('#rpsh'); ta?.select(); let ok = await copy(ta?.value || ''); if (!ok) { try { ok = document.execCommand('copy'); } catch (e) {} } m?.toast?.(ok ? 'Liste copiée' : 'Sélectionne le texte et copie-le'); }
  else if (a === 'drive') { const d = drives()[+b.dataset.i]; if (!d) return; const [n, u] = d, pr = copy(texte(liste().items)); window.open(u, '_blank', 'noopener'); const ok = await pr; m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); }
 });
-document.addEventListener('change', e => {
+document.addEventListener('change', async e => {
+ if (e.target.id === 'rpocr' && IMP) {
+  const files = [...e.target.files || []]; if (!files.length) return;
+  IMP.url = ($('#rpurl')?.value || '').trim(); IMP.txt = ($('#rptxt')?.value || '').trim(); IMP.msg = '';
+  const step = t => { if (!IMP) return; IMP.ocr = t; const l = $('#rpm .tf-impph'); if (l?.firstChild) l.childNodes[l.childNodes.length - 2].textContent = ' ' + t; };
+  IMP.ocr = 'Lecture de la photo…'; sheetImp();
+  try { const t = await window.RI.ocr(files, step); if (!IMP) return; IMP.ocr = ''; if (!t) { IMP.msg = 'On n’a pas réussi à lire de texte sur cette photo. Essaie une capture plus nette.'; return sheetImp(); }
+   IMP.txt = [IMP.txt, t].filter(Boolean).join('\n'); IMP.url = ''; IMP.lu = t; sheetImp(); return impGo(); }
+  catch (er) { if (!IMP) return; IMP.ocr = ''; IMP.msg = 'Lecture de la photo impossible pour le moment. Vérifie ta connexion et réessaie.'; console.error(er); return sheetImp(); }
+ }
  const b = e.target.closest('[data-rp=chk]'); if (!b) return;
  MM()?.setMany?.({ [`mxlc.${plan().wk}.${b.dataset.k}`]: b.checked ? 1 : undefined });
 });
 document.addEventListener('keydown', e => {
+ if (e.target.id === 'rpis') { if (e.key === 'Enter') { e.preventDefault(); if (ISUG.length && NEW?.q?.trim()) iPick(0); return; } if (e.key === 'ArrowDown') { e.preventDefault(); $('#rpis-0')?.focus(); return; } if (e.key === 'Escape' && NEW?.q) { e.preventDefault(); e.stopPropagation(); NEW.q = ''; e.target.value = ''; $('#rpisl').innerHTML = ''; return; } }
+ if (e.target.classList?.contains('tf-isug') && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const k = +e.target.dataset.k + (e.key === 'ArrowDown' ? 1 : -1); (k < 0 ? $('#rpis') : $(`#rpis-${k}`))?.focus(); return; }
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
@@ -623,6 +697,18 @@ function cuisiner(id) {
   if (on) o[`mxst.${k}`] = { n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
  o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: on ? pl.k.filter(x => x !== id) : [...pl.k, id] };
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard', { label: 'Annuler', fn: () => cuisiner(id) });
+}
+/* Fin du plan de cuisson : tous les plats cuisinés d'un coup (ingrédients retirés du placard, Annuler possible) */
+function cuisinerTout(ids) {
+ const pl = plan(), st = stock(), todo = (ids || pl.d).filter(id => pl.d.includes(id) && !pl.k.includes(id)), o = {}, g = {};
+ if (!todo.length) return 0;
+ todo.forEach(id => { const need = besoin({ ...pl, k: [] }, id); for (const n in need) g[n] = (g[n] || 0) + need[n]; });
+ const avant = {};
+ for (const n in g) { const k = slug(n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
+ o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: [...pl.k, ...todo] };
+ MM()?.setMany?.(o);
+ MM()?.toast?.(`C’est noté : ${todo.length > 1 ? todo.length + ' plats cuisinés' : 'plat cuisiné'}, ingrédients retirés du placard. Bon appétit !`, { label: 'Annuler', fn: () => MM()?.setMany?.({ ...avant, [`mxmp.${pl.wk}`]: { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: pl.k } }) });
+ return todo.length;
 }
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
@@ -772,5 +858,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { plan, byId, cuisinerTout, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

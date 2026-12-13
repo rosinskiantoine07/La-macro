@@ -214,7 +214,7 @@ document.addEventListener('click', async e => {
    if (window.RP?.stockAdd) { Object.assign(u, RP.stockAdd(t, x.nf ? 'hygiene' : x.bois ? 'boissons' : RP.stockGuess(t))); nr++; }
    if (x.nf) return;
    const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) { u['mxprod.' + kk] = { name: t, from: 'photo', at: new Date().toISOString().slice(0, 10) }; np++; } });
-  if (Object.keys(u).length) await MM().setMany(u);
+  if (Object.keys(u).length) MM().setMany(u); // appliqué tout de suite ici, envoyé au serveur ensuite (pas d’attente)
   closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (frigo, congélo, placard…)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
  }
  else if (a === 'auto') auto();

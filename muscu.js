@@ -469,7 +469,9 @@ const gw = v => `${Math.max(1.6, String(v).replace(/,/g, '').length * 0.95 + (/,
 function guideDraw() {
  const r = RTN(); if (!r || !GD) return guideClose(); const day = DAY(r), el = $('#mug');
  if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
-  el.innerHTML = `<div class="mug-in mug-end"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p>${(() => { const l = window.MX?.left?.(); return l && l.p >= 20 ? `<p class="mug-tip">Pour récupérer : il te reste <b>${l.p} g de protéines</b> à manger aujourd’hui. Un fromage blanc, des œufs ou un plat de ta semaine.</p>` : ''; })()}</div>
+  // révéler avec un masque : le bilan sort du bouton touché, puis l'anneau se remplit (une seule fois)
+  const rev = !GD.vu; GD.vu = 1; const pc = day.ex.length ? done / day.ex.length : 0, C = 345.6;
+  el.innerHTML = `<div class="mug-in mug-end${rev ? ' tf-reveal' : ''}"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><div class="mug-c"><small>${esc(day.n)}</small><h2>Séance terminée</h2><svg class="tf-ring" viewBox="0 0 130 130" aria-hidden="true"><circle cx="65" cy="65" r="55"/><circle class="v" cx="65" cy="65" r="55" style="stroke-dasharray:${C};--o:${(C * (1 - pc)).toFixed(1)}"/><text x="65" y="74" text-anchor="middle">${done}/${day.ex.length}</text></svg><p>${done} exercice${done > 1 ? 's' : ''} sur ${day.ex.length} noté${done > 1 ? 's' : ''}. Bravo.</p>${(() => { const l = window.MX?.left?.(); return l && l.p >= 20 ? `<p class="mug-tip">Pour récupérer : il te reste <b>${l.p} g de protéines</b> à manger aujourd’hui. Un fromage blanc, des œufs ou un plat de ta semaine.</p>` : ''; })()}</div>
   <div class="mug-b"><button class="p big" data-mu="gsave">Enregistrer la séance</button><button class="big" data-mu="gback">Revenir à un exercice</button></div></div>`; return; }
  const x = day.ex[GD.k], q = rdraft(r).ex[GD.k], tSec = x.u === 's', a = advice(x), stepK = INC(x) || 1;
  el.innerHTML = `<div class="mug-in">
@@ -641,7 +643,9 @@ function view() {
  const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="card"><h3 style="margin-top:0">Pas encore de séance prévue</h3><p class="mut" style="margin:4px 0 12px">Choisis un programme prêt en 1 minute, ou un cycle de force sur un mouvement.</p><div class="row"><button class="p grow" data-mu="mv" data-v="progs">Voir les programmes</button><button class="grow" data-mu="mv" data-v="cycles">Cycles de force</button></div><button class="big" data-mu="mv" data-v="libre" style="margin-top:8px">Ou fais une séance libre</button></div>` : '') + logs2;
+ // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
+ const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button></div>`;
+ if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -932,7 +936,7 @@ document.addEventListener('click', e => {
   case 'gok': { const r = RTN(), q = rdraft(r).ex[GD.k]; if (!GD.reps) return toast('Indique les reps faites'); q.rs[GD.j] = String(GD.reps); if (DAY(r).ex[GD.k].inc) q.kg = GD.kg; window.FB ? FB.go('set') : navigator.vibrate?.(30); guideNext(true); break; }
   case 'gskip': if (DAY(RTN()).circuit) guideNext(false); else { GD.j = 1e3; guideNext(false); } break;
   case 'gend': GD.end = true; stopRest(); guideDraw(); break;
-  case 'gback': GD.end = false; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
+  case 'gback': GD.end = false; GD.vu = 0; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
   case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); rValidate(); guideClose(); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x }); break; }
