@@ -824,3 +824,34 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 @keyframes tfpulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(47,107,79,.45)}35%{transform:scale(1.06)}100%{transform:scale(1);box-shadow:0 0 0 12px rgba(47,107,79,0)}}
 .tf-swap{animation:tfswap .28s ease-out}
 @keyframes tfswap{from{filter:blur(4px);opacity:.15;transform:scale(.6)}to{filter:none;opacity:1;transform:none}}
+/* Loi de Fitts : gros boutons sous le pouce pendant la séance */
+.mu-lx .mx-step.sm{gap:8px}
+.mu-lx .mx-step.sm button{width:52px;height:52px;font-size:min(calc(26*var(--u)),34px)}
+.mu-lx .mx-step.sm input,.mu-lf .mx-step.sm input{width:84px;font-size:min(calc(28*var(--u)),36px);padding:6px}
+.mu-lx>.p.big{padding:18px;font-size:var(--t-l)}
+.mug-st button{width:64px;height:64px}
+/* Un seul point focal : la prochaine étape en grand, le reste en liens */
+.tf-focus{background:#1F5C47;color:#fff;border-radius:22px;padding:18px;margin:0 0 10px}
+.tf-focus small{color:rgba(255,255,255,.75);font-size:var(--t-s)}
+.tf-focus h3{font:700 min(calc(28*var(--u)),38px)/1.05 var(--fd);margin:2px 0 6px;color:#fff}
+.tf-focus p{margin:0 0 14px;color:rgba(255,255,255,.88)}
+.tf-focus .big{width:100%;background:#fff;color:#1F5C47}
+.tf-lnks{display:flex;flex-direction:column;align-items:center;gap:0;margin:4px 0 10px}
+.tf-lnks button{background:none;border:0;box-shadow:none;color:var(--mut);font-weight:600;min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:6px 12px}
+/* Loi de Hick : fiche + avec les habituels d'abord, 2 actions, le reste replié */
+.ux-lab{font-size:var(--t-s);color:var(--mut);margin:6px 0 6px;font-weight:600}
+.ux-hab{display:grid;gap:6px;margin-bottom:12px}
+.ux-chip{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:10px 14px;min-height:52px}
+.ux-chip b{display:block;font-weight:600}.ux-chip small{display:block;color:var(--mut);font-size:var(--t-s)}.ux-chip>svg{color:var(--pri);flex:none}
+.ux-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:4px 0 10px}
+.ux-main .big{display:flex;align-items:center;justify-content:center;gap:8px}
+.ux-more>summary{color:var(--mut);font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+/* Révéler avec un masque : bilan de fin de séance (moment rare, donc animé) */
+.tf-reveal{animation:tfrev .6s cubic-bezier(.3,.7,.2,1)}
+@keyframes tfrev{from{clip-path:circle(0 at 50% 90%)}to{clip-path:circle(150% at 50% 90%)}}
+.tf-ring{width:130px;height:130px;margin:12px auto 4px;display:block}
+.tf-ring circle{fill:none;stroke-width:12;stroke:rgba(255,255,255,.12)}
+.tf-ring .v{stroke:#8FD3B0;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;stroke-dashoffset:var(--o)}
+.tf-reveal .tf-ring .v{animation:tfring .9s .45s ease-out backwards}
+@keyframes tfring{from{stroke-dashoffset:345.6}}
+.tf-ring text{fill:#fff;font:700 30px var(--fd)}
