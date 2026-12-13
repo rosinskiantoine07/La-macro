@@ -383,7 +383,7 @@ function petitsCard(pl) {
 
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
-const SHUT = new Set(), ZOPEN = new Set();
+const SHUT = new Set(), ZOPEN = new Set(); let ZEDIT = null;
 document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
 /* Une fois par appareil : remet à sa place ce que l'ancien tri avait mal rangé (ex. « Frites allumettes » dans Hygiène) */
 function fixZones() {
@@ -420,9 +420,9 @@ function placard() {
   if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
-  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-label="Changer ${esc(x.n)} de place (${l})">${l}</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button></li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
+  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
  h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Touche le nom de la zone d’un produit pour le déplacer.</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
  return h;
 }
 
@@ -567,7 +567,8 @@ document.addEventListener('click', async e => {
  else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
  else if (a === 'addst') addStock();
  else if (a === 'unst') { const k = b.dataset.k, was = stock()[k]; m?.setMany?.({ [`mxst.${k}`]: undefined }); if (was) m?.toast?.(`Retiré : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}`]: was }) }); }
- else if (a === 'zone') { const x = stock()[b.dataset.k]; if (!x) return; const i = ZONES.findIndex(([z]) => z === (x.z || 'placard')); m?.setMany?.({ [`mxst.${b.dataset.k}.z`]: ZONES[(i + 1) % ZONES.length][0] }); }
+ else if (a === 'zone') { const k = b.dataset.k; ZEDIT = ZEDIT === k ? null : k; m?.rerender?.(); setTimeout(() => $(`[data-rp=${ZEDIT ? 'zset' : 'zone'}][data-k="${k}"]${ZEDIT ? '.on' : ''}`)?.focus(), 60); }
+ else if (a === 'zset') { const k = b.dataset.k, x = stock()[k], z = b.dataset.v; ZEDIT = null; if (!x) return m?.rerender?.(); const was = x.z || 'placard'; if (z === was) { m?.rerender?.(); } else { m?.setMany?.({ [`mxst.${k}.z`]: z }); m?.rerender?.(); m?.toast?.(`${x.n} : rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[z]}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}.z`]: was }) }); } setTimeout(() => $(`[data-rp=zone][data-k="${k}"]`)?.focus(), 60); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
