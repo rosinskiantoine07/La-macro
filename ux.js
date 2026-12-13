@@ -121,7 +121,7 @@ function cook(ids, title) {
  const RP = window.RP; if (!RP?.byId) return;
  // plan du dimanche : les plats les plus longs d'abord, pour lancer les cuissons pendant qu'on prépare le reste
  ids = [...ids].sort((a, b) => (+RP.byId(b)?.min || 0) - (+RP.byId(a)?.min || 0));
- CK = { ids, s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
+ CK = { ids, plan: ids.every(id => RP.plan?.().d?.includes(id)), s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
  if (!CK.s.length) return;
  try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
  if (!$('#uxk')) document.body.insertAdjacentHTML('beforeend', '<div id="uxk" role="dialog" aria-modal="true" aria-labelledby="uxkt"></div>');
@@ -135,7 +135,7 @@ function drawCook() {
  <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
  ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}</div>
  <div id="uxtb" class="ux-tb">${barHTML()}</div>
- <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? 'Terminé' : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
+ <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
  mini();
 }
@@ -211,7 +211,8 @@ document.addEventListener('click', e => {
   case 'mobj': closeSheet(); MM()?.go?.('obj'); break;
   case 'mreg': closeSheet(); MM()?.go?.('reglages'); break;
   case 'mwho': closeSheet(); window.MX?.switchProfile?.(); break;
-  case 'kclose': case 'kdone': if (a === 'kdone') MM()?.toast?.('Bravo, la cuisine est faite ! Pense à cocher « J’ai cuisiné » dans Repas.'); closeCook(); break;
+  case 'kclose': closeCook(); break;
+  case 'kdone': { const ids = CK?.plan ? CK.ids : null; closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
   case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
   case 'kprev': CK.k = Math.max(0, CK.k - 1); drawCook(); break;
   case 'ktimer': { const st = CK?.s[CK.k]; if (st) addTimer(+b.dataset.m, `Étape ${st.j + 1}${CK.ids.length > 1 ? ' · ' + st.nom : ''}`, `${st.id}|${st.j}`); break; }

@@ -34,7 +34,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.por = ids.map(id => RP.portions(id, RP.plan()));
    return o; });
   check('étape Acheter : un seul bouton principal, la liste', r.acheter.p.length === 1 && /Ma liste · \d+ à acheter/.test(r.acheter.p[0]), JSON.stringify(r.acheter.p));
-  check('étape Acheter : pas de « J’ai cuisiné »', r.acheter.cuit === 0);
+  check('étape Acheter : « J’ai cuisiné » reste possible (on peut cuisiner sans tout cocher)', r.acheter.cuit === 3, r.acheter.cuit);
   check('la liste de courses n’est pas vide', r.reste > 0, r.reste);
   check('tout coché : plus rien à acheter', r.reste2 === 0, r.reste2);
   check('étape Cuisiner : le plan de cuisson est le bouton principal', r.cuisiner.p.length === 1 && /Plan de cuisson/.test(r.cuisiner.p[0]), JSON.stringify(r.cuisiner.p));
@@ -229,6 +229,9 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const v0 = q('.ux-tr .ux-tv').textContent; click('[data-ux=tadd]'); o.plus = [v0, q('.ux-tr .ux-tv').textContent];
    click('[data-ux=kclose]'); o.pastille = !!q('#uxtm'); click('#uxtm'); o.rouvert = !!q('#uxk.on') && document.querySelectorAll('.ux-tr').length === 2;
    click('.ux-tr [data-ux=tdel]'); o.un = document.querySelectorAll('.ux-tr').length;
+   const wk = RP.weekKey(); MM.S.mxmp = { [wk]: { d: ids, c: 'midi', k: [] } }; MM.S.mxl = { x: { n: 'Pain', ok: false } };
+   click('[data-ux=kclose]'); const h = document.createElement('div'); h.innerHTML = RP.view(); o.btns = h.querySelectorAll('[data-rp=cuit]').length;
+   UX.cook(ids); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
    return o; });
   check('minuteur lancé et affiché en bas', r.one === 1 && r.lance, JSON.stringify(r));
   check('il reste à l’étape suivante', r.apres === 1, r.apres);
@@ -236,6 +239,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('+1 min ajoute une minute', r.plus[0] !== r.plus[1], r.plus.join(' → '));
   check('fermé : pastille qui rouvre le plan avec les minuteurs', r.pastille && r.rouvert);
   check('on arrête un minuteur', r.un === 1, r.un);
+  check('« J’ai cuisiné » visible même s’il reste des courses', r.btns === 2, r.btns);
+  check('fin du plan : « J’ai cuisiné » coche tous les plats', /J’ai cuisiné/.test(r.fin) && r.k === 2, r.fin + ' ' + r.k);
   check('minuteurs : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 

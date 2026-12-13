@@ -339,7 +339,7 @@ function view() {
   const reste = liste().items.filter(x => !x.ok).length, cur = pl.d.every(id => pl.k.includes(id)) ? 3 : reste ? 1 : 2;
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${cur === 1 && !ck ? '' : `<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${`<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
   ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button><button class="grow" data-rp="cookplan">Plan de cuisson</button></div>`
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
@@ -624,6 +624,18 @@ function cuisiner(id) {
  o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: on ? pl.k.filter(x => x !== id) : [...pl.k, id] };
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard', { label: 'Annuler', fn: () => cuisiner(id) });
 }
+/* Fin du plan de cuisson : tous les plats cuisinés d'un coup (ingrédients retirés du placard, Annuler possible) */
+function cuisinerTout(ids) {
+ const pl = plan(), st = stock(), todo = (ids || pl.d).filter(id => pl.d.includes(id) && !pl.k.includes(id)), o = {}, g = {};
+ if (!todo.length) return 0;
+ todo.forEach(id => { const need = besoin({ ...pl, k: [] }, id); for (const n in need) g[n] = (g[n] || 0) + need[n]; });
+ const avant = {};
+ for (const n in g) { const k = slug(n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
+ o[`mxmp.${pl.wk}`] = { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: [...pl.k, ...todo] };
+ MM()?.setMany?.(o);
+ MM()?.toast?.(`C’est noté : ${todo.length > 1 ? todo.length + ' plats cuisinés' : 'plat cuisiné'}, ingrédients retirés du placard. Bon appétit !`, { label: 'Annuler', fn: () => MM()?.setMany?.({ ...avant, [`mxmp.${pl.wk}`]: { d: pl.d, c: pl.c, l: pl.l, who: pl.who, k: pl.k } }) });
+ return todo.length;
+}
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
  const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
@@ -772,5 +784,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { plan, byId, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { plan, byId, cuisinerTout, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
