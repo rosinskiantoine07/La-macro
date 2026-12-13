@@ -869,3 +869,22 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 /* Hors ligne : petite pastille discrète dans l'en-tête (les changements attendent le réseau) */
 .tf-offp{display:none;align-self:center;padding:3px 9px;border-radius:999px;font-size:var(--t-s,13px);font-weight:600;color:var(--warn,#8a5a00);background:color-mix(in srgb,var(--warn,#8a5a00) 14%,transparent)}
 html.tf-off .tf-offp{display:inline-flex}
+
+/* 20 règles de design (vidéo TikTok, 2026-12-13) */
+/* 7 : plusieurs petites ombres au lieu d'une grosse */
+:root{--glass-sh:0 1px 1px rgba(23,40,31,.04),0 2px 5px rgba(23,40,31,.05),0 8px 18px rgba(23,40,31,.05),0 1px 0 rgba(255,255,255,.6) inset}
+/* 9 : texte des boutons teinté de la couleur, pas blanc pur */
+:root{--onp:#EFF8F3}
+/* 6 : titres sur plusieurs lignes plus serrés */
+.tf-plb b,.tf-det>summary h3,.tf-empty h3,.card h3{line-height:1.18}
+/* 10 : titre et info alignés sur la même ligne de base */
+.tf-det>summary{align-items:baseline}.tf-det>summary::after{align-self:center}
+/* 1 : texte de plusieurs lignes aligné à gauche */
+.lm-wel label[for=tfmail]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
+/* 5 : « Supprimer » à l'écart de « Enregistrer » */
+.mx-dell{display:block;margin:14px auto 0;background:none;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
+/* 19 : un seul bouton principal par écran vide, le reste en lien */
+.tf-implnk{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;background:none;color:var(--pri);font-weight:600;font-size:var(--t-s);min-height:44px;padding:8px}
+/* 16 : mode sombre adouci (fond moins noir, texte moins blanc) */
+@media (prefers-color-scheme:dark){html:not(.th-light){--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}}
+html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}

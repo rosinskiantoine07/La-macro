@@ -340,7 +340,7 @@ function view() {
  let h = `<h2>Semaine du ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${etapes(pl)}`;
  if (!pl.d.length) {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
-  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-imp" data-rp="imp">${svg(IC.book, 18)} Importer une recette depuis un lien<small>TikTok, Instagram, Marmiton…</small></button></div>`;
+  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-implnk" data-rp="imp">${svg(IC.book, 18)} Ou importer une recette depuis un lien</button></div>`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
   const reste = liste().items.filter(x => !x.ok).length, cur = etapeCur(pl);
