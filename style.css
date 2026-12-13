@@ -666,6 +666,8 @@ body:has(#murest) #mug .mug-bar{margin-bottom:62px}
 /* Import de recette par lien */
 .tf-imp{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;width:100%;margin-top:10px;background:var(--seg);color:var(--txt);padding:12px;border-radius:14px;font-weight:600}
 .tf-imp small{flex-basis:100%;text-align:center;font-weight:400;color:var(--mut);font-size:var(--t-s)}
+.tf-impph{display:flex;width:100%;margin-top:10px;position:relative;overflow:hidden}.tf-impph input{position:absolute;inset:0;opacity:0;font-size:0}.tf-impph.dis{opacity:.75;pointer-events:none}
+.tf-imphelp{font-size:var(--t-s);margin:6px 2px 0}
 .tf-impok{background:rgba(31,107,76,.1);border-radius:12px;padding:10px 12px;font-size:var(--t-s);margin:8px 0}
 .tf-impmsg{color:var(--warn,#9A5B00);font-size:var(--t-s);margin:8px 0 0}
 #rptxt{border-radius:12px;padding:10px;font:inherit;font-size:var(--t-b);border:1px solid var(--line,#D8DDD5);background:var(--card)}
