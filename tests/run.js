@@ -103,6 +103,16 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await p.evaluate(() => { MM.S.mxst = { a: { n: 'Frites allumettes', g: 1, z: 'hygiene', u: 1 }, b: { n: 'Gel douche', g: 1, z: 'hygiene', u: 1 } }; localStorage.removeItem('tf_zfix1'); RP.courses?.(); });
   const z = await p.evaluate(() => [MM.S.mxst.a.z, MM.S.mxst.b.z]);
   check('les frites déjà mal rangées repartent au congélo', z[0] === 'congel' && z[1] === 'hygiene', z.join(','));
+  const t = await p.evaluate(async () => {
+   const w = ms => new Promise(r => setTimeout(r, ms)), draw = () => { document.getElementById('app').innerHTML = RP.courses(); };
+   MM.S.mxst = { y: { n: 'Yaourt nature', g: 8, z: 'frigo', u: 1 } }; MM.rerender = draw; draw();
+   document.querySelector('[data-rp=cv][data-v=placard]')?.click(); await w(20);
+   const o = {}; document.querySelector('[data-rp=zone][data-k=y]').click(); await w(20);
+   o.reste = MM.S.mxst.y.z; o.menu = document.querySelectorAll('[data-rp=zset][data-k=y]').length;
+   document.querySelector('[data-rp=zset][data-k=y][data-v=congel]').click(); await w(20);
+   o.apres = MM.S.mxst.y.z; o.ferme = document.querySelectorAll('[data-rp=zset]').length; return o; });
+  check('toucher la zone du yaourt ne le déplace pas, ça ouvre le choix', t.reste === 'frigo' && t.menu === 5, JSON.stringify(t));
+  check('choisir Congélo le range au congélo et ferme le choix', t.apres === 'congel' && t.ferme === 0, JSON.stringify(t));
   await p.close(); }
 
  console.log('Photo de commande drive');
