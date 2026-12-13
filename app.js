@@ -291,6 +291,11 @@ const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').in
   <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
 function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
+  <div class="tf-oauth">
+   <button class="big tf-apple" data-lm="oauth" data-p="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Continuer avec Apple</button>
+   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
+  </div>
+  <p class="tf-ou" aria-hidden="true"><span>ou avec ton e-mail</span></p>
   <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
   <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
@@ -315,6 +320,27 @@ async function tfVerify() {
  const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
  try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
+}
+/* Connexion Apple / Google (Supabase Auth) : on part chez Apple ou Google, puis on revient ici avec la session dans l'adresse (#access_token=…). */
+const PROV = { apple: 'Apple', google: 'Google' };
+async function tfOAuth(p) {
+ if (!PROV[p]) return;
+ const off = m => loginScreen(m || `La connexion avec ${PROV[p]} arrive bientôt. En attendant, utilise ton e-mail juste en dessous.`);
+ if (window.NATIVE?.oauth) { try { saveSess(await window.NATIVE.oauth(p, authCall)); return afterLogin(); } catch (e) { return off(/annul|cancel/i.test(e.message) ? 'Connexion annulée.' : null); } }
+ try { const st = await fetch(`${TF_URL}/auth/v1/settings`, { headers: { apikey: TF_KEY } }).then(r => r.json()); if (!st?.external?.[p]) return off(); } catch (e) { return off('Connexion impossible : vérifie le réseau.'); }
+ LS.set('tf_keep', '1');
+ location.href = `${TF_URL}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
+}
+// Retour d'Apple / Google : lit la session (ou l'erreur) dans l'adresse puis l'efface. Renvoie true si c'était un retour de connexion.
+function oauthReturn() {
+ const h = new URLSearchParams(location.hash.slice(1)), q = new URLSearchParams(location.search);
+ const at = h.get('access_token'), err = h.get('error_description') || q.get('error_description');
+ if (!at && !err) return false;
+ history.replaceState(null, '', location.pathname);
+ if (err) { loginScreen(/cancel|denied|annul/i.test(err) ? 'Connexion annulée.' : 'Connexion refusée : ' + err.replace(/\+/g, ' ')); return true; }
+ let email = ''; try { email = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) {}
+ saveSess({ access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: { email } });
+ afterLogin(); return true;
 }
 const oldCode = () => LS.get('lm_code');
 async function afterLogin(msg) {
@@ -386,6 +412,7 @@ document.addEventListener('click', e => {
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
  else if (a === 'tfsend') tfSend();
  else if (a === 'tfverify') tfVerify();
+ else if (a === 'oauth') tfOAuth(b.dataset.p);
  else if (a === 'tfback') loginScreen();
  else if (a === 'tfretry') afterLogin();
  else if (a === 'tfcreate') tfCreate();
@@ -401,6 +428,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 window.addEventListener('DOMContentLoaded', () => {
  if (SANTE?.c) return connect(SANTE.c);
  if (STRAVA_RET?.c) return connect(STRAVA_RET.c);
+ if (TF && oauthReturn()) return;
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
  if (TF) { if (fromHash) { LS.set('tf_join', fromHash); history.replaceState(null, '', location.pathname); } return SESS ? afterLogin() : loginScreen(); }
  const c = fromHash || LS.get('lm_code');

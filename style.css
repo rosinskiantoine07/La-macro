@@ -810,3 +810,12 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 .ux-steps li.cur button::before{background:var(--pri);color:var(--onp)}
 .ux-steps li button:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .tf-next{width:100%;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+/* Connexion Apple / Google */
+.tf-oauth{display:grid;gap:10px;margin:18px 0 4px}
+.tf-oauth button{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;border-radius:14px;min-height:50px}
+.tf-apple{background:#000;color:#fff;border:1px solid #000}
+.tf-google{background:#fff;color:#1F1F1F;border:1px solid #747775}
+@media (prefers-color-scheme:dark){:root:not(.th-light) .tf-apple{background:#fff;color:#000;border-color:#fff}:root:not(.th-light) .tf-google{background:#131314;color:#E3E3E3;border-color:#8E918F}}
+:root.th-dark .tf-apple{background:#fff;color:#000;border-color:#fff}:root.th-dark .tf-google{background:#131314;color:#E3E3E3;border-color:#8E918F}
+.tf-ou{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--mut);font-size:var(--t-s,.9rem)}
+.tf-ou::before,.tf-ou::after{content:"";flex:1;height:1px;background:currentColor;opacity:.35}
