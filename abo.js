@@ -5,8 +5,10 @@
    - « Restaurer mes achats », gestion de l'abonnement, codes d'offre Apple (cadeaux, influenceurs).
    - Tant que RC_KEY est vide, rien n'est bloqué : l'app reste entièrement gratuite.
    Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
-     tf_solo_mois 7,49 €, tf_solo_an 49,99 €, tf_famille_mois 10,99 €, tf_famille_an 74,99 € (Partage familial sur Famille),
-     essai gratuit 2 semaines (offre d'introduction), puis −20 % au lancement par code d'offre Apple (décision d'Antoine, 13/12/2026).
+     tf_solo_mois 7,49 €, tf_solo_an 62,99 €, tf_famille_mois 10,99 €, tf_famille_an 91,99 € (Partage familial sur Famille),
+     année ≈ −30 % (proposé le 14/12/2026 pour garder de la marge : −20 % au lancement, codes influenceurs plus forts).
+     Essai gratuit 2 semaines (offre d'introduction), puis −20 % au lancement par offre Apple (décision d'Antoine, 13/12/2026).
+     Apple n'applique qu'une offre à la fois : un code influenceur remplace le −20 %, il doit donc être plus fort (ex. −30 %).
      Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
    Gratuit : 1 profil, journal et scan, muscu illimitée, programme débutant 2 jours, 2 plats par semaine.
