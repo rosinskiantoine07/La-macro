@@ -22,8 +22,7 @@ const N = () => window.NATIVE;
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>', XX = '<path d="M6 6l12 12M18 6 6 18"/>';
 
-const PLANS = [['solo', 'Solo', 'Pour toi seul.'], ['famille', 'Famille', 'Jusqu’à 6 profils avec le Partage familial : un seul paiement, chacun garde ses goûts et son objectif.']];
-const AVANTAGES = ['Autant de plats que tu veux chaque semaine', 'Plan de cuisson du dimanche et mode cuisine', 'Import de recettes depuis TikTok, Instagram, Marmiton', 'Tous les programmes muscu, charges qui montent seules', 'Formule Famille : portions et objectifs de chacun', 'Jamais de publicité'];
+const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu’à 6 personnes, un seul paiement']];
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
 const LIMITS = { plats: 2 };
 const WHY = { plats: 'En gratuit, tu choisis 2 plats par semaine.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Ce programme fait partie de Toque & Forme+. Le programme débutant 2 jours reste gratuit.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
@@ -46,22 +45,47 @@ function card() {
  return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">Plats illimités, plan de cuisson, tous les programmes. 2 semaines gratuites.</span></button>`;
 }
 
+/* Écran d'abonnement pensé pour la conversion (TikTok « J'optimise la conversion de cette page », 14/12/2026) :
+   bascule Mois/Année avec le vrai % d'économie, 2 cartes de formule, prix mensuel équivalent barré face au tarif mensuel,
+   « Tu économises X € par an », gros bouton d'essai, ligne de réassurance, tableau Gratuit / Plus.
+   Tout est calculé depuis les prix de l'App Store : aucun chiffre écrit en dur, aucune promesse qu'Apple ne tient pas. */
+const TABLE = [['Journal, scan des produits', '✓', '✓'], ['Séances de muscu notées', 'Illimitées', 'Illimitées'], ['Plats par semaine', '2', 'Illimités'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Programmes muscu', '1', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
+const money = (v, cur) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (e) { return v.toFixed(2).replace('.', ',') + ' €'; } };
+function calc(plan) {
+ const m = pkgOf(plan, 'mois')?.product, a = pkgOf(plan, 'an')?.product; if (!m || !a) return null;
+ const cur = a.currencyCode || m.currencyCode, an12 = Math.ceil(a.price / 12 * 100) / 100, eco = Math.floor(m.price * 12 - a.price);
+ return { m, a, cur, an12, eco, pct: Math.floor((1 - a.price / (m.price * 12)) * 100) };
+}
+const introTxt = pr => pr?.introPrice && pr.introPrice.price === 0 ? `${pr.introPrice.periodNumberOfUnits} ${({ DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' })[pr.introPrice.periodUnit] || ''}` : '';
+const gratuit = n => /semaines/.test(n) ? 'gratuites' : 'gratuits';
+function planCard(k, l, d) {
+ const c = calc(k); if (!c) return '';
+ const on = ST.plan === k, an = ST.per === 'an', pr = an ? c.a : c.m;
+ return `<button class="tf-pl${on ? ' on' : ''}" data-ab="plan" data-v="${k}" role="radio" aria-checked="${on}">
+  ${k === 'solo' ? '<span class="tf-pl-b">Conseillé</span>' : ''}<span class="tf-pl-r" aria-hidden="true"></span>
+  <span class="tf-pl-n">${l}</span><span class="tf-pl-d">${d}</span>
+  <span class="tf-pl-p">${an ? `<s aria-label="au lieu de ${esc(money(c.m.price, c.cur))} au mois">${esc(money(c.m.price, c.cur))}</s> ` : ''}<b>${esc(money(an ? c.an12 : c.m.price, c.cur))}</b><small> /mois</small></span>
+  ${an ? `<span class="tf-pl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-pl-e tf-pl-e2">Sans engagement, arrête quand tu veux</span>`}</button>`;
+}
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
- const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product;
- const intro = pr?.introPrice && pr.introPrice.price === 0 ? `${pr.introPrice.periodNumberOfUnits} ${({ DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' })[pr.introPrice.periodUnit] || ''} gratuits, puis ` : '';
- const prix = pr ? `${intro}${pr.priceString} par ${ST.per === 'an' ? 'an' : 'mois'}` : '';
+ const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product, c = on ? calc(ST.plan) : null;
+ const it = introTxt(pr), per = ST.per === 'an' ? 'an' : 'mois';
+ const tab = `<h4 class="tf-cmp-t">Gratuit ou Plus ?</h4><table class="tf-cmp"><thead><tr><th scope="col"><span class="sr">Fonction</span></th><th scope="col">Gratuit</th><th scope="col">Plus</th></tr></thead><tbody>${TABLE.map(([f, g, p]) => `<tr><th scope="row">${f}</th><td>${g === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : g || '<span aria-hidden="true">–</span><span class="sr">Non</span>'}</td><td>${p === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : p}</td></tr>`).join('')}</tbody></table><p class="tf-note">* Avec la formule Famille et le Partage familial d’Apple.</p>`;
  s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
-  ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : ''}<ul class="tf-adv">${AVANTAGES.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>
-  <div class="seg" role="group" aria-label="Formule">${PLANS.map(([k, l]) => `<button data-ab="plan" data-v="${k}" class="${ST.plan === k ? 'on' : ''}" aria-pressed="${ST.plan === k}">${l}</button>`).join('')}</div>
-  <p class="mut" style="font-size:var(--t-s);margin:6px 2px 10px">${PLANS.find(p => p[0] === ST.plan)[2]}</p>
-  <div class="seg" role="group" aria-label="Durée"><button data-ab="per" data-v="an" class="${ST.per === 'an' ? 'on' : ''}" aria-pressed="${ST.per === 'an'}">À l’année</button><button data-ab="per" data-v="mois" class="${ST.per === 'mois' ? 'on' : ''}" aria-pressed="${ST.per === 'mois'}">Au mois</button></div>
-  ${on && pr ? `<p class="tf-prix">${esc(prix)}</p>
-   <button class="p big" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${intro ? 'Commencer l’essai gratuit' : 'S’abonner'}</button>
-   <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${ST.per === 'an' ? 'an' : 'mois'}${intro ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>`
-  : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Forme. Ici, tout reste gratuit.'}</div>`}
-  ${on ? `<label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
-   <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div>` : ''}`;
+  <p class="tf-sub">Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.</p>
+  ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : ''}
+  ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
+   <div class="tf-pls" role="radiogroup" aria-label="Formule">${PLANS.map(p => planCard(...p)).join('')}</div>
+   <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${it ? `Essayer ${it} ${gratuit(it)}` : 'S’abonner'}</button>
+   <p class="tf-then">${it ? `0 € aujourd’hui, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
+   <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub</li></ul>
+   ${tab}
+   <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${per}${it ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>
+   <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
+    <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
+    <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div></details>`
+  : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Forme. Ici, tout reste gratuit.'}</div>${tab}`}`;
 }
 function open() {
  if ($('#abm')) return; ST.open = true;

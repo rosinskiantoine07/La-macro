@@ -199,8 +199,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
   check('gratuit : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
   check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
-  const plans = await p.evaluate(() => [...document.querySelectorAll('[data-ab=plan]')].map(x => x.textContent.trim()));
-  check('deux formules : Solo et Famille', plans.join(',') === 'Solo,Famille', plans.join(','));
+  const [cols, buy] = await p.evaluate(() => [[...document.querySelectorAll('#abm .tf-cmp thead th')].slice(1).map(x => x.textContent.trim()), !!document.querySelector('#abm [data-ab=buy]')]);
+  check('sans App Store : tableau Gratuit / Plus, aucun prix inventé', cols.join(',') === 'Gratuit,Plus' && !buy, cols.join(','));
   await p.close(); }
 
  console.log('Valeurs des produits courants');
