@@ -888,3 +888,8 @@ html.tf-off .tf-offp{display:inline-flex}
 /* 16 : mode sombre adouci (fond moins noir, texte moins blanc) */
 @media (prefers-color-scheme:dark){html:not(.th-light){--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}}
 html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
+
+/* Ajouter un plat : un seul bouton, deux choix */
+.tf-addc{padding:4px 16px}.tf-addc .tf-addpl{border-bottom:0}
+.tf-lib .tf-addli .tf-addpl{border:1.5px dashed var(--pri);background:var(--pri2);border-radius:16px;padding:12px}
+.tf-addch .ux-opt:last-child{border-bottom:0}
