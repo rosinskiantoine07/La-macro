@@ -132,7 +132,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card tf-aide">
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
-  <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions</a></div>`;
+  <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions d’utilisation</a><a class="s" href="cgv.html">Conditions de vente</a><a class="s" href="mentions-legales.html">Mentions légales</a></div>`;
  return pages(h);
 }
 

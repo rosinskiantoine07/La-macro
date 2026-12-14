@@ -5,8 +5,9 @@
    - « Restaurer mes achats », gestion de l'abonnement, codes d'offre Apple (cadeaux, influenceurs).
    - Tant que RC_KEY est vide, rien n'est bloqué : l'app reste entièrement gratuite.
    Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
-     tf_solo_mois 5,99 €, tf_solo_an 39,99 €, tf_famille_mois 8,99 €, tf_famille_an 59,99 € (Partage familial sur Famille),
-     essai gratuit 7 jours. Pas de Duo, pas de publicité (décision d'Antoine, 11/12/2026).
+     tf_solo_mois 7,49 €, tf_solo_an 49,99 €, tf_famille_mois 10,99 €, tf_famille_an 74,99 € (Partage familial sur Famille),
+     essai gratuit 2 semaines (offre d'introduction), puis −20 % au lancement par code d'offre Apple (décision d'Antoine, 13/12/2026).
+     Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
    Gratuit : 1 profil, journal et scan, muscu illimitée, programme débutant 2 jours, 2 plats par semaine.
    Toque & Forme+ : plats illimités, plan de cuisson et mode cuisine, import de recette, tous les programmes,
@@ -42,7 +43,7 @@ const enabled = () => !!(RC_KEY && N()?.store?.ready && ST.off);
 /* Carte d'accès depuis Objectifs */
 function card() {
  if (ST.premium) return `<div class="card tf-plus-c"><b>Toque & Forme+ actif</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci ! Tu peux gérer ou résilier ton abonnement à tout moment dans les réglages de ton compte Apple.</p><button class="big" data-ab="manage">Gérer mon abonnement</button></div>`;
- return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">Plats illimités, plan de cuisson, tous les programmes. 7 jours gratuits.</span></button>`;
+ return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">Plats illimités, plan de cuisson, tous les programmes. 2 semaines gratuites.</span></button>`;
 }
 
 function sheet() {
@@ -57,7 +58,7 @@ function sheet() {
   <div class="seg" role="group" aria-label="Durée"><button data-ab="per" data-v="an" class="${ST.per === 'an' ? 'on' : ''}" aria-pressed="${ST.per === 'an'}">À l’année</button><button data-ab="per" data-v="mois" class="${ST.per === 'mois' ? 'on' : ''}" aria-pressed="${ST.per === 'mois'}">Au mois</button></div>
   ${on && pr ? `<p class="tf-prix">${esc(prix)}</p>
    <button class="p big" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${intro ? 'Commencer l’essai gratuit' : 'S’abonner'}</button>
-   <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${ST.per === 'an' ? 'an' : 'mois'}${intro ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. <a href="conditions.html">Conditions</a> · <a href="confidentialite.html">Confidentialité</a></p>`
+   <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${ST.per === 'an' ? 'an' : 'mois'}${intro ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>`
   : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Forme. Ici, tout reste gratuit.'}</div>`}
   ${on ? `<label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
    <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div>` : ''}`;
