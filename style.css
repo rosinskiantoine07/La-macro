@@ -541,6 +541,7 @@ button svg{vertical-align:-4px}
 .tf-pl-b{position:absolute;top:-11px;right:14px;background:var(--pri);color:var(--onp);font-size:var(--t-xs);font-weight:700;padding:4px 10px;border-radius:99px}
 .tf-pl-n{font:700 var(--t-l)/1.15 var(--fd)}.tf-pl-d{color:var(--mut);font-size:var(--t-s)}
 .tf-pl-p{margin-top:8px;display:flex;align-items:baseline;gap:6px}.tf-pl-p b{font:700 calc(30*var(--u))/1 var(--fd);color:var(--txt)}.tf-pl-p s{color:var(--mut);font-size:var(--t-s)}.tf-pl-p small{color:var(--mut);font-size:var(--t-s)}
+.tf-pl-l{margin-top:6px;justify-self:start;font-size:var(--t-xs);font-weight:700;color:var(--onp);background:var(--pri);padding:4px 9px;border-radius:99px}
 .tf-pl-e{font-size:var(--t-s);color:var(--pri);font-weight:600}.tf-pl-e2{color:var(--mut);font-weight:400}
 .tf-cta{min-height:56px;font-size:var(--t-l)}
 .tf-then{text-align:center;margin:8px 2px 4px;font-size:var(--t-s);color:var(--mut)}

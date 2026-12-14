@@ -200,6 +200,7 @@ const cands = r => r.length ? r.slice(0, 12).map((f, i) => `<button class="dr-ca
 
 document.addEventListener('click', async e => {
  if (e.target.id === 'drm') return closeSheet();
+ if ((e.target.id === 'drimg' || e.target.closest?.('[data-dr=paste]')) && window.AB && !AB.gate('drive')) { e.preventDefault(); return; }
  const b = e.target.closest('[data-dr]'); if (!b) return;
  const a = b.dataset.dr, k = b.dataset.k;
  if (a === 'close') closeSheet();

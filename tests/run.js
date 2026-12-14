@@ -196,9 +196,14 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('tant que l’abonnement est coupé, tout est gratuit', r.every(Boolean), JSON.stringify(r));
   await p.close(); }
  { const { p } = await fresh('test');
-  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
-  check('gratuit : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
-  check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const e = await p.evaluate(() => [AB.gate('scan'), AB.gate('prog'), AB.gate('plats', 9), AB.essaiJours(), !!MM.S.tfessai, !!document.querySelector('#abm')]);
+  check('essai : 14 jours de toute l’app, sans carte', e[0] && e[1] && e[2] && e[3] === 14 && e[4] && !e[5], JSON.stringify(e));
+  await p.evaluate(() => { MM.S.tfessai = new Date(Date.now() - 15 * 864e5).toISOString(); });
+  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 3), AB.gate('plats', 4)]; o.push(!!document.querySelector('#abm')); return o; });
+  check('après l’essai : 3 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
+  check('au 4e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.gate('scan'), AB.gate('drive'), AB.gate('prog')]; });
+  check('après l’essai : scan, drive et programmes réservés à Plus', g.every(x => !x), JSON.stringify(g));
   const [cols, buy] = await p.evaluate(() => [[...document.querySelectorAll('#abm .tf-cmp thead th')].slice(1).map(x => x.textContent.trim()), !!document.querySelector('#abm [data-ab=buy]')]);
   check('sans App Store : tableau Gratuit / Plus, aucun prix inventé', cols.join(',') === 'Gratuit,Plus' && !buy, cols.join(','));
   await p.close(); }

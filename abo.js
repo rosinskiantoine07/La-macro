@@ -7,13 +7,15 @@
    Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
      tf_solo_mois 7,49 €, tf_solo_an 62,99 €, tf_famille_mois 10,99 €, tf_famille_an 91,99 € (Partage familial sur Famille),
      année ≈ −30 % (proposé le 14/12/2026 pour garder de la marge : −20 % au lancement, codes influenceurs plus forts).
-     Essai gratuit 2 semaines (offre d'introduction), puis −20 % au lancement par offre Apple (décision d'Antoine, 13/12/2026).
-     Apple n'applique qu'une offre à la fois : un code influenceur remplace le −20 %, il doit donc être plus fort (ex. −30 %).
+     Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
+     donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
+     affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
      Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
-   Gratuit : 1 profil, journal et scan, muscu illimitée, programme débutant 2 jours, 2 plats par semaine.
-   Toque & Forme+ : plats illimités, plan de cuisson et mode cuisine, import de recette, tous les programmes,
-   profils du foyer (Famille). AB.gate(clé) vérifie, et ouvre l'écran d'abonnement si besoin. */
+   Après l'essai, gratuit : 1 profil, journal des calories SANS scan, 3 plats par semaine, liste de courses simple
+   (sans photo de commande drive ni ticket), muscu libre seulement (aucun programme, pas de séance guidée).
+   Toque & Forme+ : scan, plats illimités, plan de cuisson et mode cuisine, import de recette, commande drive,
+   tous les programmes, profils du foyer (Famille). AB.gate(clé) vérifie, et ouvre l'écran d'abonnement si besoin. */
 (() => {
 'use strict';
 const RC_KEY = ''; // clé publique iOS RevenueCat (appl_…), à renseigner quand le compte Apple Developer existe
@@ -26,8 +28,9 @@ const CK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>', XX = '<path d="M6 6l12 12M18 6 
 
 const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu’à 6 personnes, un seul paiement']];
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
-const LIMITS = { plats: 2 };
-const WHY = { plats: 'En gratuit, tu choisis 2 plats par semaine.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Ce programme fait partie de Toque & Forme+. Le programme débutant 2 jours reste gratuit.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
+const LIMITS = { plats: 3 };
+const ESSAI_J = 14;
+const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', scan: 'Le scan des codes-barres fait partie de Toque & Forme+. Tu peux toujours chercher un aliment par son nom.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Les programmes et la séance guidée font partie de Toque & Forme+. La muscu libre reste gratuite.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
 
 let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '' };
 
@@ -40,26 +43,39 @@ async function init() {
 function refresh(info) { ST.premium = !!info?.entitlements?.active?.plus; MM()?.rerender?.(); }
 const pkgOf = (plan, per) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_${per === 'an' ? 'an' : 'mois'}`);
 const enabled = () => !!(RC_KEY && N()?.store?.ready && ST.off);
+/* Essai de 14 jours dans l'app, sans carte : démarre au premier lancement une fois l'abonnement branché, date gardée dans le foyer */
+function essaiJours() {
+ if (!RC_KEY) return ESSAI_J; const S = MM()?.S; if (!S) return ESSAI_J;
+ if (!S.tfessai) { MM().setMany?.({ tfessai: new Date().toISOString() }); return ESSAI_J; }
+ return Math.max(0, ESSAI_J - Math.floor((Date.now() - new Date(S.tfessai)) / 864e5));
+}
+const enEssai = () => essaiJours() > 0;
 
 /* Carte d'accès depuis Objectifs */
 function card() {
  if (ST.premium) return `<div class="card tf-plus-c"><b>Toque & Forme+ actif</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci ! Tu peux gérer ou résilier ton abonnement à tout moment dans les réglages de ton compte Apple.</p><button class="big" data-ab="manage">Gérer mon abonnement</button></div>`;
- return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">Plats illimités, plan de cuisson, tous les programmes. 2 semaines gratuites.</span></button>`;
+ const j = RC_KEY ? essaiJours() : 0;
+ return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">${j ? `Essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app.` : 'Scan, plats illimités, plan de cuisson, tous les programmes.'}</span></button>`;
 }
 
 /* Écran d'abonnement pensé pour la conversion (TikTok « J'optimise la conversion de cette page », 14/12/2026) :
    bascule Mois/Année avec le vrai % d'économie, 2 cartes de formule, prix mensuel équivalent barré face au tarif mensuel,
    « Tu économises X € par an », gros bouton d'essai, ligne de réassurance, tableau Gratuit / Plus.
    Tout est calculé depuis les prix de l'App Store : aucun chiffre écrit en dur, aucune promesse qu'Apple ne tient pas. */
-const TABLE = [['Journal, scan des produits', '✓', '✓'], ['Séances de muscu notées', 'Illimitées', 'Illimitées'], ['Plats par semaine', '2', 'Illimités'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Programmes muscu', '1', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
+const TABLE = [['Journal des calories', '✓', '✓'], ['Scan des codes-barres', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Liste de courses', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes et séance guidée', '', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
 const money = (v, cur) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (e) { return v.toFixed(2).replace('.', ',') + ' €'; } };
 function calc(plan) {
  const m = pkgOf(plan, 'mois')?.product, a = pkgOf(plan, 'an')?.product; if (!m || !a) return null;
  const cur = a.currencyCode || m.currencyCode, an12 = Math.ceil(a.price / 12 * 100) / 100, eco = Math.floor(m.price * 12 - a.price);
  return { m, a, cur, an12, eco, pct: Math.floor((1 - a.price / (m.price * 12)) * 100) };
 }
-const introTxt = pr => pr?.introPrice && pr.introPrice.price === 0 ? `${pr.introPrice.periodNumberOfUnits} ${({ DAY: 'jours', WEEK: 'semaines', MONTH: 'mois' })[pr.introPrice.periodUnit] || ''}` : '';
-const gratuit = n => /semaines/.test(n) ? 'gratuites' : 'gratuits';
+/* Offre de lancement = offre d'introduction Apple payante (ex. −20 % la 1re année). null s'il n'y en a pas (ou si ce compte l'a déjà eue : RevenueCat ne la renvoie alors plus). */
+function lance(pr) {
+ const ip = pr?.introPrice; if (!ip || !(ip.price > 0) || !(ip.price < pr.price)) return null;
+ const n = ip.periodNumberOfUnits * (ip.cycles || 1), u = ({ DAY: 'jour', WEEK: 'semaine', MONTH: 'mois', YEAR: 'an' })[ip.periodUnit] || '';
+ const duree = u === 'an' ? (n === 1 ? 'la 1re année' : `les ${n} premières années`) : u === 'mois' ? (n === 1 ? 'le 1er mois' : `les ${n} premiers mois`) : `${n} ${u}${n > 1 ? 's' : ''}`;
+ return { pct: Math.floor((1 - ip.price / pr.price) * 100), prix: ip.priceString, duree };
+}
 function planCard(k, l, d) {
  const c = calc(k); if (!c) return '';
  const on = ST.plan === k, an = ST.per === 'an', pr = an ? c.a : c.m;
@@ -67,23 +83,24 @@ function planCard(k, l, d) {
   ${k === 'solo' ? '<span class="tf-pl-b">Conseillé</span>' : ''}<span class="tf-pl-r" aria-hidden="true"></span>
   <span class="tf-pl-n">${l}</span><span class="tf-pl-d">${d}</span>
   <span class="tf-pl-p">${an ? `<s aria-label="au lieu de ${esc(money(c.m.price, c.cur))} au mois">${esc(money(c.m.price, c.cur))}</s> ` : ''}<b>${esc(money(an ? c.an12 : c.m.price, c.cur))}</b><small> /mois</small></span>
-  ${an ? `<span class="tf-pl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-pl-e tf-pl-e2">Sans engagement, arrête quand tu veux</span>`}</button>`;
+  ${an ? `<span class="tf-pl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-pl-e tf-pl-e2">Sans engagement, arrête quand tu veux</span>`}
+  ${lance(pr) ? `<span class="tf-pl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
 }
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
  const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product, c = on ? calc(ST.plan) : null;
- const it = introTxt(pr), per = ST.per === 'an' ? 'an' : 'mois';
+ const lc = lance(pr), per = ST.per === 'an' ? 'an' : 'mois', j = RC_KEY && !ST.premium ? essaiJours() : 0;
  const tab = `<h4 class="tf-cmp-t">Gratuit ou Plus ?</h4><table class="tf-cmp"><thead><tr><th scope="col"><span class="sr">Fonction</span></th><th scope="col">Gratuit</th><th scope="col">Plus</th></tr></thead><tbody>${TABLE.map(([f, g, p]) => `<tr><th scope="row">${f}</th><td>${g === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : g || '<span aria-hidden="true">–</span><span class="sr">Non</span>'}</td><td>${p === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : p}</td></tr>`).join('')}</tbody></table><p class="tf-note">* Avec la formule Famille et le Partage familial d’Apple.</p>`;
  s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
   <p class="tf-sub">Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.</p>
-  ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : ''}
+  ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : RC_KEY && !ST.premium ? `<p class="ban" style="margin:6px 0 10px">${j ? `Ton essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app, sans carte bancaire.` : `Tes ${ESSAI_J} jours d’essai sont finis. Le journal, la liste de courses et la muscu libre restent gratuits.`}</p>` : ''}
   ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
    <div class="tf-pls" role="radiogroup" aria-label="Formule">${PLANS.map(p => planCard(...p)).join('')}</div>
-   <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${it ? `Essayer ${it} ${gratuit(it)}` : 'S’abonner'}</button>
-   <p class="tf-then">${it ? `0 € aujourd’hui, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
+   <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${lc ? `S’abonner à −${lc.pct} %` : 'S’abonner'}</button>
+   <p class="tf-then">${lc ? `${esc(lc.prix)} ${lc.duree}, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
    <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub</li></ul>
    ${tab}
-   <p class="tf-legal">Abonnement à renouvellement automatique : ${esc(pr.priceString)} par ${per}${it ? ' après l’essai' : ''}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>
+   <p class="tf-legal">Abonnement à renouvellement automatique : ${lc ? `${esc(lc.prix)} ${lc.duree}, puis ` : ''}${esc(pr.priceString)} par ${per}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>
    <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
     <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
     <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div></details>`
@@ -96,7 +113,7 @@ function open() {
 }
 function close() { $('#abm')?.remove(); ST.open = false; ST.why = ''; }
 /* Vrai si c'est permis ; sinon ouvre l'abonnement avec la raison. Tant que RC_KEY est vide, tout est permis. */
-function gate(k, n) { if (ST.premium || !RC_KEY) return true; if (k === 'plats' && (n ?? 0) <= LIMITS.plats) return true; ST.why = WHY[k] || ''; if (ST.plan === 'solo' && k === 'foyer') ST.plan = 'famille'; open(); sheet(); return false; }
+function gate(k, n) { if (ST.premium || !RC_KEY || enEssai()) return true; if (k === 'plats' && (n ?? 0) <= LIMITS.plats) return true; ST.why = WHY[k] || ''; if (ST.plan === 'solo' && k === 'foyer') ST.plan = 'famille'; open(); sheet(); return false; }
 
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ab]'); if (!b) { if (e.target.id === 'abm') close(); return; }
@@ -119,6 +136,6 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm')) close(); });
 
-window.AB = { card, open, init, gate, LIMITS, get premium() { return ST.premium || !RC_KEY; } };
+window.AB = { card, open, init, gate, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
