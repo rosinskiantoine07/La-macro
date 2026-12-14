@@ -49,7 +49,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>'); });
-  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.click('#go'); await p.click('#rpm [data-rp=addplat]'); await p.click('[data-rp=new]');
   await p.fill('#rpnom', 'Bol poulet riz');
   const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug span', l => l.map(x => x.textContent)); };
   const s1 = await sug('poulet'), s2 = await sug('pates'), s3 = await sug('courgete'), s4 = await sug('creme fraiche');
