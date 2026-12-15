@@ -421,10 +421,15 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-iaw{position:relative;border-radius:16px;overflow:hidden;margin:4px 0 8px;max-height:260px}.mx-iaw .mx-iaimg{display:block;width:100%;max-height:260px;object-fit:cover}
 .mx-iasc{position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--pri) 45%,transparent));animation:mxiasc 1.6s ease-in-out infinite alternate}
 @keyframes mxiasc{from{transform:translateY(-10%)}to{transform:translateY(240%)}}@media (prefers-reduced-motion:reduce){.mx-iasc{animation:none;opacity:.4}}html.no-motion .mx-iasc{animation:none;opacity:.4}
-.mx-iaveil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.22)}.mx-iaw:not(:has(img)){min-height:160px;background:var(--fill)}
-.mx-iaspin{width:56px;height:56px;border-radius:50%;border:5px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mxiaspin .9s linear infinite;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.mx-iaveil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.38)}.mx-iaw:not(:has(img)){min-height:160px;background:var(--fill)}
+.mx-iaspin{width:64px;height:64px;border-radius:50%;border:6px solid rgba(255,255,255,.35);border-top-color:#fff;animation:mxiaspin .9s linear infinite;box-shadow:0 2px 12px rgba(0,0,0,.25)}
 @keyframes mxiaspin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.mx-iaspin{animation-duration:1.8s}}html.no-motion .mx-iaw .mx-iaspin{animation:mxiaspin 1.8s linear infinite!important}
 .mx-iast{text-align:center;font-weight:600}
+.mx-crop{position:relative;margin:6px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:14px;overflow:hidden;width:fit-content;max-width:100%}.mx-crop img{display:block;max-width:100%;max-height:52vh;pointer-events:none}
+.mx-cropf{position:absolute;box-shadow:0 0 0 999px rgba(0,0,0,.5);outline:2px solid #fff;cursor:move;touch-action:none}
+.mx-croph{position:absolute;width:34px;height:34px;touch-action:none}.mx-croph::after{content:'';position:absolute;width:18px;height:18px;border:4px solid #fff}
+.mx-croph-nw{left:-10px;top:-10px}.mx-croph-nw::after{left:6px;top:6px;border-right:0;border-bottom:0}.mx-croph-ne{right:-10px;top:-10px}.mx-croph-ne::after{right:6px;top:6px;border-left:0;border-bottom:0}
+.mx-croph-sw{left:-10px;bottom:-10px}.mx-croph-sw::after{left:6px;bottom:6px;border-right:0;border-top:0}.mx-croph-se{right:-10px;bottom:-10px}.mx-croph-se::after{right:6px;bottom:6px;border-left:0;border-top:0}
 .mx-iah{display:flex;gap:12px;align-items:center;margin:2px 0 6px}.mx-iah .mx-iaimg{width:76px;height:76px;object-fit:cover;border-radius:14px;flex:none}.mx-iah p{margin:0;font-size:var(--t-s)}
 .mx-iav{color:var(--warn,#B25E00);font-weight:600}
 .mx-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mx-form label{display:grid;gap:4px;font-size:var(--t-s);color:var(--mut)}.mx-form .w{grid-column:1/-1}
@@ -1446,16 +1451,45 @@ function iaEtat() {
  const w0 = IA?.why; iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste, why: !j.actif ? 'cle' : !j.autorise ? 'compte' : '' }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if ((was !== iaOk() || w0 !== IA.why) && SH?.mode === 'add') drawSheet(); }).catch(e => { if (!MM()?.fn?.url) return; if (e.message === 'hors-ligne') iaT = 0; const was = IA?.why; IA = { ...(IA || {}), actif: false, why: e.message }; if (was !== e.message && SH?.mode === 'add') drawSheet(); });
 }
 async function iaImage(file) {
- const bmp = await createImageBitmap(file), sc = Math.min(1, 1568 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+ const bmp = await createImageBitmap(file), sc = Math.min(1, 2400 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
  c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+ return c;
+}
+/* Recadrage : la photo entière (canvas), le cadre en fractions {x, y, w, h} ; image envoyée ≤ 1568 px */
+function iaCrop(S) {
+ const f = S.full, k = S.crop || { x: 0, y: 0, w: 1, h: 1 }, sx = k.x * f.width, sy = k.y * f.height, sw = k.w * f.width, sh = k.h * f.height;
+ const sc = Math.min(1, 1568 / Math.max(sw, sh)), c = document.createElement('canvas');
+ c.width = Math.max(1, Math.round(sw * sc)); c.height = Math.max(1, Math.round(sh * sc)); c.getContext('2d').drawImage(f, sx, sy, sw, sh, 0, 0, c.width, c.height);
  return c.toDataURL('image/jpeg', .85);
 }
 async function iaPhoto(file) {
  if (window.AB && !AB.gate('photo')) return;
  const S = { mode: 'ia', meal: SH?.meal || (day === today() ? mealNow() : 'l'), st: 'load', img: '' }; openSheet(S);
- try { S.img = await iaImage(file); } catch (e) { Object.assign(S, { st: 'err', msg: IAERR.image }); if (SH === S) drawSheet(); return; }
- iaRun(S, '');
+ try { S.full = await iaImage(file); S.fullUrl = S.full.toDataURL('image/jpeg', .8); } catch (e) { Object.assign(S, { st: 'err', msg: IAERR.image }); if (SH === S) drawSheet(); return; }
+ Object.assign(S, { st: 'crop', crop: { x: .04, y: .04, w: .92, h: .92 } }); if (SH === S) drawSheet();
 }
+function iaGo(S) { S.img = iaCrop(S); iaRun(S, S.indice || ''); }
+/* Déplacer le cadre (glisser dedans) ou le redimensionner (glisser un coin) */
+let CR = null;
+document.addEventListener('pointerdown', e => {
+ const box = e.target.closest?.('#mxcrop'); if (!box || SH?.mode !== 'ia' || SH.st !== 'crop') return;
+ const h = e.target.dataset?.h || (e.target.closest('.mx-cropf') ? 'm' : ''); if (!h) return;
+ e.preventDefault(); const r = box.getBoundingClientRect(); CR = { h, r, x0: e.clientX, y0: e.clientY, k: { ...SH.crop }, id: e.pointerId }; try { box.setPointerCapture(e.pointerId); } catch (x) {}
+});
+document.addEventListener('pointermove', e => {
+ if (!CR || e.pointerId !== CR.id || SH?.st !== 'crop') return; e.preventDefault();
+ const dx = (e.clientX - CR.x0) / CR.r.width, dy = (e.clientY - CR.y0) / CR.r.height, k = { ...CR.k }, M = .12, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+ if (CR.h === 'm') { k.x = cl(k.x + dx, 0, 1 - k.w); k.y = cl(k.y + dy, 0, 1 - k.h); }
+ else {
+  if (CR.h.includes('w')) { const x = cl(k.x + dx, 0, k.x + k.w - M); k.w += k.x - x; k.x = x; }
+  if (CR.h.includes('e')) k.w = cl(k.w + dx, M, 1 - k.x);
+  if (CR.h.includes('n')) { const y = cl(k.y + dy, 0, k.y + k.h - M); k.h += k.y - y; k.y = y; }
+  if (CR.h.includes('s')) k.h = cl(k.h + dy, M, 1 - k.y);
+ }
+ SH.crop = k; const f = $('#mxcrop .mx-cropf'); if (f) Object.assign(f.style, { left: k.x * 100 + '%', top: k.y * 100 + '%', width: k.w * 100 + '%', height: k.h * 100 + '%' });
+}, { passive: false });
+document.addEventListener('pointerup', e => { if (CR && e.pointerId === CR.id) CR = null; });
+document.addEventListener('pointercancel', () => { CR = null; });
 /* Analyse (ou nouvelle analyse avec ce que la personne précise : « c'est une bruschetta ») */
 async function iaRun(S, indice) {
  Object.assign(S, { st: 'load', indice }); if (SH === S) drawSheet();
@@ -1475,9 +1509,10 @@ const iaPick = (lab, p) => `<label class="mx-file" style="flex:1"><button class=
 const iaFix = () => `<div class="mx-iafix"><p class="mx-h4" style="margin:12px 0 6px">Ce n’est pas ça ?</p>${SH.autres?.length ? `<div class="chips" style="margin-bottom:8px">${SH.autres.map(x => `<button class="chip" data-mx="ire" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}<div class="row"><input id="mxiai" placeholder="Son nom, ex. bruschetta" value="${esc(SH.indice || '')}" autocomplete="off" enterkeyhint="go" aria-label="Nom du plat"><button class="s" data-mx="ire">Recalculer</button></div></div>`;
 function sheetIA() {
  const ph = SH.img ? `<img class="mx-iaimg" src="${SH.img}" alt="Ta photo">` : '';
- if (SH.st === 'load') return head('Repas en photo') + `<div class="mx-iaw">${ph}${SH.img ? '<span class="mx-iasc" aria-hidden="true"></span>' : ''}<span class="mx-iaveil" aria-hidden="true"><span class="mx-iaspin"></span></span></div><p class="mx-st mx-iast" role="status">${SH.img ? (SH.indice ? `Je recalcule pour « ${esc(SH.indice)} »…` : 'J’analyse ton assiette… (quelques secondes)') : 'Préparation de la photo…'}</p>`;
- if (SH.st === 'err') return head('Repas en photo') + `${ph ? `<div class="mx-iaw">${ph}</div>` : ''}<p class="ban w" role="alert">${esc(SH.msg)}</p><div class="row" style="margin-top:10px">${iaPick('Reprendre', 1)}<button class="mx-ib" data-mx="add" data-m="${SH.meal}" style="flex:1">${ico(I.search)}Chercher</button></div>`;
- return head(esc(SH.plat || 'Repas en photo')) + `<div class="mx-iah">${ph}<p class="mut">Estimation de l’IA d’après ta photo. Vérifie les grammes : change-les ou décoche un aliment avant d’ajouter.</p></div>${SH.rem ? `<p class="ban w" style="margin:8px 0">${esc(SH.rem)}</p>` : ''}<div>${SH.items.map(iaRow).join('')}</div>${iaFix()}${mealSeg(SH.meal, 'qmeal')}<div class="bar">${iaBtn()}</div>${IA?.reste != null ? `<p class="mx-fine" style="text-align:center">Encore ${IA.reste} photo${IA.reste > 1 ? 's' : ''} aujourd’hui.</p>` : ''}`;
+ if (SH.st === 'crop') { const k = SH.crop; return head('Recadre ta photo') + `<p class="mut" style="margin-top:-4px">Garde seulement ce que tu manges : glisse le cadre, tire ses coins.</p><div class="mx-crop" id="mxcrop"><img src="${SH.fullUrl}" alt="Ta photo" draggable="false"><div class="mx-cropf" style="left:${k.x * 100}%;top:${k.y * 100}%;width:${k.w * 100}%;height:${k.h * 100}%">${['nw', 'ne', 'sw', 'se'].map(h => `<i class="mx-croph mx-croph-${h}" data-h="${h}"></i>`).join('')}</div></div><div class="row" style="margin-top:12px"><button class="mx-ib" data-mx="icall" style="flex:1">Toute la photo</button><button class="p mx-ib" data-mx="icrop" style="flex:1.4">Analyser</button></div>`; }
+ if (SH.st === 'load') return head('Repas en photo') + `<div class="mx-iaw">${ph}<span class="mx-iaveil" aria-hidden="true"><span class="mx-iaspin"></span></span></div><p class="mx-st mx-iast" role="status">${SH.img ? (SH.indice ? `Je recalcule pour « ${esc(SH.indice)} »…` : 'J’analyse ton assiette… (quelques secondes)') : 'Préparation de la photo…'}</p>`;
+ if (SH.st === 'err') return head('Repas en photo') + `${ph ? `<div class="mx-iaw">${ph}</div>` : ''}<p class="ban w" role="alert">${esc(SH.msg)}</p><div class="row" style="margin-top:10px">${SH.full ? '<button class="mx-ib" data-mx="irecad" style="flex:1">Recadrer</button>' : ''}${iaPick('Reprendre', 1)}<button class="mx-ib" data-mx="add" data-m="${SH.meal}" style="flex:1">${ico(I.search)}Chercher</button></div>`;
+ return head(esc(SH.plat || 'Repas en photo')) + `<div class="mx-iah">${ph}<p class="mut">Estimation de l’IA d’après ta photo. Vérifie les grammes : change-les ou décoche un aliment avant d’ajouter.</p></div>${SH.rem ? `<p class="ban w" style="margin:8px 0">${esc(SH.rem)}</p>` : ''}<div>${SH.items.map(iaRow).join('')}</div>${iaFix()}${SH.full ? '<button class="s" data-mx="irecad" style="margin-top:8px">Recadrer la photo</button>' : ''}${mealSeg(SH.meal, 'qmeal')}<div class="bar">${iaBtn()}</div>${IA?.reste != null ? `<p class="mx-fine" style="text-align:center">Encore ${IA.reste} photo${IA.reste > 1 ? 's' : ''} aujourd’hui.</p>` : ''}`;
 }
 function saveIA() {
  const its = SH.items.filter(x => x.on && x.g > 0); if (!its.length) return toast('Rien à ajouter');
@@ -1525,6 +1560,9 @@ document.addEventListener('click', e => {
   case 'qsave': saveQuick(); break;
   case 'msave': saveMulti(); break;
   case 'isave': saveIA(); break;
+  case 'icrop': if (SH?.mode === 'ia' && SH.full) iaGo(SH); break;
+  case 'icall': if (SH?.mode === 'ia' && SH.full) { SH.crop = { x: 0, y: 0, w: 1, h: 1 }; iaGo(SH); } break;
+  case 'irecad': if (SH?.mode === 'ia' && SH.full) { SH.st = 'crop'; drawSheet(); } break;
   case 'ire': { if (SH?.mode !== 'ia') break; const v = (b.dataset.v || $('#mxiai')?.value || '').trim(); if (!v) { $('#mxiai')?.focus(); break; } iaRun(SH, v); break; }
   case 'mfind': { const it = SH.items[+b.dataset.i], ret = SH, q = [it.name, it.brand].filter(Boolean).join(' ');
    openSheet({ mode: 'add', meal: ret.meal, q, ret, bind: { code: it.code, name: it.name || '', brand: it.brand || '', why: it.name ? 'est connu d’Open Food Facts mais sans ses valeurs nutritionnelles' : inStore(it.code) ? 'est une étiquette du magasin (produit pesé ou à la coupe), absente des bases de produits' : 'n’est pas encore dans Open Food Facts' } });

@@ -430,13 +430,15 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
   check('serveur activé : bouton « Photo de mon repas » dans Ajouter', await p.isVisible('#mxs #mxia >> xpath=..') && appels[0] === 'etat', appels.join());
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
-  await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#mxib', { timeout: 3000 });
+  await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#mxcrop', { timeout: 3000 });
+  check('photo choisie : écran de recadrage avant l’analyse, rien n’est envoyé', appels.length === 1 && await p.isVisible('#mxs [data-mx=icrop]'));
+  await p.click('#mxs [data-mx=icrop]'); await p.waitForSelector('#mxib', { timeout: 3000 });
   const r1 = await p.evaluate(() => ({ t: document.querySelector('#mxs h3').textContent, n: document.querySelectorAll('#mxs [data-ig]').length, b: document.querySelector('#mxib').textContent, v: !!document.querySelector('#mxs .mx-iav') }));
   check('photo analysée : 3 aliments avec grammes modifiables, total sur le bouton', r1.t === 'Poulet riz brocolis' && r1.n === 3 && /Ajouter au journal · 517 kcal/.test(r1.b) && r1.v, JSON.stringify(r1));
   check('« Ce n’est pas ça ? » : autres plats proposés (sans répéter le plat trouvé)', JSON.stringify(await p.$$eval('#mxs .mx-iafix [data-v]', l => l.map(x => x.dataset.v))) === '["Poke bowl"]');
   await p.fill('#mxiai', 'bruschetta'); await p.click('#mxs .mx-iafix button.s'); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Bruschetta', null, { timeout: 3000 });
   check('plat précisé : nouvelle analyse de la même photo avec ce nom', appels.includes('indice:bruschetta') && await p.evaluate(() => document.querySelectorAll('#mxs [data-ig]').length === 1));
-  await p.evaluate(() => MX.add('l')); await p.waitForTimeout(200); await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Poulet riz brocolis', null, { timeout: 3000 });
+  await p.evaluate(() => MX.add('l')); await p.waitForTimeout(200); await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.click('#mxs [data-mx=icall]'); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Poulet riz brocolis', null, { timeout: 3000 });
   await p.fill('[data-ig="0"]', '250'); await p.click('[data-io="2"]');
   check('grammes changés et aliment décoché : total recalculé', /· 573 kcal/.test(await p.textContent('#mxib')), await p.textContent('#mxib'));
   await p.click('#mxs [data-mx=qmeal][data-m=d]'); await p.click('#mxib'); await p.waitForTimeout(200);
