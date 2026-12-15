@@ -1021,3 +1021,10 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 /* Muscu libre : charge totale ou par bras (haltères) */
 .mu-lpb{display:flex;margin:12px 0 0;min-width:0;width:100%;box-sizing:border-box}.mu-lpb button{flex:1 1 0;min-width:0;font-size:var(--t-s);min-height:40px;padding:6px 8px}
 .mu-lnms{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.mu-lnms button{min-height:36px;border:1px solid var(--bd)}
+/* Effort ressenti 1 à 10 (fin de séance libre) */
+.mu-eff{margin:16px 0 4px}.mu-effh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:var(--t-s)}
+.mu-effh b{font-weight:600;color:var(--pri)}
+.mu-effs{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.mu-effs button{min-width:0;min-height:44px;padding:0;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+.mu-effs button.on{background:hsl(var(--h) 45% 38%);border-color:transparent;color:#fff}
+.mu-effe{display:flex;justify-content:space-between;font-size:var(--t-xs);color:var(--mut);margin-top:4px}
