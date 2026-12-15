@@ -119,6 +119,20 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  { const { p, ctx } = await open('2026-12-16T18:00:00');
   check('un mercredi : pas de bilan', !(await p.$('.tf-blc'))); await ctx.close(); }
 
+ console.log('Rappels intelligents (app iPhone)');
+ { const { p, ctx, errs } = await open('2026-12-15T19:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55)], w: 1, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Squat', kg: 80, reps: 8, sid: 'q' } } }; });
+  const r = await p.evaluate(() => { const pr = { ...RG.get(), rap: { repas: '20:30', seance: '18:30', courses: '10:00', cuisine: '10:00' } }; return RG.remList(pr, new Date()).map(x => ({ ...x, d: new Date(x.at).toDateString(), h: new Date(x.at).getHours() })); });
+  const t = r.filter(x => x.d === new Date('2026-12-15T12:00').toDateString());
+  check('ce soir : un seul rappel, celui des repas, avec les protéines qui manquent', t.length === 1 && /Il te manque \d+ g de protéines/.test(t[0].body), JSON.stringify(t));
+  check('séance déjà faite : pas de rappel de séance aujourd’hui', !t.some(x => /séance|bouger/i.test(x.body)));
+  check('les 6 jours suivants : rappels du soir et de séance (+ ce soir)', r.filter(x => x.h === 20).length === 7 && r.filter(x => x.h === 18).length === 6, r.length + '');
+  check('dimanche soir : le rappel annonce le bilan de la semaine', r.some(x => /Ta semaine en 30 secondes/.test(x.body)));
+  check('une notification par jour et par type au plus (ids uniques)', new Set(r.map(x => x.id)).size === r.length);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ { const { p, ctx } = await open('2026-12-15T19:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 60), E('t3', 'd', 1300, 80)], w: 2, u: 1 }; });
+  const r = await p.evaluate(() => RG.remList({ ...RG.get(), rap: { repas: '20:30' } }, new Date()));
+  check('journée déjà bien remplie : pas de rappel ce soir', !r.some(x => new Date(x.at).getDate() === 15), JSON.stringify(r[0])); await ctx.close(); }
+
  await b.close(); srv.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();
