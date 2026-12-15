@@ -251,7 +251,8 @@ body .mx-qa label.dr-file+button{background:var(--fill)}
 .mu-ok{font-size:var(--t-xs);font-weight:600;color:var(--pri);background:var(--pri2);border-radius:999px;padding:3px 8px;flex:none}.mu-ok.ko{color:#A1392E;background:#F6E1DC}
 .mu-del{width:30px;height:30px;padding:0;display:grid;place-items:center;background:none;color:#9AA29B;flex:none}
 .mu-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.mu-st{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px 36px;gap:6px;align-items:center;margin-bottom:6px}
+.mu-st{display:grid;grid-template-columns:minmax(0,1fr) 52px 48px 64px 36px;gap:6px;align-items:center;margin-bottom:6px}
+.mu-fit{width:100%;margin:0 0 8px}
 .mu-st.mu-st2{grid-template-columns:minmax(0,1fr) 84px 36px}
 .mu-st input{padding:9px 8px}.mu-st .s{width:36px;height:36px;padding:0;display:grid;place-items:center}
 .mu-sth span{font-size:var(--t-xs);color:var(--mut)}

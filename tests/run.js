@@ -279,6 +279,29 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('« poulet 150g », « 2cs » et « mayo light » reconnus', g(r[2], 'Blanc de poulet') === 150 && g(r[2], 'Yaourt grec 0 %') === 30 && g(r[2], 'Fromage râpé') === 30 && r[2].rows.some(y => /Mayonnaise/.test(y.n)), JSON.stringify(r[2].rows));
   await p.close(); }
 
+ console.log('Cycle de force : retirer une séance, charges qui suivent');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {};
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), typ = (s, v) => { const i = q(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+   draw(); click('[data-mu=mv][data-v=cycles]'); draw(); click('[data-mu=new]'); await w();
+   typ('[data-pf=max]', '120'); o.kg = [...document.querySelectorAll('[data-skg]')].map(i => i.value);
+   typ('[data-skg="0"]', '100'); o.kg2 = [...document.querySelectorAll('[data-skg]')].map(i => i.value); o.ref = q('[data-pf=ref]').value;
+   click('[data-mu=delstep][data-k="3"]'); await w(); o.n = document.querySelectorAll('[data-skg]').length;
+   click('[data-mu=saveprog]'); const P = Object.values(MM.S.mxm.a)[0]; o.steps = P.steps.map(s => s.l); o.ref2 = P.ref;
+   draw(); click('[data-mu=mv][data-v=seance]'); draw(); o.fitHidden = q('.mu-fit')?.hidden;
+   typ('[data-mi=kg]', '105'); o.fitShown = !q('.mu-fit').hidden; click('.mu-fit'); const P2 = Object.values(MM.S.mxm.a)[0]; o.load = q('.mu-load b').textContent;
+   o.next = q('.mu-next').textContent; return o; });
+  check('cycle : chaque séance montre sa charge', r.kg.length === 4 && r.kg.every(Boolean), JSON.stringify(r.kg));
+  check('cycle : changer la 1re charge recalcule les autres', r.kg2[0] === '100' && r.kg2[2] !== r.kg[2], JSON.stringify(r.kg2) + ' ref ' + r.ref);
+  check('cycle : la croix retire la séance légère', r.n === 3 && r.steps.length === 3 && !r.steps.some(l => /léger/.test(l)), JSON.stringify(r.steps));
+  check('séance : bouton « recalculer » seulement si la charge change', r.fitHidden === true && r.fitShown, `${r.fitHidden}/${r.fitShown}`);
+  check('séance : recalculer cale la séance sur la charge tapée', /105/.test(r.load), r.load + ' · ' + r.next);
+  check('cycle : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
