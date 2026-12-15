@@ -911,30 +911,8 @@ html.tf-off .tf-offp{display:inline-flex}
 .tf-wsel button b{padding-right:22px}
 .tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
 @media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
-/* 20 règles de design (vidéo TikTok, 2026-12-13) */
-/* 7 : plusieurs petites ombres au lieu d'une grosse */
-:root{--glass-sh:0 1px 1px rgba(23,40,31,.04),0 2px 5px rgba(23,40,31,.05),0 8px 18px rgba(23,40,31,.05),0 1px 0 rgba(255,255,255,.6) inset}
-/* 9 : texte des boutons teinté de la couleur, pas blanc pur */
-:root{--onp:#EFF8F3}
-/* 6 : titres sur plusieurs lignes plus serrés */
-.tf-plb b,.tf-det>summary h3,.tf-empty h3,.card h3{line-height:1.18}
-/* 10 : titre et info alignés sur la même ligne de base */
-.tf-det>summary{align-items:baseline}.tf-det>summary::after{align-self:center}
-/* 1 : texte de plusieurs lignes aligné à gauche */
-.lm-wel label[for=tfmail]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
-/* 5 : « Supprimer » à l'écart de « Enregistrer » */
-.mx-dell{display:block;margin:14px auto 0;background:none;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
-/* 19 : un seul bouton principal par écran vide, le reste en lien */
-.tf-implnk{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;background:none;color:var(--pri);font-weight:600;font-size:var(--t-s);min-height:44px;padding:8px}
-/* 16 : mode sombre adouci (fond moins noir, texte moins blanc) */
-@media (prefers-color-scheme:dark){html:not(.th-light){--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}}
-html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
-
-/* Ajouter un plat : un seul bouton, deux choix */
-.tf-addc{padding:4px 16px}.tf-addc .tf-addpl{border-bottom:0}
-.tf-lib .tf-addli .tf-addpl{border:1.5px dashed var(--pri);background:var(--pri2);border-radius:16px;padding:12px}
-.tf-addch .ux-opt:last-child{border-bottom:0}
 /* Créer mon plat : valeurs pour 100 g et quantité proposée */
 .tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
 .tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
 .tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
+.tf-ish{padding:10px 12px 4px;font-size:var(--t-xs,.78em);font-weight:600;color:var(--mut);text-transform:none}.tf-isbusy{font-weight:400}

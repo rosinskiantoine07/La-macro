@@ -229,7 +229,7 @@ const ETAPES = {
  aubergine: ['Préchauffe le four à 200 °C. Coupe les aubergines en deux, creuse-les, 15 minutes au four.', 'Fais revenir le bœuf avec la chair d’aubergine hachée et les tomates, 10 minutes.', 'Cuis la semoule, mélange-en la moitié à la farce.', 'Remplis les aubergines, mozzarella dessus, 15 minutes au four. Sers avec le reste de semoule.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
-const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
+const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
 const byId = id => allPlats().find(x => x.id === id);
 const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
@@ -524,7 +524,16 @@ const gCru = r => { const g = +String(r.g).replace(',', '.') || 0; return r.c ? 
 const ingNew = (round) => { const ing = {}; NEW.rows.forEach(r => { const g = gCru(r); if (ING[r.n] && g > 0) ing[r.n] = (ing[r.n] || 0) + g; }); if (round) for (const n in ing) ing[n] = Math.round(ing[n]); return ing; };
 /* Recherche d'ingrédients en tapant : ingrédients des plats puis aliments courants (accents, pluriels et une faute tolérés) */
 let ICAT = null;
-const icat = () => ICAT || (ICAT = [...Object.keys(ING).map(n => ({ name: n, ing: 1 })), ...(window.ALIM || []).filter(a => !ING[a[0]]).map(a => ({ name: a[0], a }))]);
+/* Tous les aliments de l'app : ingrédients des plats, puis mes produits scannés, produits du foyer et aliments courants (journal) */
+const EXT = {};
+const fromFood = f => [f.name, +f.per100.kcal || 0, +f.per100.p || 0, f.per100.c == null ? null : +f.per100.c, f.per100.f == null ? null : +f.per100.f, +f.serving || 0, f.servingLabel || ''];
+const icat = () => {
+ if (ICAT) return ICAT; const N = window.MATCH?.norm || (t => nrm0(t)), seen = new Set(Object.keys(ING).map(N));
+ const cat = window.MX?.catalog?.() || (window.ALIM || []).map(a => ({ name: a[0], per100: { kcal: a[1], p: a[2], c: a[3], f: a[4] }, serving: a[5], servingLabel: a[6] }));
+ const out = Object.keys(ING).map(n => ({ name: n, ing: 1 }));
+ cat.forEach(f => { if (!f?.name || !f.per100) return; const k = N(f.name); if (seen.has(k)) return; seen.add(k); out.push({ name: f.name, a: fromFood(f), brand: f.brand || '', mine: !f.base }); });
+ return (ICAT = out);
+};
 function iSearch(q) {
  const N = window.MATCH?.norm || (t => nrm0(t).replace(/[^a-z0-9]+/g, ' ').trim()), qn = N(q); if (!qn) return [];
  const qw0 = qn.split(' ').filter(Boolean), qw1 = qw0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec)$/.test(x)), qw = qw1.length ? qw1 : qw0, sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
@@ -537,7 +546,7 @@ function iSearch(q) {
 }
 /* Valeurs pour 100 g d'un ingrédient [kcal, prot, gluc, lip] (gluc et lip null si inconnus) et quantité proposée pour une portion */
 let ALOBJ = null;
-const alimOf = n => (window.ALIM || []).find(a => a[0] === n);
+const alimOf = n => EXT[n] || (window.ALIM || []).find(a => a[0] === n);
 function v100(n) {
  const i = ING[n], m = MAC[n], a = alimOf(n);
  if (m && i) return [i[0], i[1], m[0], m[1]];
@@ -560,14 +569,33 @@ const dec1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
 const vTxt = (v, g = 100) => v ? [`${Math.round(v[0] * g / 100)} kcal`, `P ${dec1(v[1] * g / 100)}`, v[2] == null ? '' : `G ${dec1(v[2] * g / 100)}`, v[3] == null ? '' : `L ${dec1(v[3] * g / 100)}`].filter(Boolean).join(' · ') : '';
 const vAria = (v, g = 100) => v ? `${Math.round(v[0] * g / 100)} kilocalories, ${dec1(v[1] * g / 100)} grammes de protéines${v[2] == null ? '' : `, ${dec1(v[2] * g / 100)} de glucides`}${v[3] == null ? '' : `, ${dec1(v[3] * g / 100)} de lipides`}` : '';
 let ISUG = [];
+/* Recherche en ligne (Open Food Facts) en plus, après une courte pause de frappe */
+let OFFR = null, OFFT = 0;
+function offAsk(q) {
+ clearTimeout(OFFT); const t = String(q || '').trim();
+ if (t.length < 3 || !window.MX?.offSearch) { OFFR = null; return; }
+ if (OFFR?.q === t && (OFFR.r || OFFR.busy)) return;
+ OFFR = { q: t, busy: true };
+ OFFT = setTimeout(async () => {
+  let r = null, err = ''; try { r = await MX.offSearch(t); } catch (e) { err = navigator.onLine ? 'La recherche en ligne ne répond pas.' : 'Pas de réseau : seulement les aliments de l’app.'; }
+  if (!NEW || (NEW.q || '').trim() !== t) return;
+  OFFR = { q: t, r: (r || []).filter(f => f.name && f.per100).slice(0, 6), err };
+  const l = $('#rpisl'), act = document.activeElement?.id; if (l) l.innerHTML = iSugHTML(NEW.q); if (act && act !== 'rpis') $('#' + act)?.focus();
+ }, 650);
+}
 function iSugHTML(q) {
  ISUG = iSearch(q); if (!String(q).trim()) return '';
- if (!ISUG.length) return `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>`;
- return ISUG.map((c, k) => { const v = c.ing ? v100(c.name) : [c.a[1], c.a[2], c.a[3], c.a[4]], pg = c.ing ? propG(c.name) : { g: c.a[5] || 100, l: c.a[6] || '' }; return `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}" aria-label="${esc(c.name)}, pour 100 g : ${vAria(v)}. Quantité proposée ${Math.round(pg.g)} grammes"><span class="grow">${esc(c.name)}<small class="mut tf-isv">100 g : ${vTxt(v)}</small></span><small class="tf-isq">${Math.round(pg.g)} g${pg.l ? `<br><span class="mut">${esc(pg.l)}</span>` : ''}</small></button></li>`; }).join('');
+ const t = String(q).trim(), on = OFFR?.q === t ? OFFR : null, used = new Set(NEW?.rows.map(r => r.n)), loc = new Set(ISUG.map(c => (window.MATCH?.norm || nrm0)(c.name)));
+ const offs = (on?.r || []).map(f => ({ name: f.brand && !nrm0(f.name).includes(nrm0(f.brand)) ? `${f.name} (${f.brand})`.slice(0, 70) : f.name.slice(0, 70), a: fromFood(f), off: 1 })).filter(c => !used.has(c.name) && !loc.has((window.MATCH?.norm || nrm0)(c.name)));
+ const nLoc = ISUG.length; ISUG = [...ISUG, ...offs];
+ const offHead = offs.length ? `<li class="tf-ish" role="presentation">En ligne · Open Food Facts</li>` : on?.busy ? `<li class="tf-ish tf-isbusy" role="status">Recherche en ligne…</li>` : on?.err && !nLoc ? `<li class="tf-isno mut" role="status">${esc(on.err)}</li>` : '';
+ if (!ISUG.length) return on?.busy ? offHead : `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>${offHead}`;
+ return ISUG.map((c, k) => { const v = c.ing ? v100(c.name) : [c.a[1], c.a[2], c.a[3], c.a[4]], pg = c.ing ? propG(c.name) : { g: c.a[5] || 100, l: c.a[6] || '' }; return (k === nLoc ? offHead : '') + `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}" aria-label="${esc(c.name)}, pour 100 g : ${vAria(v)}. Quantité proposée ${Math.round(pg.g)} grammes"><span class="grow">${esc(c.name)}<small class="mut tf-isv">${c.brand ? `${esc(c.brand)} · ` : c.mine ? 'Mes produits · ' : ''}100 g : ${vTxt(v)}</small></span><small class="tf-isq">${Math.round(pg.g)} g${pg.l ? `<br><span class="mut">${esc(pg.l)}</span>` : ''}</small></button></li>`; }).join('') + (nLoc === ISUG.length ? offHead : '');
 }
 function iPick(k) {
  const c = ISUG[k]; if (!c || !NEW) return;
- if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; ICAT = null; }
+ if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; EXT[c.name] = c.a; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; NEW.mac = { ...(NEW.mac || {}), [c.name]: c.a.slice(3, 7) }; ICAT = null; }
+ OFFR = null; clearTimeout(OFFT);
  const g = c.ing ? propG(c.name).g : (c.a[5] || 100);
  NEW.rows = NEW.rows.filter(r => r.n); NEW.rows.push({ n: c.name, g: String(Math.round(g)) }); NEW.q = '';
  sheetNew(); const i = $(`#rpm [data-rpi=g][data-i="${NEW.rows.length - 1}"]`); i?.focus(); i?.select?.();
@@ -633,7 +661,7 @@ function sheetNew() {
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
  const k = i.dataset.rpi;
- if (k === 'q') { NEW.q = i.value; const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
+ if (k === 'q') { NEW.q = i.value; offAsk(i.value); const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
  if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-ircru'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`;
@@ -671,7 +699,7 @@ document.addEventListener('click', async e => {
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
- else if (a === 'new') { NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'new') { ICAT = null; OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
  else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
@@ -682,7 +710,7 @@ document.addEventListener('click', async e => {
  else if (a === 'iprop') { const i = +b.dataset.i, r = NEW.rows[i]; if (!r) return; const pg = propG(r.n); r.g = String(Math.round(r.c ? pg.g * cuisF(r.n) : pg.g)); sheetNew(); const inp = $(`#rpm [data-rpi=g][data-i="${i}"]`); inp?.focus(); inp?.select?.(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
