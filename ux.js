@@ -80,7 +80,62 @@ function nextCard() {
  return '';
 }
 const hero = (ic, t, d, btn, act) => `<div class="card tf-today ux-next"><span class="oi">${svg(ic, 24)}</span><div class="grow"><small>À faire maintenant</small><b>${t}</b><span>${d}</span></div><button class="p" data-ux="${act}">${btn}</button></div>`;
-function jour() { return butCard() + nextCard(); }
+/* ---------- Ta journée : une phrase du coach et 3 cases qui se cochent seules ----------
+   Remplace « À faire maintenant » : la cuisine, les courses ou le choix des plats deviennent la 3e case quand c'est leur jour. */
+const JL = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const fr = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function soin() {
+ const RP = window.RP, wd = new Date().getDay();
+ if (has('cuis') && RP?.plan) {
+  const pl = RP.plan(RP.curWeek?.()), left = pl.d.filter(id => !pl.k.includes(id));
+  if (wd === prepDay() && pl.d.length) return left.length ? { ic: IC.pot, l: `Cuisiner ${left.length > 1 ? `tes ${left.length} plats` : 'ton plat'}`, s: 'Plan de cuisson pas à pas', b: 'Lancer', a: 'cookplan' } : { ic: IC.pot, l: 'Cuisine de la semaine faite', ok: 1 };
+  if (!pl.d.length && (wd >= 5 || wd === 0)) return { ic: IC.meal, l: 'Choisir tes plats de la semaine', s: 'Portions et liste se font toutes seules', b: 'Choisir', a: 'gorepas' };
+  const nl = RP.restants?.(RP.curWeek?.()) || 0;
+  if (pl.d.length && nl && (wd === 6 || wd === 5)) return { ic: IC.cart, l: 'Faire les courses', s: `${nl} article${nl > 1 ? 's' : ''} sur ta liste`, b: 'Ma liste', a: 'gocourses' };
+ }
+ return null;
+}
+function journee() {
+ const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return '';
+ const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU;
+ const extra = so ? !!so.ok : undefined, w = X.semaines(extra);
+ const done = [st.manger, st.bouger, so ? extra : st.eau];
+ const n = done.filter(Boolean).length;
+ /* Manger */
+ const pT = Math.round(st.T.p), pM = Math.round(st.t.p);
+ const r1 = { ic: IC.meal, ok: st.manger, l: st.manger ? 'Bien mangé' : st.meals >= 2 ? 'Atteindre tes protéines' : 'Noter tes repas', s: `${pM} / ${pT} g de protéines · ${st.meals} repas noté${st.meals > 1 ? 's' : ''}`, b: 'Noter', a: 'jadd' };
+ /* Bouger */
+ let r2;
+ const lt = mu?.lastToday?.(), td = mu?.today?.();
+ if (st.seance) r2 = { ic: IC.muscu, ok: 1, l: `Séance faite${lt?.n && lt.n !== 'Séance libre' ? ' · ' + lt.n : ''}`, s: lt?.dur ? `${Math.round(lt.dur / 60)} min` : '' };
+ else if (st.sport) r2 = { ic: IC.run, ok: 1, l: 'Sport fait', s: '' };
+ else if (td && has('muscu')) r2 = { ic: IC.muscu, ok: st.bouger, l: td.libre ? td.n : `Séance : ${td.n}`, s: td.libre ? `${td.ex} exercice${td.ex > 1 ? 's' : ''}` : `${td.ex} exercices · ${td.min} min`, b: td.libre ? 'Reprendre' : 'Commencer', a: td.libre ? 'jlib' : 'jseance' };
+ else if (st.pas) r2 = { ic: IC.run, ok: 1, l: 'Objectif de pas atteint', s: `${fmt(st.steps)} pas` };
+ else if (st.repos) r2 = { ic: IC.muscu, ok: 1, l: 'Jour de repos', s: 'La récupération fait partie du progrès' };
+ else r2 = { ic: IC.run, ok: 0, l: 'Bouger', s: st.steps != null ? `${fmt(st.steps)} / ${fmt(st.G)} pas, ou une séance` : 'Une séance, une marche ou un cours', b: has('muscu') ? 'Muscu' : 'Noter', a: has('muscu') ? 'jmuscu' : 'jsport' };
+ /* Prendre soin : cuisine / courses / plats le bon jour, sinon l'eau */
+ const r3 = so ? { ...so, ok: !!so.ok } : { ic: IC.water, ok: st.eau, l: st.eau ? 'Eau : objectif atteint' : 'Boire de l’eau', s: `${fr(st.w)} L sur ${fr(st.wg)} L`, b: '+ 0,5 L', a: 'jwater' };
+ /* Phrase du coach */
+ const nom = X.prenom?.() || '', left = X.left?.(), sg = h >= 15 && !st.manger ? X.sug?.() : null;
+ let say;
+ if (n === 3) say = `<b>Journée réussie${nom ? ', ' + esc(nom) : ''}.</b> Tout est coché, profite de ta soirée.`;
+ else if (sg) say = `<b>Il te reste ${Math.round(left.p)} g de protéines.</b> Idée : ${esc(sg.q)} de ${esc(sg.name)}, +${sg.p} g.`;
+ else if (!st.meals && h < 11) say = `<b>Bonjour${nom ? ' ' + esc(nom) : ''}.</b> ${n ? 'Bien commencé.' : 'Coche 2 cases sur 3 et c’est une journée réussie.'}`;
+ else if (n >= 2) say = `<b>Journée réussie.</b> La dernière case, c’est du bonus.`;
+ else say = `<b>Encore ${2 - n} case${2 - n > 1 ? 's' : ''}</b> pour une journée réussie.`;
+ const C = 2 * Math.PI * 26, rows = [r1, r2, r3];
+ const pill = w.suite ? `${w.suite} semaine${w.suite > 1 ? 's' : ''} tenue${w.suite > 1 ? 's' : ''}` : `${w.n} / 4 jours cette semaine`;
+ const rest = Math.max(0, 4 - w.n), futur = w.cur.filter(x => x.fut).length + (w.cur.find(x => x.d === today())?.ok ? 0 : 1);
+ const wtxt = w.n >= 4 ? 'Semaine tenue. Chaque jour en plus, c’est du bonus.' : rest <= futur ? `Encore ${rest} jour${rest > 1 ? 's' : ''} réussi${rest > 1 ? 's' : ''} pour tenir la semaine.` : 'Semaine difficile : on repart lundi, rien n’est perdu.';
+ return `<section class="card tf-jr" aria-label="Ta journée">
+ <div class="tf-jrh"><svg class="tf-jring" viewBox="0 0 62 62" role="img" aria-label="${n} case${n > 1 ? 's' : ''} sur 3"><circle class="t" cx="31" cy="31" r="26"/><circle class="v" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / 3)}"/><text x="31" y="36">${n}/3</text></svg>
+ <div class="grow"><small>Ta journée<span class="tf-jpill">${pill}</span></small><p>${say}</p></div></div>
+ ${sg && !st.manger ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
+ <ul class="tf-jl">${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><i class="tf-jck" aria-hidden="true">${r.ok ? svg(IC.check, 14) : ''}</i><span class="grow"><b>${esc(r.l)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span>${!r.ok && r.b ? `<button class="s" data-ux="${r.a}">${esc(r.b)}</button>` : r.ok ? '<span class="sr">fait</span>' : ''}</li>`).join('')}</ul>
+ <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
+ <small class="tf-jwt">${wtxt}</small></section>`;
+}
+function jour() { const j = journee(); return butCard() + (j || nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="uxm" role="dialog" aria-modal="true" aria-labelledby="uxt"><div class="sheet" id="uxs"></div></div>');
@@ -202,6 +257,12 @@ document.addEventListener('click', e => {
   case 'butok': if (id && PICK.length) { MM()?.setMany?.({ [`mxp.${id}.but`]: PICK }); MM()?.toast?.('C’est noté : l’app s’adapte à toi'); } break;
   case 'butset': { const cur = buts() || ['cuis', 'muscu'], v = b.dataset.v, nx = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; if (!nx.length) return MM()?.toast?.('Garde au moins un choix'); MM()?.setMany?.({ [`mxp.${id}.but`]: nx }); break; }
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
+  case 'jadd': window.MX?.add?.(); break;
+  case 'jseance': fire('mu', 'gotoday'); break;
+  case 'jlib': fire('mu', 'golibre'); break;
+  case 'jmuscu': MM()?.go?.('muscu'); break;
+  case 'jsport': MM()?.go?.('muscu'); setTimeout(() => $('[data-mu=vid]')?.click(), 120); break;
+  case 'jwater': window.MX?.water?.(0.5); break;
   case 'cookplan': { window.RP.setWeek?.(window.RP.curWeek?.()); const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
   case 'gorepas': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
   case 'gocourses': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('courses'); break;
@@ -230,5 +291,5 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
 
-window.UX = { jour, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { jour, journee, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();
