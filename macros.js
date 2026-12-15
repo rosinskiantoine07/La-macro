@@ -27,8 +27,9 @@ const I = {
  plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
  photo: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="12" cy="12" r="3.2"/>', user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/>',
  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9.5 12.5L11 8l3 1.5 2 3.5M11 8l-3 2-1 3"/>', up: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', star: '<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', starF: '<path fill="currentColor" d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', bookmark: '<path d="M7 4h10v16l-5-3.5L7 20z"/>', watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 10v2.5l1.5 1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', chev: '<path d="m7 10 5 5 5-5"/>',
+ glass: '<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v6M8.5 20.5h7"/>', burger: '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3.5 13.5h17"/><path d="M5 17h14a1 1 0 0 1-1 2.5H6A1 1 0 0 1 5 17z"/>',
 };
-const MEALS = [['b', 'Petit-déjeuner'], ['l', 'Déjeuner'], ['d', 'Dîner'], ['s', 'Collations']];
+const MEALS = [['b', 'Petit-déjeuner'], ['l', 'Déjeuner'], ['d', 'Dîner'], ['s', 'Collations'], ['x', 'Extra']];
 const MN = Object.fromEntries(MEALS);
 const MK = [['p', 'Protéines'], ['c', 'Glucides'], ['f', 'Lipides']];
 const DEF = { kcal: 2000, p: 125, c: 225, f: 67 };
@@ -72,8 +73,8 @@ function useProfile(id) { me = id; try { localStorage.setItem(ME_K, id); } catch
 const SYNC_DAYS = 28;
 let syncT = 0, SENT = {}, SYNC_S = null;
 const packE = e => [e.id, e.meal, e.name, Math.round(e.grams * 10) / 10, ...['kcal', 'p', 'c', 'f'].map(k => Math.round((e.per100?.[k] || 0) * 10) / 10),
- Object.fromEntries(Object.entries({ fid: e.foodId, pcs: e.pcs, ul: e.ul, q: e.quick ? 1 : 0, src: e.src, b: e.brand }).filter(([, v]) => v))];
-const unpackE = a => { const x = a[8] || {}; return { id: a[0], meal: a[1], name: a[2], grams: a[3], per100: { kcal: a[4], p: a[5], c: a[6], f: a[7] }, ...(x.fid ? { foodId: x.fid } : {}), ...(x.pcs ? { pcs: x.pcs, ul: x.ul } : {}), ...(x.q ? { quick: true } : {}), ...(x.src ? { src: x.src } : {}), ...(x.b ? { brand: x.b } : {}) }; };
+ { ...Object.fromEntries(Object.entries({ fid: e.foodId, pcs: e.pcs, ul: e.ul, q: e.quick ? 1 : 0, src: e.src, b: e.brand }).filter(([, v]) => v)), ...(e.per100?.al != null ? { al: e.per100.al } : {}) }];
+const unpackE = a => { const x = a[8] || {}; return { id: a[0], meal: a[1], name: a[2], grams: a[3], per100: { kcal: a[4], p: a[5], c: a[6], f: a[7], ...(x.al != null ? { al: x.al } : {}) }, ...(x.fid ? { foodId: x.fid } : {}), ...(x.pcs ? { pcs: x.pcs, ul: x.ul } : {}), ...(x.q ? { quick: true } : {}), ...(x.src ? { src: x.src } : {}), ...(x.b ? { brand: x.b } : {}) }; };
 const packD = d => ({ e: (d.entries || []).map(packE), w: d.wl ?? (d.water ? d.water * 0.25 : 0), ...(d.type ? { t: d.type } : {}) });
 const packU = () => ({ favs: X.favs || [], meals: X.meals || {}, recent: (X.recent || []).slice(0, 30) });
 function syncOut() {
@@ -105,8 +106,8 @@ try { navigator.storage?.persist?.(); } catch (e) {}
 const dayOf = d => X.days[d] || (X.days[d] = { entries: [], water: 0 });
 const peek = d => X.days[d] || { entries: [], water: 0 };
 const targets = () => P()?.targets || DEF;
-const mac = e => { const g = (+e.grams || 0) / 100, q = e.per100 || {}; return { kcal: (q.kcal || 0) * g, p: (q.p || 0) * g, c: (q.c || 0) * g, f: (q.f || 0) * g }; };
-const totals = es => es.reduce((a, e) => { const m = mac(e); a.kcal += m.kcal; a.p += m.p; a.c += m.c; a.f += m.f; return a; }, { kcal: 0, p: 0, c: 0, f: 0 });
+const mac = e => { const g = (+e.grams || 0) / 100, q = e.per100 || {}; return { kcal: (q.kcal || 0) * g, p: (q.p || 0) * g, c: (q.c || 0) * g, f: (q.f || 0) * g, al: (q.al || 0) * g }; };
+const totals = es => es.reduce((a, e) => { const m = mac(e); a.kcal += m.kcal; a.p += m.p; a.c += m.c; a.f += m.f; a.al += m.al; return a; }, { kcal: 0, p: 0, c: 0, f: 0, al: 0 });
 
 /* ---------- Aliments courants (valeurs moyennes pour 100 g) ---------- */
 const BASE = [
@@ -132,7 +133,18 @@ const BASE = [
  ['Whey (protéine en poudre)',380,78,6,5,30,'1 dose'],['Houmous',280,8,11,21,30,''],['Pizza',250,11,30,9,150,'1 part'],
  ['Jus d’orange',45,0.7,10,0.1,200,'1 verre'],['Soda sucré',42,0,10.6,0,330,'1 canette'],['Bière',43,0.4,3.5,0,250,'1 demi'],['Vin rouge',85,0.1,0.3,0,125,'1 verre'],
 ].map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'b' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true }))
- .concat((window.ALIM || []).map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'a' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true })));
+ .map(f => /^(Bière|Vin rouge)$/.test(f.name) ? { ...f, hide: true } : f)
+ .concat((window.ALIM || []).map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'a' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true })))
+ // Boissons alcoolisées : valeurs pour 100 ml, « grams » = ml. al = grammes d'alcool (7 kcal/g, comptés dans les kcal)
+ .concat((window.BOISSONS || []).map(([name, al, c, p, f, sv, syn], i) => ({ id: 'v' + i, name, per100: { kcal: Math.round(7 * al + 4 * c + 4 * p + 9 * f), p, c, f, al }, serving: sv[0][1], servingLabel: '1 ' + sv[0][0], unit: { g: sv[0][1], l: sv[0][0] }, sv, syn, drink: true, cat: dCat(name, al), base: true })))
+ // Fast food : valeurs officielles par produit, ramenées à 100 g pour le calcul
+ .concat((window.FASTFOOD || []).map(([name, brand, ul, g, kcal, p, c, f, syn, dp], i) => { const k = 100 / g, r = v => Math.round(v * k * 100) / 100; return { id: 'ff' + i, name, brand, per100: { kcal: r(kcal), p: r(p), c: r(c), f: r(f) }, serving: g, servingLabel: '1 ' + ul, unit: { g, l: ul }, syn, dp: dp || 1, ff: true, base: true }; }));
+function dCat(n, al) { n = norm(n); return /biere|panache|monaco|cidre/.test(n) ? 'Bières et cidres' : /vin|champagne|cremant|kir|porto|martini|sangria/.test(n) ? 'Vins et champagne' : al >= 13 && !/punch|margarita|caipi|cosmo/.test(n) ? 'Alcools forts' : 'Cocktails'; }
+const isDrink = f => !!f && (f.drink || f.per100?.al != null);
+const UM = f => isDrink(f) ? 'ml' : 'g';
+const vol = ml => ml >= 1000 ? d1(ml / 1000) + ' l' : ml >= 100 && ml % 10 === 0 ? d1(ml / 10) + ' cl' : fmt(ml) + ' ml';
+// verre standard en France : 10 g d'alcool pur
+const alcTxt = al => `Alcool ${d1(al)} g · ${al < 0.5 ? 'moins d’un verre standard' : '≈ ' + nb(Math.max(0.5, Math.round(al / 10 * 2) / 2)) + ' verre' + (al >= 15 ? 's' : '') + ' standard'}`;
 
 /* ---------- Valeurs des produits du drive (pour 100 g) ----------
    [motif dans le nom, kcal, prot, gluc, lip, poids du paquet si absent du nom, poids d'une pièce]  */
@@ -377,7 +389,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-fr>span:first-child{display:flex;flex-direction:column;min-width:0}.mx-fr b{font-weight:500}.mx-fr small{color:var(--mut);font-size:var(--t-s)}.mx-fr>span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
 .mx-h4{font-size:var(--t-s);color:var(--mut);font-weight:400;margin:14px 2px 2px}
 .mx-big{font-size:min(calc(40*var(--u)),54px);font-weight:700;letter-spacing:-.03em;line-height:1}
-.mx-prev{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:12px 0}.mx-prev div{font-size:var(--t-s);color:var(--mut)}.mx-prev .mx-big{color:var(--txt)}.mx-prev div b{display:block;color:var(--txt);font-size:var(--t-l);font-variant-numeric:tabular-nums}
+.mx-prev{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:12px 0}.mx-prev .mx-alc{flex-basis:100%;display:flex;gap:8px;align-items:center;color:var(--txt);background:var(--fill);border-radius:12px;padding:8px 10px}.mx-alc .mx-i{color:var(--jx);flex:none}.mx-alc span{display:flex;flex-direction:column;font-weight:600}.mx-alc small{font-weight:400;color:var(--mut)}.mx-cats{margin:10px 0 2px}.mx-cats button{display:inline-flex;gap:6px;align-items:center}.mx-sv{margin:6px 0}.mx-sv button{display:flex;flex-direction:column;line-height:1.15;padding-top:6px;padding-bottom:6px}.mx-sv small{font-size:var(--t-xs,12px);opacity:.75}.mx-prev div{font-size:var(--t-s);color:var(--mut)}.mx-prev .mx-big{color:var(--txt)}.mx-prev div b{display:block;color:var(--txt);font-size:var(--t-l);font-variant-numeric:tabular-nums}
 .mx-qin{display:flex;align-items:center;gap:8px}.mx-qin input{font-size:min(calc(22*var(--u)),30px);font-weight:600;max-width:140px}
 .mx-vid{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3;margin-bottom:10px}.mx-vid video{width:100%;height:100%;object-fit:cover;display:block}
 .mx-vid::after{content:"";position:absolute;left:12%;right:12%;top:36%;bottom:36%;border:3px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
@@ -485,8 +497,8 @@ function vJour() {
  { const cur = day === today() ? mealNow() : '', fold = jFold();
  h += `<section class="mx-jn" aria-label="Mon journal"><div class="mx-jt"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
-  return `<div class="card mx-jm mx-jm-${k}${k === cur ? ' now' : ''}${fold[k] ? ' fold' : ''}"><div class="mx-jh"><button class="mx-jtt" data-mx="jfold" data-m="${k}" aria-expanded="${!fold[k]}" aria-label="${n}, ${fold[k] ? 'replié : toucher pour afficher' : 'toucher pour replier'}"><i class="mx-jdot" aria-hidden="true"></i><span class="mx-jtx"><b>${n}</b>${k === cur ? '<em class="mx-jnow">Maintenant</em>' : ''}<small>${es.length ? (fold[k] ? es.length + ' aliment' + (es.length > 1 ? 's' : '') + ' (masqué' + (es.length > 1 ? 's' : '') + ')' : `P ${r0(mt.p)} g · G ${r0(mt.c)} g · L ${r0(mt.f)} g`) : 'Rien de noté'}</small></span><svg class="mx-jchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${es.length ? `<span class="mx-jk"><b>${fmt(mt.kcal)}</b> kcal</span>` : ''}${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ${k === 's' ? 'ces collations' : 'ce ' + n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter ${k === 's' ? 'aux collations' : 'au ' + n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${es.length || fold[k] ? '' : favChips(k)}
-  ${es.length && !fold[k] ? `<div class="mx-jl">${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? (e.pcs ? `${nb(e.pcs)} ${esc(plural(e.pcs, 'portion'))} · ${fmt(e.grams)} g` : 'plat préparé') : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>` : ''}</div>`;
+  return `<div class="card mx-jm mx-jm-${k}${k === cur ? ' now' : ''}${fold[k] ? ' fold' : ''}"><div class="mx-jh"><button class="mx-jtt" data-mx="jfold" data-m="${k}" aria-expanded="${!fold[k]}" aria-label="${n}, ${fold[k] ? 'replié : toucher pour afficher' : 'toucher pour replier'}"><i class="mx-jdot" aria-hidden="true"></i><span class="mx-jtx"><b>${n}</b>${k === cur ? '<em class="mx-jnow">Maintenant</em>' : ''}<small>${es.length ? (fold[k] ? es.length + ' aliment' + (es.length > 1 ? 's' : '') + ' (masqué' + (es.length > 1 ? 's' : '') + ')' : mt.al >= 0.5 ? alcTxt(mt.al) : `P ${r0(mt.p)} g · G ${r0(mt.c)} g · L ${r0(mt.f)} g`) : k === 'x' ? 'Apéro, soirée, fast food' : 'Rien de noté'}</small></span><svg class="mx-jchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${es.length ? `<span class="mx-jk"><b>${fmt(mt.kcal)}</b> kcal</span>` : ''}${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length && k !== 'x' ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ${k === 's' ? 'ces collations' : 'ce ' + n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter ${k === 's' ? 'aux collations' : k === 'x' ? 'un extra (apéro, soirée, fast food)' : 'au ' + n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${es.length || fold[k] ? '' : k === 'x' ? xChips() : favChips(k)}
+  ${es.length && !fold[k] ? `<div class="mx-jl">${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? (e.pcs ? `${nb(e.pcs)} ${esc(plural(e.pcs, 'portion'))} · ${fmt(e.grams)} g` : 'plat préparé') : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) + (isDrink(e) ? ' · ' + vol(e.grams) : '') : isDrink(e) ? vol(e.grams) : fmt(e.grams) + ' g'} · ${m.al >= 0.5 ? 'alcool ' + d1(m.al) + ' g' + (m.c >= 1 ? ' · G ' + r0(m.c) : '') : `P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}`}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>` : ''}</div>`;
  }).join('')}</section>`; }
  const WL = waterGoal(), n = waterOf(d), bt = Math.ceil(Math.max(WL, n) / 0.5);
  h += `<div class="card mx-water"><div class="mx-mh"><h3>Eau</h3><span><b>${L(n)}</b> sur ${L(WL)}</span></div><div class="mx-cups">${Array.from({ length: bt }, (_, i) => `<button class="mx-cup ${(i + 1) * 0.5 <= n + 1e-9 ? 'on' : (i + .5) * 0.5 <= n ? 'half' : ''}" data-mx="water" data-i="${i}" aria-label="${L((i + 1) * 0.5)}"><i></i></button>`).join('')}</div><p class="mx-fine" hidden style="margin-bottom:0">Une bouteille = 0,5 L. Touche la dernière pleine pour la retirer.</p></div>`;
@@ -1024,6 +1036,20 @@ function favBlock(ms) {
  if (ms.length) return mealRows(ms) + save;
  return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.</p>`}</div>`;
 }
+/* Extra : apéro, soirée, fast food. Raccourcis quand rien n'est noté. */
+const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin'], ['Whisky-coca', 'Whisky-coca'], ['Mojito', 'Mojito'], ['Spritz', 'Spritz']];
+function xChips() { return `<div class="mx-jchips">${XQ.map(([n, l]) => { const f = BASE.find(x => x.name === n); return f ? `<button class="s mx-chip" data-mx="pick" data-f="${f.id}" data-m="x">${ico(I.plus, 14)}${esc(l)}<small>${fmt(f.per100.kcal * f.serving / 100)} kcal</small></button>` : ''; }).join('')}<button class="s mx-chip" data-mx="add" data-m="x" data-cat="ff">${ico(I.plus, 14)}Fast food</button></div>`; }
+const SRC_ALC = 'Boissons : valeurs pour 100 ml (ANSES Ciqual, USDA, étiquettes). L’alcool compte 7 kcal par gramme, inclus dans les calories, mais ce n’est ni une protéine, ni un glucide, ni un lipide. Un verre standard = 10 g d’alcool pur.';
+const SRC_FF = 'Fast food : valeurs publiées par chaque enseigne en France (Domino’s : moyennes du guide de la marque, kebab : ANSES Ciqual).';
+const ffSrc = f => f.brand === 'Kebab' ? 'valeurs ANSES Ciqual' : f.brand === "Domino's" ? 'valeurs moyennes Domino’s' : f.brand === "O'Tacos" ? 'analyse CLCV' : 'valeurs officielles ' + f.brand + (f.brand === 'Subway' ? ' Europe' : ' France');
+const qtyTxt = (f, pcs, u) => plural(pcs, u.l) + (f.ff ? '' : ' · ' + (isDrink(f) ? vol(pcs * u.g) : fmt(pcs * u.g) + ' g'));
+const pcsChips = f => f.dp > 1 ? (/nugget/.test(f.unit?.l) ? [4, 6, 9, 20] : [f.dp, f.dp * 2, f.dp * 3, f.dp * 5]) : [1, 2, 3, 4];
+const CATS = [['alc', 'Boissons alcoolisées'], ['ff', 'Fast food']];
+const catBar = () => `<div class="chips mx-cats" role="group" aria-label="Catégories">${CATS.map(([k, n]) => `<button data-mx="cat" data-v="${k}" class="${SH.cat === k ? 'on' : ''}" aria-pressed="${SH.cat === k}">${k === 'alc' ? ico(I.glass, 15) : ico(I.burger, 15)}${n}</button>`).join('')}</div>`;
+function catGroups(c) {
+ if (c === 'alc') { const g = {}; BASE.filter(f => f.drink).forEach(f => (g[f.cat] = g[f.cat] || []).push(f)); return ['Bières et cidres', 'Vins et champagne', 'Cocktails', 'Alcools forts'].filter(k => g[k]).map(k => [k, g[k]]); }
+ const g = {}; BASE.filter(f => f.ff).forEach(f => (g[f.brand] = g[f.brand] || []).push(f)); return Object.entries(g);
+}
 function favChips(k) {
  const ms = sortMeals(Object.entries(X.meals || {}).filter(([, m]) => m.k === k), k).slice(0, 2);
  /* Petit-déjeuner et collation vides : une idée à la bonne portion, notée en un geste */
@@ -1061,27 +1087,30 @@ function runOff(silent) {
 }
 function list() {
  const q = norm((SH.q || '').trim()), groups = [], favs = (X.favs || []).map(getFood).filter(Boolean), meals = Object.entries(X.meals || {});
- let mh = q ? mealRows(meals.filter(([, m]) => norm(m.name).includes(q))) : favBlock(sortMeals(meals, SH.meal));
+ let mh = q ? mealRows(meals.filter(([, m]) => norm(m.name).includes(q))) : SH.cat ? '' : favBlock(sortMeals(meals, SH.meal));
  if (!q) {
   if (favs.length) groups.push(['Favoris', favs]);
   const rec = X.recent.filter(id => !(X.favs || []).includes(id)).map(getFood).filter(Boolean); if (rec.length) groups.push(['Récents', rec.slice(0, 15)]);
   const mine = Object.values(X.foods).filter(f => !X.recent.includes(f.id) && !(X.favs || []).includes(f.id)).sort((a, b) => a.name.localeCompare(b.name)); if (mine.length) groups.push(['Mes produits', mine]);
   const fps = fpFoods(); if (fps.length) groups.push(['Produits de votre drive', fps]);
-  groups.push(['Aliments courants', BASE]);
+  if (SH.cat) groups.length = 0, groups.push(...catGroups(SH.cat));
+  else groups.push(['Aliments courants', BASE.filter(f => !f.hide && !f.drink && !f.ff)]);
  } else {
-  const w0 = q.split(/\s+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '')); return w.every(x => s.includes(x)); };
+  const w0 = q.split(/\s+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '') + ' ' + (f.syn || '')); return w.every(x => s.includes(x)); };
   const rk = f => { const n = norm(f.name); return n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
-  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(hit).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
+  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
   if (mine.length) groups.push(['Mes produits', mine]); if (base.length) groups.push(['Aliments courants', base]);
  }
  if (SH.off?.length) groups.push(['En ligne · Open Food Facts', SH.off]);
  const star = id => (X.favs || []).includes(id) ? `<span class="mx-star">${ico(I.starF, 13)}</span>` : '';
- let h = mh + groups.map(([n, fs]) => `<div class="mx-h4">${n}</div>` + fs.map(f => `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`).join('')).join('');
+ const fr = f => f.drink || f.ff ? `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.ff ? f.brand : '', f.servingLabel + (f.drink ? ' · ' + vol(f.serving) : ''), f.per100.al ? 'alcool ' + d1(f.per100.al * f.serving / 100) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${fmt(f.per100.kcal * f.serving / 100)} <small>kcal</small></span></button>`
+  : `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`;
+ let h = (q ? '' : catBar()) + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + fs.map(fr).join('')).join('');
  if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
- return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '');
+ return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
 }
 
 function sheetQty() {
@@ -1091,28 +1120,32 @@ function sheetQty() {
   return head(esc(f.name)) + (f.brand ? `<p class="mut" style="margin:-6px 0 4px">${esc(f.brand)}</p>` : '')
    + (canFav ? `<button class="s mx-ib mx-favb ${fav ? 'on' : ''}" data-mx="fav">${ico(fav ? I.starF : I.star, 15)}${fav ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button>` : '')
    + `<div class="mx-prev" id="mxpv">${prev(f, g)}</div>
-   <div class="seg mx-um"><button data-mx="umode" data-v="1" class="on">${u.l === 'portion' ? 'En portions' : 'À la pièce'}</button><button data-mx="umode" data-v="0">En grammes</button></div>
-   <div class="mx-step"><button type="button" data-mx="pc" data-d="-0.5" aria-label="Moins">−</button><input id="mxpc" inputmode="decimal" value="${nb(pcs)}" aria-label="Nombre"><button type="button" data-mx="pc" data-d="0.5" aria-label="Plus">+</button><em id="mxpl">${esc(plural(pcs, u.l))} · ${fmt(g)} g</em></div>
-   <div class="chips">${[1, 2, 3, 4].map(v => `<button data-mx="pcs" data-v="${v}" class="${v === pcs ? 'on' : ''}">${v} ${esc(plural(v, u.l))}</button>`).join('')}</div>
+   ${f.sv?.length > 1 ? `<div class="seg mx-sv" role="group" aria-label="Contenant">${f.sv.map(([l, ml], i) => `<button data-mx="dsv" data-i="${i}" class="${u.g === ml && u.l === l ? 'on' : ''}" aria-pressed="${u.g === ml && u.l === l}">${esc(l[0].toUpperCase() + l.slice(1))}<small>${vol(ml)}</small></button>`).join('')}</div>` : ''}
+   ${f.ff ? '' : `<div class="seg mx-um"><button data-mx="umode" data-v="1" class="on">${u.l === 'portion' ? 'En portions' : isDrink(f) ? 'Au verre' : 'À la pièce'}</button><button data-mx="umode" data-v="0">${isDrink(f) ? 'En ml' : 'En grammes'}</button></div>`}
+   <div class="mx-step"><button type="button" data-mx="pc" data-d="${f.dp > 1 ? -1 : -0.5}" aria-label="Moins">−</button><input id="mxpc" inputmode="decimal" value="${nb(pcs)}" aria-label="Nombre"><button type="button" data-mx="pc" data-d="${f.dp > 1 ? 1 : 0.5}" aria-label="Plus">+</button><em id="mxpl">${esc(qtyTxt(f, pcs, u))}</em></div>
+   <div class="chips">${pcsChips(f).map(v => `<button data-mx="pcs" data-v="${v}" class="${v === pcs ? 'on' : ''}">${v} ${esc(plural(v, u.l))}</button>`).join('')}</div>
    ${mealSeg(SH.meal, 'qmeal')}
    <div class="bar"><button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}
    ${f.id && X.foods[f.id] ? `<button class="s" data-mx="editfood">Modifier les valeurs du produit</button>` : ''}
-   <p class="mx-fine">1 ${esc(u.l)} = ${fmt(u.g)} g · pour 100 g : ${r0(f.per100.kcal)} kcal · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}</p>`;
+   <p class="mx-fine">${f.ff ? (() => { const m = mac({ grams: u.g, per100: f.per100 }); return `Pour 1 ${esc(u.l)} : ${fmt(m.kcal)} kcal · P ${d1(m.p)} · G ${d1(m.c)} · L ${d1(m.f)} · ${esc(ffSrc(f))}`; })()
+    : isDrink(f) ? `1 ${esc(u.l)} = ${vol(u.g)} · pour 100 ml : ${r0(f.per100.kcal)} kcal · alcool ${d1(f.per100.al || 0)} g · G ${d1(f.per100.c)} · P ${d1(f.per100.p)} · L ${d1(f.per100.f)}<br>${SRC_ALC}`
+    : `1 ${esc(u.l)} = ${fmt(u.g)} g · pour 100 g : ${r0(f.per100.kcal)} kcal · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}`}</p>`;
  }
  const g = SH.grams, chips = [];
- if (f.serving) { const sl = f.servingLabel && !/^\s*[\d.,]+\s*(g|ml)\s*$/i.test(f.servingLabel) ? f.servingLabel : '1 portion'; chips.push([`${sl} (${r0(f.serving)} g)`, f.serving]); chips.push([`2 × (${r0(f.serving * 2)} g)`, f.serving * 2]); }
- [50, 100, 150, 200, 250].forEach(v => chips.push([v + ' g', v]));
+ if (f.sv) f.sv.forEach(([l, ml]) => chips.push([`1 ${l} (${vol(ml)})`, ml]));
+ else if (f.serving) { const sl = f.servingLabel && !/^\s*[\d.,]+\s*(g|ml)\s*$/i.test(f.servingLabel) ? f.servingLabel : '1 portion'; chips.push([`${sl} (${r0(f.serving)} g)`, f.serving]); chips.push([`2 × (${r0(f.serving * 2)} g)`, f.serving * 2]); }
+ if (!f.sv) [50, 100, 150, 200, 250].forEach(v => chips.push([v + ' ' + UM(f), v]));
  const fav = f.id && (X.favs || []).includes(f.id), canFav = f.id && f.src !== 'menu';
  return head(esc(f.name)) + (f.brand ? `<p class="mut" style="margin:-6px 0 4px">${esc(f.brand)}</p>` : '')
   + (canFav ? `<button class="s mx-ib mx-favb ${fav ? 'on' : ''}" data-mx="fav">${ico(fav ? I.starF : I.star, 15)}${fav ? 'Dans tes favoris' : 'Ajouter aux favoris'}</button>` : '')
   + `<div class="mx-prev" id="mxpv">${prev(f, g)}</div>
-  ${u ? `<div class="seg mx-um"><button data-mx="umode" data-v="1">${u.l === 'portion' ? 'En portions' : 'À la pièce'}</button><button data-mx="umode" data-v="0" class="on">En grammes</button></div>` : ''}
-  <div class="mx-qin"><input id="mxg" type="number" inputmode="decimal" min="0" step="1" value="${r0(g)}" aria-label="Quantité en grammes"><span>g</span></div>
+  ${u ? `<div class="seg mx-um"><button data-mx="umode" data-v="1">${u.l === 'portion' ? 'En portions' : isDrink(f) ? 'Au verre' : 'À la pièce'}</button><button data-mx="umode" data-v="0" class="on">${isDrink(f) ? 'En ml' : 'En grammes'}</button></div>` : ''}
+  <div class="mx-qin"><input id="mxg" type="number" inputmode="decimal" min="0" step="1" value="${r0(g)}" aria-label="Quantité en ${isDrink(f) ? 'millilitres' : 'grammes'}"><span>${UM(f)}</span></div>
   <div class="chips">${chips.map(([l, v]) => `<button data-mx="chip" data-g="${v}" class="${Math.abs(v - g) < .5 ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
   ${mealSeg(SH.meal, 'qmeal')}
   <div class="bar"><button class="p" data-mx="save">${SH.entryId ? 'Enregistrer' : 'Ajouter au journal'}</button></div>${SH.entryId ? '<button data-mx="del" class="mx-del mx-dell">Supprimer du journal</button>' : ''}
   ${f.id && X.foods[f.id] ? `<button class="s" data-mx="editfood">Modifier les valeurs du produit</button>` : ''}
-  <p class="mx-fine">Pour 100 g : ${r0(f.per100.kcal)} kcal · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}${f.src === 'off' ? ' · source Open Food Facts' : f.src === 'menu' ? ' · calculé depuis les ingrédients du plat' : ''}</p>`;
+  <p class="mx-fine">Pour 100 ${UM(f)} : ${r0(f.per100.kcal)} kcal${f.per100.al ? ' · alcool ' + d1(f.per100.al) + ' g' : ''} · P ${d1(f.per100.p)} · G ${d1(f.per100.c)} · L ${d1(f.per100.f)}${f.src === 'off' ? ' · source Open Food Facts' : f.src === 'menu' ? ' · calculé depuis les ingrédients du plat' : ''}</p>`;
 }
 function sheetDish() {
  const n = partsNut(SH.parts);
@@ -1133,7 +1166,7 @@ function saveDish() {
  if (SH.entryId) { const e = d.entries.find(x => x.id === SH.entryId); if (e) Object.assign(e, v); } else d.entries.push({ id: uid(), ...v });
  const edit = !!SH.entryId; save(); closeSheet(); rerender(); toast(edit ? 'Modifié' : `Ajouté · ${MN[meal]}`);
 }
-function prev(f, g) { const m = mac({ grams: g, per100: f.per100 }); return `<div><span class="mx-big">${fmt(m.kcal)}</span> kcal</div>${MK.map(([k, n]) => `<div><b style="color:var(--m${k})">${d1(m[k])} g</b>${n}</div>`).join('')}`; }
+function prev(f, g) { const m = mac({ grams: g, per100: f.per100 }); return `<div><span class="mx-big">${fmt(m.kcal)}</span> kcal</div>${MK.map(([k, n]) => `<div><b style="color:var(--m${k})">${d1(m[k])} g</b>${n}</div>`).join('')}${m.al > 0 ? `<div class="mx-alc">${ico(I.glass, 15)}<span>${alcTxt(m.al)}<small>dont ${fmt(m.al * 7)} kcal venant de l’alcool</small></span></div>` : ''}`; }
 
 function sheetForm() {
  const v = SH.form, i = (n, l, ty = 'text', ex = '') => `<label${ex}>${l}<input name="${n}" ${ty === 'num' ? 'inputmode="decimal"' : ''} value="${esc(v[n] ?? '')}" autocomplete="off"></label>`;
@@ -1147,7 +1180,7 @@ function sheetForm() {
 }
 
 /* ---------- Actions ---------- */
-function pick(f, meal, grams) { const u = unitOf(f); openSheet({ mode: 'qty', food: f, grams: grams || f.serving || 100, byUnit: !!u && !grams, pcs: 1, meal: meal || SH?.meal || mealNow() }); }
+function pick(f, meal, grams) { const u = unitOf(f); openSheet({ mode: 'qty', food: f, grams: grams || f.serving || 100, byUnit: !!u && !grams, pcs: f.dp || 1, meal: meal || (f.drink && f.per100.al > 0 ? 'x' : '') || SH?.meal || mealNow() }); }
 function remember(id) { if (!id) return; X.recent = [id, ...X.recent.filter(x => x !== id)].slice(0, 30); }
 let undo = null, delArm = null;
 function saveEntry() {
@@ -1393,21 +1426,23 @@ document.addEventListener('click', e => {
   case 'sub': sub = b.dataset.v; if (MM()?.go) MM().go(sub); else rerender(); if (MM()?.go) { if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); break; } if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); else scrollTo(0, 0); break;
   case 'dprev': day = addDays(day, -1); rerender(); break;
   case 'dnext': day = addDays(day, 1); rerender(); break;
-  case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '' }); break;
+  case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || (b.dataset.m === 'x' ? 'alc' : '') }); break;
+  case 'cat': SH.cat = SH.cat === b.dataset.v ? '' : b.dataset.v; { const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
+  case 'dsv': { const [l, ml] = SH.food.sv[+b.dataset.i]; SH.pcs = num($('#mxpc')?.value) || SH.pcs || 1; SH.food = { ...SH.food, unit: { g: ml, l } }; SH.byUnit = true; drawSheet(); break; }
   case 'scan': openSheet({ mode: 'scan', meal: SH?.meal || (day === today() ? mealNow() : 'l') }); break;
   case 'create': openSheet({ mode: 'form', meal: SH?.meal || mealNow(), form: { name: SH?.q || '' } }); break;
   case 'close': closeSheet(); break;
   case 'pick': { const id = b.dataset.f; let f = getFood(id) || SH?.off?.find(x => x.id === id); if (f && SH?.bind) f = bindFood(f, SH.bind);
    const back = SH?.bind && SH.ret; if (f && back) { const it = back.items.find(x => x.code === SH.bind.code); if (it) Object.assign(it, { st: 'ok', food: f, on: true, g: f.serving || 100 }); openSheet(back); break; }
-   if (f) pick(f); break; }
+   if (f) pick(f, b.dataset.m); break; }
   case 'bindform': { const bd = SH.bind; openSheet({ mode: 'form', meal: SH.meal, ...(SH.ret ? { ret: SH.ret } : {}), form: { barcode: bd.code, name: bd.name, brand: bd.brand, note: 'Recopie les valeurs pour 100 g du dos de l’emballage : le produit sera reconnu au prochain scan, pour tout le foyer.' } }); break; }
   case 'offsearch': runOff(false); break;
   case 'chip': SH.grams = +b.dataset.g; drawSheet(); break;
   case 'umode': { const u = unitOf(SH.food); if (!u) break; if (b.dataset.v === '1') { SH.byUnit = true; SH.pcs = Math.max(0.5, Math.round((num($('#mxg')?.value) || u.g) / u.g * 2) / 2); } else { SH.byUnit = false; SH.grams = Math.round((num($('#mxpc')?.value) || SH.pcs || 1) * u.g); } drawSheet(); break; }
-  case 'pc': SH.pcs = Math.max(0.5, (num($('#mxpc')?.value) || SH.pcs || 1) + +b.dataset.d); drawSheet(); break;
+  case 'pc': SH.pcs = Math.max(SH.food?.dp > 1 ? 1 : 0.5, (num($('#mxpc')?.value) || SH.pcs || 1) + +b.dataset.d); drawSheet(); break;
   case 'pcs': SH.pcs = +b.dataset.v; drawSheet(); break;
   case 'dpc': { const r = SH.parts[+b.dataset.i]; r.pcs = Math.max(0, (r.pcs || 0) + +b.dataset.d); r.g = Math.round(r.pcs * r.ug); drawSheet(); break; }
-  case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; drawSheet(); break;
+  case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add' && SH.meal === 'x' && !SH.cat && !SH.q) SH.cat = 'alc'; drawSheet(); break;
   case 'quick': openSheet({ mode: 'quick', meal: SH?.meal || mealNow(), q: { name: SH?.q || '' } }); break;
   case 'qsave': saveQuick(); break;
   case 'msave': saveMulti(); break;
@@ -1501,7 +1536,7 @@ function savePortions() { if (!P() || !G) return; setProfile(me, { ...P(), starc
 document.addEventListener('input', e => {
  const t = e.target;
  if (t.id === 'mxq') { SH.q = t.value; SH.off = null; clearTimeout(qT); qT = setTimeout(() => { const l = $('#mxl'); if (l) l.innerHTML = list(); }, 120); clearTimeout(oT); if (t.value.trim().length >= 3 && navigator.onLine !== false) oT = setTimeout(() => runOff(true), 650); }
- else if (t.id === 'mxpc') { const u = unitOf(SH.food); SH.pcs = num(t.value); const g = SH.pcs * u.g; $('#mxpv').innerHTML = prev(SH.food, g); $('#mxpl').textContent = `${plural(SH.pcs, u.l)} · ${fmt(g)} g`; document.querySelectorAll('#mxs [data-mx="pcs"]').forEach(c => c.classList.toggle('on', +c.dataset.v === SH.pcs)); }
+ else if (t.id === 'mxpc') { const u = unitOf(SH.food); SH.pcs = num(t.value); const g = SH.pcs * u.g; $('#mxpv').innerHTML = prev(SH.food, g); $('#mxpl').textContent = qtyTxt(SH.food, SH.pcs, u); document.querySelectorAll('#mxs [data-mx="pcs"]').forEach(c => c.classList.toggle('on', +c.dataset.v === SH.pcs)); }
  else if (t.dataset.pc != null && SH?.mode === 'dish') { const r = SH.parts[+t.dataset.pc]; r.pcs = num(t.value); r.g = Math.round(r.pcs * r.ug); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); const sm = $('#mxpg' + t.dataset.pc); if (sm) sm.textContent = fmt(r.g) + ' g'; }
  else if (t.dataset.mg != null && SH?.mode === 'multi') { const i = +t.dataset.mg, it = SH.items[i]; it.g = num(t.value); const k = $('#mxmk' + i); if (k) k.textContent = (it.food.brand ? it.food.brand + ' · ' : '') + fmt(mac({ grams: it.g, per100: it.food.per100 }).kcal) + ' kcal'; }
  else if (t.id === 'mxg') { SH.grams = num(t.value); $('#mxpv').innerHTML = prev(SH.food, SH.grams); document.querySelectorAll('#mxs .chips button').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.g - SH.grams) < .5)); }
