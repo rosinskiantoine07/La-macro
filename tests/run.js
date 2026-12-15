@@ -305,10 +305,12 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    // programme maison 4 séances : haut / bas deux fois, la 2e fois en version B
    MM.S.mxr = {}; click('pkopen'); click('pkeq', 'P'); click('pkn', '4'); click('pkstart'); const d = MM.S.mxr.a.days; o.home = d.map(x => x.n); o.homeDiff = d[0].ex.map(x => x.ex).join() !== d[2].ex.map(x => x.ex).join(); o.homeBw = d.flatMap(x => x.ex).every(x => !/barre|poulie|machine|halt/i.test(x.ex));
    // séance par muscle
+   const SH_set = ms => { [...document.querySelectorAll('.mu-mch button.on')].forEach(b => click('mmus', b.dataset.v)); ms.forEach(m => click('mmus', m)); };
    click('mmopen'); click('mmus', 'pecs'); click('mmus', 'epaules'); o.mm = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
    click('mmrot'); o.mm2 = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
    click('mmsw', undefined, 0); o.mm3 = document.querySelector('.mu-mrow b').textContent;
-   click('mmeq', 'P'); o.mmP = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
+   click('mmeq', 'salle'); o.gym = []; [['pecs', 'triceps'], ['dos', 'biceps'], ['epaules'], ['jambes', 'abdos'], ['fessiers']].forEach(ms => { SH_set(ms); for (let k = 0; k < 4; k++) { o.gym.push([...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent)); click('mmrot'); } });
+   click('mmeq', 'P'); SH_set(['pecs', 'epaules']); o.mmP = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
    click('mmgo'); o.lib = JSON.parse(localStorage.getItem('tf_libre.a')); return o; });
   const diff = (x, y) => x.filter((e, i) => e !== y[i]).length;
   check('version A, B, C, D : 4 séances différentes pour les mêmes muscles', diff(r.a, r.b) >= 2 && diff(r.a, r.c) >= 2 && diff(r.a, r.d) >= 2 && diff(r.b, r.c) >= 2, JSON.stringify([r.a, r.b, r.c, r.d]));
@@ -321,6 +323,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('« Proposer d’autres exercices » change la liste', diff(r.mm, r.mm2) >= 2, JSON.stringify([r.mm, r.mm2]));
   check('« Changer » remplace un exercice', r.mm3 !== r.mm2[0]);
   check('sans matériel : que des exercices au poids du corps', r.mmP.length >= 5 && r.mmP.every(x => !/barre|poulie|machine|halt/i.test(x)), JSON.stringify(r.mmP));
+  check('en salle, que des exercices de salle (pas de pompes, chaise…)', r.gym.every(l => l.length >= 5 && l.every(x => !/pompes|chaise|sous une table|serviette|superman|y-t-w|donkey|clamshell|fire hydrant|fentes arri[eè]re$|mountain/i.test(x))), JSON.stringify(r.gym));
   check('« Commencer la séance » remplit la séance libre, nommée', r.lib?.ex.length === r.mmP.length && r.lib.nom === 'Pecs + Épaules', JSON.stringify(r.lib?.nom));
   check('séances variées : aucune erreur', !errs.length, errs.join(' | '));
   await p.close(); }
