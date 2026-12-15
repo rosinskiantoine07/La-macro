@@ -917,3 +917,7 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .tf-addc{padding:4px 16px}.tf-addc .tf-addpl{border-bottom:0}
 .tf-lib .tf-addli .tf-addpl{border:1.5px dashed var(--pri);background:var(--pri2);border-radius:16px;padding:12px}
 .tf-addch .ux-opt:last-child{border-bottom:0}
+/* Créer mon plat : valeurs pour 100 g et quantité proposée */
+.tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
+.tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
+.tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
