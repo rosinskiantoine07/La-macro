@@ -161,13 +161,75 @@ window.ALIM = window.ALIM.concat([
  ['Boisson protéinée',60,8,5,0.5,300,'1 bouteille','hipro proteine lait proteine'],['Café en capsules ou moulu',2,0.1,0,0,150,'1 tasse','capsule dosette moulu grain nespresso'],
 ]);
 
+/* ---------- Boucherie, volailles, abats, charcuterie, gibier, poissonnerie (2026-12-15) : ajoutés à la suite, les numéros existants ne bougent pas.
+   Valeurs moyennes pour 100 g (ordre de grandeur de la table Ciqual de l'Anses), viande crue sauf si « cuit » est écrit. ---------- */
+window.ALIM = window.ALIM.concat([
+ // Saucisses
+ ['Saucisse aux herbes',265,15,1,22,100,'1 saucisse','herbe fines herbes persil ciboulette boucherie artisanale'],['Saucisse fraîche (boucherie)',260,15,0.5,22,100,'1 saucisse','fraiche chair pur porc boucher nature'],
+ ['Saucisse de Toulouse crue',250,16,0.5,20.5,100,'1 saucisse','toulouse'],['Chipolata crue',250,14,1,21,50,'1 chipolata','chipo chipos'],['Merguez crue',280,15,1,24,50,'1 merguez','mouton boeuf'],
+ ['Saucisse fumée (type Montbéliard)',290,14,1,26,120,'1 saucisse','montbeliard fumee'],['Saucisse au fromage',300,15,2,26,100,'1 saucisse','comte emmental raclette fromage'],
+ ['Saucisse aux oignons ou aux poivrons',245,14,3,20,100,'1 saucisse','oignon poivron provencale piment espelette'],['Saucisse de veau',235,14,1,19.5,100,'1 saucisse','veau'],
+ ['Saucisse de bœuf',260,16,1,21,100,'1 saucisse','boeuf halal'],['Saucisse de Francfort',270,12,1.5,24,50,'1 saucisse','francfort hot dog viennoise'],
+ ['Diots de Savoie',280,15,1,24,100,'1 diot','diot savoie'],['Saucisson à cuire (type Lyon)',290,15,1,25,100,'','lyon pistache cuire'],['Cervelas',250,12,1.5,22,100,'1 cervelas','strasbourg'],
+ ['Bratwurst',280,13,1,25,100,'1 saucisse','allemande grill'],['Chair à saucisse',270,14,0.5,24,100,'','farce farci chair'],['Crépinette',260,14,1,22,100,'1 crépinette','crepinette'],
+ ['Saucisse végétale',220,14,8,14,80,'1 saucisse','vegetale veggie vegan'],
+ // Porc
+ ['Rôti de porc cru',150,21,0,7,150,'','longe filet roti'],['Filet mignon de porc cru',115,21,0,3.5,120,'','filet mignon'],['Côte de porc crue',190,19,0,12.5,150,'1 côte','cote premiere filet'],
+ ['Escalope de porc crue',115,22,0,3,120,'1 escalope','escalope'],['Sauté de porc cru',165,20,0,9.5,150,'','saute palette epaule cubes'],['Jarret de porc cuit',210,25,0,12,200,'','jarret jambonneau'],
+ ['Palette de porc demi-sel cuite',230,20,0.5,17,200,'','palette demi sel fumee'],['Petit salé (demi-sel) cuit',290,20,0,23,150,'','petit sale demi sel'],['Joue de porc',150,20,0,8,150,'','joue joues'],
+ ['Pied de porc cuit',210,20,0,14,100,'','pied pieds'],['Poitrine fumée en tranches',330,15,0.5,30,20,'1 tranche','poitrine fumee ventreche'],['Jambon blanc à l’os',140,20,0.5,6.5,40,'1 tranche','os torchon superieur'],
+ ['Jambon blanc découenné dégraissé',110,21,0.5,3,40,'1 tranche','decouenne degraisse'],['Jambon persillé',130,18,1,6,60,'','persille'],
+ // Bœuf
+ ['Faux-filet cru',170,21,0,9.5,180,'1 tranche','faux filet contre filet'],['Filet de bœuf cru',130,21,0,5,150,'1 tournedos','tournedos chateaubriand filet'],
+ ['Entrecôte crue',200,20,0,13,200,'1 entrecôte','entrecote'],['Bavette, onglet, hampe crus',140,21,0,6,150,'1 pièce','bavette onglet hampe'],['Rôti de bœuf cru',140,22,0,5.5,150,'','roti'],
+ ['Steak haché 10 % cru',170,20,0,10,100,'1 steak','steak hache 10'],['Steak haché 15 % cuit',230,26,0,14,85,'1 steak','steak hache 15'],['Bœuf haché 20 % cuit',265,25,0,18,85,'1 steak','steak hache 20'],
+ ['Bœuf pour fondue ou brochettes',130,21,0,5,150,'','fondue brochette brochettes'],['Pot-au-feu (plat)',110,10,5,5,350,'1 assiette','pot au feu'],['Langue de bœuf cuite',230,18,0,17,100,'','langue'],
+ ['Joue de bœuf cuite',180,29,0,7,150,'','joue joues'],['Queue de bœuf cuite',260,25,0,17,150,'','queue'],
+ // Haché, préparations bouchères
+ ['Viande hachée porc et bœuf',240,17,0,19,100,'','hache porc boeuf melange farce'],['Viande hachée de veau',160,20,0,9,100,'','veau hache'],['Viande hachée d’agneau',250,17,0,20,100,'','agneau hache'],
+ ['Viande hachée de volaille',150,20,0,8,100,'','hache poulet dinde volaille'],['Boulettes de viande crues (kefta)',230,17,3,16,100,'','kefta boulette boulettes'],
+ ['Paupiette de veau ou de dinde',220,15,3,17,120,'1 paupiette','paupiette paupiettes'],['Brochettes de viande marinées',170,19,2,9.5,100,'1 brochette','brochette brochettes marinee'],
+ ['Burger boucher (steak façon bouchère)',220,18,1,16,125,'1 steak','facon bouchere burger'],['Steak haché de veau',170,19,0.5,10,100,'1 steak','veau'],
+ // Veau
+ ['Rôti de veau cuit',165,29,0,5.5,120,'','roti'],['Sauté de veau cru',140,20,0,6.5,150,'','saute blanquette tendron epaule'],['Côte de veau crue',130,20,0,5.5,200,'1 côte','cote'],
+ ['Osso-buco cru',130,20,0,5,250,'1 tranche','osso buco jarret'],['Foie de veau cuit',160,24,4,5,120,'1 tranche','foie'],
+ // Agneau, mouton
+ ['Gigot d’agneau cru',180,19,0,11.5,150,'1 tranche','gigot'],['Épaule d’agneau crue',220,17,0,17,150,'','epaule navarin saute collier mouton'],['Souris d’agneau cuite',230,26,0,14,300,'1 souris','souris'],
+ // Volailles
+ ['Cuisse de poulet crue (avec peau)',175,18,0,11.5,200,'1 cuisse','cuisse haut de cuisse'],['Haut de cuisse de poulet cuit (sans peau)',190,26,0,9.5,120,'1 haut de cuisse','haut de cuisse'],
+ ['Poulet fermier rôti',220,25,0,13,150,'1 portion','fermier label'],['Escalope de dinde cuite',140,29,0,2.5,120,'1 escalope','escalope'],['Rôti de dinde cru',110,22,0,2.5,150,'','roti'],
+ ['Sauté ou cuisse de dinde',120,20,0,4.5,150,'','saute cuisse osso buco'],['Magret de canard cru',230,19,0,17,175,'½ magret','magret'],['Cuisse de canard confite',280,20,0,22,250,'1 cuisse','confit confite cuisse'],
+ ['Aiguillettes de canard',125,21,0,4.5,100,'','aiguillette'],['Pintade',150,21,0,7,200,'','pintade'],['Caille',190,20,0,12,150,'1 caille','caille cailles'],['Coquelet',170,19,0,10,300,'½ coquelet','coquelet'],
+ ['Chapon ou oie rôti',230,25,0,14,150,'','chapon oie'],['Lapin cru',135,21,0,5.5,200,'','lapin rable cuisse'],['Escalope de poulet panée',230,17,13,12,120,'1 escalope','pane panee schnitzel'],
+ ['Poulet mariné (tandoori, citron…)',140,20,2,6,120,'','marine tandoori citron'],['Émincés de poulet cuits',150,28,1,3.5,100,'','emince eminces lamelles'],
+ ['Gésiers de volaille confits',165,27,0,6.5,60,'','gesier gesiers'],['Cœurs de poulet',160,16,0.5,10,100,'','coeur coeurs'],['Foie de volaille cru',120,18,1,5,100,'','foie foies'],
+ // Abats
+ ['Foie de bœuf ou de génisse cuit',170,27,5,5,120,'1 tranche','foie genisse'],['Rognons cuits',150,25,0.5,5.5,120,'','rognon rognons'],['Ris de veau cuit',160,24,0,7,120,'','ris'],
+ ['Tripes',100,14,1,4.5,250,'1 portion','tripe mode de caen tablier'],['Cœur de bœuf cuit',160,28,0,5,120,'','coeur'],['Tête de veau',180,17,0,12,150,'','tete'],
+ ['Andouille (Vire, Guémené)',210,20,1,14,30,'2 tranches','andouille vire guemene'],
+ // Charcuterie
+ ['Rosette ou saucisson pur porc',400,24,1,34,10,'1 rondelle','rosette jesus saucisson'],['Saucisse sèche',410,26,2,33,10,'','seche fuet'],['Lomo',260,40,1,11,10,'1 tranche','lomo'],
+ ['Fromage de tête',200,16,1,15,60,'','tete museau'],['Pâté en croûte',330,11,20,23,60,'1 tranche','croute'],['Pâté de foie',320,12,3,29,30,'','foie'],['Rillons',380,20,0,33,50,'','rillauds rillons'],
+ ['Grattons',550,30,0,48,20,'','grattons'],['Lard salé',450,13,0,45,30,'','lard paysan gras'],
+ // Gibier
+ ['Chevreuil ou cerf',130,22,0,4,150,'','chevreuil cerf biche gibier'],['Sanglier',160,22,0,7.5,150,'','sanglier gibier civet'],
+ // Poissonnerie
+ ['Lieu noir cru',80,18,0,0.8,150,'1 filet','lieu'],['Merlan cru',80,18,0,0.7,150,'1 filet','merlan'],['Églefin (haddock)',80,18,0,0.6,150,'','eglefin haddock'],
+ ['Sole',85,17,0,1.5,150,'1 filet','sole limande carrelet plie'],['Bar ou dorade crus',110,19,0,3.5,150,'1 filet','bar loup dorade daurade'],['Lotte',75,16,0,1,150,'','lotte baudroie'],
+ ['Raie',90,20,0,0.8,200,'1 aile','raie'],['Thon cru',125,25,0,2.5,150,'1 pavé','albacore listao'],['Espadon',120,20,0,4.5,150,'1 tranche','espadon'],
+ ['Maquereau frais',190,19,0,12.5,150,'1 filet','maquereau'],['Sardines fraîches',140,20,0,6.5,100,'','sardine'],['Saumon cuit',200,25,0,11,125,'1 pavé','saumon'],
+ ['Cabillaud cuit',100,22,0,0.8,150,'1 dos','dos cabillaud morue'],['Huîtres',75,9,4,2,100,'6 huîtres','huitre huitres'],['Bulots cuits',100,20,2,1,100,'','bulot bulots'],
+ ['Crabe (chair)',90,18,0.5,1.5,100,'','crabe tourteau'],['Langoustines cuites',90,19,0.5,1,150,'','langoustine'],['Seiche ou poulpe cuits',100,18,2,1.5,150,'','seiche poulpe encornet'],
+ ['Sardines à la tomate',180,16,2,12,120,'1 boîte','sardine tomate'],['Thon à la catalane / cuisiné',130,12,5,7,140,'1 boîte','catalane cuisine'],
+]);
+
 /* Autres noms pour les aliments déjà présents (marques, mots du drive) */
 window.ALIMSYN = {
  'Soda sucré': 'coca cola pepsi fanta orangina sprite schweppes', 'Soda light / zéro': 'zero light', 'Pâte à tartiner chocolat noisette': 'nutella',
  'Knacki / saucisse de Strasbourg': 'knack', 'Yaourt protéiné (type HiPro)': 'hipro proteine', 'Fromage frais (type Saint Moret)': 'moret boursin', 'Barre chocolatée (type Mars)': 'mars snickers twix bounty kinder bueno',
  'Pain suédois / Wasa': 'wasa', 'Biscuits secs (type petit beurre)': 'petit beurre', 'Céréales chocolatées': 'chocapic coco pops trésor',
  'Chocolat noir 70 %': 'noir', 'Œuf entier': 'oeufs plein air', 'Lait demi-écrémé': 'lactel candia', 'Jus d’orange': 'tropicana', 'Bâtonnets de surimi': 'surimi',
- 'Whey (protéine en poudre)': 'proteine', 'Steak végétal (soja)': 'vegetal veggie', 'Houmous': 'hummus', 'Café noir': 'cafe', 'Corn flakes': 'petales mais'
+ 'Whey (protéine en poudre)': 'proteine', 'Jambon cru': 'bayonne parme serrano', 'Saucisson sec': 'rosette fuet', 'Bresaola': 'grisons', 'Chorizo': 'doux fort', 'Merguez cuite': 'mouton', 'Steak végétal (soja)': 'vegetal veggie', 'Houmous': 'hummus', 'Café noir': 'cafe', 'Corn flakes': 'petales mais'
 };
 
 /* ---------- Trouver l'aliment courant le plus proche d'un nom de produit (photo du drive, recherche)
@@ -192,6 +254,7 @@ window.MATCH = (() => {
   + 'carrefour leclerc auchan intermarche casino monoprix lidl aldi netto systeme u super hyper drive simpl repere eco president danone lactel candia yoplait activia nestle panzani barilla lustucru bonduelle daucy cassegrain '
   + 'findus picard mccain sodebo harrys jacquet lu herta isla delice labeyrie guyader saupiquet connetable galbani entremont bridel bridelice lactalis siggis ehrmann malo lesieur puget amora maille heinz knorr maggi '
   + 'liebig buitoni charal bigard socopa cochonou aoste materne andros alsa francine ancel vahine rivoire bjorg gerble alpro sojasun quaker kelloggs milka lindt heudebert lipton tropicana joker oasis '
+  + 'boucherie boucher artisanal artisanale artisanaux traditionnel traditionnelle tradition fermier fermiere '
   + 'cristaline evian volvic vittel badoit pouce chabrior paturages ferrero kinder ricore nescafe senseo nespresso lavazza ethiquable').split(' '));
  // états de cuisson : ne comptent pas comme mot du produit, mais « cuit » est écarté quand le produit du drive est cru
  const STATE = new Set('cuit cuite cuits cuites cru crue crus crues egoutte egouttes egouttee seche seches sec grille grillee grilles roti rotie'.split(' '));

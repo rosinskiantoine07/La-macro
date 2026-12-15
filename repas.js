@@ -489,7 +489,7 @@ let ICAT = null;
 const icat = () => ICAT || (ICAT = [...Object.keys(ING).map(n => ({ name: n, ing: 1 })), ...(window.ALIM || []).filter(a => !ING[a[0]]).map(a => ({ name: a[0], a }))]);
 function iSearch(q) {
  const N = window.MATCH?.norm || (t => nrm0(t).replace(/[^a-z0-9]+/g, ' ').trim()), qn = N(q); if (!qn) return [];
- const qw = qn.split(' ').filter(Boolean), sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
+ const qw0 = qn.split(' ').filter(Boolean), qw1 = qw0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec)$/.test(x)), qw = qw1.length ? qw1 : qw0, sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
  const hits = []; icat().forEach((c, i) => { const n = N(c.name), ws = n.split(' '); let s = 0;
   if (!qw.every(w => ws.some(x => x.startsWith(sg(w)) || sg(x) === sg(w)))) return;
   s = (c.ing ? 4 : 0) + (n.startsWith(qn) ? 2 : ws[0].startsWith(sg(qw[0])) ? 1 : 0) - n.length / 100; hits.push({ c, s }); });
