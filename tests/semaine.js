@@ -109,7 +109,7 @@ async function fakeSupa(route) {
  const jt = await txt();
  check('le plat prévu ce midi arrive tout seul dans le journal', noms.some(n => n && jt.includes(n)), JSON.stringify(noms) + ' / ' + jt.slice(0, 200));
  const jm = await p.$$eval('.mx-jn .mx-jm', l => l.map(x => x.querySelector('.mx-jtt b').textContent + (x.classList.contains('now') ? '*' : '')));
- check('journal : un bloc séparé par repas, celui de l’heure mis en avant', jm.join('|') === 'Petit-déjeuner|Déjeuner*|Dîner|Collations', jm.join('|'));
+ check('journal : un bloc séparé par repas, celui de l’heure mis en avant', jm.join('|') === 'Petit-déjeuner|Déjeuner*|Dîner|Collations|Extra', jm.join('|'));
  await p.click('.mx-jm-d [data-mx=add]'); await p.waitForTimeout(200);
  const a1 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
  await p.click('#mxs .mx-mch [data-m=s]'); await p.waitForTimeout(150);
@@ -128,6 +128,34 @@ async function fakeSupa(route) {
  const pc0 = await p.inputValue('#mxpc'); await p.fill('#mxpc', '1,5'); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(300);
  const k1 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, '')), sub = await p.$eval('.mx-jm-l .mx-e small', x => x.textContent);
  check('plat préparé ajouté tout seul : quantité modifiable (1,5 portion)', pc0 === '1' && Math.abs(k1 - k0 * 1.5) <= 2 && /1,5 portions/.test(sub), `${pc0} ${k0}→${k1} ${sub}`);
+
+ console.log('4 bis. Extra : apéro, soirée, fast food');
+ { await tab('jour');
+  check('Extra vide : raccourcis bière, vin, whisky-coca, fast food', /Une bière/.test(await p.textContent('.mx-jm-x')) && /Fast food/.test(await p.textContent('.mx-jm-x')));
+  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats');
+  const cats = await p.$$eval('#mxl .mx-h4', l => l.map(x => x.textContent).join('|'));
+  check('ajouter un extra : boissons rangées (bières, vins, cocktails, alcools forts)', cats === 'Bières et cidres|Vins et champagne|Cocktails|Alcools forts', cats);
+  await p.click('#mxl [data-mx=pick]:has-text("Bière blonde (5 %)")'); await p.waitForSelector('#mxs .mx-sv');
+  await p.click('#mxs [data-mx=dsv]:has-text("Pinte")'); await p.click('#mxs [data-mx=pcs][data-v="2"]'); await p.waitForTimeout(100);
+  const pv = (await p.textContent('#mxpv')).replace(/\s+/g, ' '), on = await p.$eval('#mxs .mx-mch button.on, #mxs .mx-mseg button.on', x => x.textContent);
+  check('2 pintes de blonde : 420 kcal, 39 g d’alcool, ≈ 4 verres standard, rangé en Extra', /^420 kcal/.test(pv) && /Alcool 39 g/.test(pv) && /4 verres standard/.test(pv) && on === 'Extra', pv + ' / ' + on);
+  await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(300);
+  const xe = (await p.textContent('.mx-jm-x')).replace(/\s+/g, ' ');
+  check('journal Extra : « 2 pintes · 1 l », alcool affiché, kcal comptées', /2 pintes · 1 l/.test(xe) && /Alcool 39 g/.test(xe) && /420/.test(xe), xe);
+  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxq'); await p.fill('#mxq', 'big mac'); await p.waitForTimeout(300);
+  await p.click('#mxl [data-mx=pick]'); await p.waitForSelector('#mxpc');
+  const bm = (await p.textContent('#mxpv')).replace(/\s+/g, ' '), fine = await p.textContent('#mxs .mx-fine');
+  check('recherche « big mac » : 530 kcal, valeurs officielles McDonald’s', /^530 kcal/.test(bm) && /McDonald's France/.test(fine), bm + ' / ' + fine);
+  await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(300);
+  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxq'); await p.fill('#mxq', 'nuggets'); await p.waitForTimeout(300);
+  await p.click('#mxl [data-mx=pick]:has-text("Chicken McNuggets")'); await p.waitForSelector('#mxpc');
+  const ng = await p.inputValue('#mxpc'), nk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
+  check('nuggets : 6 par défaut (261 kcal)', ng === '6' && /^261 kcal/.test(nk), ng + ' ' + nk);
+  await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
+  await p.waitForTimeout(1600);
+  const sent = JSON.stringify(DOC.data.mxj || {});
+  check('l’alcool part avec le journal partagé (autres appareils)', /"al":3\.9/.test(sent), sent.slice(0, 200));
+ }
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
