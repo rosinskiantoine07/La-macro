@@ -293,16 +293,18 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.prefill = [q('[data-li=kg]').value, q('[data-li=r]').value];
    click('[data-mu=lst][data-f=kg][data-d="1"]'); o.plus = q('[data-li=kg]').value;
    click('[data-mu=lok]'); o.rest = !!document.getElementById('murest');
+   const nt = q('[data-li=note]'); o.noteEmpty = nt && nt.value === ''; nt.value = 'Siège cran 4'; nt.dispatchEvent(new Event('input', { bubbles: true }));
    const k = q('[data-li=kg]'); k.value = '65,5'; k.dispatchEvent(new Event('input', { bubbles: true })); click('[data-mu=lok]');
    o.sets = document.querySelectorAll('.mu-ls .mu-h').length;
    click('[data-mu=lpick]'); await w(); const j = q('[data-lq]'); j.value = 'Mon exo maison'; j.dispatchEvent(new Event('input', { bubbles: true })); o.newBtn = q('.mu-lnew')?.textContent.trim(); click('.mu-lnew'); await w();
    click('[data-mu=lunit][data-k="1"]'); click('[data-mu=lok][data-k="1"]');
    o.saved = !!localStorage.getItem('tf_libre.a');
    click('[data-mu=lend]');
-   o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u }));
+   o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u, note: e.note }));
    o.cleared = !localStorage.getItem('tf_libre.a');
    click('[data-mu=mv][data-v=suivi]'); o.hist = q('.mu-hist')?.textContent || '';
    click('[data-mu=mv][data-v=libre]'); o.again = !!q('[data-mu=lagain]'); click('[data-mu=lagain]'); o.againN = document.querySelectorAll('.mu-lx').length;
+   const nb = Object.fromEntries([...document.querySelectorAll('.mu-lx')].map(c => [c.querySelector('.mu-ln').textContent.replace('?', '').trim(), c.querySelector('[data-li=note]').value])); o.noteBack = nb.Squat; o.note2 = nb['Mon exo maison'];
    return o; });
   check('onglet Libre : bouton pour commencer', r.tab && r.sheet);
   check('exercice repris avec le poids et les reps de la dernière fois', r.prefill.join('/') === '60/8', r.prefill.join('/'));
@@ -317,6 +319,10 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('séance en cours effacée après enregistrement', r.cleared);
   check('historique : détail par série', /8 × 62,5 kg, 8 × 65,5 kg/.test(r.hist), r.hist.slice(0, 200));
   check('« Refaire ma dernière séance libre »', r.again && r.againN === 2, r.againN);
+  check('note : case vide sous un exercice sans note', r.noteEmpty);
+  check('note : enregistrée avec l’exercice', sq && sq.note === 'Siège cran 4' && mx && !mx.note, JSON.stringify(r.logs));
+  check('note : visible dans l’historique', /Siège cran 4/.test(r.hist));
+  check('note : reprise la fois suivante pour le même exercice', r.noteBack === 'Siège cran 4' && r.note2 === '', r.noteBack + ' / ' + r.note2);
   check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
