@@ -102,6 +102,14 @@ async function fakeSupa(route) {
  const noms = await p.evaluate(ids => ids.map(id => RP.byId(id)?.nom), ids);
  const jt = await txt();
  check('le plat prévu ce midi arrive tout seul dans le journal', noms.some(n => n && jt.includes(n)), JSON.stringify(noms) + ' / ' + jt.slice(0, 200));
+ const jm = await p.$$eval('.mx-jn .mx-jm', l => l.map(x => x.querySelector('.mx-jtt b').textContent + (x.classList.contains('now') ? '*' : '')));
+ check('journal : un bloc séparé par repas, celui de l’heure mis en avant', jm.join('|') === 'Petit-déjeuner|Déjeuner*|Dîner|Collations', jm.join('|'));
+ await p.click('.mx-jm-d [data-mx=add]'); await p.waitForTimeout(200);
+ const a1 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
+ await p.click('#mxs .mx-mch [data-m=s]'); await p.waitForTimeout(150);
+ const a2 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
+ check('ajouter : on choisit le repas (part du repas touché)', a1 === 'Dîner' && a2 === 'Collations', a1 + ' → ' + a2);
+ await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');

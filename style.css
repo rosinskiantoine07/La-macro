@@ -927,3 +927,21 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
 .tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
 .tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
+/* Journal : un bloc par repas, bien séparé (déc. 2026) */
+.mx-jn{margin:0 0 12px}
+.mx-jt{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px 8px}
+.mx-jt h3{margin:0;font:700 min(calc(21*var(--u)),28px)/1.1 var(--fd)}.mx-jt span{font:600 var(--t-b) var(--fd);font-variant-numeric:tabular-nums;color:var(--mut)}
+.mx-jn .mx-jm,.mx-jn .mx-jm:first-of-type{--jc:var(--pri);border:1px solid var(--glass-bd);margin:0 0 10px;padding:12px 14px 10px;border-radius:20px;position:relative}
+.mx-jm-b{--jc:var(--mc)!important}.mx-jm-l{--jc:var(--pri)!important}.mx-jm-d{--jc:var(--mf)!important}.mx-jm-s{--jc:var(--mp)!important}
+.mx-jn .mx-jm.now{box-shadow:var(--glass-sh),0 0 0 2px color-mix(in srgb,var(--jc) 55%,transparent)}
+.mx-jdot{flex:none;align-self:stretch;width:4px;min-height:34px;border-radius:4px;background:var(--jc)}
+.mx-jtt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mx-jtt b{font:700 var(--t-l)/1.2 var(--fd)}.mx-jtt small{flex-basis:100%;color:var(--mut);font-size:var(--t-s);font-variant-numeric:tabular-nums}
+.mx-jnow{font-style:normal;font-size:var(--t-xs,.75em);font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--jc) 22%,transparent);color:var(--txt)}
+.mx-jk{flex:none;text-align:right;color:var(--mut);font-size:var(--t-s)}.mx-jk b{display:block;font:700 var(--t-l)/1.1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt)}
+.mx-jl{margin-top:8px;border-top:1px solid var(--bd)}.mx-jl .mx-e:last-child{border-bottom:0}
+.mx-jm .chips{margin-top:8px}
+/* Ajouter : choix du repas */
+.mx-mch .seg{margin:8px 0 10px!important}
+.mx-mseg button.on{box-shadow:inset 0 -3px 0 var(--jc,var(--pri)),0 1px 2px rgba(23,33,28,.14)}
+.mx-ms-b{--jc:var(--mc)}.mx-ms-l{--jc:var(--pri)}.mx-ms-d{--jc:var(--mf)}.mx-ms-s{--jc:var(--mp)}

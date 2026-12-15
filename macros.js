@@ -479,11 +479,12 @@ function vJour() {
  h += vSuggest(t, T);
  h += vActivity(t.kcal);
  h += vMenuDuJour(d);
- h += `<div class="card mx-jn"><div class="mx-mh"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
+ { const cur = day === today() ? mealNow() : '';
+ h += `<section class="mx-jn" aria-label="Mon journal"><div class="mx-jt"><h3>Mon journal</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
-  return `<div class="mx-jm"><div class="mx-jh"><b>${n}</b><span class="mut">${es.length ? fmt(mt.kcal) + ' kcal' : ''}</span>${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ce ${n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter au ${n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${es.length ? '' : favChips(k)}
-  ${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? 'plat préparé' : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>`;
- }).join('')}</div>`;
+  return `<div class="card mx-jm mx-jm-${k}${k === cur ? ' now' : ''}"><div class="mx-jh"><i class="mx-jdot" aria-hidden="true"></i><div class="mx-jtt"><b>${n}</b>${k === cur ? '<em class="mx-jnow">Maintenant</em>' : ''}<small>${es.length ? `P ${r0(mt.p)} g · G ${r0(mt.c)} g · L ${r0(mt.f)} g` : 'Rien de noté'}</small></div>${es.length ? `<span class="mx-jk"><b>${fmt(mt.kcal)}</b> kcal</span>` : ''}${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ${k === 's' ? 'ces collations' : 'ce ' + n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter ${k === 's' ? 'aux collations' : 'au ' + n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${es.length ? '' : favChips(k)}
+  ${es.length ? `<div class="mx-jl">${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? 'plat préparé' : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) : fmt(e.grams) + ' g'} · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}</div>` : ''}</div>`;
+ }).join('')}</section>`; }
  const WL = waterGoal(), n = waterOf(d), bt = Math.ceil(Math.max(WL, n) / 0.5);
  h += `<div class="card mx-water"><div class="mx-mh"><h3>Eau</h3><span><b>${L(n)}</b> sur ${L(WL)}</span></div><div class="mx-cups">${Array.from({ length: bt }, (_, i) => `<button class="mx-cup ${(i + 1) * 0.5 <= n + 1e-9 ? 'on' : (i + .5) * 0.5 <= n ? 'half' : ''}" data-mx="water" data-i="${i}" aria-label="${L((i + 1) * 0.5)}"><i></i></button>`).join('')}</div><p class="mx-fine" hidden style="margin-bottom:0">Une bouteille = 0,5 L. Touche la dernière pleine pour la retirer.</p></div>`;
  return h;
@@ -973,12 +974,12 @@ function updGoals() {
 function openSheet(s) { if (s?.mode === 'scan' && window.AB && !AB.gate('scan')) return; stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; }
 const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
-const mealSeg = (v, act) => `<div class="seg" style="margin:10px 0">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="${v === k ? 'on' : ''}">${n.replace('Petit-déjeuner', 'Matin')}</button>`).join('')}</div>`;
+const mealSeg = (v, act) => `<div class="seg mx-mseg" style="margin:10px 0" role="group" aria-label="Repas">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="mx-ms-${k}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${n.replace('Petit-déjeuner', 'Petit-déj')}</button>`).join('')}</div>`;
 
 function drawSheet() {
  const s = $('#mxs'); if (!SH) return;
  if (SH.mode === 'photo' || SH.mode === 'cmp') { s.innerHTML = SH.mode === 'photo' ? sheetPhoto() : sheetCmp(); fillImgs(s); return; }
- if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter · ' + MN[SH.meal]) + `<input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
+ if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
@@ -1016,7 +1017,7 @@ function mealRows(ms, title = 'Mes repas favoris') {
 }
 function favBlock(ms) {
  const cur = peek(day).entries.filter(e => e.meal === SH.meal), nm = MN[SH.meal].toLowerCase();
- const save = cur.length ? `<button class="mx-ib mx-favsave" data-mx="savemeal" data-m="${SH.meal}">${ico(I.star, 16)}Mettre mon ${nm} en favori<small>${cur.length} aliment${cur.length > 1 ? 's' : ''} déjà notés</small></button>` : '';
+ const save = cur.length ? `<button class="mx-ib mx-favsave" data-mx="savemeal" data-m="${SH.meal}">${ico(I.star, 16)}Mettre ${SH.meal === 's' ? 'mes collations' : 'mon ' + nm} en favori<small>${cur.length} aliment${cur.length > 1 ? 's déjà notés' : ' déjà noté'}</small></button>` : '';
  if (ms.length) return mealRows(ms) + save;
  return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.</p>`}</div>`;
 }
