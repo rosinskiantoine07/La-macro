@@ -1067,3 +1067,8 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .mu-mrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--fill)}
 .mu-mrow b{display:block;font-weight:600}.mu-mrow small{display:block;color:var(--mut);font-size:var(--t-s)}
 .mu-mrow .s{flex:none;min-height:40px}
+
+/* Mes séances / Mes exercices repliables */
+.mu-lhh{width:100%;background:none;border:0;padding:0;color:inherit;text-align:left;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.mu-lhh h3{flex:1;margin:0}.mu-lhh .mu-chev{flex:none;transition:transform .2s;color:var(--mut)}
+.mu-lh.on .mu-lhh .mu-chev{transform:rotate(180deg)}
