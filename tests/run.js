@@ -45,6 +45,22 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Repas : bouton « J’ai cuisiné »');
+ { const { p, errs } = await fresh();
+  await p.evaluate(() => { const wk = RP.weekKey(), ids = RP.PLATS.slice(0, 2).map(x => x.id);
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2600 } } }; MM.S.mxmp = { [wk]: { d: ids, c: 'midi', k: [] } };
+   for (const n in RP.besoin({ ...RP.plan(), k: [] }, ids[0])) MM.setMany(RP.stockAdd(n, 'frigo', 5000));
+   MM.rerender = () => { document.getElementById('app').innerHTML = RP.view(); }; MM.rerender(); window.__toasts = []; MM.toast = (m, u) => __toasts.push({ m, u }); });
+  const id = await p.evaluate(() => RP.PLATS[0].id);
+  await p.click(`[data-rp=cuit][data-id="${id}"]`);
+  const r = await p.evaluate(id => ({ k: RP.plan().k, t: __toasts.map(x => x.m), st: Object.values(MM.S.mxst || {}).filter(x => x.g < 5000).length }), id);
+  check('« J’ai cuisiné » marque le plat comme cuisiné', r.k.includes(id), JSON.stringify(r.k));
+  check('« J’ai cuisiné » retire les ingrédients du placard et l’annonce', r.st > 0 && r.t.some(x => /Bon appétit/.test(x)), JSON.stringify(r));
+  await p.evaluate(() => MM.rerender()); await p.click(`[data-rp=cuit][data-id="${id}"]`);
+  check('un 2e appui annule « Cuisiné »', !(await p.evaluate(() => RP.plan().k)).includes(id));
+  check('« J’ai cuisiné » sans erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Créer mon plat : recherche en tapant, cru ou cuit');
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
@@ -62,7 +78,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await sug('riz basm'); await p.click('#rpis-0'); await p.fill('[data-rpi=g][data-i="1"]', '200');
   const cru = await p.$eval('#rpm .tf-calc b', x => x.textContent);
   const nbCC = await p.$$eval('#rpm .tf-cc', l => l.length);
-  await p.click('[data-rp=cuit][data-i="1"][data-v="1"]');
+  await p.click('[data-rp=crucuit][data-i="1"][data-v="1"]');
   const cuit = await p.$eval('#rpm .tf-calc b', x => x.textContent), hint = await p.$$eval('#rpm .tf-ir .tf-irn', l => l[1]?.textContent || '');
   const sansDoublon = await sug('poulet');
   await p.click('[data-rp=savenew]');
