@@ -800,6 +800,7 @@ function vLibre() {
   </div>
   <button class="p big" data-mu="lok" data-k="${k}">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 20)} Série ${x.sets.length + 1} faite</button></div>`).join('')}
  <button class="big mu-ladd" data-mu="lpick">${ico(I.plus)} Ajouter un exercice</button>
+ <button class="mu-lpast" data-mu="mmopen">Ajouter des exercices par muscle</button>
  <button class="p big mu-lend" data-mu="lend">Terminer et enregistrer</button>`;
 }
 function libPickDraw() {
@@ -856,8 +857,8 @@ function view() {
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
  // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
- const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button></div>`;
- if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
+ const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button></div>`;
+ if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
