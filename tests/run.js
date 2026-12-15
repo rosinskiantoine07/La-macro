@@ -472,7 +472,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=lpick]'); await w(); const j = q('[data-lq]'); j.value = 'Mon exo maison'; j.dispatchEvent(new Event('input', { bubbles: true })); o.newBtn = q('.mu-lnew')?.textContent.trim(); click('.mu-lnew'); await w();
    click('[data-mu=lunit][data-k="1"]'); click('[data-mu=lok][data-k="1"]');
    o.saved = !!localStorage.getItem('tf_libre.a');
-   click('[data-mu=lend]');
+   click('[data-mu=lend]'); await w(); o.nameSheet = !!q('[data-lnm]'); const nmI = q('[data-lnm]'); nmI.value = 'Haut du corps'; nmI.dispatchEvent(new Event('input', { bubbles: true })); click('[data-mu=lsave]'); o.sheetClosed = !document.getElementById('mum').classList.contains('on'); o.noms = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => e.nom);
    o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u, note: e.note }));
    o.cleared = !localStorage.getItem('tf_libre.a');
    click('[data-mu=mv][data-v=suivi]'); o.hist = q('.mu-hist')?.textContent || '';
@@ -491,6 +491,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('enregistrée : exercice en secondes', mx && mx.u === 's' && mx.rs[0] === 30, JSON.stringify(mx));
   check('séance en cours effacée après enregistrement', r.cleared);
   check('historique : détail par série', /8 × 62,5 kg, 8 × 65,5 kg/.test(r.hist), r.hist.slice(0, 200));
+  check('terminer : on propose de nommer la séance, puis la feuille se ferme', r.nameSheet && r.sheetClosed);
+  check('nom gardé avec la séance', r.noms.length === 2 && r.noms.every(x => x === 'Haut du corps'), JSON.stringify(r.noms));
   check('« Refaire ma dernière séance libre »', r.again && r.againN === 2, r.againN);
   check('note : case vide sous un exercice sans note', r.noteEmpty);
   check('note : enregistrée avec l’exercice', sq && sq.note === 'Siège cran 4' && mx && !mx.note, JSON.stringify(r.logs));
@@ -520,7 +522,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=lpast]'); o.dateField = !!q('[data-ld]');
    const d = q('[data-ld]'); d.value = '2026-12-01'; d.dispatchEvent(new Event('input', { bubbles: true }));
    click('[data-mu=lpick]'); await w(); const i = q('[data-lq]'); i.value = 'Fentes'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
-   click('[data-mu=lok]'); click('[data-mu=lend]');
+   click('[data-mu=lok]'); click('[data-mu=lend]'); await w(); click('[data-mu=lsave]');
    o.past = Object.values(MM.S.mxml.a).filter(e => e.ex === 'Fentes').map(e => e.d);
    click('[data-mu=mv][data-v=libre]'); o.sess2 = qa('[data-mu=lsess]').length;
    click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); click('[data-mu=lsdel]'); await w();
@@ -551,7 +553,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const k = q('#mulx0 [data-li=kg]'); k.value = '8'; k.dispatchEvent(new Event('input', { bubbles: true })); click('#mulx0 [data-mu=lok]');
    o.setTxt = q('#mulx0 .mu-ls').textContent;
    const k2 = q('#mulx1 [data-li=kg]'); k2.value = '60'; k2.dispatchEvent(new Event('input', { bubbles: true })); click('#mulx1 [data-mu=lok]');
-   click('[data-mu=lend]');
+   click('[data-mu=lend]'); await w(); click('[data-mu=lsave]');
    const L = Object.values(MM.S.mxml.a); o.pb = L.map(e => e.ex + ':' + (e.pb || 0)).sort().join();
    click('[data-mu=mv][data-v=libre]'); await add('Élévations latérales'); o.last = q('#mulx0 .mut').textContent;
    return o; });
