@@ -372,6 +372,44 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Muscu libre : mes séances et historique');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); window.confirm = () => true;
+   MM.S.mxml = { a: {
+    a1: { d: '2026-12-10', t: '18:00', ex: 'Squat', kg: 60, rs: [8, 8], ks: [60, 60], reps: 8, sets: 2, day: 'Séance libre', note: 'Pieds largeur épaules' },
+    a2: { d: '2026-12-10', t: '18:00', ex: 'Tirage vertical', kg: 40, rs: [10], ks: [40], reps: 10, sets: 1, day: 'Séance libre' },
+    b1: { d: '2026-12-12', t: '18:30', ex: 'Squat', kg: 70, rs: [5], ks: [70], reps: 5, sets: 1, day: 'Séance libre', sid: 's2', o: 0, dur: 42 } } };
+   const o = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], click = s => q(s).click();
+   draw(); click('[data-mu=mv][data-v=libre]');
+   o.sess = qa('[data-mu=lsess]').length; o.exs = qa('.mu-lh [data-mu=lexh]').map(b => b.textContent);
+   click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); o.detail = q('#mus').textContent;
+   click('#mus [data-mu=lexh]'); await w(); o.exh = q('#mus').textContent; o.rows = qa('#mus .mu-lsx .mu-h').length;
+   click('[data-mu=lback]'); await w(); click('[data-mu=lredo]'); await w();
+   o.redo = qa('.mu-lx .mu-ln').map(b => b.textContent.replace('?', '').trim()); o.kg = qa('[data-li=kg]').map(i => i.value); o.note = q('[data-li=note]').value;
+   click('[data-mu=lcancel]');
+   click('[data-mu=lpast]'); o.dateField = !!q('[data-ld]');
+   const d = q('[data-ld]'); d.value = '2026-12-01'; d.dispatchEvent(new Event('input', { bubbles: true }));
+   click('[data-mu=lpick]'); await w(); const i = q('[data-lq]'); i.value = 'Fentes'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
+   click('[data-mu=lok]'); click('[data-mu=lend]');
+   o.past = Object.values(MM.S.mxml.a).filter(e => e.ex === 'Fentes').map(e => e.d);
+   click('[data-mu=mv][data-v=libre]'); o.sess2 = qa('[data-mu=lsess]').length;
+   click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); click('[data-mu=lsdel]'); await w();
+   o.afterDel = Object.values(MM.S.mxml.a).filter(e => e.d === '2026-12-10').length;
+   return o; });
+  check('mes séances : une ligne par séance', r.sess === 2, r.sess);
+  check('mes exercices : liste des exercices faits', r.exs.length === 2 && /Squat/.test(r.exs.join()), JSON.stringify(r.exs));
+  check('détail d’une séance : exercices, séries et note', /Squat/.test(r.detail) && /Tirage vertical/.test(r.detail) && /Pieds largeur épaules/.test(r.detail), r.detail.slice(0, 200));
+  check('fiche exercice : toutes les perfs et le record', r.rows === 2 && /max estimé/.test(r.exh) && /Record/.test(r.exh), r.exh.slice(0, 200));
+  check('refaire une séance : mêmes exercices, derniers poids, note reprise', r.redo.join('/') === 'Squat/Tirage vertical' && r.kg.join('/') === '70/40' && r.note === 'Pieds largeur épaules', JSON.stringify([r.redo, r.kg, r.note]));
+  check('séance déjà faite : choix du jour, enregistrée à cette date', r.dateField && r.past.join() === '2026-12-01', JSON.stringify(r.past));
+  check('nouvelle séance ajoutée à la liste', r.sess2 === 3, r.sess2);
+  check('supprimer une séance', r.afterDel === 0, r.afterDel);
+  check('mes séances : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Plan de cuisson : minuteurs');
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'ux.js') });
