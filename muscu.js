@@ -250,13 +250,13 @@ const estSec = ex => ex.reduce((t, x) => t + x.s * (setSec(x) + x.r), 0);
 const VALT = {
  'Développé couché': [['Développé couché haltères', 2], ['Développé incliné barre', 2.5], ['Pompes', 0]], 'Développé couché haltères': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Développé incliné haltères': [['Développé couché haltères', 2], ['Pompes pieds surélevés', 0]],
  'Développé militaire barre': [['Développé militaire haltères', 2], ['Pompes piquées (pike)', 0]], 'Développé militaire haltères': [['Développé Arnold', 2], ['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
- 'Écarté poulie': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Élévations latérales': [['Face pull', 2.5], ['Oiseau haltères', 1]], 'Extension triceps corde': [['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
- 'Tirage vertical': [['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0]], 'Tirage vertical prise serrée': [['Tirage vertical', 2.5], ['Rowing inversé sous une table', 0]],
+ 'Écarté poulie': [['Pec deck (butterfly)', 2.5], ['Écarté haltères', 1], ['Développé incliné haltères', 2], ['Pompes', 0]], 'Élévations latérales': [['Élévations latérales poulie', 1], ['Face pull', 2.5], ['Oiseau haltères', 1]], 'Extension triceps corde': [['Barre au front', 2.5], ['Extension triceps barre poulie', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
+ 'Tirage vertical': [['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0]], 'Tirage vertical prise serrée': [['Pull-over poulie', 2.5], ['Tirage vertical', 2.5], ['Rowing inversé sous une table', 0]],
  'Rowing assis poulie': [['Rowing haltère', 2], ['Rowing barre', 2.5]], 'Rowing haltère': [['Rowing assis poulie', 2.5], ['Rowing inversé sous une table', 0]], 'Rowing barre': [['Rowing haltère', 2], ['Rowing assis poulie', 2.5]],
- 'Face pull': [['Oiseau haltères', 1], ['Y-T-W au sol', 0]], 'Oiseau haltères': [['Face pull', 2.5], ['Y-T-W au sol', 0]], 'Curl biceps haltères': [['Curl marteau', 1], ['Curl serviette (isométrique)', 0]], 'Curl marteau': [['Curl biceps haltères', 1], ['Tirage élastique', 0]],
- 'Squat': [['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat pause', 0], ['Squat sauté', 0]], 'Squat gobelet': [['Squat sumo haltère', 2], ['Presse à cuisses', 5]], 'Presse à cuisses': [['Squat gobelet', 2], ['Fentes haltères', 2]],
+ 'Face pull': [['Oiseau haltères', 1], ['Y-T-W au sol', 0]], 'Oiseau haltères': [['Face pull', 2.5], ['Y-T-W au sol', 0]], 'Curl biceps haltères': [['Curl marteau', 1], ['Curl pupitre', 2.5], ['Curl poulie', 2.5], ['Curl serviette (isométrique)', 0]], 'Curl marteau': [['Curl biceps haltères', 1], ['Tirage élastique', 0]],
+ 'Squat': [['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat pause', 0], ['Squat sauté', 0]], 'Squat gobelet': [['Squat sumo haltère', 2], ['Presse à cuisses', 5]], 'Presse à cuisses': [['Hack squat', 5], ['Squat gobelet', 2], ['Fentes haltères', 2]],
  'Soulevé de terre roumain': [['Soulevé de terre roumain haltères', 2], ['Leg curl', 2.5]], 'Soulevé de terre roumain haltères': [['Soulevé de terre roumain une jambe', 1], ['Pont fessier une jambe', 0]],
- 'Leg curl': [['Soulevé de terre roumain haltères', 2], ['Pont fessier une jambe', 0]], 'Leg extension': [['Step-up haltères', 1], ['Chaise contre le mur', 0]], 'Mollets debout': [['Mollets une jambe', 0]],
+ 'Leg curl': [['Leg curl assis', 2.5], ['Soulevé de terre roumain haltères', 2], ['Pont fessier une jambe', 0]], 'Leg extension': [['Step-up haltères', 1], ['Chaise contre le mur', 0]], 'Mollets debout': [['Mollets une jambe', 0]],
  'Fentes haltères': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes bulgares': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes marchées haltères': [['Fentes latérales', 1], ['Fentes bulgares', 1]],
  'Hip thrust': [['Pont fessier', 5], ['Hip thrust haltère', 2]], 'Pont fessier': [['Hip thrust', 5], ['Pont fessier une jambe', 0]], 'Abduction machine': [['Abduction élastique', 0], ['Fire hydrant', 0]],
  'Kickback fessier poulie': [['Donkey kick élastique', 0], ['Kickback élastique', 0]], 'Step-up haltères': [['Fentes arrière haltères', 1], ['Fentes bulgares', 1]], 'Presse à cuisses unilatérale': [['Fentes bulgares', 1], ['Step-up haltères', 1]],
@@ -275,7 +275,7 @@ const VALT = {
 const VERS = ['A', 'B', 'C', 'D'];
 const varOf = r => +(r.v?.[r.i] || 0) % VERS.length;
 /* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
-const NEED = n => /barre|poulie|machine|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
+const NEED = n => /barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
 const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
 const SECX = /^(gainage|chaise contre|mountain|curl serviette|v[ée]lo|port de charges)/i;
 /* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
@@ -426,17 +426,36 @@ const HOW = {
  'Gainage épaules touchées': ['En haut d’une pompe, bras tendus, pieds un peu écartés.', 'Touche l’épaule opposée avec une main, repose-la, puis l’autre main.', 'Les hanches ne doivent pas se balancer : écarte plus les pieds si besoin.'],
  'Relevé de jambes': ['Allongé sur le dos, mains sous les fesses, jambes tendues.', 'Monte les jambes jusqu’à la verticale, puis redescends lentement sans toucher le sol.', 'Le bas du dos reste collé au sol : plie les genoux si ça tire.'],
  'Squat pause': ['Pieds largeur d’épaules, bras devant toi.', 'Descends en squat, tiens 2 secondes en bas, puis remonte.', 'Ne laisse pas les genoux rentrer ni les talons décoller.'],
+ 'Développé assis machine': ['Assis, dos collé au dossier, poignées à hauteur du milieu de la poitrine.', 'Pousse les poignées devant toi jusqu’à presque tendre les bras, puis reviens lentement.', 'Ne décolle pas le dos du dossier et ne verrouille pas les coudes.'],
+ 'Dips': ['Mains sur les barres parallèles, bras tendus, jambes pliées derrière.', 'Plie les coudes pour descendre jusqu’à ce que les épaules soient au niveau des coudes, puis remonte. Penché en avant = plus de pecs, droit = plus de triceps.', 'Ne descends pas trop bas si l’épaule tire. Trop dur : machine à dips assistée.'],
+ 'Pec deck (butterfly)': ['Assis, dos collé, avant-bras ou mains sur les poignées à hauteur des épaules.', 'Ramène les bras devant toi en serrant les pecs, tiens 1 seconde, reviens lentement.', 'N’ouvre pas les bras trop loin en arrière.'],
+ 'Écarté haltères': ['Allongé sur un banc, haltères au-dessus de la poitrine, coudes légèrement pliés.', 'Ouvre les bras sur les côtés jusqu’à sentir l’étirement des pecs, puis referme comme pour faire un câlin.', 'Garde les coudes un peu pliés et prends léger.'],
+ 'Barre au front': ['Allongé sur un banc, barre (droite ou EZ) au-dessus du front, bras tendus.', 'Plie seulement les coudes pour descendre la barre vers le front, puis tends les bras.', 'Les coudes restent fixes et pointés vers le plafond.'],
+ 'Développé couché prise serrée': ['Allongé, mains à largeur d’épaules sur la barre.', 'Descends la barre vers le bas de la poitrine, coudes près du corps, puis pousse.', 'Ne serre pas les mains plus que la largeur des épaules : ça fait mal aux poignets.'],
+ 'Extension triceps barre poulie': ['Face à la poulie haute, barre courte en main, coudes collés au corps.', 'Pousse la barre vers le bas jusqu’à tendre les bras, puis remonte doucement.', 'Ne bouge pas les coudes et ne te penche pas sur la barre.'],
+ 'Développé épaules machine': ['Assis, dos collé, poignées à hauteur des épaules.', 'Pousse vers le haut jusqu’à presque tendre les bras, puis redescends lentement.', 'Ne cambre pas le bas du dos.'],
+ 'Élévations latérales poulie': ['Debout de profil à la poulie basse, poignée dans la main la plus éloignée.', 'Monte le bras sur le côté jusqu’à hauteur de l’épaule, puis redescends lentement.', 'Ne balance pas le corps. Un bras puis l’autre.'],
+ 'Élévations frontales': ['Debout, haltères devant les cuisses.', 'Monte les bras tendus devant toi jusqu’à hauteur des épaules, puis redescends.', 'Ne te penche pas en arrière pour monter.'],
+ 'Tractions': ['Suspendu à la barre, mains un peu plus larges que les épaules, paumes vers l’avant.', 'Tire la poitrine vers la barre en baissant les coudes, puis redescends jusqu’à bras tendus.', 'Pas encore 5 tractions ? Fais les tractions assistées (machine ou élastique).'],
+ 'Tractions assistées': ['Genoux sur le support de la machine, mains un peu plus larges que les épaules.', 'Tire la poitrine vers la barre en baissant les coudes, puis redescends bras tendus.', 'Plus il y a de poids d’aide, plus c’est facile : baisse l’aide pour progresser.'],
+ 'Pull-over poulie': ['Face à la poulie haute, barre ou corde en main, bras presque tendus, buste penché.', 'Ramène la barre vers les cuisses en gardant les bras tendus, puis remonte.', 'Ne plie pas les coudes : ce sont les dorsaux qui travaillent.'],
+ 'Curl pupitre': ['Assis au pupitre, le dos des bras posé sur le coussin.', 'Monte la barre ou l’haltère vers les épaules, puis redescends jusqu’à presque tendre.', 'Ne décolle pas les bras du coussin.'],
+ 'Curl poulie': ['Face à la poulie basse, barre en main, coudes collés au corps.', 'Plie les coudes pour monter la barre vers la poitrine, puis redescends lentement.', 'Ne recule pas le buste pour tirer.'],
+ 'Curl incliné haltères': ['Assis sur un banc incliné, bras pendants le long du corps.', 'Monte les haltères en gardant les coudes en arrière, puis redescends lentement.', 'Prends léger : l’étirement rend l’exercice plus dur.'],
+ 'Hack squat': ['Dos et épaules collés à la machine, pieds largeur d’épaules sur la plateforme.', 'Descends jusqu’à ce que les cuisses soient parallèles, puis pousse.', 'Ne décolle pas les talons et ne verrouille pas les genoux.'],
+ 'Leg curl assis': ['Assis, cuisses bloquées, boudin au-dessus des talons.', 'Plie les genoux pour ramener les talons sous le siège, puis reviens lentement.', 'Ne donne pas d’élan.'],
+ 'Crunch poulie': ['À genoux face à la poulie haute, corde tenue près de la tête.', 'Enroule le buste vers le sol en contractant les abdos, puis remonte.', 'Ce sont les abdos qui tirent, pas les bras ni les hanches.'],
  'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
 const ALT = [
- [['Développé couché', 2.5], ['Développé couché haltères', 2], ['Développé incliné haltères', 2], ['Développé couché haltères au sol', 2], ['Pompes', 0], ['Pompes sur les genoux', 0], ['Pompes pieds surélevés', 0], ['Développé incliné barre', 2.5], ['Pompes larges', 0]],
- [['Développé militaire haltères', 2], ['Développé militaire barre', 2.5], ['Développé Arnold', 2], ['Pompes piquées (pike)', 0]],
- [['Extension triceps corde', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0], ['Pompes diamant', 0]],
+ [['Développé couché', 2.5], ['Développé couché haltères', 2], ['Développé incliné haltères', 2], ['Développé couché haltères au sol', 2], ['Pompes', 0], ['Pompes sur les genoux', 0], ['Pompes pieds surélevés', 0], ['Développé incliné barre', 2.5], ['Pompes larges', 0], ['Développé assis machine', 2.5], ['Dips', 0]],
+ [['Développé militaire haltères', 2], ['Développé militaire barre', 2.5], ['Développé Arnold', 2], ['Pompes piquées (pike)', 0], ['Développé épaules machine', 2.5]],
+ [['Extension triceps corde', 2.5], ['Barre au front', 2.5], ['Extension triceps barre poulie', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0], ['Pompes diamant', 0]],
  [['Tirage vertical', 2.5], ['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0], ['Rowing inversé sous une table', 0]],
  [['Rowing assis poulie', 2.5], ['Rowing haltère', 2], ['Rowing barre', 2.5], ['Rowing inversé sous une table', 0], ['Tirage élastique', 0], ['Rowing deux haltères buste penché', 2]],
  [['Face pull', 2.5], ['Oiseau haltères', 1], ['Y-T-W au sol', 0]],
- [['Curl biceps haltères', 1], ['Curl marteau', 1], ['Curl barre', 2.5]],
+ [['Curl biceps haltères', 1], ['Curl marteau', 1], ['Curl barre', 2.5], ['Curl pupitre', 2.5], ['Curl poulie', 2.5], ['Curl incliné haltères', 1]],
  [['Squat', 2.5], ['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat sumo haltère', 2], ['Squat pause', 0]],
  [['Soulevé de terre roumain', 2.5], ['Soulevé de terre roumain haltères', 2], ['Soulevé de terre roumain une jambe', 1], ['Leg curl', 2.5]],
  [['Hip thrust', 5], ['Hip thrust haltère', 2], ['Pont fessier', 0], ['Pont fessier élastique', 0], ['Pont fessier une jambe', 0]],
@@ -447,7 +466,7 @@ const ALT = [
  [['Kickback fessier poulie', 1], ['Kickback élastique', 0], ['Donkey kick', 0], ['Donkey kick élastique', 0]],
  [['Gainage', 0], ['Gainage latéral', 0], ['Mountain climbers', 0], ['Gainage épaules touchées', 0], ['Chaise contre le mur', 0]],
  [['Crunch', 0], ['Superman', 0], ['Relevé de jambes', 0]],
- [['Élévations latérales', 1]], [['Écarté poulie', 2.5], ['Pompes', 0]]
+ [['Élévations latérales', 1], ['Élévations latérales poulie', 1], ['Élévations frontales', 1]], [['Écarté poulie', 2.5], ['Pec deck (butterfly)', 2.5], ['Écarté haltères', 1], ['Pompes', 0]]
 ];
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
 
@@ -736,21 +755,21 @@ function libAdd(ex) {
    [nom, gros exercices, exercices de finition] ; chaque exercice : [nom, où : s = salle, h = haltères, p = sans matériel].
    Les exercices proposés tournent d'une fois à l'autre (compteur par muscle) pour varier. */
 const MPOOL = {
- pecs: ['Pecs', [['Développé couché', 's'], ['Développé incliné haltères', 'sh'], ['Développé couché haltères', 'sh'], ['Développé incliné barre', 's'], ['Développé couché haltères au sol', 'h'], ['Pompes', 'hp'], ['Pompes pieds surélevés', 'p']],
-  [['Écarté poulie', 's'], ['Pompes larges', 'shp'], ['Pompes', 's'], ['Pompes diamant', 'hp'], ['Pompes sur les genoux', 'p']]],
- dos: ['Dos', [['Tirage vertical', 's'], ['Rowing barre', 's'], ['Rowing haltère', 'sh'], ['Rowing deux haltères buste penché', 'sh'], ['Rowing inversé sous une table', 'p'], ['Tirage élastique', 'h']],
-  [['Rowing assis poulie', 's'], ['Face pull', 's'], ['Tirage vertical prise serrée', 's'], ['Oiseau haltères', 'sh'], ['Tirage élastique', 'h'], ['Superman', 'hp'], ['Y-T-W au sol', 'hp']]],
- epaules: ['Épaules', [['Développé militaire haltères', 'sh'], ['Développé militaire barre', 's'], ['Développé Arnold', 'sh'], ['Pompes piquées (pike)', 'p']],
-  [['Élévations latérales', 'sh'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Y-T-W au sol', 'p'], ['Gainage épaules touchées', 'p']]],
- biceps: ['Biceps', [['Curl barre', 's'], ['Curl biceps haltères', 'sh'], ['Curl serviette (isométrique)', 'p']],
-  [['Curl marteau', 'sh'], ['Curl biceps haltères', 's'], ['Tirage élastique', 'h'], ['Rowing inversé sous une table', 'p']]],
- triceps: ['Triceps', [['Extension triceps corde', 's'], ['Extension triceps haltère', 'sh'], ['Dips sur chaise', 'hp'], ['Pompes diamant', 'p']],
-  [['Dips sur chaise', 's'], ['Pompes diamant', 'sh'], ['Extension triceps haltère', 'h'], ['Pompes sur les genoux', 'p']]],
- jambes: ['Jambes', [['Squat', 's'], ['Presse à cuisses', 's'], ['Squat gobelet', 'sh'], ['Fentes bulgares', 'sh'], ['Soulevé de terre roumain', 's'], ['Squat', 'p'], ['Fentes bulgares (chaise)', 'p'], ['Soulevé de terre roumain haltères', 'h']],
-  [['Leg extension', 's'], ['Leg curl', 's'], ['Fentes haltères', 'sh'], ['Step-up haltères', 'sh'], ['Mollets debout', 's'], ['Mollets une jambe', 'hp'], ['Fentes arrière', 'p'], ['Chaise contre le mur', 'hp'], ['Squat sauté', 'p'], ['Fentes avant', 'p'], ['Fentes arrière haltères', 'h']]],
+ pecs: ['Pecs', [['Développé couché', 's'], ['Développé incliné haltères', 's'], ['Développé incliné barre', 's'], ['Développé couché haltères', 's'], ['Développé assis machine', 's'], ['Dips', 's'], ['Développé couché haltères au sol', 'h'], ['Pompes', 'hp'], ['Pompes pieds surélevés', 'p']],
+  [['Écarté poulie', 's'], ['Pec deck (butterfly)', 's'], ['Écarté haltères', 's'], ['Développé incliné haltères', 's'], ['Pompes larges', 'hp'], ['Pompes diamant', 'hp'], ['Pompes sur les genoux', 'p']]],
+ dos: ['Dos', [['Tirage vertical', 's'], ['Rowing barre', 's'], ['Tractions assistées', 's'], ['Tractions', 's'], ['Rowing haltère', 'sh'], ['Rowing deux haltères buste penché', 'sh'], ['Rowing inversé sous une table', 'p'], ['Tirage élastique', 'h']],
+  [['Rowing assis poulie', 's'], ['Tirage vertical prise serrée', 's'], ['Pull-over poulie', 's'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Tirage élastique', 'h'], ['Superman', 'hp'], ['Y-T-W au sol', 'hp']]],
+ epaules: ['Épaules', [['Développé militaire haltères', 'sh'], ['Développé militaire barre', 's'], ['Développé Arnold', 'sh'], ['Développé épaules machine', 's'], ['Pompes piquées (pike)', 'p']],
+  [['Élévations latérales', 'sh'], ['Élévations latérales poulie', 's'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Élévations frontales', 'sh'], ['Y-T-W au sol', 'p'], ['Gainage épaules touchées', 'p']]],
+ biceps: ['Biceps', [['Curl barre', 's'], ['Curl biceps haltères', 'sh'], ['Curl pupitre', 's'], ['Curl serviette (isométrique)', 'p']],
+  [['Curl marteau', 'sh'], ['Curl poulie', 's'], ['Curl incliné haltères', 's'], ['Tirage élastique', 'h'], ['Rowing inversé sous une table', 'p']]],
+ triceps: ['Triceps', [['Barre au front', 's'], ['Développé couché prise serrée', 's'], ['Dips', 's'], ['Extension triceps haltère', 'h'], ['Dips sur chaise', 'hp'], ['Pompes diamant', 'p']],
+  [['Extension triceps corde', 's'], ['Extension triceps barre poulie', 's'], ['Extension triceps haltère', 's'], ['Pompes diamant', 'h'], ['Pompes sur les genoux', 'p']]],
+ jambes: ['Jambes', [['Squat', 's'], ['Presse à cuisses', 's'], ['Hack squat', 's'], ['Squat gobelet', 'sh'], ['Fentes bulgares', 'sh'], ['Soulevé de terre roumain', 's'], ['Squat', 'p'], ['Fentes bulgares (chaise)', 'p'], ['Soulevé de terre roumain haltères', 'h']],
+  [['Leg extension', 's'], ['Leg curl', 's'], ['Leg curl assis', 's'], ['Fentes haltères', 'sh'], ['Step-up haltères', 'sh'], ['Mollets debout', 's'], ['Mollets une jambe', 'hp'], ['Fentes arrière', 'p'], ['Chaise contre le mur', 'hp'], ['Squat sauté', 'p'], ['Fentes avant', 'p'], ['Fentes arrière haltères', 'h']]],
  fessiers: ['Fessiers', [['Hip thrust', 's'], ['Soulevé de terre roumain', 's'], ['Fentes bulgares', 'sh'], ['Hip thrust haltère', 'h'], ['Soulevé de terre roumain haltères', 'h'], ['Pont fessier', 'p'], ['Fentes bulgares (chaise)', 'p']],
-  [['Kickback fessier poulie', 's'], ['Abduction machine', 's'], ['Step-up haltères', 'sh'], ['Pont fessier une jambe', 'hp'], ['Abduction élastique', 'h'], ['Kickback élastique', 'h'], ['Donkey kick', 'p'], ['Fire hydrant', 'p'], ['Clamshell', 'p'], ['Fentes latérales', 'hp']]],
- abdos: ['Abdos', [], [['Gainage', 'shp'], ['Crunch', 'shp'], ['Relevé de jambes', 'shp'], ['Gainage latéral', 'shp'], ['Mountain climbers', 'shp'], ['Gainage épaules touchées', 'shp']]]
+  [['Kickback fessier poulie', 's'], ['Abduction machine', 's'], ['Step-up haltères', 'sh'], ['Presse à cuisses unilatérale', 's'], ['Pont fessier une jambe', 'hp'], ['Abduction élastique', 'h'], ['Kickback élastique', 'h'], ['Donkey kick', 'p'], ['Fire hydrant', 'p'], ['Clamshell', 'p'], ['Fentes latérales', 'hp']]],
+ abdos: ['Abdos', [], [['Gainage', 'shp'], ['Crunch poulie', 's'], ['Crunch', 'shp'], ['Relevé de jambes', 'shp'], ['Gainage latéral', 'shp'], ['Mountain climbers', 'hp'], ['Gainage épaules touchées', 'hp']]]
 };
 const MEQ = { salle: ['s', 'Salle'], H: ['h', 'Haltères'], P: ['p', 'Sans matériel'] };
 const MROT = () => { try { return JSON.parse(localStorage.getItem(`tf_mrot.${me()}`) || '{}'); } catch (e) { return {}; } };
