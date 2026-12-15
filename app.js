@@ -348,24 +348,38 @@ function loginScreen(msg) {
   <button class="p big" data-lm="tfsend">Recevoir mon code</button>`);
 }
 function otpScreen(msg) {
- welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Regarde aussi dans les indésirables.</p>
+ welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Il peut mettre une minute à arriver : regarde aussi dans les indésirables et l’onglet Promotions.</p>
   <label class="mut" for="tfotp">Code reçu par e-mail</label>
   <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" placeholder="123456">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
   <label class="tf-chk tf-keep"><input type="checkbox" id="tfkeep" ${LS.get('tf_keep') !== '0' ? 'checked' : ''}> Rester connecté sur cet appareil</label>
   <button class="p big" data-lm="tfverify">Me connecter</button>
+  <button class="big" data-lm="tfresend" style="margin-top:8px" disabled>Renvoyer un code</button>
   <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
- setTimeout(() => $('#tfotp')?.focus(), 50);
+ setTimeout(() => $('#tfotp')?.focus(), 50); resendTick();
+}
+/* « Renvoyer un code » : le serveur n'accepte qu'un envoi par minute */
+let SENT_AT = 0, RTIMER = null;
+function resendTick() {
+ clearTimeout(RTIMER); const b = $('[data-lm=tfresend]'); if (!b) return;
+ const left = Math.ceil((SENT_AT + 60000 - Date.now()) / 1000);
+ if (left > 0) { b.disabled = true; b.textContent = `Renvoyer un code (dans ${left} s)`; RTIMER = setTimeout(resendTick, 1000); }
+ else { b.disabled = false; b.textContent = 'Renvoyer un code'; }
+}
+async function tfResend() {
+ if (Date.now() - SENT_AT < 60000) return; const b = $('[data-lm=tfresend]'); if (b) { b.disabled = true; b.textContent = 'Envoi…'; }
+ try { await authCall('otp', { email: EMAIL, create_user: true }); SENT_AT = Date.now(); otpScreen(); toast('Nouveau code envoyé. Utilise le dernier reçu.'); }
+ catch (e) { otpScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfSend() {
  const m = ($('#tfmail')?.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return loginScreen('Écris une adresse e-mail valide.');
  EMAIL = m; $('[data-lm=tfsend]')?.setAttribute('disabled', '');
- try { await authCall('otp', { email: m, create_user: true }); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
+ try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfVerify() {
  const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
- try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Redemande un code si besoin.'); }
+ try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».'); }
 }
 /* Connexion Apple / Google (Supabase Auth) : on part chez Apple ou Google, puis on revient ici avec la session dans l'adresse (#access_token=…). */
 const PROV = { apple: 'Apple', google: 'Google' };
@@ -463,6 +477,7 @@ document.addEventListener('click', e => {
  else if (a === 'tfsend') tfSend();
  else if (a === 'tfverify') tfVerify();
  else if (a === 'oauth') tfOAuth(b.dataset.p);
+ else if (a === 'tfresend') tfResend();
  else if (a === 'tfback') loginScreen();
  else if (a === 'tfretry') afterLogin();
  else if (a === 'tfcreate') tfCreate();
