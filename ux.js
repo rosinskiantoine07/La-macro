@@ -113,7 +113,7 @@ function menu() {
 let CK = null, WL = null, TM = null;
 const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = window.RP?.byId?.(id); if (!d) return; const et = window.RP.etapes(id); const L = [...(et.length ? et : ['Prépare ce plat selon ta recette.'])], po = window.RP.portions?.(id) || [];
  const pp = window.RP.parPersonne?.(id), low = t => t.charAt(0).toLowerCase() + t.slice(1), de = t => (/^[aeiouyhœéèêâîô]/i.test(t) ? 'd’' : 'de ') + low(t);
- if (pp?.cuire.length) L.unshift(`Pèse avant de cuire, pour les ${pp.n} repas : ${pp.cuire.map(c => `${c.cru} ${de(c.nom)} (environ ${c.cuit} après cuisson)`).join(', ')}.`);
+ if (pp?.cuire.length) L.unshift(`Pèse avant de cuire, pour ${pp.n > 1 ? `les ${pp.n} repas` : `le repas`} : ${pp.cuire.map(c => `${c.cru} ${de(c.nom)} (environ ${c.cuit} après cuisson)`).join(', ')}.`);
  if (pp?.pers.length) L.push(`Remplis les boîtes. Pour un repas : ${pp.pers.map(p => `${p.name}, ${p.items.map(x => `${x.txt} ${de(x.nom)}${x.cuit ? ' (poids cuit)' : ''}`).join(', ')}`).join(' ; ')}.`);
  else if (po.length) L.push(`Remplis les boîtes. Par repas : ${po.map(x => `${x.name} ${x.long} (environ ${x.g} g)`).join(', ')}.`);
  L.forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: L.length, t })); }); return out; };

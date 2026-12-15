@@ -45,7 +45,7 @@
   const inset = (src, el) => { const a = src.getBoundingClientRect(), b = el.getBoundingClientRect(), c = v => Math.max(0, v).toFixed(1) + 'px';
     return `inset(${c(a.top - b.top)} ${c(b.right - a.right)} ${c(b.bottom - a.bottom)} ${c(a.left - b.left)} round 16px)`; };
   const ok = (src, el) => !off() && src?.isConnected && el?.animate && src.getBoundingClientRect().height > 0;
-  const grow = (src, el) => { if (!ok(src, el)) return false; const e = 'cubic-bezier(.2,.8,.2,1)';
+  const grow = (src, el) => { if (!ok(src, el)) return false; const e = 'cubic-bezier(.2,.8,.2,1)'; el.style.animation = 'none'; if (el.parentElement) el.parentElement.style.animation = 'none';
     el.animate([{ clipPath: inset(src, el) }, { clipPath: 'inset(0 round 24px)' }], { duration: 380, easing: e });
     el.parentElement?.animate([{ backgroundColor: 'rgba(23,33,28,0)' }, {}], { duration: 380, easing: e }); return true; };
   const shrink = (src, el, done) => { if (!ok(src, el)) return false; const e = 'cubic-bezier(.4,0,.6,1)';

@@ -1033,3 +1033,28 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 body:has(#mum.on,#uxm.on,#rpm) #toast,body:has(#mum.on,#uxm.on,#rpm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
 /* Séance libre sur petit écran : poids et reps tiennent dans la largeur (débordaient de 8 px sur iPhone) */
 @media (max-width:400px){.mu-lx .mx-step.sm{gap:6px}.mu-lx .mx-step.sm button{width:46px;height:46px}.mu-lx .mx-step.sm input,.mu-lf .mx-step.sm input{width:72px}.mu-lf>span{min-width:0}.mu-lu{flex-wrap:wrap;column-gap:6px;row-gap:0}}
+/* Repas : ligne de plat aérée, « J'ai cuisiné » sous le plat, la part de chacun en kcal et protéines */
+.tf-pl{flex-wrap:wrap;row-gap:6px}.tf-pl>.tf-plb{flex:1 1 100%}.tf-pl>button.s{margin-left:60px;min-height:44px}
+.tf-ph .tf-pl+.tf-pl{border-top:1px solid var(--bd);padding-top:12px;margin-top:6px}
+.tf-pl .tf-por b{display:inline;font-weight:700}
+@media (min-width:820px){.tf-pl{flex-wrap:nowrap}.tf-pl>.tf-plb{flex:1 1 auto}.tf-pl>button.s{margin-left:0}}
+/* Messages toujours en haut de l'écran (comme les notifications iPhone) : ils ne cachent plus le bouton qu'on va toucher ensuite */
+#toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;z-index:60;animation:tftoast .28s cubic-bezier(.2,.9,.3,1.2)}
+body:has(#mxm.on,#drm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
+@keyframes tftoast{from{opacity:0;transform:translateY(-14px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){#toast{animation:none}}
+html.no-motion #toast{animation:none}
+/* Textes gris un peu plus foncés là où ils manquaient de contraste (bouton +, menu du profil, barre d'onglets sur la carte sombre) */
+.ux-more>summary{color:var(--txt)}
+#uxs .ux-opt small{color:color-mix(in srgb,var(--txt) 78%,var(--card))}
+:root{--bar:rgba(255,255,255,.86)}
+@media (prefers-color-scheme:dark){html:not(.th-light){--bar:rgba(26,34,30,.86)}}html.th-dark{--bar:rgba(26,34,30,.86)}
+nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
+/* Fenêtres du bas : elles montent doucement et le fond s'assombrit en fondu (avant : apparition d'un coup) */
+@keyframes tfsheet{from{transform:translateY(56px);opacity:0}}
+@keyframes tffade{from{background-color:transparent}}
+#rpm>.sheet,#mum.on>.sheet,#mxm.on>.sheet,#uxm.on>.sheet,#drm>.sheet{animation:tfsheet .34s cubic-bezier(.2,.9,.25,1)}
+#rpm,#mum.on,#mxm.on,#uxm.on,#drm{animation:tffade .25s ease-out}
+@media (prefers-reduced-motion:reduce){#rpm>.sheet,#mum.on>.sheet,#mxm.on>.sheet,#uxm.on>.sheet,#drm>.sheet,#rpm,#mum.on,#mxm.on,#uxm.on,#drm{animation:none}}
+/* Liste des plats : le bouton Valider reste net même grisé (on voyait la liste au travers) */
+#rpm [data-rp=ok]:disabled{opacity:1;background:var(--fill,#e8e6df);color:var(--mut);box-shadow:0 -10px 20px var(--card)}
