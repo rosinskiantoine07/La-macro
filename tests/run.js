@@ -110,14 +110,23 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>'); });
   await p.click('#go'); await p.click('[data-rp=new]');
   await p.fill('#rpnom', 'Bol poulet riz');
-  const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug span', l => l.map(x => x.textContent)); };
+  const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug .grow', l => l.map(x => x.firstChild.textContent)); };
   const s1 = await sug('poulet'), s2 = await sug('pates'), s3 = await sug('courgete'), s4 = await sug('creme fraiche');
   check('« poulet » propose le blanc de poulet en premier', s1[0] === 'Blanc de poulet', JSON.stringify(s1));
   check('sans accent : « pates » trouve « Pâtes »', s2.includes('Pâtes'), JSON.stringify(s2));
   check('une faute de frappe : « courgete » trouve la courgette', s3.some(x => /courgette/i.test(x)), JSON.stringify(s3));
   check('aliments courants aussi (crème fraîche)', s4.some(x => /crème/i.test(x)), JSON.stringify(s4));
   await sug('poulet'); await p.press('#rpis', 'Enter');
-  const g1 = await p.evaluate(() => document.activeElement.dataset.rpi); await p.fill('[data-rpi=g][data-i="0"]', '150');
+  const g1 = await p.evaluate(() => document.activeElement.dataset.rpi), gProp = await p.$eval('[data-rpi=g][data-i="0"]', x => x.value);
+  const v100 = await p.$eval('#rpm .tf-ir .tf-irv', x => x.textContent);
+  await p.fill('[data-rpi=g][data-i="0"]', '200'); const q200 = await p.$eval('#rpm .tf-ir .tf-irq', x => x.textContent);
+  await p.click('#rpm [data-rp=iprop][data-i="0"]'); const gBack = await p.$eval('[data-rpi=g][data-i="0"]', x => x.value);
+  await p.fill('#rpis', 'riz'); const sugTxt = await p.$eval('#rpisl .tf-isug', x => x.textContent); await p.fill('#rpis', '');
+  check('suggestion : kcal, prot., glucides, lipides pour 100 g et quantité proposée', /100 g : \d+ kcal · P [\d,]+ · G [\d,]+ · L [\d,]+/.test(sugTxt) && /\d+ g/.test(sugTxt), sugTxt);
+  check('quantité proposée remplie à l’ajout (poulet : 150 g)', gProp === '150', gProp);
+  check('valeurs pour 100 g affichées sous l’ingrédient', /Pour 100 g : 110 kcal · P 23 · G 0 · L 1,5/.test(v100), v100);
+  check('valeurs recalculées pour 200 g + bouton « Proposé : 150 g »', /Pour 200 g : 220 kcal · P 46/.test(q200) && /Proposé : 150 g/.test(q200), q200);
+  check('le bouton Proposé remet la quantité proposée', gBack === '150', gBack);
   await sug('riz basm'); await p.click('#rpis-0'); await p.fill('[data-rpi=g][data-i="1"]', '200');
   const cru = await p.$eval('#rpm .tf-calc b', x => x.textContent);
   const nbCC = await p.$$eval('#rpm .tf-cc', l => l.length);
@@ -132,6 +141,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('le poids cru est affiché sous un ingrédient pesé cuit', /≈ 77 g cru/.test(hint), hint);
   check('un ingrédient déjà dans le plat n’est plus proposé', !sansDoublon.includes('Blanc de poulet'), JSON.stringify(sansDoublon));
   check('plat enregistré en grammes crus', pl && pl.ing['Blanc de poulet'] === 150 && pl.ing['Riz basmati'] === 77, JSON.stringify(pl));
+  check('pas d’erreur JS', !errs.length, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Créer mon plat : produits de l’app et recherche en ligne');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>');
+   window.ASKED = [];
+   window.MX = { catalog: () => [{ name: 'Pain aux céréales', brand: 'Harrys', per100: { kcal: 260, p: 9, c: 45, f: 4 }, serving: 40, servingLabel: '1 tranche' }, ...ALIM.map(a => ({ name: a[0], per100: { kcal: a[1], p: a[2], c: a[3], f: a[4] }, serving: a[5], servingLabel: a[6], base: true }))],
+    offSearch: async q => { ASKED.push(q); return /samoura/.test(q) ? [{ name: 'Sauce samouraï', brand: 'Amora', per100: { kcal: 500, p: 1, c: 10, f: 50 }, serving: 15, servingLabel: '1 c. à s.' }] : []; } }; });
+  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.fill('#rpnom', 'Test');
+  await p.fill('#rpis', 'pain aux cer'); const mine = await p.$$eval('#rpisl .tf-isug', l => l.map(x => x.textContent));
+  await p.fill('#rpis', 'samourai'); await p.waitForTimeout(900);
+  const off = await p.$$eval('#rpisl li', l => l.map(x => x.textContent));
+  const k = await p.$$eval('#rpisl .tf-isug', l => l.findIndex(x => /Amora/.test(x.textContent)));
+  if (k >= 0) await p.click(`#rpis-${k}`);
+  const row = await p.$$eval('#rpm .tf-ir', l => l.map(x => x.textContent).join(' | ')), g = await p.$eval('[data-rpi=g][data-i="0"]', x => x.value).catch(() => '');
+  await p.click('[data-rp=savenew]');
+  const pl = await p.evaluate(() => Object.values(MM.S.mxpl || {})[0]);
+  check('les produits de l’app (ex. un produit scanné) sont proposés', mine.some(x => /Pain aux céréales/.test(x) && /Harrys/.test(x)), JSON.stringify(mine));
+  check('recherche en ligne Open Food Facts après une pause', off.some(x => /En ligne/.test(x)) && off.some(x => /Sauce samouraï \(Amora\)/.test(x)), JSON.stringify(off));
+  check('produit en ligne ajouté avec ses valeurs pour 100 g et sa quantité', /Pour 100 g : 500 kcal · P 1 · G 10 · L 50/.test(row) && g === '15', row + ' / ' + g);
+  check('le plat garde les valeurs du produit en ligne', pl && pl.nut?.['Sauce samouraï (Amora)'] && pl.mac?.['Sauce samouraï (Amora)']?.[1] === 50, JSON.stringify(pl));
   check('pas d’erreur JS', !errs.length, errs.join(' | '));
   await p.close(); }
 

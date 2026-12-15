@@ -918,3 +918,8 @@ html.tf-off .tf-offp{display:inline-flex}
 .tf-wsel button b{padding-right:22px}
 .tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
 @media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
+/* Créer mon plat : valeurs pour 100 g et quantité proposée */
+.tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
+.tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
+.tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
+.tf-ish{padding:10px 12px 4px;font-size:var(--t-xs,.78em);font-weight:600;color:var(--mut);text-transform:none}.tf-isbusy{font-weight:400}

@@ -47,6 +47,31 @@ const ING = {
  'Fromage frais léger': [150, 8, 'Frais'], 'Pain complet': [245, 9, 'Épicerie'], 'Galettes de riz': [380, 8, 'Épicerie', 8], 'Houmous': [300, 7, 'Frais'],
  'Whey (protéine de lait)': [380, 78, 'Épicerie'], 'Emmental': [380, 28, 'Frais'], 'Boisson végétale avoine': [45, 0.5, 'Boissons'], 'Saumon fumé': [180, 22, 'Poissonnerie'], 'Chocolat noir 70 %': [570, 8, 'Épicerie']
 };
+/* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
+const MAC = {
+ 'Blanc de poulet': [0, 1.5, 150, '1 filet'], 'Escalope de dinde': [0, 1.5, 130, '1 escalope'], 'Bœuf haché 5 %': [0, 5, 125, '1 steak'],
+ 'Pavé de saumon': [0, 13, 125, '1 pavé'], 'Dos de cabillaud': [0, 0.7, 150, '1 dos'], 'Thon au naturel': [0, 1, 100, '1 petite boîte'],
+ 'Œufs': [0.7, 9.5, 120, '2 œufs'], 'Yaourt grec 0 %': [4, 0.2, 100, ''], 'Crème légère 15 %': [4, 15, 30, '2 c. à s.'], 'Fromage râpé': [0.5, 29, 20, '1 poignée'], 'Feta': [1, 21, 30, ''],
+ 'Riz basmati': [78, 0.8, 75, ''], 'Pâtes': [71, 1.5, 80, ''], 'Quinoa': [64, 6, 70, ''], 'Lentilles corail': [52, 1.5, 70, ''],
+ 'Pois chiches (conserve)': [14, 2.5, 120, '½ boîte'], 'Haricots rouges (conserve)': [14, 0.5, 120, '½ boîte'], 'Tomates concassées': [3.5, 0.2, 200, '½ boîte'],
+ 'Lait de coco léger': [2, 6.5, 100, ''], 'Sauce soja': [5, 0.5, 15, '1 c. à s.'], 'Huile d’olive': [0, 100, 10, '1 c. à s.'], 'Tortillas de blé': [50, 7, 60, '1 tortilla'],
+ 'Pommes de terre': [16, 0.1, 250, '2 moyennes'], 'Patates douces': [18, 0.1, 200, '1 moyenne'], 'Brocoli': [3, 0.4, 150, ''],
+ 'Courgettes': [2, 0.3, 200, '1 courgette'], 'Poivrons': [5, 0.2, 100, '½ poivron'], 'Oignons': [7.5, 0.2, 50, '½ oignon'],
+ 'Carottes': [7.5, 0.2, 100, '1 carotte'], 'Haricots verts': [4, 0.2, 150, ''], 'Épinards': [1, 0.4, 100, ''],
+ 'Filet mignon de porc': [0, 4, 140, ''], 'Crevettes décortiquées': [0, 1, 120, ''], 'Jambon blanc': [1, 3.5, 80, '2 tranches'],
+ 'Mozzarella light': [1.5, 9, 60, '½ boule'], 'Fromage blanc 0 %': [4, 0.2, 100, ''], 'Semoule': [72, 1.5, 70, ''], 'Pesto': [5, 45, 20, '1 c. à s.'],
+ 'Moutarde': [5, 11, 10, '1 c. à c.'], 'Maïs (conserve)': [15, 1.2, 70, ''], 'Pain de mie complet': [42, 4, 50, '2 tranches'],
+ 'Bacon 3 %': [1, 3, 30, '2 tranches'], 'Allumettes de jambon': [1, 3.5, 50, ''], 'Blanc de dinde (tranches)': [1, 1.5, 40, '1 tranche'],
+ 'Crème légère 7 %': [4, 7, 30, '2 c. à s.'], 'Pain de campagne': [48, 1.5, 60, '2 tranches'],
+ 'Tofu ferme': [2, 8.5, 125, ''], 'Lentilles vertes': [48, 1.5, 70, ''], 'Champignons de Paris': [1, 0.3, 100, ''], 'Aubergines': [3, 0.2, 150, '½ aubergine'],
+ 'Feuilles de lasagne': [70, 1.5, 70, '3 feuilles'], 'Ricotta': [3, 10, 50, ''], 'Haut de cuisse de poulet': [0, 8, 150, '2 hauts'], 'Tomates': [3, 0.2, 120, '1 tomate'],
+ 'Concombre': [2, 0.1, 100, '⅓ concombre'], 'Edamame (surgelés)': [9, 5, 80, ''], 'Lait demi-écrémé': [4.8, 1.6, 200, '1 verre'], 'Cottage cheese': [3, 4, 100, ''],
+ 'Flocons d’avoine': [60, 7, 50, ''], 'Banane': [20, 0.3, 120, '1 banane'], 'Gnocchis': [33, 0.3, 150, ''], 'Miel': [80, 0, 10, '1 c. à c.'], 'Cornichons': [2, 0.2, 30, ''],
+ 'Skyr': [4, 0.2, 150, '1 pot'], 'Granola': [62, 15, 40, ''], 'Fruits rouges (surgelés)': [7, 0.3, 80, ''], 'Pomme': [12, 0.3, 150, '1 pomme'], 'Amandes': [7, 50, 20, '1 poignée'],
+ 'Beurre de cacahuète': [14, 50, 15, '1 c. à s.'], 'Compote sans sucres ajoutés': [12, 0.2, 100, '1 gourde'], 'Avocat': [2, 15, 80, '½ avocat'], 'Fromage frais léger': [5, 8, 30, ''],
+ 'Pain complet': [42, 2.5, 60, '2 tranches'], 'Galettes de riz': [80, 3, 20, '2 galettes'], 'Houmous': [13, 22, 40, ''], 'Whey (protéine de lait)': [6, 6, 30, '1 dose'],
+ 'Emmental': [0.5, 29, 20, ''], 'Boisson végétale avoine': [7, 1.5, 200, '1 verre'], 'Saumon fumé': [0.5, 10, 60, '2 tranches'], 'Chocolat noir 70 %': [33, 42, 20, '2 carrés']
+};
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
 const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
@@ -204,7 +229,7 @@ const ETAPES = {
  aubergine: ['Préchauffe le four à 200 °C. Coupe les aubergines en deux, creuse-les, 15 minutes au four.', 'Fais revenir le bœuf avec la chair d’aubergine hachée et les tomates, 10 minutes.', 'Cuis la semoule, mélange-en la moitié à la farce.', 'Remplis les aubergines, mozzarella dessus, 15 minutes au four. Sers avec le reste de semoule.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
-const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
+const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
 const byId = id => allPlats().find(x => x.id === id);
 const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
@@ -520,7 +545,16 @@ const gCru = r => { const g = +String(r.g).replace(',', '.') || 0; return r.c ? 
 const ingNew = (round) => { const ing = {}; NEW.rows.forEach(r => { const g = gCru(r); if (ING[r.n] && g > 0) ing[r.n] = (ing[r.n] || 0) + g; }); if (round) for (const n in ing) ing[n] = Math.round(ing[n]); return ing; };
 /* Recherche d'ingrédients en tapant : ingrédients des plats puis aliments courants (accents, pluriels et une faute tolérés) */
 let ICAT = null;
-const icat = () => ICAT || (ICAT = [...Object.keys(ING).map(n => ({ name: n, ing: 1 })), ...(window.ALIM || []).filter(a => !ING[a[0]]).map(a => ({ name: a[0], a }))]);
+/* Tous les aliments de l'app : ingrédients des plats, puis mes produits scannés, produits du foyer et aliments courants (journal) */
+const EXT = {};
+const fromFood = f => [f.name, +f.per100.kcal || 0, +f.per100.p || 0, f.per100.c == null ? null : +f.per100.c, f.per100.f == null ? null : +f.per100.f, +f.serving || 0, f.servingLabel || ''];
+const icat = () => {
+ if (ICAT) return ICAT; const N = window.MATCH?.norm || (t => nrm0(t)), seen = new Set(Object.keys(ING).map(N));
+ const cat = window.MX?.catalog?.() || (window.ALIM || []).map(a => ({ name: a[0], per100: { kcal: a[1], p: a[2], c: a[3], f: a[4] }, serving: a[5], servingLabel: a[6] }));
+ const out = Object.keys(ING).map(n => ({ name: n, ing: 1 }));
+ cat.forEach(f => { if (!f?.name || !f.per100) return; const k = N(f.name); if (seen.has(k)) return; seen.add(k); out.push({ name: f.name, a: fromFood(f), brand: f.brand || '', mine: !f.base }); });
+ return (ICAT = out);
+};
 function iSearch(q) {
  const N = window.MATCH?.norm || (t => nrm0(t).replace(/[^a-z0-9]+/g, ' ').trim()), qn = N(q); if (!qn) return [];
  const qw0 = qn.split(' ').filter(Boolean), qw1 = qw0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec)$/.test(x)), qw = qw1.length ? qw1 : qw0, sg = w => w.length > 3 ? w.replace(/[sx]$/, '') : w, used = new Set(NEW?.rows.map(r => r.n));
@@ -531,16 +565,59 @@ function iSearch(q) {
  if (out.length < 4 && window.MATCH?.rank) { const fz = MATCH.rank(q, icat(), 8).filter(c => !out.includes(c)); out = [...out, ...fz]; }
  return out.filter(c => !used.has(c.name)).slice(0, 8);
 }
+/* Valeurs pour 100 g d'un ingrédient [kcal, prot, gluc, lip] (gluc et lip null si inconnus) et quantité proposée pour une portion */
+let ALOBJ = null;
+const alimOf = n => EXT[n] || (window.ALIM || []).find(a => a[0] === n);
+function v100(n) {
+ const i = ING[n], m = MAC[n], a = alimOf(n);
+ if (m && i) return [i[0], i[1], m[0], m[1]];
+ if (a) return [a[1], a[2], a[3], a[4]];
+ if (!i) return null;
+ // ingrédient importé : glucides et lipides de l'aliment courant le plus proche, si ses kcal collent
+ ALOBJ = ALOBJ || (window.ALIM || []).map(x => ({ name: x[0], a: x }));
+ const b = window.MATCH?.best?.(n, ALOBJ), x = b?.s >= 0.75 ? b.f.a : null;
+ return x && Math.abs(x[1] - i[0]) <= Math.max(25, i[0] * 0.25) ? [i[0], i[1], x[3], x[4]] : [i[0], i[1], null, null];
+}
+function propG(n) {
+ const m = MAC[n], a = alimOf(n), i = ING[n];
+ if (m) return { g: m[2], l: m[3] };
+ if (a && a[5]) return { g: a[5], l: a[6] || '' };
+ if (i?.[3]) return { g: i[3], l: '1 pièce' };
+ return { g: 100, l: '' };
+}
+const dec1 = x => String(Math.round(x * 10) / 10).replace('.', ',');
+/* « 110 kcal · P 23 · G 0 · L 1,5 » (G et L omis si inconnus) */
+const vTxt = (v, g = 100) => v ? [`${Math.round(v[0] * g / 100)} kcal`, `P ${dec1(v[1] * g / 100)}`, v[2] == null ? '' : `G ${dec1(v[2] * g / 100)}`, v[3] == null ? '' : `L ${dec1(v[3] * g / 100)}`].filter(Boolean).join(' · ') : '';
+const vAria = (v, g = 100) => v ? `${Math.round(v[0] * g / 100)} kilocalories, ${dec1(v[1] * g / 100)} grammes de protéines${v[2] == null ? '' : `, ${dec1(v[2] * g / 100)} de glucides`}${v[3] == null ? '' : `, ${dec1(v[3] * g / 100)} de lipides`}` : '';
 let ISUG = [];
+/* Recherche en ligne (Open Food Facts) en plus, après une courte pause de frappe */
+let OFFR = null, OFFT = 0;
+function offAsk(q) {
+ clearTimeout(OFFT); const t = String(q || '').trim();
+ if (t.length < 3 || !window.MX?.offSearch) { OFFR = null; return; }
+ if (OFFR?.q === t && (OFFR.r || OFFR.busy)) return;
+ OFFR = { q: t, busy: true };
+ OFFT = setTimeout(async () => {
+  let r = null, err = ''; try { r = await MX.offSearch(t); } catch (e) { err = navigator.onLine ? 'La recherche en ligne ne répond pas.' : 'Pas de réseau : seulement les aliments de l’app.'; }
+  if (!NEW || (NEW.q || '').trim() !== t) return;
+  OFFR = { q: t, r: (r || []).filter(f => f.name && f.per100).slice(0, 6), err };
+  const l = $('#rpisl'), act = document.activeElement?.id; if (l) l.innerHTML = iSugHTML(NEW.q); if (act && act !== 'rpis') $('#' + act)?.focus();
+ }, 650);
+}
 function iSugHTML(q) {
  ISUG = iSearch(q); if (!String(q).trim()) return '';
- if (!ISUG.length) return `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>`;
- return ISUG.map((c, k) => { const v = c.ing ? ING[c.name] : [c.a[1], c.a[2]]; return `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}"><span class="grow">${esc(c.name)}</span><small class="mut">${Math.round(v[0])} kcal · ${String(Math.round(v[1] * 10) / 10).replace('.', ',')} g prot. /100 g</small></button></li>`; }).join('');
+ const t = String(q).trim(), on = OFFR?.q === t ? OFFR : null, used = new Set(NEW?.rows.map(r => r.n)), loc = new Set(ISUG.map(c => (window.MATCH?.norm || nrm0)(c.name)));
+ const offs = (on?.r || []).map(f => ({ name: f.brand && !nrm0(f.name).includes(nrm0(f.brand)) ? `${f.name} (${f.brand})`.slice(0, 70) : f.name.slice(0, 70), a: fromFood(f), off: 1 })).filter(c => !used.has(c.name) && !loc.has((window.MATCH?.norm || nrm0)(c.name)));
+ const nLoc = ISUG.length; ISUG = [...ISUG, ...offs];
+ const offHead = offs.length ? `<li class="tf-ish" role="presentation">En ligne · Open Food Facts</li>` : on?.busy ? `<li class="tf-ish tf-isbusy" role="status">Recherche en ligne…</li>` : on?.err && !nLoc ? `<li class="tf-isno mut" role="status">${esc(on.err)}</li>` : '';
+ if (!ISUG.length) return on?.busy ? offHead : `<li class="tf-isno mut">Rien trouvé pour « ${esc(q)} ». Essaie un mot plus simple (ex. « poulet », « riz »).</li>${offHead}`;
+ return ISUG.map((c, k) => { const v = c.ing ? v100(c.name) : [c.a[1], c.a[2], c.a[3], c.a[4]], pg = c.ing ? propG(c.name) : { g: c.a[5] || 100, l: c.a[6] || '' }; return (k === nLoc ? offHead : '') + `<li><button type="button" class="tf-isug" data-rp="ipick" data-k="${k}" id="rpis-${k}" aria-label="${esc(c.name)}, pour 100 g : ${vAria(v)}. Quantité proposée ${Math.round(pg.g)} grammes"><span class="grow">${esc(c.name)}<small class="mut tf-isv">${c.brand ? `${esc(c.brand)} · ` : c.mine ? 'Mes produits · ' : ''}100 g : ${vTxt(v)}</small></span><small class="tf-isq">${Math.round(pg.g)} g${pg.l ? `<br><span class="mut">${esc(pg.l)}</span>` : ''}</small></button></li>`; }).join('') + (nLoc === ISUG.length ? offHead : '');
 }
 function iPick(k) {
  const c = ISUG[k]; if (!c || !NEW) return;
- if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; ICAT = null; }
- const g = c.ing ? (ING[c.name][3] || 100) : (c.a[5] || 100);
+ if (!c.ing) { const nut = [c.a[1], c.a[2], RP_RAY(c.name)]; ING[c.name] = nut; EXT[c.name] = c.a; NEW.nut = { ...(NEW.nut || {}), [c.name]: nut }; NEW.mac = { ...(NEW.mac || {}), [c.name]: c.a.slice(3, 7) }; ICAT = null; }
+ OFFR = null; clearTimeout(OFFT);
+ const g = c.ing ? propG(c.name).g : (c.a[5] || 100);
  NEW.rows = NEW.rows.filter(r => r.n); NEW.rows.push({ n: c.name, g: String(Math.round(g)) }); NEW.q = '';
  sheetNew(); const i = $(`#rpm [data-rpi=g][data-i="${NEW.rows.length - 1}"]`); i?.focus(); i?.select?.();
 }
@@ -579,6 +656,13 @@ async function impGo() {
  NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, por: r.portions };
  IMP = null; sheetNew(); $('#rpnom')?.focus();
 }
+/* Ligne « Ta portion » : valeurs pour la quantité saisie + quantité proposée si elle diffère */
+function irq(r, v, pg, gv) {
+ const gc = gCru(r), pgv = Math.round(r.c ? pg.g * cuisF(r.n) : pg.g);
+ return `${gv ? `<span class="mut">Pour ${dec1(gv)} g${r.c ? ' cuit' : ''} :</span> <b>${vTxt(v, gc)}</b>` : '<span class="mut">Indique les grammes.</span>'}${Math.round(gv) !== pgv ? ` <button type="button" class="tf-irp" data-rp="iprop" data-i="${NEW.rows.indexOf(r)}" aria-label="Mettre la quantité proposée, ${pgv} grammes">Proposé : ${pgv} g${pg.l && !r.c ? ` (${esc(pg.l)})` : ''}</button>` : pg.l ? ` <span class="mut">· ${esc(pg.l)}</span>` : ''}`;
+}
+/* glucides et lipides de la portion (seulement si connus pour tous les ingrédients) */
+const glTxt = ing => { let gl = 0, li = 0; for (const n in ing) { const v = v100(n); if (!v || v[2] == null) return ''; gl += v[2] * ing[n] / 100; li += v[3] * ing[n] / 100; } return Object.keys(ing).length ? ` · ${Math.round(gl)} g de glucides · ${Math.round(li)} g de lipides` : ''; };
 function sheetNew() {
  const s = $('#rpm .sheet'); if (!s) return;
  const ing = ingNew();
@@ -588,23 +672,24 @@ function sheetNew() {
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
   <p class="tf-lab">Ingrédients pour une portion</p>
   ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
-  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
+  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); const v = v100(r.n), pg = propG(r.n), gv = +String(r.g).replace(',', '.') || 0; return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut tf-ircru">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${v ? `<p class="tf-irv"><span class="mut">Pour 100 g${r.c ? ' cru' : ''} :</span> ${vTxt(v)}</p><p class="tf-irv tf-irq" data-i="${i}">${irq(r, v, pg, gv)}</p>` : ''}${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
   <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
-  <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
+  <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
  const k = i.dataset.rpi;
- if (k === 'q') { NEW.q = i.value; const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
+ if (k === 'q') { NEW.q = i.value; offAsk(i.value); const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
- if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-irn small'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`; }
+ if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-ircru'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`;
+  const q = i.closest('.tf-ir')?.querySelector('.tf-irq'), v = r && v100(r.n); if (q && v) q.innerHTML = irq(r, v, propG(r.n), +String(r.g).replace(',', '.') || 0); }
  const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
  const ing = ingNew(); const d = mkPlat('x', '', [], 0, ing);
- c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
+ c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
 });
 let lastFocus = null;
 /* Partage de secours (navigateur intégré, ancien iPhone) : Messages, e-mail ou copie */
@@ -635,7 +720,7 @@ document.addEventListener('click', async e => {
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
- else if (a === 'new') { NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'new') { ICAT = null; OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
  else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
@@ -643,9 +728,10 @@ document.addEventListener('click', async e => {
  else if (a === 'ipick') iPick(+b.dataset.k);
  else if (a === 'nrq') { NEW.q = NEW.nr[+b.dataset.k] || ''; sheetNew(); const i = $('#rpis'); i?.focus(); }
  else if (a === 'crucuit') { const r = NEW.rows[+b.dataset.i]; if (!r) return; r.c = b.dataset.v === '1'; sheetNew(); $(`#rpm [data-rp=crucuit][data-i="${b.dataset.i}"][data-v="${b.dataset.v}"]`)?.focus(); }
+ else if (a === 'iprop') { const i = +b.dataset.i, r = NEW.rows[i]; if (!r) return; const pg = propG(r.n); r.g = String(Math.round(r.c ? pg.g * cuisF(r.n) : pg.g)); sheetNew(); const inp = $(`#rpm [data-rpi=g][data-i="${i}"]`); inp?.focus(); inp?.select?.(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}; for (const n in ing) if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
