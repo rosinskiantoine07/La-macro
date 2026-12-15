@@ -302,6 +302,29 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('cycle : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Programme de force : séance de départ qui pilote les autres, séance retirée');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
+   draw(); click('[data-mu=mv][data-v=progs]'); draw(); q('[data-mu=pkopen]')?.click(); draw();
+   click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); click('[data-mu=mv][data-v=seance]'); draw();
+   o.day1 = q('.mu-r h3').textContent; o.hint = q('.mu-link')?.textContent;
+   const k = q('[data-ri=kg][data-k="0"]'); k.value = '100'; k.dispatchEvent(new Event('input', { bubbles: true })); o.live = q('.mu-link').textContent;
+   k.dispatchEvent(new Event('change', { bubbles: true })); await w(); draw();
+   click('[data-mu=rskip]'); await w(); draw(); o.day2 = q('.mu-r h3').textContent; o.wedKg = q('[data-ri=kg][data-k="0"]').value; o.wedTxt = q('.mu-rx small').textContent;
+   click('[data-mu=rdelday]'); await w(); draw(); const R = MM.S.mxr.a; o.days = R.days.map(d => d.n); o.day3 = q('.mu-r h3').textContent; o.friKg = q('[data-ri=kg][data-k="0"]').value;
+   return o; });
+  check('force : la 1re séance dit que les autres suivent', /suivront|suivent/.test(r.hint || ''), r.hint);
+  check('force : en tapant 100 kg, léger et record se recalculent', /80 kg/.test(r.live) && /110 kg/.test(r.live), r.live);
+  check('force : la séance légère part de 80 kg', /léger/.test(r.day2) && r.wedKg === '80', `${r.day2} ${r.wedKg} ${r.wedTxt}`);
+  check('force : « Retirer cette séance » enlève la séance légère', r.days.length === 2 && !r.days.some(n => /léger/.test(n)) && /record/.test(r.day3), JSON.stringify(r.days) + ' ' + r.day3);
+  check('force : le record suit aussi (110 kg)', r.friKg === '110', r.friKg);
+  check('force : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
