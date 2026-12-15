@@ -742,6 +742,7 @@ function vSession(p) {
   <label>Charge (kg)<input inputmode="decimal" data-mi="kg" data-id="${p.id}" value="${esc(show(d.kg))}"></label></div>
  ${(p.acc || []).length ? `<div class="mu-acc"><h4>Exercices complémentaires</h4>${p.acc.map((a, k) => { const l = lastOf(a.ex), x = d.acc[k] || {}; return `<div class="mu-ar"><div class="grow"><b>${esc(a.ex)}</b><small>${esc(a.tgt || '')}${l ? ` · dernière fois ${l.sets || 1} × ${l.reps} à ${kg(l.kg)} kg` : ''}</small></div>
   <input inputmode="numeric" aria-label="Séries" data-mi="as" data-id="${p.id}" data-k="${k}" value="${esc(x.sets)}"><span>×</span><input inputmode="numeric" aria-label="Reps" data-mi="ar" data-id="${p.id}" data-k="${k}" value="${esc(x.reps)}"><span>à</span><input inputmode="decimal" aria-label="Kilos" data-mi="ak" data-id="${p.id}" data-k="${k}" value="${esc(show(x.kg ?? ''))}"></div>`; }).join('')}</div>` : ''}
+ <button class="s mu-fit" data-mu="fitcyc" data-id="${p.id}" ${num(d.kg) && Math.abs(num(d.kg) - load) >= 0.01 ? '' : 'hidden'}>Recalculer tout le cycle à partir de ${kg(num(d.kg))} kg</button>
  <button class="p big" data-mu="done" data-id="${p.id}">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.ref + (p.up === 'cycle' || res.concat(true).every(Boolean) ? p.inc : 0) }, 0) : loadOf(p, nx))} kg${nx === 0 ? (p.up === 'cycle' ? ' (nouveau cycle)' : ' (nouveau cycle si tout est réussi)') : ''}</p>
  ${(p.fails || 0) >= 2 ? `<div class="ban w" style="margin:10px 0 0">Deux cycles ratés d’affilée : baisse la référence de 10 % pour repartir. <button class="s" data-mu="deload" data-id="${p.id}" style="margin-top:8px">Baisser à ${kg(rnd(p.ref * 0.9, 0.5))} kg</button></div>` : ''}
@@ -874,8 +875,8 @@ function draw() {
  <div class="mu-3"><label class="mu-f">Ton max (1 rep)<input inputmode="decimal" data-pf="max" value="${esc(p.max ? kg(p.max) : '')}" placeholder="120"></label><label class="mu-f">% du max<input inputmode="decimal" data-pf="pct" value="${esc(p.pct)}"></label><label class="mu-f">Référence (kg)<input inputmode="decimal" data-pf="ref" value="${esc(p.ref ? kg(p.ref) : '')}" placeholder="108"></label></div>
  <p class="mut" style="font-size:var(--t-s);margin:2px 0 12px">La référence sert à calculer chaque séance. Tu ne connais pas ton max ? Note une perf (ex. 6 × 100 kg) : l’appli l’estime.</p>
  <h4 class="mu-h4">Séances du cycle</h4>
- <p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Dans l’ordre où tu les fais. La flèche fait monter une séance ; vide un % pour la retirer.</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps visées</span><span></span></div>
- ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}"><button class="s" data-mu="${k ? 'upstep' : 'delstep'}" data-k="${k}" aria-label="${k ? 'Monter' : 'Retirer'}" ${!k && p.steps.length < 2 ? 'disabled' : ''}>${ico(k ? I.upa : I.x, 14)}</button></div>`).join('')}
+ <p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Dans l’ordre où tu les fais. Change une charge : toutes les autres suivent. La croix retire une séance (la séance légère par exemple).</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps</span><span>Charge</span><span></span></div>
+ ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}" aria-label="Nom de la séance ${k + 1}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}" aria-label="Pourcentage de la référence"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}" aria-label="Reps visées"><input inputmode="decimal" data-skg="${k}" value="${p.ref && s.pct ? kg(loadOf(p, k)) : ''}" placeholder="kg" aria-label="Charge en kilos de ${esc(s.l)}"><button class="s" data-mu="delstep" data-k="${k}" aria-label="Retirer ${esc(s.l)}" ${p.steps.length < 2 ? 'disabled' : ''}>${ico(I.x, 14)}</button></div>`).join('')}
  <button class="s" data-mu="addstep">${ico(I.plus, 14)} Ajouter une séance</button>
  <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
  <label class="mu-f">Monter la charge<select data-pf="up"><option value="ok" ${p.up !== 'cycle' ? 'selected' : ''}>Seulement si toutes les séances sont réussies</option><option value="cycle" ${p.up === 'cycle' ? 'selected' : ''}>À chaque cycle terminé</option></select></label>
@@ -919,7 +920,13 @@ document.addEventListener('click', e => {
   case 'close': close(); break;
   case 'addstep': readProg(); SH.p.steps.push({ l: 'Sem. ' + (SH.p.steps.length + 1), pct: 80, reps: 5 }); draw(); break;
   case 'upstep': { readProg(); const k = +b.dataset.k, st = SH.p.steps; [st[k - 1], st[k]] = [st[k], st[k - 1]]; draw(); break; }
-  case 'delstep': readProg(); SH.p.steps.splice(+b.dataset.k, 1); draw(); break;
+  case 'delstep': { readProg(); const P = SH.p, k = +b.dataset.k; if (P.steps.length < 2) break; const was = P.steps[k]; P.steps.splice(k, 1);
+   /* Séance déjà faite dans ce cycle : on retire aussi son résultat pour garder la suite alignée */
+   if (!SH.isNew && k < (P.i || 0)) { P.i--; (P.res || []).splice(k, 1); } if ((P.i || 0) >= P.steps.length) P.i = 0;
+   draw(); toast(`${was.l || 'Séance'} retirée du cycle`); break; }
+  case 'fitcyc': { const p = prog(id), d = p && draftOf(p), K = num(d?.kg), pc = p?.steps[p.i]?.pct; if (!K || !pc) break;
+   const ref = Math.round(K * 10000 / pc) / 100, was = p.ref; set({ [`mxm.${me()}.${p.id}`]: { ...p, ref } }); delete DR[p.id]; rr();
+   MM()?.toast?.(`Tout le cycle part de ${kg(K)} kg`, { label: 'Annuler', fn: () => { const q = prog(p.id); if (q) { set({ [`mxm.${me()}.${p.id}`]: { ...q, ref: was } }); delete DR[p.id]; rr(); } } }); break; }
   case 'addsug': readProg(); SH.p.acc.push({ ex: b.dataset.e, tgt: b.dataset.t }); draw(); break;
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
   case 'delacc': readProg(); SH.p.acc.splice(+b.dataset.k, 1); draw(); break;
@@ -1023,6 +1030,7 @@ document.addEventListener('input', e => {
  if (t.dataset.mi) {
   const p = prog(t.dataset.id); if (!p) return; const d = draftOf(p), f = t.dataset.mi;
   if (f === 'kg' || f === 'reps') d[f] = t.value;
+  if (f === 'kg') { const B = document.querySelector(`.mu-fit[data-id="${p.id}"]`), K = num(t.value); if (B) { B.hidden = !K || Math.abs(K - loadOf(p, p.i)) < 0.01; B.textContent = `Recalculer tout le cycle à partir de ${kg(K)} kg`; } }
   else { const x = d.acc[+t.dataset.k] = d.acc[+t.dataset.k] || {}; x[{ as: 'sets', ar: 'reps', ak: 'kg' }[f]] = t.value; }
   return;
  }
@@ -1034,6 +1042,13 @@ document.addEventListener('input', e => {
  if ((t.dataset.pf === 'max' || t.dataset.pf === 'pct') && SH?.p) {
   const el = $('#mus'), mx = num(el.querySelector('[data-pf="max"]').value), pc = num(el.querySelector('[data-pf="pct"]').value);
   if (mx && pc) el.querySelector('[data-pf="ref"]').value = kg(Math.round(mx * pc) / 100);
+ }
+ /* Charges du cycle : une charge changée recalcule la référence, et donc toutes les autres séances */
+ if (SH?.p && !SH.mode && (t.dataset.skg || t.dataset.pf || t.dataset.sf2 === 'pct')) {
+  const el = $('#mus'), R = el.querySelector('[data-pf="ref"]'), rd = num(el.querySelector('[data-pf="rnd"]')?.value) || SH.p.rnd || 2.5;
+  if (t.dataset.skg) { const pc = num(el.querySelector(`[data-sk="${t.dataset.skg}"][data-sf2="pct"]`)?.value), K = num(t.value); if (!K || !pc) return; R.value = kg(Math.round(K * 10000 / pc) / 100); }
+  const ref = num(R.value);
+  el.querySelectorAll('[data-skg]').forEach(i => { if (i === t) return; const pc = num(el.querySelector(`[data-sk="${i.dataset.skg}"][data-sf2="pct"]`)?.value); i.value = ref && pc ? kg(rnd(ref * pc / 100, rd)) : ''; });
  }
 });
 
