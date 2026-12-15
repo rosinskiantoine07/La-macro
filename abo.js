@@ -79,12 +79,12 @@ function lance(pr) {
 function planCard(k, l, d) {
  const c = calc(k); if (!c) return '';
  const on = ST.plan === k, an = ST.per === 'an', pr = an ? c.a : c.m;
- return `<button class="tf-pl${on ? ' on' : ''}" data-ab="plan" data-v="${k}" role="radio" aria-checked="${on}">
-  ${k === 'solo' ? '<span class="tf-pl-b">Conseillé</span>' : ''}<span class="tf-pl-r" aria-hidden="true"></span>
-  <span class="tf-pl-n">${l}</span><span class="tf-pl-d">${d}</span>
-  <span class="tf-pl-p">${an ? `<s aria-label="au lieu de ${esc(money(c.m.price, c.cur))} au mois">${esc(money(c.m.price, c.cur))}</s> ` : ''}<b>${esc(money(an ? c.an12 : c.m.price, c.cur))}</b><small> /mois</small></span>
-  ${an ? `<span class="tf-pl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-pl-e tf-pl-e2">Sans engagement, arrête quand tu veux</span>`}
-  ${lance(pr) ? `<span class="tf-pl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
+ return `<button class="tf-abpl${on ? ' on' : ''}" data-ab="plan" data-v="${k}" role="radio" aria-checked="${on}">
+  ${k === 'solo' ? '<span class="tf-abpl-b">Conseillé</span>' : ''}<span class="tf-abpl-r" aria-hidden="true"></span>
+  <span class="tf-abpl-n">${l}</span><span class="tf-abpl-d">${d}</span>
+  <span class="tf-abpl-p">${an ? `<s aria-label="au lieu de ${esc(money(c.m.price, c.cur))} au mois">${esc(money(c.m.price, c.cur))}</s> ` : ''}<b>${esc(money(an ? c.an12 : c.m.price, c.cur))}</b><small> /mois</small></span>
+  ${an ? `<span class="tf-abpl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-abpl-e tf-abpl-e2">Sans engagement, arrête quand tu veux</span>`}
+  ${lance(pr) ? `<span class="tf-abpl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
 }
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
@@ -95,7 +95,7 @@ function sheet() {
   <p class="tf-sub">Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.</p>
   ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : RC_KEY && !ST.premium ? `<p class="ban" style="margin:6px 0 10px">${j ? `Ton essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app, sans carte bancaire.` : `Tes ${ESSAI_J} jours d’essai sont finis. Le journal, la liste de courses et la muscu libre restent gratuits.`}</p>` : ''}
   ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
-   <div class="tf-pls" role="radiogroup" aria-label="Formule">${PLANS.map(p => planCard(...p)).join('')}</div>
+   <div class="tf-abpls" role="radiogroup" aria-label="Formule">${PLANS.map(p => planCard(...p)).join('')}</div>
    <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${lc ? `S’abonner à −${lc.pct} %` : 'S’abonner'}</button>
    <p class="tf-then">${lc ? `${esc(lc.prix)} ${lc.duree}, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
    <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub</li></ul>
