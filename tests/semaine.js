@@ -152,6 +152,11 @@ async function fakeSupa(route) {
   const ng = await p.inputValue('#mxpc'), nk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('nuggets : 6 par défaut (261 kcal)', ng === '6' && /^261 kcal/.test(nk), ng + ' ' + nk);
   await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
+  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
+  const ap = await p.textContent('#mxl'); await p.fill('#mxq', 'brets'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick]'); await p.waitForSelector('#mxs [data-mx=save]');
+  const apk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
+  check('Chips et apéro : Bret’s, Lay’s, Pringles… une poignée de Bret’s = 162 kcal', /Lay's/.test(ap) && /Pringles/.test(ap) && /^162 kcal/.test(apk), apk);
+  await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
   await p.waitForTimeout(1600);
   const sent = JSON.stringify(DOC.data.mxj || {});
   check('l’alcool part avec le journal partagé (autres appareils)', /"al":3\.9/.test(sent), sent.slice(0, 200));

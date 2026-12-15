@@ -463,3 +463,18 @@ window.FASTFOOD = [
  ['Kebab pain (sandwich grec)','Kebab','sandwich',350,914,43.8,97.3,37.1,'kebab grec doner sandwich pain'],
  ['Kebab galette ou pita','Kebab','sandwich',300,699,51.6,46.5,32.4,'kebab grec doner galette durum pita wrap'],
 ];
+
+/* ---------- Apéro de marque (pour 100 g, valeurs des paquets vendus en France, relevées sur Open Food Facts en déc. 2026) ----------
+   [nom, marque, kcal, protéines, glucides, lipides, mots de recherche] ; portion = 1 poignée de 30 g */
+window.APERO = [
+ ['Chips nature craquantes',"Bret's",540,6.1,50,34,'brets bret s chips nature'],
+ ['Chips ondulées poulet braisé',"Bret's",542,6.4,50,34,'brets bret s chips poulet braise'],
+ ['Chips nature',"Lay's",551,6.3,53,34,'lays lay s chips nature'],
+ ['Chips nature La Classique','Vico',517,5.7,45,34,'vico chips nature classique'],
+ ['Pringles Original','Pringles',516,5.9,53,30,'pringles tuiles original'],
+ ['Curly cacahuète','Vico',488,12.7,52.4,24.2,'curly vico cacahuete souffle'],
+ ['Monster Munch','Vico',482,4.4,65.7,22.4,'monster munch vico souffle'],
+ ['Doritos nacho cheese','Doritos',513,7.1,59,27,'doritos tortillas nachos fromage'],
+ ['Twinuts (cacahuètes enrobées)','Bénénuts',543,14,43,34,'twinuts benenuts cacahuetes enrobees'],
+ ['Cacahuètes grillées salées','Bénénuts',615,27,7.2,51,'benenuts cacahuetes grillees salees'],
+];
