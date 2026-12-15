@@ -67,13 +67,13 @@ function nextCard() {
  if (!me() || !window.MX?.isToday?.()) return '';
  const RP = window.RP, wd = new Date().getDay();
  if (has('cuis') && RP?.plan) {
-  const pl = RP.plan(), left = pl.d.filter(id => !pl.k.includes(id));
+  const pl = RP.plan(RP.curWeek?.()), left = pl.d.filter(id => !pl.k.includes(id));
   if (wd === prepDay() && left.length) {
    const min = left.reduce((a, id) => a + (+RP.byId(id)?.min || 30), 0), tot = Math.round(min * 0.7 / 5) * 5;
    return hero(IC.pot, 'C’est le jour de cuisine', `${left.length} plat${left.length > 1 ? 's' : ''} à préparer · environ ${tot >= 60 ? `${Math.floor(tot / 60)} h ${z(tot % 60)}` : tot + ' min'}`, 'Lancer le plan de cuisson', 'cookplan');
   }
   if (!pl.d.length && (wd >= 5 || wd === 0)) return hero(IC.meal, 'Prépare ta semaine', 'Choisis tes plats : portions et liste de courses se font toutes seules.', 'Choisir mes plats', 'gorepas');
-  const nl = RP.restants?.() || 0;
+  const nl = RP.restants?.(RP.curWeek?.()) || 0;
   if (pl.d.length && nl && (wd === 6 || wd === 5)) return hero(IC.cart, 'Les courses de la semaine', `${nl} article${nl > 1 ? 's' : ''} sur ta liste.`, 'Voir ma liste', 'gocourses');
  }
  if (has('muscu') && window.MU?.card) { const c = window.MU.card(); if (c) return c; }
@@ -202,9 +202,9 @@ document.addEventListener('click', e => {
   case 'butok': if (id && PICK.length) { MM()?.setMany?.({ [`mxp.${id}.but`]: PICK }); MM()?.toast?.('C’est noté : l’app s’adapte à toi'); } break;
   case 'butset': { const cur = buts() || ['cuis', 'muscu'], v = b.dataset.v, nx = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; if (!nx.length) return MM()?.toast?.('Garde au moins un choix'); MM()?.setMany?.({ [`mxp.${id}.but`]: nx }); break; }
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
-  case 'cookplan': { const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
-  case 'gorepas': MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
-  case 'gocourses': MM()?.go?.('courses'); break;
+  case 'cookplan': { window.RP.setWeek?.(window.RP.curWeek?.()); const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
+  case 'gorepas': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
+  case 'gocourses': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('courses'); break;
   case 'qfav': closeSheet(); MM()?.go?.('jour'); window.MX?.useFav?.(b.dataset.id); break;
   case 'qmeal': closeSheet(); MM()?.go?.('jour'); setTimeout(() => window.MX?.add?.(), 60); break;
   case 'qscan': closeSheet(); window.MX?.scan?.(); break;

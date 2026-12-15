@@ -18,6 +18,32 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   return { p, errs };
  };
 
+ console.log('Choix de la semaine');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   localStorage.removeItem('tf_wksel');
+   const o = {}, c = RP.curWeek(), ids = RP.PLATS.slice(0, 2).map(x => x.id);
+   MM.S.mxp = { a: { name: 'Antoine', part: 1 } };
+   const d = new Date(c + 'T12:00'); d.setDate(d.getDate() + 7); const nx = d.toISOString().slice(0, 10);
+   const h = RP.view(); o.n = (h.match(/data-rp="wk"/g) || []).length; o.on = /data-v="([^"]+)" class="on"/.exec(h)?.[1];
+   RP.setWeek(nx); o.sel = RP.weekKey(); o.plan = RP.plan().wk;
+   MM.S.mxmp = { [nx]: { d: ids, c: 'midi', k: [] } };
+   o.listeNx = RP.restants(); o.listeCur = RP.restants(c); o.prevus = RP.prevus('a').length;
+   o.courses = /Pour la semaine du/.test(RP.courses()); o.badge = /tf-wn/.test(RP.view());
+   RP.setWeek('2000-01-03'); o.vieux = RP.weekKey();
+   RP.setWeek(c); o.retour = RP.weekKey() === c && !localStorage.getItem('tf_wksel');
+   return { ...o, c, nx }; });
+  check('4 semaines au choix, la semaine en cours choisie par défaut', r.n === 4 && r.on === r.c, JSON.stringify(r));
+  check('choisir la semaine prochaine : Repas passe dessus', r.sel === r.nx && r.plan === r.nx);
+  check('la liste de courses suit la semaine choisie', r.listeNx > 0 && r.listeCur === 0, `${r.listeNx} / ${r.listeCur}`);
+  check('le journal du jour reste sur la semaine en cours', r.prevus === 0);
+  check('Courses dit pour quelle semaine est la liste', r.courses);
+  check('pastille avec le nombre de plats choisis', r.badge);
+  check('une semaine passée est oubliée', r.vieux === r.c);
+  check('revenir à cette semaine efface le choix', r.retour);
+  check('pas d’erreur JS (semaines)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Repas et courses');
  { const { p, errs } = await fresh();
   const r = await p.evaluate(() => {
