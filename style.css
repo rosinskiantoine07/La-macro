@@ -1058,3 +1058,12 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 @media (prefers-reduced-motion:reduce){#rpm>.sheet,#mum.on>.sheet,#mxm.on>.sheet,#uxm.on>.sheet,#drm>.sheet,#rpm,#mum.on,#mxm.on,#uxm.on,#drm{animation:none}}
 /* Liste des plats : le bouton Valider reste net même grisé (on voyait la liste au travers) */
 #rpm [data-rp=ok]:disabled{opacity:1;background:var(--fill,#e8e6df);color:var(--mut);box-shadow:0 -10px 20px var(--card)}
+
+/* Séance par muscle */
+.mu-mch{display:flex;flex-wrap:wrap;gap:8px}
+.mu-mch button{padding:9px 16px;border-radius:99px;background:var(--fill);color:var(--txt);font-weight:600;min-height:44px}
+.mu-mch button.on{background:var(--pri);color:var(--onp)}
+.mu-mlist{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.mu-mrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--fill)}
+.mu-mrow b{display:block;font-weight:600}.mu-mrow small{display:block;color:var(--mut);font-size:var(--t-s)}
+.mu-mrow .s{flex:none;min-height:40px}

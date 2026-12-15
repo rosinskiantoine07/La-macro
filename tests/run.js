@@ -289,6 +289,42 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('trop dur : on ne monte pas', r.low.kg === 60, r.low.kg);
   await p.close(); }
 
+ console.log('Séances variées : versions qui tournent, séance par muscle');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const o = {}, click = (mu, v, k) => { const b = document.createElement('button'); b.dataset.mu = mu; if (v !== undefined) b.dataset.v = v; if (k !== undefined) b.dataset.k = k; document.body.append(b); b.click(); b.remove(); };
+   MX.ready = () => true; localStorage.clear(); window.confirm = () => true; MM.S.mxml = {};
+   document.body.insertAdjacentHTML('beforeend', '<div id="mum"><div id="mus"></div></div>');
+   click('pkstart'); const r0 = MM.S.mxr.a, ex = () => [...document.querySelectorAll('.mu-r .mu-rx b')].map(b => b.childNodes[0].textContent.trim());
+   document.querySelector('#app').innerHTML = MU.view(); o.a = ex();
+   const ver = v => { MM.S.mxr.a = { ...MM.S.mxr.a, v: { 0: v } }; document.querySelector('#app').innerHTML = MU.view(); return ex(); };
+   o.b = ver(1); o.c = ver(2); o.d = ver(3); MM.S.mxr.a = { ...MM.S.mxr.a, v: {} };
+   document.querySelector('#app').innerHTML = MU.view();
+   document.querySelectorAll('[data-ri=r][data-k="0"]').forEach(i => { i.value = '8'; i.dispatchEvent(new Event('input', { bubbles: true })); });
+   click('rdone'); o.vAfter = MM.S.mxr.a.v; o.iAfter = MM.S.mxr.a.i; click('rundo'); o.vUndo = MM.S.mxr.a.v;
+   // programme maison 4 séances : haut / bas deux fois, la 2e fois en version B
+   MM.S.mxr = {}; click('pkopen'); click('pkeq', 'P'); click('pkn', '4'); click('pkstart'); const d = MM.S.mxr.a.days; o.home = d.map(x => x.n); o.homeDiff = d[0].ex.map(x => x.ex).join() !== d[2].ex.map(x => x.ex).join(); o.homeBw = d.flatMap(x => x.ex).every(x => !/barre|poulie|machine|halt/i.test(x.ex));
+   // séance par muscle
+   click('mmopen'); click('mmus', 'pecs'); click('mmus', 'epaules'); o.mm = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
+   click('mmrot'); o.mm2 = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
+   click('mmsw', undefined, 0); o.mm3 = document.querySelector('.mu-mrow b').textContent;
+   click('mmeq', 'P'); o.mmP = [...document.querySelectorAll('.mu-mrow b')].map(b => b.textContent);
+   click('mmgo'); o.lib = JSON.parse(localStorage.getItem('tf_libre.a')); return o; });
+  const diff = (x, y) => x.filter((e, i) => e !== y[i]).length;
+  check('version A, B, C, D : 4 séances différentes pour les mêmes muscles', diff(r.a, r.b) >= 2 && diff(r.a, r.c) >= 2 && diff(r.a, r.d) >= 2 && diff(r.b, r.c) >= 2, JSON.stringify([r.a, r.b, r.c, r.d]));
+  check('le 1er gros exercice ne change pas (progression suivie)', r.a[0] === r.b[0] && r.a[0] === r.c[0] && r.a[0] === r.d[0]);
+  check('en salle, pas de pompes ou exercice au poids du corps à la place d’un exercice avec charge', ![...r.b, ...r.c, ...r.d].some(x => /^Pompes/.test(x)), JSON.stringify([r.b, r.c, r.d]));
+  check('valider la séance passe à la version suivante la prochaine fois', r.vAfter?.[0] === 1 && r.iAfter === 1, JSON.stringify(r.vAfter));
+  check('annuler la validation remet la version', !r.vUndo || !r.vUndo[0], JSON.stringify(r.vUndo));
+  check('programme maison 4 séances : la 2e fois est une autre version', r.homeDiff && /version B/.test(r.home[2]) && r.homeBw, JSON.stringify(r.home));
+  check('séance par muscle pecs + épaules : 6 exercices proposés', r.mm.length === 6, JSON.stringify(r.mm));
+  check('« Proposer d’autres exercices » change la liste', diff(r.mm, r.mm2) >= 2, JSON.stringify([r.mm, r.mm2]));
+  check('« Changer » remplace un exercice', r.mm3 !== r.mm2[0]);
+  check('sans matériel : que des exercices au poids du corps', r.mmP.length >= 5 && r.mmP.every(x => !/barre|poulie|machine|halt/i.test(x)), JSON.stringify(r.mmP));
+  check('« Commencer la séance » remplit la séance libre, nommée', r.lib?.ex.length === r.mmP.length && r.lib.nom === 'Pecs + Épaules', JSON.stringify(r.lib?.nom));
+  check('séances variées : aucune erreur', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Séance guidée : poids tapé au clavier');
  { const { p, errs } = await fresh();
   await p.evaluate(() => { const b = document.createElement('button'); b.dataset.mu = 'pkstart'; document.body.append(b); b.click(); const g = document.createElement('button'); g.dataset.mu = 'go'; document.body.append(g); g.click(); });
@@ -611,7 +647,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.ep = await look('épaule'); o.h = q('#mulpl .mu-h4')?.textContent; o.pecs = await look('pecs'); o.fess = await look('fessiers'); o.abdo = await look('abdos'); o.dos = await look('dos');
    o.nw = !!q('#mulpl .mu-lnew'); o.sq = await look('squat');
    return o; });
-  check('« épaule » propose les exercices d’épaules', /Pour les épaules/.test(r.h) && ['Élévations latérales', 'Développé militaire', 'Oiseau haltères', 'Arnold press'].every(x => r.ep.includes(x)) && !r.ep.includes('Squat'), JSON.stringify(r.ep));
+  check('« épaule » propose les exercices d’épaules', /Pour les épaules/.test(r.h) && ['Élévations latérales', 'Développé militaire', 'Oiseau haltères', 'Développé Arnold'].every(x => r.ep.includes(x)) && !r.ep.includes('Squat'), JSON.stringify(r.ep));
   check('« pecs » propose développé couché, pompes, écarté', ['Développé couché', 'Pompes', 'Écarté poulie'].every(x => r.pecs.includes(x)), JSON.stringify(r.pecs));
   check('« fessiers » et « abdos » marchent aussi', r.fess.some(x => /Hip thrust/.test(x)) && r.abdo.length >= 4, JSON.stringify([r.fess, r.abdo]));
   check('« dos » propose tirage et rowing', r.dos.includes('Tirage vertical') && r.dos.includes('Rowing barre'), JSON.stringify(r.dos));
@@ -685,7 +721,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
    let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
    return o; });
-  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 4, JSON.stringify(r2));
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 5, JSON.stringify(r2));
   check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }

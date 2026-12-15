@@ -248,34 +248,63 @@ const setSec = x => (x.u === 's' ? x.hi : 35);
 const estSec = ex => ex.reduce((t, x) => t + x.s * (setSec(x) + x.r), 0);
 /* Versions de séance : même muscles, autres exercices (B, C). Charge de départ remise à zéro pour l'exercice changé. */
 const VALT = {
- 'Développé couché': [['Développé couché haltères', 2], ['Pompes', 0]], 'Développé couché haltères': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Développé incliné haltères': [['Développé couché haltères', 2], ['Pompes pieds surélevés', 0]],
- 'Développé militaire barre': [['Développé militaire haltères', 2], ['Pompes piquées (pike)', 0]], 'Développé militaire haltères': [['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
+ 'Développé couché': [['Développé couché haltères', 2], ['Développé incliné barre', 2.5], ['Pompes', 0]], 'Développé couché haltères': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Développé incliné haltères': [['Développé couché haltères', 2], ['Pompes pieds surélevés', 0]],
+ 'Développé militaire barre': [['Développé militaire haltères', 2], ['Pompes piquées (pike)', 0]], 'Développé militaire haltères': [['Développé Arnold', 2], ['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
  'Écarté poulie': [['Développé incliné haltères', 2], ['Pompes', 0]], 'Élévations latérales': [['Face pull', 2.5], ['Oiseau haltères', 1]], 'Extension triceps corde': [['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
  'Tirage vertical': [['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0]], 'Tirage vertical prise serrée': [['Tirage vertical', 2.5], ['Rowing inversé sous une table', 0]],
  'Rowing assis poulie': [['Rowing haltère', 2], ['Rowing barre', 2.5]], 'Rowing haltère': [['Rowing assis poulie', 2.5], ['Rowing inversé sous une table', 0]], 'Rowing barre': [['Rowing haltère', 2], ['Rowing assis poulie', 2.5]],
  'Face pull': [['Oiseau haltères', 1], ['Y-T-W au sol', 0]], 'Oiseau haltères': [['Face pull', 2.5], ['Y-T-W au sol', 0]], 'Curl biceps haltères': [['Curl marteau', 1], ['Curl serviette (isométrique)', 0]], 'Curl marteau': [['Curl biceps haltères', 1], ['Tirage élastique', 0]],
- 'Squat': [['Squat gobelet', 2], ['Presse à cuisses', 5]], 'Squat gobelet': [['Squat sumo haltère', 2], ['Presse à cuisses', 5]], 'Presse à cuisses': [['Squat gobelet', 2], ['Fentes haltères', 2]],
+ 'Squat': [['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat pause', 0], ['Squat sauté', 0]], 'Squat gobelet': [['Squat sumo haltère', 2], ['Presse à cuisses', 5]], 'Presse à cuisses': [['Squat gobelet', 2], ['Fentes haltères', 2]],
  'Soulevé de terre roumain': [['Soulevé de terre roumain haltères', 2], ['Leg curl', 2.5]], 'Soulevé de terre roumain haltères': [['Soulevé de terre roumain une jambe', 1], ['Pont fessier une jambe', 0]],
  'Leg curl': [['Soulevé de terre roumain haltères', 2], ['Pont fessier une jambe', 0]], 'Leg extension': [['Step-up haltères', 1], ['Chaise contre le mur', 0]], 'Mollets debout': [['Mollets une jambe', 0]],
  'Fentes haltères': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes bulgares': [['Fentes arrière haltères', 1], ['Step-up haltères', 1]], 'Fentes marchées haltères': [['Fentes latérales', 1], ['Fentes bulgares', 1]],
  'Hip thrust': [['Pont fessier', 5], ['Hip thrust haltère', 2]], 'Pont fessier': [['Hip thrust', 5], ['Pont fessier une jambe', 0]], 'Abduction machine': [['Abduction élastique', 0], ['Fire hydrant', 0]],
  'Kickback fessier poulie': [['Donkey kick élastique', 0], ['Kickback élastique', 0]], 'Step-up haltères': [['Fentes arrière haltères', 1], ['Fentes bulgares', 1]], 'Presse à cuisses unilatérale': [['Fentes bulgares', 1], ['Step-up haltères', 1]],
- 'Gainage': [['Gainage latéral', 0], ['Mountain climbers', 0]], 'Crunch': [['Gainage', 0], ['Mountain climbers', 0]],
- 'Pompes': [['Pompes pieds surélevés', 0], ['Développé couché haltères au sol', 2]], 'Pompes sur les genoux': [['Pompes', 0], ['Développé couché haltères au sol', 1]], 'Dips sur chaise': [['Extension triceps haltère', 1], ['Pompes sur les genoux', 0]],
- 'Rowing inversé sous une table': [['Rowing haltère', 2], ['Superman', 0]], 'Superman': [['Y-T-W au sol', 0], ['Gainage', 0]], 'Fentes arrière': [['Fentes marchées', 0], ['Step-up sur chaise', 0]], 'Fentes arrière haltères': [['Fentes marchées haltères', 1], ['Step-up haltères', 1]],
+ 'Gainage': [['Gainage latéral', 0], ['Gainage épaules touchées', 0], ['Mountain climbers', 0]], 'Crunch': [['Relevé de jambes', 0], ['Superman', 0]],
+ 'Pompes': [['Pompes larges', 0], ['Pompes pieds surélevés', 0], ['Pompes diamant', 0], ['Développé couché haltères au sol', 2]], 'Pompes sur les genoux': [['Pompes', 0], ['Développé couché haltères au sol', 1]], 'Dips sur chaise': [['Extension triceps haltère', 1], ['Pompes sur les genoux', 0]],
+ 'Rowing inversé sous une table': [['Rowing haltère', 2], ['Superman', 0]], 'Superman': [['Y-T-W au sol', 0], ['Gainage', 0]], 'Fentes arrière': [['Fentes avant', 0], ['Fentes marchées', 0], ['Step-up sur chaise', 0]], 'Fentes arrière haltères': [['Fentes marchées haltères', 1], ['Step-up haltères', 1]],
  'Donkey kick': [['Fire hydrant', 0], ['Pont fessier une jambe', 0]], 'Fire hydrant': [['Clamshell', 0], ['Donkey kick', 0]], 'Clamshell': [['Fire hydrant', 0], ['Pont fessier', 0]], 'Clamshell élastique': [['Abduction élastique', 0], ['Fire hydrant', 0]],
  'Abduction élastique': [['Clamshell élastique', 0], ['Fentes latérales', 0]], 'Kickback élastique': [['Donkey kick élastique', 0], ['Pont fessier une jambe', 0]], 'Pont fessier élastique': [['Pont fessier une jambe', 0], ['Hip thrust haltère', 2]],
  'Squat sumo haltère': [['Squat gobelet', 2], ['Fentes latérales', 1]], 'Squat sumo pulsé': [['Squat sauté', 0], ['Chaise contre le mur', 0]], 'Chaise contre le mur': [['Squat sumo pulsé', 0], ['Fentes arrière', 0]],
- 'Step-up sur chaise': [['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0]], 'Fentes bulgares (chaise)': [['Step-up sur chaise', 0], ['Fentes marchées', 0]], 'Pompes piquées (pike)': [['Pompes pieds surélevés', 0], ['Développé militaire haltères', 2]]
+ 'Step-up sur chaise': [['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0]], 'Fentes bulgares (chaise)': [['Step-up sur chaise', 0], ['Fentes marchées', 0]], 'Pompes piquées (pike)': [['Pompes pieds surélevés', 0], ['Développé militaire haltères', 2]],
+ 'Développé incliné barre': [['Développé incliné haltères', 2], ['Développé couché haltères', 2]], 'Développé Arnold': [['Développé militaire haltères', 2], ['Élévations latérales', 1]],
+ 'Rowing deux haltères buste penché': [['Rowing haltère', 2], ['Rowing assis poulie', 2.5]], 'Curl barre': [['Curl biceps haltères', 1], ['Curl marteau', 1]],
+ 'Pompes diamant': [['Dips sur chaise', 0], ['Pompes sur les genoux', 0]], 'Pompes larges': [['Pompes', 0], ['Pompes pieds surélevés', 0]], 'Fentes avant': [['Fentes arrière', 0], ['Step-up sur chaise', 0]],
+ 'Gainage épaules touchées': [['Gainage', 0], ['Mountain climbers', 0]], 'Relevé de jambes': [['Crunch', 0], ['Superman', 0]], 'Squat pause': [['Squat', 0], ['Fentes arrière', 0]]
 };
-const VERS = ['A', 'B', 'C'];
-const varOf = r => +(r.v?.[r.i] || 0);
-const swapEx = (x, v) => { const a = v && VALT[x.ex]?.[(v - 1) % VALT[x.ex].length]; if (!a) return x; const [ex, inc] = a, bw = !inc; return { ...x, ex, inc, ...(bw && x.u !== 's' ? { lo: Math.max(x.lo, 10), hi: Math.max(x.hi, 15) } : {}) }; };
+const VERS = ['A', 'B', 'C', 'D'];
+const varOf = r => +(r.v?.[r.i] || 0) % VERS.length;
+/* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
+const NEED = n => /barre|poulie|machine|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
+const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
+const SECX = /^(gainage|chaise contre|mountain|curl serviette|v[ée]lo|port de charges)/i;
+/* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
+   Un exercice avec charge garde un remplaçant avec charge ; un exercice au poids du corps reste au poids du corps. */
+function altsFor(x, eq) {
+ const seen = new Set([norm(x.ex)]), out = [];
+ [...(VALT[x.ex] || []), ...altsOf(x.ex)].forEach(([n, inc]) => { const k = norm(n); if (seen.has(k)) return; seen.add(k);
+  if (!fitsEq(n, eq || 'salle') || ((eq || 'salle') === 'salle' && / au sol$|sous une table|sur chaise|\(chaise\)/.test(n)) || SECX.test(n) !== (x.u === 's') || (x.inc ? !inc && (eq || 'salle') === 'salle' : NEED(n) !== 'P')) return; out.push([n, inc]); });
+ return out;
+}
+/* Version v (B, C, D) : le 1er exercice (le gros mouvement, celui qui progresse) ne change pas ; les autres tournent parmi leurs remplaçants. */
+const swapEx = (x, a) => { const [ex, inc] = a, bw = !inc; return { ...x, ex, inc, ...(bw && x.u !== 's' ? { lo: Math.max(x.lo, 10), hi: Math.max(x.hi, 15) } : {}) }; };
+function versionEx(ex, v, eq) {
+ if (!v) return ex;
+ const used = new Set(ex.map(x => norm(x.ex)));
+ return ex.map((x, i) => { if (i === 0 || x.k || x.t1) return x; const al = altsFor(x, eq).filter(a => !used.has(norm(a[0]))), j = (v + i) % (al.length + 1); if (!j) return x;
+  const a = al[j - 1]; used.add(norm(a[0])); return swapEx(x, a); });
+}
+/* Programme fait de la même séance plusieurs fois dans la semaine : la 2e fois prend une autre version, pour ne pas refaire pareil */
+function spreadDups(pr) {
+ const seen = {}; pr.days = pr.days.map(d => { const k = d.n + '|' + d.ex.map(x => x.ex).join(','), c = seen[k] = (seen[k] ?? -1) + 1;
+  return c ? { ...d, n: `${d.n} · version ${VERS[c % VERS.length]}`, ex: versionEx(d.ex, c % VERS.length, pr.eq) } : d; });
+ return pr;
+}
 /* Mots simples pour les programmes déjà enregistrés avec les anciens noms anglais */
 const PLAIN = [[/^Push( B)? · /, 'Poussée$1 · '], [/^Pull( B)? · /, 'Tirage$1 · '], [/^Legs( B)? · jambes/, 'Jambes$1 · cuisses'], [/^Full body/, 'Corps entier'], [/^PPL × 2/, 'Poussée, tirage, jambes × 2'], [/^PPL \+ Haut \/ Bas/, 'Poussée, tirage, jambes + haut / bas'], [/^PPL\b/, 'Poussée, tirage, jambes']];
 const plain = n => PLAIN.reduce((t, [a, b]) => t.replace(a, b), String(n || ''));
 function DAY(r) {
- const v = varOf(r), base0 = { ...r.days[r.i], n: plain(r.days[r.i].n) }, base = v ? { ...base0, ex: base0.ex.map((x, i) => i % 2 === (v - 1) % 2 || v === 2 ? swapEx(x, v) : x) } : base0;
+ const v = varOf(r), base0 = { ...r.days[r.i], n: plain(r.days[r.i].n) }, base = v ? { ...base0, ex: versionEx(base0.ex, v, r.eq) } : base0;
  const d = r.dur || 'full', ex = base.ex.map((x, oi) => ({ ...x, oi }));
  if (d === 'full') return { n: base.n, ex, est: estSec(ex) };
  if (d === '20i') { // circuit : 3 tours, 40 s d'effort, 20 s pour changer, 1 min entre les tours
@@ -387,27 +416,37 @@ const HOW = {
  'Burpees': ['Debout, pieds largeur d’épaules.', 'Pose les mains au sol, saute en planche, reviens pieds aux mains puis saute bras en l’air. Version douce : recule les pieds un par un, sans saut.', 'Ne laisse pas le bas du dos se creuser en planche.'],
  'Vélo ou rameur': ['Vélo : selle à hauteur de hanche. Rameur : pieds sanglés, dos droit.', 'Rythme où tu peux encore parler par phrases courtes, sauf indication. Rameur : jambes, puis buste, puis bras ; retour dans l’ordre inverse.', 'Rameur : ne tire pas d’abord avec les bras, et ne t’arrondis pas.'],
  'Port de charges (marche avec haltères)': ['Un haltère lourd dans chaque main, bras le long du corps, épaules basses.', 'Marche à petits pas rapides, buste droit, ventre serré.', 'Ne laisse pas les épaules monter vers les oreilles ni le buste pencher.'],
+ 'Développé incliné barre': ['Banc incliné à 30°, barre au-dessus du haut de la poitrine, mains un peu plus larges que les épaules.', 'Descends la barre sous les clavicules, puis pousse vers le haut.', 'Ne décolle pas les fesses du banc et ne fais pas rebondir la barre.'],
+ 'Développé Arnold': ['Assis, dos droit, haltères devant le visage, paumes vers toi.', 'Pousse au-dessus de la tête en tournant les poignets : les paumes finissent vers l’avant. Redescends en tournant dans l’autre sens.', 'Ne cambre pas : serre les abdos.'],
+ 'Rowing deux haltères buste penché': ['Penché en avant à 45°, dos plat, un haltère dans chaque main, genoux légèrement fléchis.', 'Tire les deux haltères vers les hanches en serrant les omoplates.', 'Ne t’arrondis pas et ne te redresse pas pour tirer.'],
+ 'Curl barre': ['Debout, barre tenue paumes vers l’avant, mains largeur d’épaules.', 'Plie les coudes pour monter la barre vers la poitrine, puis redescends lentement.', 'Ne balance pas le buste et garde les coudes collés.'],
+ 'Pompes diamant': ['Mains rapprochées sous la poitrine, pouces et index qui se touchent, corps gainé.', 'Descends la poitrine vers les mains, coudes le long du corps, puis pousse.', 'Trop dur ? Fais-les sur les genoux.'],
+ 'Pompes larges': ['Mains bien plus larges que les épaules, corps gainé.', 'Descends la poitrine près du sol, puis pousse.', 'Ne laisse pas tomber les hanches.'],
+ 'Fentes avant': ['Debout, mains sur les hanches.', 'Fais un grand pas en avant, descends le genou arrière près du sol, puis reviens en poussant sur le pied avant.', 'Le genou avant ne rentre pas vers l’intérieur.'],
+ 'Gainage épaules touchées': ['En haut d’une pompe, bras tendus, pieds un peu écartés.', 'Touche l’épaule opposée avec une main, repose-la, puis l’autre main.', 'Les hanches ne doivent pas se balancer : écarte plus les pieds si besoin.'],
+ 'Relevé de jambes': ['Allongé sur le dos, mains sous les fesses, jambes tendues.', 'Monte les jambes jusqu’à la verticale, puis redescends lentement sans toucher le sol.', 'Le bas du dos reste collé au sol : plie les genoux si ça tire.'],
+ 'Squat pause': ['Pieds largeur d’épaules, bras devant toi.', 'Descends en squat, tiens 2 secondes en bas, puis remonte.', 'Ne laisse pas les genoux rentrer ni les talons décoller.'],
  'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
 const ALT = [
- [['Développé couché', 2.5], ['Développé couché haltères', 2], ['Développé incliné haltères', 2], ['Développé couché haltères au sol', 2], ['Pompes', 0], ['Pompes sur les genoux', 0], ['Pompes pieds surélevés', 0]],
- [['Développé militaire haltères', 2], ['Développé militaire barre', 2.5], ['Pompes piquées (pike)', 0]],
- [['Extension triceps corde', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0]],
+ [['Développé couché', 2.5], ['Développé couché haltères', 2], ['Développé incliné haltères', 2], ['Développé couché haltères au sol', 2], ['Pompes', 0], ['Pompes sur les genoux', 0], ['Pompes pieds surélevés', 0], ['Développé incliné barre', 2.5], ['Pompes larges', 0]],
+ [['Développé militaire haltères', 2], ['Développé militaire barre', 2.5], ['Développé Arnold', 2], ['Pompes piquées (pike)', 0]],
+ [['Extension triceps corde', 2.5], ['Extension triceps haltère', 1], ['Dips sur chaise', 0], ['Pompes diamant', 0]],
  [['Tirage vertical', 2.5], ['Tirage vertical prise serrée', 2.5], ['Tirage élastique', 0], ['Rowing inversé sous une table', 0]],
- [['Rowing assis poulie', 2.5], ['Rowing haltère', 2], ['Rowing barre', 2.5], ['Rowing inversé sous une table', 0], ['Tirage élastique', 0]],
+ [['Rowing assis poulie', 2.5], ['Rowing haltère', 2], ['Rowing barre', 2.5], ['Rowing inversé sous une table', 0], ['Tirage élastique', 0], ['Rowing deux haltères buste penché', 2]],
  [['Face pull', 2.5], ['Oiseau haltères', 1], ['Y-T-W au sol', 0]],
- [['Curl biceps haltères', 1], ['Curl marteau', 1]],
- [['Squat', 2.5], ['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat sumo haltère', 2]],
+ [['Curl biceps haltères', 1], ['Curl marteau', 1], ['Curl barre', 2.5]],
+ [['Squat', 2.5], ['Squat gobelet', 2], ['Presse à cuisses', 5], ['Squat sumo haltère', 2], ['Squat pause', 0]],
  [['Soulevé de terre roumain', 2.5], ['Soulevé de terre roumain haltères', 2], ['Soulevé de terre roumain une jambe', 1], ['Leg curl', 2.5]],
  [['Hip thrust', 5], ['Hip thrust haltère', 2], ['Pont fessier', 0], ['Pont fessier élastique', 0], ['Pont fessier une jambe', 0]],
- [['Fentes haltères', 2], ['Fentes bulgares', 1], ['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0], ['Fentes arrière haltères', 1], ['Fentes marchées haltères', 1], ['Fentes marchées', 0], ['Step-up haltères', 1], ['Step-up sur chaise', 0], ['Presse à cuisses unilatérale', 2.5], ['Fentes latérales', 0]],
+ [['Fentes haltères', 2], ['Fentes bulgares', 1], ['Fentes bulgares (chaise)', 0], ['Fentes arrière', 0], ['Fentes arrière haltères', 1], ['Fentes marchées haltères', 1], ['Fentes marchées', 0], ['Step-up haltères', 1], ['Step-up sur chaise', 0], ['Presse à cuisses unilatérale', 2.5], ['Fentes latérales', 0], ['Fentes avant', 0]],
  [['Leg extension', 2.5], ['Squat sumo pulsé', 0]],
  [['Mollets debout', 5], ['Mollets une jambe', 0]],
  [['Abduction machine', 2.5], ['Abduction élastique', 0], ['Clamshell élastique', 0], ['Clamshell', 0], ['Fire hydrant', 0]],
  [['Kickback fessier poulie', 1], ['Kickback élastique', 0], ['Donkey kick', 0], ['Donkey kick élastique', 0]],
- [['Gainage', 0], ['Gainage latéral', 0], ['Mountain climbers', 0], ['Chaise contre le mur', 0]],
- [['Crunch', 0], ['Superman', 0]],
+ [['Gainage', 0], ['Gainage latéral', 0], ['Mountain climbers', 0], ['Gainage épaules touchées', 0], ['Chaise contre le mur', 0]],
+ [['Crunch', 0], ['Superman', 0], ['Relevé de jambes', 0]],
  [['Élévations latérales', 1]], [['Écarté poulie', 2.5], ['Pompes', 0]]
 ];
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
@@ -455,10 +494,10 @@ const CARDIO = {
  hybride: { n: 'Course + renfo', per: 4, txt: '2 séances de renfo ici, et 2 sorties (une fractionnée, une longue) qui arrivent d’Apple Santé ou de Strava.', days: [
   dy('Renfo A', X('Squat gobelet', 3, 8, 12, 2, 90), X('Fentes bulgares', 3, 8, 10, 1, 90), X('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), X('Mollets une jambe', 3, 12, 15, 0, 45), X('Gainage', 3, 30, 60, 0, 45, 's')),
   dy('Renfo B', X('Step-up haltères', 3, 8, 12, 1, 90), X('Pont fessier une jambe', 3, 10, 15, 0, 45), X('Pompes', 3, 8, 15, 0, 60), X('Rowing haltère', 3, 10, 12, 2, 60), X('Gainage latéral', 3, 20, 45, 0, 45, 's'))] },
- maison: { n: 'Maison sans matériel', per: 3, txt: 'Poids du corps uniquement. Quand tu réussis le haut de la fourchette, passe à la version plus dure de l’exercice (bouton Version B ou C).', days: [
+ maison: { n: 'Maison sans matériel', eq: 'P', per: 3, txt: 'Poids du corps uniquement. Les exercices changent à chaque tour (versions A, B, C, D) ; quand tu réussis le haut de la fourchette, ralentis la descente.', days: [
   dy('Corps entier A', X('Squat', 3, 15, 25, 0, 60), X('Pompes sur les genoux', 3, 8, 15, 0, 60), X('Fentes arrière', 3, 10, 15, 0, 60), X('Superman', 3, 12, 15, 0, 45), C('Mountain climbers', 3, 30, 30)),
   dy('Corps entier B', X('Pont fessier', 3, 15, 25, 0, 45), X('Rowing inversé sous une table', 3, 6, 12, 0, 60), C('Chaise contre le mur', 3, 45, 45), X('Dips sur chaise', 3, 8, 12, 0, 60), C('Gainage', 3, 40, 40))] },
- kb: { n: 'Kettlebell ou haltères', per: 3, txt: 'En circuit avec un seul poids : swings, squats, rowing, développé. Monte de poids quand tu fais toutes les reps facilement.', days: [
+ kb: { n: 'Kettlebell ou haltères', eq: 'H', per: 3, txt: 'En circuit avec un seul poids : swings, squats, rowing, développé. Monte de poids quand tu fais toutes les reps facilement.', days: [
   dy('Circuit kettlebell A', X('Kettlebell swing', 4, 12, 20, 2, 45), X('Squat gobelet', 3, 10, 15, 2, 60), X('Rowing haltère', 3, 10, 12, 2, 45), X('Développé militaire haltères', 3, 8, 12, 2, 60), C('Gainage', 3, 40, 30)),
   dy('Circuit kettlebell B', X('Kettlebell swing', 4, 12, 20, 2, 45), X('Fentes arrière haltères', 3, 10, 12, 1, 60), X('Soulevé de terre roumain haltères', 3, 10, 12, 2, 60), X('Pompes', 3, 8, 15, 0, 45), C('Gainage latéral', 3, 30, 30))] },
  fitness: { n: 'Condition physique hybride', per: 3, txt: 'Comme les compétitions de fitness hybride : cardio et stations de force qui s’enchaînent. Note ton temps total pour te comparer.', days: [
@@ -469,8 +508,8 @@ const CARDIO = {
   dy('Cardio doux + dos', C('Vélo ou rameur', 1, 1200, 60), X('Superman', 3, 12, 15, 0, 45), X('Y-T-W au sol', 3, 8, 12, 0, 45), C('Gainage', 3, 30, 45))] }
 };
 const special = (goal, key) => { const L = goal === 'force' ? FORCE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
- return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: 'salle', goal, pk: k, days: structuredClone(P.days) }; };
-const makeProg = (g, n, eq, goal) => goal === 'course' ? runProg(eq, n) : goal === 'force' || goal === 'cardio' ? special(goal, PK.sp?.[goal]) : withGoal(build(g, n, eq), goal || 'muscle');
+ return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: P.eq || 'salle', goal, pk: k, days: structuredClone(P.days) }; };
+const makeProg = (g, n, eq, goal) => spreadDups(goal === 'course' ? runProg(eq, n) : goal === 'force' || goal === 'cardio' ? special(goal, PK.sp?.[goal]) : withGoal(build(g, n, eq), goal || 'muscle'));
 function withGoal(pr, goal) {
  if (goal === 'perte') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo += 2; x.hi += 3; } x.r = Math.max(30, Math.round(x.r * 0.6 / 15) * 15); }));
  if (goal === 'tonif') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo = Math.max(x.lo, 10); x.hi = Math.max(x.hi, 15); } x.r = Math.min(x.r, 75); }));
@@ -541,7 +580,7 @@ function vRoutine(r) {
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   <div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="mu-vers" role="group" aria-label="Version de la séance"><span>Version</span>${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices</small></div></div>
+  <div class="mu-vers" role="group" aria-label="Version de la séance"><span>Version</span>${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices. La version change toute seule à chaque fois que tu valides cette séance (A, puis B, C, D) ; tu peux aussi la choisir.</small></div></div>
  ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance guidée' : 'Commencer la séance guidée'}</button>
  <p class="mut" style="font-size:var(--t-s);margin:6px 0 4px">Un exercice à la fois, le repos se lance tout seul. Ou remplis directement ci-dessous.</p>
@@ -576,7 +615,7 @@ function rValidate() {
  day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
   const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
- ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, base: {}, undo: { i: r.i, ids, d: D } };
+ ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, base: {}, v: { ...(r.v || {}), [r.i]: (varOf(r) + 1) % VERS.length }, undo: { i: r.i, ids, d: D, v: r.v || {} } };
  set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
@@ -630,7 +669,7 @@ const MUS = [
  ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saute|swing|corde/]];
 const musOf = q => { let n = norm(q); if (n.length > 3) n = n.replace(/s$/, ''); return n.length < 3 ? null : MUS.find(([, k]) => k.some(w => w.startsWith(n) || n.startsWith(w))) || null; };
 /* Exercices de salle courants en plus de ceux expliqués (sans fiche « comment faire ») */
-const EXPLUS = ['Élévations frontales', 'Arnold press', 'Rowing menton', 'Shrug (haussement d’épaules)', 'Développé épaules machine', 'Élévations latérales poulie', 'Pec deck (butterfly)', 'Développé décliné', 'Pull-over', 'Barre au front', 'Curl pupitre', 'Curl barre', 'Relevé de jambes', 'Russian twist', 'Leg curl assis', 'Hack squat'];
+const EXPLUS = ['Élévations frontales', 'Rowing menton', 'Shrug (haussement d’épaules)', 'Développé épaules machine', 'Élévations latérales poulie', 'Pec deck (butterfly)', 'Développé décliné', 'Pull-over', 'Barre au front', 'Curl pupitre', 'Russian twist', 'Leg curl assis', 'Hack squat'];
 const exAll = () => { const m = new Map(); [...exList(logs().filter(e => e.kind !== 'v')), ...EXS, ...Object.keys(HOW), ...EXPLUS].forEach(x => { const k = norm(nm(x)); if (x && !m.has(k)) m.set(k, x); }); return [...m.values()]; };
 const lastTxt = ex => { const l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex)); if (!l) return '';
  return `Dernière fois (${new Date(l.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}) : ${setsTxt(l)}`; };
@@ -690,11 +729,60 @@ function libAdd(ex) {
  L.ex.push({ ex, u, ...(pb ? { pb: 1 } : {}), kg: l ? (l.ks?.[0] ?? l.kg ?? 0) : 0, r: l ? (l.rs?.[0] ?? l.reps ?? 10) : u === 's' ? 30 : 10, sets: [], note: ln ? ln.note : '' });
  libSave(L); return L.ex.length - 1;
 }
+/* ---------- Séance par muscle : on choisit 1 ou 2 muscles (ex. pecs + épaules), l'appli propose les exercices ----------
+   [nom, gros exercices, exercices de finition] ; chaque exercice : [nom, où : s = salle, h = haltères, p = sans matériel].
+   Les exercices proposés tournent d'une fois à l'autre (compteur par muscle) pour varier. */
+const MPOOL = {
+ pecs: ['Pecs', [['Développé couché', 's'], ['Développé incliné haltères', 'sh'], ['Développé couché haltères', 'sh'], ['Développé incliné barre', 's'], ['Développé couché haltères au sol', 'h'], ['Pompes', 'hp'], ['Pompes pieds surélevés', 'p']],
+  [['Écarté poulie', 's'], ['Pompes larges', 'shp'], ['Pompes', 's'], ['Pompes diamant', 'hp'], ['Pompes sur les genoux', 'p']]],
+ dos: ['Dos', [['Tirage vertical', 's'], ['Rowing barre', 's'], ['Rowing haltère', 'sh'], ['Rowing deux haltères buste penché', 'sh'], ['Rowing inversé sous une table', 'p'], ['Tirage élastique', 'h']],
+  [['Rowing assis poulie', 's'], ['Face pull', 's'], ['Tirage vertical prise serrée', 's'], ['Oiseau haltères', 'sh'], ['Tirage élastique', 'h'], ['Superman', 'hp'], ['Y-T-W au sol', 'hp']]],
+ epaules: ['Épaules', [['Développé militaire haltères', 'sh'], ['Développé militaire barre', 's'], ['Développé Arnold', 'sh'], ['Pompes piquées (pike)', 'p']],
+  [['Élévations latérales', 'sh'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Y-T-W au sol', 'p'], ['Gainage épaules touchées', 'p']]],
+ biceps: ['Biceps', [['Curl barre', 's'], ['Curl biceps haltères', 'sh'], ['Curl serviette (isométrique)', 'p']],
+  [['Curl marteau', 'sh'], ['Curl biceps haltères', 's'], ['Tirage élastique', 'h'], ['Rowing inversé sous une table', 'p']]],
+ triceps: ['Triceps', [['Extension triceps corde', 's'], ['Extension triceps haltère', 'sh'], ['Dips sur chaise', 'hp'], ['Pompes diamant', 'p']],
+  [['Dips sur chaise', 's'], ['Pompes diamant', 'sh'], ['Extension triceps haltère', 'h'], ['Pompes sur les genoux', 'p']]],
+ jambes: ['Jambes', [['Squat', 's'], ['Presse à cuisses', 's'], ['Squat gobelet', 'sh'], ['Fentes bulgares', 'sh'], ['Soulevé de terre roumain', 's'], ['Squat', 'p'], ['Fentes bulgares (chaise)', 'p'], ['Soulevé de terre roumain haltères', 'h']],
+  [['Leg extension', 's'], ['Leg curl', 's'], ['Fentes haltères', 'sh'], ['Step-up haltères', 'sh'], ['Mollets debout', 's'], ['Mollets une jambe', 'hp'], ['Fentes arrière', 'p'], ['Chaise contre le mur', 'hp'], ['Squat sauté', 'p'], ['Fentes avant', 'p'], ['Fentes arrière haltères', 'h']]],
+ fessiers: ['Fessiers', [['Hip thrust', 's'], ['Soulevé de terre roumain', 's'], ['Fentes bulgares', 'sh'], ['Hip thrust haltère', 'h'], ['Soulevé de terre roumain haltères', 'h'], ['Pont fessier', 'p'], ['Fentes bulgares (chaise)', 'p']],
+  [['Kickback fessier poulie', 's'], ['Abduction machine', 's'], ['Step-up haltères', 'sh'], ['Pont fessier une jambe', 'hp'], ['Abduction élastique', 'h'], ['Kickback élastique', 'h'], ['Donkey kick', 'p'], ['Fire hydrant', 'p'], ['Clamshell', 'p'], ['Fentes latérales', 'hp']]],
+ abdos: ['Abdos', [], [['Gainage', 'shp'], ['Crunch', 'shp'], ['Relevé de jambes', 'shp'], ['Gainage latéral', 'shp'], ['Mountain climbers', 'shp'], ['Gainage épaules touchées', 'shp']]]
+};
+const MEQ = { salle: ['s', 'Salle'], H: ['h', 'Haltères'], P: ['p', 'Sans matériel'] };
+const MROT = () => { try { return JSON.parse(localStorage.getItem(`tf_mrot.${me()}`) || '{}'); } catch (e) { return {}; } };
+/* Exercices proposés pour les muscles choisis. SH.sw = exercices changés à la main (position -> nom) */
+function mPlan(ms, eq, rot) {
+ const t = MEQ[eq][0], out = [], used = new Set(), one = ms.length === 1;
+ ms.forEach(m => { const [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
+  const take = (L, n, o) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length]; if (!used.has(x)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
+  const nA = a.length ? (one ? 2 : 1) : 0, gotA = take(a, nA, r), nB = (one ? 5 : 3) - gotA;
+  if (take(b, nB, r * 2) < nB) take(a, nB, r + nA); });
+ return out;
+}
+function mExs() { const P = mPlan(SH.ms, SH.eq, SH.rot); return P.map((x, k) => SH.sw[k] ? { ...x, ex: SH.sw[k] } : x); }
+function mSwapNext(k) {
+ const cur = mExs(), x = cur[k], [, A, B] = MPOOL[x.m], t = MEQ[SH.eq][0], L = [...A, ...B].filter(y => y[1].includes(t)).map(y => y[0]).filter((y, i, a) => a.indexOf(y) === i);
+ const taken = new Set(cur.map(y => y.ex)); for (let j = 1; j <= L.length; j++) { const y = L[(L.indexOf(x.ex) + j) % L.length]; if (!taken.has(y)) { SH.sw[k] = y; return; } }
+ toast('Pas d’autre exercice pour ce muscle avec ce matériel');
+}
+function mDraw() {
+ const ms = SH.ms, ex = ms.length ? mExs() : [];
+ $('#mus').innerHTML = `<div class="mx-mh"><h3>Séance par muscle</h3><button class="s" data-mu="close">Fermer</button></div>
+ <p class="mut" style="margin:-2px 0 10px">Choisis 1 ou 2 muscles : l’appli te propose les exercices. Ils changent d’une fois à l’autre.</p>
+ <div class="mu-mch" role="group" aria-label="Muscles à travailler">${Object.entries(MPOOL).map(([k, [n]]) => `<button data-mu="mmus" data-v="${k}" class="${ms.includes(k) ? 'on' : ''}" aria-pressed="${ms.includes(k)}">${n}</button>`).join('')}</div>
+ <div class="seg mu-eq" role="group" aria-label="Matériel" style="margin-top:10px">${Object.entries(MEQ).map(([k, [, l]]) => `<button data-mu="mmeq" data-v="${k}" class="${SH.eq === k ? 'on' : ''}" aria-pressed="${SH.eq === k}">${l}</button>`).join('')}</div>
+ ${ex.length ? `<h4 class="mu-h4" style="margin-top:14px">${esc(ms.map(m => MPOOL[m][0]).join(' + '))} · ${ex.length} exercices</h4>
+ <div class="mu-mlist">${ex.map((x, k) => `<div class="mu-mrow">${fig(x.ex, 34, false) ? `<span class="mu-th">${fig(x.ex, 34, false)}</span>` : ''}<span class="grow"><b>${esc(nm(x.ex))}</b><small>${esc(MPOOL[x.m][0])} · 3 séries</small></span><button class="s" data-mu="mmsw" data-k="${k}" aria-label="Changer ${esc(nm(x.ex))}">Changer</button></div>`).join('')}</div>
+ <button class="s mu-lmore" data-mu="mmrot">Proposer d’autres exercices</button>
+ <div class="bar"><button class="p" data-mu="mmgo">Commencer la séance</button></div>` : '<p class="mut" style="margin-top:14px">Exemples : pecs + épaules, dos + biceps, jambes + abdos.</p>'}`;
+}
 function vLibre() {
  const L = LIB();
  if (!L) { const ls = lastSess();
   return `<div class="card mu-lib0"><h3 style="margin-top:0">Muscu libre</h3><p class="mut" style="margin:4px 0 14px">Fais ta séance à ta façon : choisis tes exercices, note chaque série (poids et reps). Le chrono de repos se lance tout seul après chaque série.</p>
   <button class="p big" data-mu="lpick">${ico(I.plus)} Commencer : choisir un exercice</button>
+  <button class="big" data-mu="mmopen" style="margin-top:8px">Séance par muscle<small class="mu-lsub">Pecs + épaules, dos + biceps… l’appli propose les exercices</small></button>
   ${ls ? `<button class="big" data-mu="lagain" style="margin-top:8px">Refaire ma dernière séance${ls[0].nom ? ` « ${esc(ls[0].nom)} »` : ' libre'}<small class="mu-lsub">${esc(ls.map(e => nm(e.ex)).slice(0, 4).join(', '))}${ls.length > 4 ? '…' : ''}</small></button>` : ''}
   <button class="mu-lpast" data-mu="lpast">Noter une séance déjà faite</button></div>${vLibHist()}`;
  }
@@ -769,7 +857,7 @@ function view() {
  let h;
  // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
  const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button></div>`;
- if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
+ if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -929,6 +1017,7 @@ function draw() {
  }
  if (SH.mode === 'lpick') return libPickDraw();
  if (SH.mode === 'lname') return libNameDraw();
+ if (SH.mode === 'mmus') return mDraw();
  if (SH.mode === 'lsess') return libSessDraw();
  if (SH.mode === 'lexh') return libExDraw();
  if (SH.mode === 'vid') {
@@ -1042,7 +1131,15 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'lend': { const L = LIB(); if (!L?.ex.some(x => x.sets.length)) { toast('Note au moins une série'); break; } open({ mode: 'lname', nom: '' }); setTimeout(() => $('[data-lnm]')?.focus(), 60); break; }
+  case 'mmopen': { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
+  case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
+  case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
+  case 'mmrot': SH.ms.forEach(m => { SH.rot[m] = (SH.rot[m] || 0) + 1; }); SH.sw = {}; mDraw(); break;
+  case 'mmsw': mSwapNext(+b.dataset.k); mDraw(); break;
+  case 'mmgo': { if (!SH?.ms.length) break; if (LIB()?.ex.length && !confirm('Une séance est déjà en cours. Ajouter ces exercices à la suite ?')) break;
+   const ex = mExs(), nom = SH.ms.map(m => MPOOL[m][0]).join(' + '), R = MROT(); SH.ms.forEach(m => { R[m] = (SH.rot[m] || 0) + 1; }); try { localStorage.setItem(`tf_mrot.${me()}`, JSON.stringify(R)); } catch (e) {}
+   ex.forEach(x => libAdd(x.ex)); const L = LIB(); if (L && !L.nom) { L.nom = nom; libSave(L); } close(); MV = 'libre'; rr(); scrollTo(0, 0); toast(`Séance ${nom} prête : note tes séries`); break; }
+  case 'lend': { const L = LIB(); if (!L?.ex.some(x => x.sets.length)) { toast('Note au moins une série'); break; } open({ mode: 'lname', nom: L.nom || '' }); setTimeout(() => $('[data-lnm]')?.focus(), 60); break; }
   case 'lnmc': SH.nom = b.dataset.v; libNameDraw(); break;
   case 'leff': { const v = +b.dataset.v; SH.eff = SH.eff === v ? 0 : v; libNameDraw(); break; }
   case 'lsave': { const nom = (SH?.nom || '').trim().slice(0, 40); libEnd(nom, SH?.eff || 0); MM()?.rerender?.(); break; }
@@ -1094,7 +1191,7 @@ document.addEventListener('click', e => {
   case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
    delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
-  case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
+  case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, ...(r.undo.v ? { v: r.undo.v } : {}), undo: null }; set(o); toast('Validation annulée'); break; }
   case 'rdelday': { const r = RTN(); if (!r || r.days.length < 2) break; const k = r.i, was = r, days = r.days.filter((_, i) => i !== k), v = {};
    Object.entries(r.v || {}).forEach(([i, x]) => { i = +i; if (i !== k) v[i > k ? i - 1 : i] = x; });
    set({ [`mxr.${me()}`]: { ...r, days, v, i: k % days.length, undo: null } }); Object.keys(RD).forEach(x => delete RD[x]);
