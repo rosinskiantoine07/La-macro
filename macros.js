@@ -507,7 +507,7 @@ function vJour() {
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
  h += vCoach();
  h += `<div class="mx-qa"><button class="p mx-ib" data-mx="scan">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="add" data-m="${day === today() ? mealNow() : 'l'}">${ico(I.plus)}Ajouter</button></div>`;
- h += vSuggest(t, T);
+ if (!(window.UX?.journee && P()?.targets)) h += vSuggest(t, T);
  h += vActivity(t.kcal);
  h += vMenuDuJour(d);
  { const cur = day === today() ? mealNow() : '', fold = jFold();
@@ -522,9 +522,8 @@ function vJour() {
 }
 
 /* Pour finir la journée : aliments que tu manges déjà, les plus riches en protéines */
-function vSuggest(t, T) {
- if (day !== today() || new Date().getHours() < 15 || !t.kcal) return '';
- const needP = T.p - t.p, roomK = T.kcal - t.kcal; if (needP < 15 || roomK < 120) return '';
+function sugList(t, T) {
+ const needP = T.p - t.p, roomK = T.kcal - t.kcal; if (needP < 15 || roomK < 120) return [];
  const seen = new Set(), pool = [...(X.favs || []), ...X.recent].map(getFood).filter(f => f && !seen.has(f.id) && seen.add(f.id));
  fpFoods().filter(f => f.exact).forEach(f => { if (!seen.has(f.id)) { seen.add(f.id); pool.push(f); } });
  const best = pool.filter(f => f.per100?.kcal > 0 && f.per100.p / f.per100.kcal * 100 >= 8).map(f => {
@@ -532,6 +531,12 @@ function vSuggest(t, T) {
   if (u) g = Math.max(1, Math.round(g / u.g)) * u.g; else g = Math.max(30, Math.round(g / 10) * 10);
   return { f, g, p: f.per100.p * g / 100, k: f.per100.kcal * g / 100, u };
  }).filter(x => x.k <= roomK + 40).sort((a, b) => b.p / b.k - a.p / a.k).slice(0, 3);
+ return best;
+}
+const sugQty = x => x.u ? nb(x.g / x.u.g) + ' ' + plural(x.g / x.u.g, x.u.l) : fmt(x.g) + ' g';
+function vSuggest(t, T) {
+ if (day !== today() || new Date().getHours() < 15 || !t.kcal) return '';
+ const needP = T.p - t.p, roomK = T.kcal - t.kcal, best = sugList(t, T);
  if (!best.length) return '';
  return `<div class="card mx-sug"><div class="mx-mh"><h3>Il te reste ${r0(needP)} g de protéines</h3><span>${fmt(roomK)} kcal dispo</span></div>
  ${best.map(x => `<button class="mx-fr" data-mx="sugg" data-f="${esc(x.f.id)}" data-g="${r0(x.g)}"><span><b>${esc(x.f.name)}</b><small>${x.u ? nb(x.g / x.u.g) + ' ' + esc(plural(x.g / x.u.g, x.u.l)) : fmt(x.g) + ' g'} · ${fmt(x.k)} kcal</small></span><span><b class="mx-pp">+${r0(x.p)} g</b></span></button>`).join('')}</div>`;
@@ -1693,6 +1698,34 @@ document.addEventListener('submit', e => { if (e.target.id === 'mxf') { e.preven
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); if (e.key === 'Enter' && e.target.id === 'mxfnom') document.querySelector('[data-mx="fnom"]')?.click(); if (e.key === 'Enter' && e.target.id === 'mxean') lookup(e.target.value); if (e.key === 'Enter' && e.target.id === 'mxiai') document.querySelector('#mxs .mx-iafix button[data-mx="ire"]:not([data-v])')?.click(); if (e.key === 'Enter' && e.target.id === 'mxq' && SH?.q?.trim()) document.querySelector('[data-mx="offsearch"]')?.click(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) stravaSync(false); if (document.hidden) stopScan(); else if (SH?.mode === 'scan') startScan(); });
 
+/* ---------- Ta journée : 3 cases qui se cochent seules, et semaines tenues ----------
+   Manger  = au moins 2 repas notés et 90 % des protéines.
+   Bouger  = séance notée, sport (Santé, Strava, activité ≥ 30 min), objectif de pas atteint, ou jour de repos prévu.
+   Prendre soin = objectif d'eau atteint (aujourd'hui, le jour de cuisine ou de courses compte aussi : voir ux.js).
+   Jour réussi = 2 cases sur 3. Semaine tenue = 4 jours réussis du lundi au dimanche. */
+function jourStat(d) {
+ const dd = peek(d), es = dd.entries, T = targetsFor(d), t = totals(es), meals = new Set(es.filter(e => e.meal !== 'x').map(e => e.meal)).size;
+ const a = actOf(d), G = +(window.RG?.get?.().pas) || 8000, tr = P()?.train?.days || [];
+ const seance = !!window.MU?.logsOn?.(d), sport = seance || stravaOf(d).reduce((x, v) => x + (+v.dur || 0), 0) >= 20 * 60 || num(a?.ex) >= 30, pas = num(a?.steps) >= G;
+ const repos = !sport && tr.length > 0 && tr.length < 7 && !tr.includes(parseYmd(d).getDay());
+ const eau = waterOf(dd) >= waterGoal() - 1e-9;
+ const manger = meals >= 2 && t.p >= T.p * 0.9;
+ return { manger, bouger: sport || pas || repos, eau, seance, sport, pas, repos, meals, t, T, steps: a?.steps !== undefined ? num(a.steps) : null, G, w: waterOf(dd), wg: waterGoal() };
+}
+const reussi = (s, alt) => [s.manger, s.bouger, alt === undefined ? s.eau : alt].filter(Boolean).length >= 2;
+const lundi = d => { const x = parseYmd(d), k = (x.getDay() + 6) % 7; return addDays(d, -k); };
+function semaines(extraToday) {
+ const td = today(), L0 = lundi(td), days = Object.keys(X.days).filter(k => peek(k).entries.length).sort();
+ const cur = Array.from({ length: 7 }, (_, i) => { const d = addDays(L0, i); return { d, fut: d > td, ok: d <= td && reussi(jourStat(d), d === td ? extraToday : undefined) }; });
+ const n = cur.filter(x => x.ok).length;
+ let suite = n >= 4 ? 1 : 0;
+ if (days.length) for (let w = addDays(L0, -7), i = 0; w >= lundi(days[0]) && i < 104; w = addDays(w, -7), i++) {
+  let k = 0; for (let j = 0; j < 7; j++) if (reussi(jourStat(addDays(w, j)))) k++;
+  if (k >= 4) suite++; else break;
+ }
+ return { cur, n, suite };
+}
+
 window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, etiq, offToFood, codeVars, found, get data() { return X; },
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
@@ -1708,6 +1741,10 @@ window.MX = {
  has: src => peek(today()).entries.some(e => e.src === src),
  /* Repas en photo : vrai quand le serveur l'a activé pour ce compte ; iaPick = bouton photo (champ #mxia) */
  iaOk, iaPick, iaEtat, iaPhoto,
+ jourStat: d => jourStat(d || today()), semaines,
+ /* meilleure idée pour finir ses protéines (aliments déjà mangés) */
+ sug: () => { const t = totals(peek(today()).entries), T = targetsFor(today()), x = sugList(t, T)[0]; return x ? { id: x.f.id, name: x.f.name, g: r0(x.g), q: sugQty(x), p: r0(x.p), kcal: fmt(x.k) } : null; },
+ prenom: () => (P()?.name || '').split(' ')[0],
  /* Loi de Hick : les repas favoris du moment, en tête de la fiche « Ajouter » (bouton +) */
  habituels: () => { const k = mealNow(); return { k, nom: MN[k], L: sortMeals(Object.entries(X.meals || {}), k).slice(0, 3).map(([id, m]) => ({ id, name: m.name, kcal: fmt(totals(m.items).kcal) })) }; },
  useFav: id => { day = today(); useMeal(id, mealNow()); window.FB?.go?.('set'); },

@@ -1269,6 +1269,9 @@ document.addEventListener('input', e => {
 });
 
 window.MU = { _advice: x => advice(x), view, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+ /* Pour « Ta journée » : séance libre en cours, ou séance du jour du programme (null si rien) */
+ today: () => { try { if (!me()) return null; const LL = LIB(); if (LL) return { libre: true, n: 'Séance libre en cours', ex: LL.ex.length }; const r = RTN(); if (!r) return null; const d = DAY(r); return { n: d.n, ex: d.ex.length, min: Math.round(d.est / 60) }; } catch (e) { return null; } },
+ lastToday: () => { const e = logs().find(x => x.d === today() && !x.imp); return e ? { n: e.nom || e.day || 'Séance', dur: e.dur } : null; },
  /* Raccourci de l'accueil : séance du jour du programme suivi */
  card: () => { try { if (!me()) return ''; const LL = LIB(); if (LL) return `<div class="card tf-today"><div class="grow"><small>Séance libre en cours</small><b>${LL.ex.length} exercice${LL.ex.length > 1 ? 's' : ''}</b><span>${LL.ex.reduce((s, x) => s + x.sets.length, 0)} séries notées</span></div><button class="p" data-mu="golibre">Reprendre</button></div>`; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };
