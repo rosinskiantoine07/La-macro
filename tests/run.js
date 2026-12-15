@@ -211,6 +211,10 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const faux = await p.evaluate(c => { const L = window.ALIM.map(([name, kcal, pr, cg, f]) => ({ name, per100: { kcal, p: pr, c: cg, f } }));
    return Object.entries(c).filter(([n, w]) => MATCH.best(n, L)?.f.name !== w).map(([n, w]) => `${n} → ${MATCH.best(n, L)?.f.name || 'rien'} (attendu ${w})`); }, cas);
   check('les produits du drive trouvent leur aliment courant', !faux.length, faux.join(' ; '));
+  const viande = { 'saucisse aux herbes': 'Saucisse aux herbes', 'SAUCISSE HERBES BOUCHERIE X4 400G': 'Saucisse aux herbes', 'rognons': 'Rognons cuits', 'cuisse de canard': 'Cuisse de canard confite',
+   'paupiettes': 'Paupiette de veau ou de dinde', 'faux filet': 'Faux-filet cru', 'diots': 'Diots de Savoie', 'osso bucco': 'Osso-buco cru', 'huitres': 'Huîtres' };
+  const fv = await p.evaluate(c => { const L = window.ALIM.map(([name]) => ({ name })); return Object.entries(c).filter(([n, w]) => MATCH.rank(n, L)[0]?.name !== w).map(([n, w]) => `${n} → ${MATCH.rank(n, L)[0]?.name || 'rien'} (attendu ${w})`); }, viande);
+  check('boucherie, abats, poissonnerie : la recherche trouve le bon produit en premier', !fv.length, fv.join(' ; '));
   const ex = await p.evaluate(() => MATCH.expand('YT NAT BRASSE 8x125g'));
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
