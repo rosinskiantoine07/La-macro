@@ -99,12 +99,15 @@ async function supaStore(code, cb, api = codeApi(code)) {
   if (!r) return; setOffline(false);
   if (r.rev !== rev && !Q.length && !busy) { d = r.data; rev = r.rev; keep(); cb(structuredClone(d)); }
  };
- const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(); } catch (e) {} };
+ const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(st => { LIVE = st === 'SUBSCRIBED'; if (LIVE) pull(); }); } catch (e) {} };
+ // filet de sécurité : si le direct ne répond pas, on relit souvent (seulement appli ouverte)
+ let LIVE = false, last = 0; const tick = () => { if (!document.hidden && Date.now() - last >= (LIVE ? 30000 : 8000)) { last = Date.now(); pull(); } };
  return {
   exists: () => !!d,
   start: () => {
-   cb(structuredClone(d)); live(); setInterval(pull, 30000);
-   document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+   cb(structuredClone(d)); live(); setInterval(tick, 2000);
+   const back = () => { if (!document.hidden && Date.now() - last > 1500) { last = Date.now(); pull(); } };
+   document.addEventListener('visibilitychange', back); addEventListener('focus', back); addEventListener('pageshow', back);
    addEventListener('online', () => pull()); addEventListener('offline', () => setOffline(true));
    if (Q.length || OFFLINE) pull();
   },
@@ -238,7 +241,7 @@ function render() {
  if (STRAVA_RET && stravaShown) return stravaScreen();
  if (newCode) return codeScreen();
  // ne pas effacer une saisie en cours si le foyer se synchronise
- const a = document.activeElement; if (a && $('#app').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) { pending = true; return; }
+ const a = document.activeElement; if (a && $('#app').contains(a) && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type)))) { pending = true; return; }
  pending = false;
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';

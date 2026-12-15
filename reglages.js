@@ -103,12 +103,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">+1,25 kg si ta salle a des disques de 0,625 kg : utile pour le développé couché et le développé militaire.</p></div>`;
  h += `<h2>${svg(IC.cart, 18)} Courses</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Jour où je cuisine</p>${seg('prep', p.prep === 'sam' ? 'sam' : 'dim', [['sam', 'Samedi'], ['dim', 'Dimanche']], 'Jour de préparation des repas')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les rappels « liste » et « cuisine » suivent ce jour. Les plats sont répartis du lundi au vendredi.</p>
-  <p class="tf-lab">Mon drive</p><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Mon drive">${drives.map(([n], i) => `<button data-rg="drive" data-v="${i}" class="${p.drive === i ? 'on' : ''}" aria-pressed="${p.drive === i}">${esc(n)}</button>`).join('')}</div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Il passe en premier dans « Faire mes courses ». Les soirs légers et les personnes de la semaine se règlent dans Repas.</p>
-  ${drives.filter(d => d[2]).length ? `<p class="tf-lab">Mes sites ajoutés</p><ul class="tf-mydrv">${drives.map((d, i) => d[2] ? `<li><span class="grow"><b>${esc(d[0])}</b><small>${esc(d[1].replace(/^https?:\/\//, ''))}</small></span><button class="s" data-rg="drvdel" data-id="${esc(d[2])}" data-i="${i}" aria-label="Retirer ${esc(d[0])}">Retirer</button></li>` : '').join('')}</ul>` : ''}
-  <p class="tf-lab">Ajouter un autre site</p>
-  <div class="tf-drvf"><input id="rg-dn" placeholder="Nom" autocomplete="off" maxlength="30" aria-label="Nom du site"><input id="rg-du" placeholder="Lien du site" inputmode="url" autocomplete="off" autocapitalize="none" enterkeyhint="done" aria-label="Lien du site"><button class="p" data-rg="drvadd">Ajouter</button></div></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les rappels « liste » et « cuisine » suivent ce jour.  Les plats sont répartis du lundi au vendredi. Les soirs légers et les personnes de la semaine se règlent dans Repas.</p></div>`;
  const RPx = window.RP, moi = RPx?.profils?.().find(x => x.id === me);
  if (moi && RPx.GOUTS) h += `<h2>${svg(IC.heart, 18)} Mon alimentation</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Régime de ${esc(moi.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Mon régime">${RPx.GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(moi.id)}" data-v="${t}" class="${moi.nogo.includes(t) ? 'on' : ''}" aria-pressed="${moi.nogo.includes(t)}">${l}</button>`).join('')}</div>
@@ -142,7 +137,7 @@ const PAGES = [
  ['moi', IC.user, 'Moi et mon foyer', 'Ce qui t’intéresse, régime, nom du foyer', /Ce qui t’intéresse|Mon alimentation|Foyer<\/h2>|Apple Santé/],
  ['vue', IC.sun, 'Apparence et confort', 'Thème, animations, sons, grands boutons', /Apparence<\/h2>|Accessibilité<\/h2>/],
  ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
- ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, drive, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
+ ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
  ['cpt', IC.data, 'Compte et aide', 'Mes données, abonnement, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
 ];
 function pages(h) {
