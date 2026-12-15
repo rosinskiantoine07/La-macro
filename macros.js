@@ -1532,6 +1532,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) stra
 
 window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, etiq, offToFood, codeVars, found, get data() { return X; },
+ /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
+ catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE],
  who: () => P()?.name || '', ready: () => !!P(), hasTargets: () => !!P()?.targets, me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' }),

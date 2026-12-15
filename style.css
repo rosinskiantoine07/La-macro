@@ -966,3 +966,4 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .mu-lnt span{display:block;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .mu-lsx .mu-h small{display:block}
 .mu-lh .mu-lsr .grow{min-width:0}.mu-lh .mu-lsr .grow>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tf-ish{padding:10px 12px 4px;font-size:var(--t-xs,.78em);font-weight:600;color:var(--mut);text-transform:none}.tf-isbusy{font-weight:400}

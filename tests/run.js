@@ -85,6 +85,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('pas d’erreur JS', !errs.length, errs.join(' | '));
   await p.close(); }
 
+ console.log('Créer mon plat : produits de l’app et recherche en ligne');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>');
+   window.ASKED = [];
+   window.MX = { catalog: () => [{ name: 'Pain aux céréales', brand: 'Harrys', per100: { kcal: 260, p: 9, c: 45, f: 4 }, serving: 40, servingLabel: '1 tranche' }, ...ALIM.map(a => ({ name: a[0], per100: { kcal: a[1], p: a[2], c: a[3], f: a[4] }, serving: a[5], servingLabel: a[6], base: true }))],
+    offSearch: async q => { ASKED.push(q); return /samoura/.test(q) ? [{ name: 'Sauce samouraï', brand: 'Amora', per100: { kcal: 500, p: 1, c: 10, f: 50 }, serving: 15, servingLabel: '1 c. à s.' }] : []; } }; });
+  await p.click('#go'); await p.click('#rpm [data-rp=addplat]'); await p.click('[data-rp=new]');
+  await p.fill('#rpnom', 'Test');
+  await p.fill('#rpis', 'pain aux cer'); const mine = await p.$$eval('#rpisl .tf-isug', l => l.map(x => x.textContent));
+  await p.fill('#rpis', 'samourai'); await p.waitForTimeout(900);
+  const off = await p.$$eval('#rpisl li', l => l.map(x => x.textContent));
+  const k = await p.$$eval('#rpisl .tf-isug', l => l.findIndex(x => /Amora/.test(x.textContent)));
+  if (k >= 0) await p.click(`#rpis-${k}`);
+  const row = await p.$$eval('#rpm .tf-ir', l => l.map(x => x.textContent).join(' | ')), g = await p.$eval('[data-rpi=g][data-i="0"]', x => x.value).catch(() => '');
+  await p.click('[data-rp=savenew]');
+  const pl = await p.evaluate(() => Object.values(MM.S.mxpl || {})[0]);
+  check('les produits de l’app (ex. un produit scanné) sont proposés', mine.some(x => /Pain aux céréales/.test(x) && /Harrys/.test(x)), JSON.stringify(mine));
+  check('recherche en ligne Open Food Facts après une pause', off.some(x => /En ligne/.test(x)) && off.some(x => /Sauce samouraï \(Amora\)/.test(x)), JSON.stringify(off));
+  check('produit en ligne ajouté avec ses valeurs pour 100 g et sa quantité', /Pour 100 g : 500 kcal · P 1 · G 10 · L 50/.test(row) && g === '15', row + ' / ' + g);
+  check('le plat garde les valeurs du produit en ligne', pl && pl.nut?.['Sauce samouraï (Amora)'] && pl.mac?.['Sauce samouraï (Amora)']?.[1] === 50, JSON.stringify(pl));
+  check('pas d’erreur JS', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Catalogue de plats');
  { const { p } = await fresh();
   const r = await p.evaluate(() => ({ n: RP.PLATS.length, sansEtapes: RP.PLATS.filter(d => !RP.etapes(d.id).length).map(d => d.id),
