@@ -123,6 +123,11 @@ async function fakeSupa(route) {
  await p.click('[data-mx=jfold][data-m=l]'); await p.waitForTimeout(250);
  const f3 = await p.$eval('.mx-jm-l', x => !x.classList.contains('fold') && !!x.querySelector('.mx-e'));
  check('journal : toucher « Déjeuner » le replie, gardé après réouverture, se redéplie', f1 && f2 && f3, [f1, f2, f3].join());
+ const k0 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, ''));
+ await p.click('.mx-jm-l .mx-e'); await p.waitForSelector('#mxpc');
+ const pc0 = await p.inputValue('#mxpc'); await p.fill('#mxpc', '1,5'); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(300);
+ const k1 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, '')), sub = await p.$eval('.mx-jm-l .mx-e small', x => x.textContent);
+ check('plat préparé ajouté tout seul : quantité modifiable (1,5 portion)', pc0 === '1' && Math.abs(k1 - k0 * 1.5) <= 2 && /1,5 portions/.test(sub), `${pc0} ${k0}→${k1} ${sub}`);
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
