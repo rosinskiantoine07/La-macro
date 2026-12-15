@@ -206,7 +206,9 @@ const MAP = {
  'Kickback fessier poulie': ['kickC', [P.ankleCable(30, 86)]], 'Kickback élastique': ['kickC', [P.ankleCable(30, 86, 1)]], 'Donkey kick': ['donkey', []], 'Donkey kick élastique': ['donkey', [P.static([]), { mid: [(J, o) => o.push({ t: 'l', a: J.W, b: J.A, w: 1.4, c: 'bd' })] }]], 'Fire hydrant': ['hydrant', []],
  'Clamshell': ['clam', []], 'Clamshell élastique': ['clam', [P.kneeBand()]], 'Abduction machine': ['abdM', [P.static([R(36, 58, 28, 6), R(48, 64, 4, G - 64)])]], 'Abduction élastique': ['abdS', [P.ankleBand()]], 'Chaise contre le mur': ['wall', [wallP(17)]],
  'Soulevé de terre': ['dead', [P.bar()]], 'Kettlebell swing': ['swing', [P.db()]], 'Burpees': ['jump', []], 'Vélo ou rameur': ['row', [P.static([R(8, G - 9, 72, 3)])]], 'Port de charges (marche avec haltères)': ['walk', [P.db()]],
- 'Gainage': ['plank', []], 'Gainage latéral': ['sidePlank', []], 'Mountain climbers': ['climb', []], 'Crunch': ['crunch', []]
+ 'Développé incliné barre': ['incl', [P.static([{ t: 'l', a: [26, 44], b: [52, 66], w: 5, c: 'eq' }, R(46, 64, 22, 5), R(50, 69, 2.4, G - 69), R(62, 69, 2.4, G - 69)]), P.bar()]], 'Développé Arnold': ['ohp', [P.db()]],
+ 'Rowing deux haltères buste penché': ['rowBar', [P.db()]], 'Curl barre': ['curl', [P.bar()]], 'Pompes diamant': ['push', []], 'Pompes larges': ['push', []], 'Fentes avant': ['lunge', []], 'Squat pause': ['squat', []],
+ 'Gainage épaules touchées': ['plank', []], 'Gainage': ['plank', []], 'Gainage latéral': ['sidePlank', []], 'Mountain climbers': ['climb', []], 'Crunch': ['crunch', []]
 };
 // Démonstration d'exercice = animation utile : on anime sauf si l'utilisateur coupe les animations dans Réglages.
 const reduce = () => { try { return document.documentElement.classList.contains('no-motion') || JSON.parse(localStorage.getItem('tf_prefs') || '{}').motion === 'off'; } catch (e) { return false; } };
