@@ -895,3 +895,4 @@ html.tf-off .tf-offp{display:inline-flex}
 .mu-lnt span{display:block;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .mu-lsx .mu-h small{display:block}
 .mu-lh .mu-lsr .grow{min-width:0}.mu-lh .mu-lsr .grow>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mus .mx-dell{display:block;margin:14px auto 0;background:none;border:0;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
