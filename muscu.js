@@ -613,7 +613,25 @@ const LK = () => `tf_libre.${me()}`;
 const LIB = () => { try { return JSON.parse(localStorage.getItem(LK()) || 'null'); } catch (e) { return null; } };
 const libSave = L => { try { L ? localStorage.setItem(LK(), JSON.stringify(L)) : localStorage.removeItem(LK()); } catch (e) {} };
 const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem('tf_prefs') || '{}').petits; } catch (e) {} return sm ? 1.25 : 2.5; };
-const exAll = () => { const m = new Map(); [...exList(logs().filter(e => e.kind !== 'v')), ...EXS, ...Object.keys(HOW)].forEach(x => { const k = norm(nm(x)); if (x && !m.has(k)) m.set(k, x); }); return [...m.values()]; };
+/* Recherche par muscle : taper « épaule », « pecs », « dos »… propose les exercices de ce muscle.
+   [nom affiché, mots qu'on peut taper (sans accents), exercices (regex sur le nom sans accents)] */
+const MUS = [
+ ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement/],
+ ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline|decline|ecarte|pompes(?! piquee)|dips|butterfly/],
+ ['le dos', ['dos', 'dorsa', 'lats', 'trapeze'], /tirage|rowing|traction|face pull|superman|y-t-w|soulevé de terre$|souleve de terre$|pull-over|shrug|haussement/],
+ ['les biceps', ['bicep'], /^curl|curl (bic|mart|serv|pup|inc|bar)/],
+ ['les triceps', ['tricep'], /tricep|dips|barre au front|pompes diamant/],
+ ['les bras', ['bras'], /^curl|curl (bic|mart|serv|pup|inc|bar)|tricep|dips|barre au front|pompes diamant/],
+ ['les jambes', ['jambe', 'cuisse', 'quadri', 'quad'], /squat|presse|fente|leg |step-up|chaise contre|roumain|mollet|souleve de terre/],
+ ['les ischios', ['ischio'], /leg curl|roumain|souleve de terre/],
+ ['les fessiers', ['fess', 'fesse', 'glute', 'gluteaux'], /hip thrust|pont fessier|kickback (fessier|elastique)|donkey|fire hydrant|clamshell|abduction|fente|squat sumo|step-up|bulgare|roumain/],
+ ['les mollets', ['mollet'], /mollet/],
+ ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo/],
+ ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saute|swing|corde/]];
+const musOf = q => { let n = norm(q); if (n.length > 3) n = n.replace(/s$/, ''); return n.length < 3 ? null : MUS.find(([, k]) => k.some(w => w.startsWith(n) || n.startsWith(w))) || null; };
+/* Exercices de salle courants en plus de ceux expliqués (sans fiche « comment faire ») */
+const EXPLUS = ['Élévations frontales', 'Arnold press', 'Rowing menton', 'Shrug (haussement d’épaules)', 'Développé épaules machine', 'Élévations latérales poulie', 'Pec deck (butterfly)', 'Développé décliné', 'Pull-over', 'Barre au front', 'Curl pupitre', 'Curl barre', 'Relevé de jambes', 'Russian twist', 'Leg curl assis', 'Hack squat'];
+const exAll = () => { const m = new Map(); [...exList(logs().filter(e => e.kind !== 'v')), ...EXS, ...Object.keys(HOW), ...EXPLUS].forEach(x => { const k = norm(nm(x)); if (x && !m.has(k)) m.set(k, x); }); return [...m.values()]; };
 const lastTxt = ex => { const l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex)); if (!l) return '';
  return `Dernière fois (${new Date(l.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}) : ${setsTxt(l)}`; };
 /* Haltères : poids noté par bras (16 kg par bras), affiché « 16 kg/bras » */
@@ -699,12 +717,14 @@ function vLibre() {
 function libPickDraw() {
  const q = norm(SH.q || ''), all = exAll(), L = q ? all.filter(x => norm(nm(x)).includes(q) || norm(x).includes(q)) : all, recent = new Set(exList(logs().filter(e => e.kind !== 'v')).slice(0, 8).map(norm));
  const exact = q && all.some(x => norm(nm(x)) === q || norm(x) === q);
+ const mu = q ? musOf(q) : null, G = mu ? all.filter(x => mu[2].test(norm(x)) && !L.includes(x)) : [];
  const it = x => `<button data-mu="ladd" data-v="${esc(x)}">${fig(x, 30, false) ? `<span class="mu-th">${fig(x, 30, false)}</span>` : ''}<span class="grow">${esc(nm(x))}</span>${ico(I.plus, 16)}</button>`;
- const list = $('#mulpl'); const h = `${q && !exact ? `<button class="mu-lnew" data-mu="ladd" data-v="${esc(SH.q.trim())}">${ico(I.plus, 16)}<span class="grow">Ajouter « ${esc(SH.q.trim())} »</span></button>` : ''}
- ${!q && recent.size ? `<h4 class="mu-h4">Tes exercices</h4>${all.filter(x => recent.has(norm(x))).map(it).join('')}<h4 class="mu-h4">Tous les exercices</h4>${all.filter(x => !recent.has(norm(x))).map(it).join('')}` : L.map(it).join('') || (q ? '' : '<p class="mut">Tape le nom de ton exercice.</p>')}`;
+ const nw = q && !exact ? `<button class="mu-lnew" data-mu="ladd" data-v="${esc(SH.q.trim())}">${ico(I.plus, 16)}<span class="grow">Ajouter « ${esc(SH.q.trim())} »</span></button>` : '';
+ const list = $('#mulpl'); const h = `${mu ? '' : nw}
+ ${!q && recent.size ? `<h4 class="mu-h4">Tes exercices</h4>${all.filter(x => recent.has(norm(x))).map(it).join('')}<h4 class="mu-h4">Tous les exercices</h4>${all.filter(x => !recent.has(norm(x))).map(it).join('')}` : (mu ? `<h4 class="mu-h4">Pour ${mu[0]}</h4>${L.filter(x => mu[2].test(norm(x))).concat(G).map(it).join('')}${L.some(x => !mu[2].test(norm(x))) ? `<h4 class="mu-h4">Autres</h4>${L.filter(x => !mu[2].test(norm(x))).map(it).join('')}` : ''}` : L.map(it).join('')) || (q ? '' : '<p class="mut">Tape le nom de ton exercice ou un muscle (épaules, dos, fessiers…).</p>')}${mu ? nw : ''}`;
  if (list) { list.innerHTML = h; return; }
  $('#mus').innerHTML = `<div class="mx-mh"><h3>Choisir un exercice</h3><button class="s" data-mu="close">Fermer</button></div>
- <label class="mu-f">Cherche ou tape un nouvel exercice<input data-lq="1" type="search" value="${esc(SH.q || '')}" placeholder="Ex. développé couché, gainage…" autocomplete="off" enterkeyhint="done"></label>
+ <label class="mu-f">Cherche un exercice ou un muscle<input data-lq="1" type="search" value="${esc(SH.q || '')}" placeholder="Ex. développé couché, épaules, fessiers…" autocomplete="off" enterkeyhint="done"></label>
  <div id="mulpl" class="mu-lpl">${h}</div>`;
 }
 function libEnd() {
