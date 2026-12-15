@@ -284,6 +284,18 @@ function assiette(g, long) {
  return `${N[e] || e} assiette${e > 1 ? 's' : ''}${f ? (f === 0.75 ? ' trois quarts' : ' ' + fr[f]) : ''}`;
 }
 const portions = (id, pl = plan()) => { const d = byId(id); if (!d) return []; return profils().filter(p => pl.who.includes(p.id)).map(p => { const g = Math.round(poidsCuit(d) * partOf(p, d) / 10) * 10; return { name: p.name, g, court: assiette(g), long: assiette(g, true) }; }); };
+/* Poids par personne et par repas, ingrédient par ingrédient (cuit quand la cuisson change le poids), et quantités crues à cuire pour la semaine */
+const gTxt = g => g >= 1000 ? `${(Math.round(g / 50) / 20).toLocaleString('fr-FR')}\u00a0kg` : `${Math.max(5, Math.round(g / 5) * 5)}\u00a0g`;
+const uTxt = (n, g) => { const u = ING[n]?.[3]; if (!u) return ''; const k = Math.max(0.5, Math.round(g / u * 2) / 2); return String(k).replace('.', ','); };
+const ACUIRE = f => f >= 2 || f <= 0.8;
+function parPersonne(id, pl = plan()) {
+ const d = byId(id); if (!d) return null;
+ const ps = profils().filter(p => pl.who.includes(p.id)), n = Math.max(1, slots(pl).filter(x => x === id).length || 2), F = factor(pl, d);
+ const ings = Object.entries(d.ing).map(([nom, g]) => ({ nom, g, f: cuisF(nom) }));
+ const pers = ps.map(p => { const x = partOf(p, d); return { name: p.name, part: x, items: ings.map(i => { const u = uTxt(i.nom, i.g * x); const c = ACUIRE(i.f) && !u; return { nom: i.nom, cuit: c, txt: u || gTxt(i.g * x * (c ? i.f : 1)) }; }) }; });
+ const cuire = ings.filter(i => ACUIRE(i.f) && !ING[i.nom]?.[3]).map(i => ({ nom: i.nom, cru: gTxt(i.g * F * n), cuit: gTxt(i.g * F * n * i.f) }));
+ return { n, pers, cuire, ings };
+}
 const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + partOf(p, d), 0) || 1;
 
 /* Liste de courses calculée */
@@ -524,10 +536,19 @@ function recette() {
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne plaît pas à ${esc(no.join(', '))}</span>` : ''}</p></div>
   <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
+  ${parts(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
   <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
+}
+function parts(d) {
+ const pp = parPersonne(d.id); if (!pp || !pp.pers.length) return '';
+ const P = pp.pers, low = t => esc(t.charAt(0).toLowerCase() + t.slice(1));
+ return `<h4 class="tf-lab">Dans l’assiette, à chaque repas</h4>
+  <div class="tf-pp" role="region" aria-label="Poids par personne" tabindex="0"><table><thead><tr><th scope="col"><span class="sr">Ingrédient</span></th>${P.map(p => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
+  <tbody>${pp.ings.map((i, k) => `<tr><th scope="row">${esc(i.nom)}</th>${P.map(p => { const x = p.items[k]; return `<td><b>${esc(x.txt)}</b>${x.cuit ? '<small>cuit</small>' : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
+  ${pp.cuire.length ? `<div class="tf-acuire"><b>À cuire pour les ${pp.n} repas</b><ul>${pp.cuire.map(c => `<li><b>${esc(c.nom)}</b> : ${esc(c.cru)} avant cuisson, environ ${esc(c.cuit)} après</li>`).join('')}</ul><small>Pèse cru, cuis le tout, puis pèse ta part et celle de chacun dans les boîtes.</small></div>` : ''}`;
 }
 const recSrc = id => document.querySelector(`#app [data-rp=rec][data-id="${CSS.escape(String(id))}"]`) || lastFocus;
 function openRec(id, from) {
@@ -1017,5 +1038,5 @@ function prevus(me) {
  return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9) }; });
 }
-window.RP = { plan, byId, cuisinerTout, portions, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: () => liste().items.filter(x => !x.ok).length, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

@@ -45,6 +45,23 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('portions : on ne plante pas l’affichage', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Recette : poids par personne et quantité crue à cuire');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const wk = RP.weekKey();
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2600 } }, c: { name: 'Coraline', part: 'auto', targets: { kcal: 1800 } } };
+   MM.S.mxmp = { [wk]: { d: ['bolo'], c: 'midi', k: [] } };
+   const pp = RP.parPersonne('bolo'), A = pp.pers[0].items.find(x => x.nom === 'Pâtes'), C = pp.pers[1].items.find(x => x.nom === 'Pâtes');
+   const pa = pp.cuire.find(x => x.nom === 'Pâtes');
+   document.querySelector('#app').innerHTML = '<div id="rpm"><div class="sheet"></div></div>';
+   return { A, C, pa, n: pp.n, cuire: pp.cuire.map(x => x.nom) }; });
+  const g = t => parseInt(t);
+  check('pâtes : poids cuit par personne, plus grand pour Antoine', r.A?.cuit && r.C?.cuit && g(r.A.txt) > g(r.C.txt), JSON.stringify([r.A, r.C]));
+  check('pâtes : quantité crue à cuire pour la semaine (≈ cuit / 2,3)', r.pa && Math.abs(parseFloat(r.pa.cuit.replace(',', '.')) * (/kg/.test(r.pa.cuit) ? 1000 : 1) / (parseFloat(r.pa.cru.replace(',', '.')) * (/kg/.test(r.pa.cru) ? 1000 : 1)) - 2.3) < 0.15, JSON.stringify(r.pa));
+  check('viande aussi à peser crue, pas les tomates', r.cuire.includes('Bœuf haché 5 %') && !r.cuire.includes('Tomates concassées'), JSON.stringify(r.cuire));
+  check('pas d’erreur', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Repas : bouton « J’ai cuisiné »');
  { const { p, errs } = await fresh();
   await p.evaluate(() => { const wk = RP.weekKey(), ids = RP.PLATS.slice(0, 2).map(x => x.id);

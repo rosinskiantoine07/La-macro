@@ -599,6 +599,13 @@ h4.tf-lab{margin:16px 0 6px}
 .tf-ing li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
 .tf-ing li b{text-align:right;white-space:nowrap}.tf-ing li small{grid-column:1/-1;font-size:var(--t-s);color:var(--pri)}
 .tf-ing li.manque small{color:var(--warn)}
+.tf-pp{overflow-x:auto;margin:0 0 6px}.tf-pp table{width:100%;border-collapse:collapse;font-size:var(--t-s)}
+.tf-pp th,.tf-pp td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}
+.tf-pp th[scope=row]{text-align:left;font-weight:500;white-space:normal}.tf-pp thead th{color:var(--pri);font-weight:700}
+.tf-pp td small{display:block;color:var(--mut);font-size:.85em}
+.tf-pp .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tf-acuire{background:var(--card,rgba(255,255,255,.6));border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin:8px 0 4px}
+.tf-acuire ul{margin:6px 0;padding-left:18px}.tf-acuire small{color:var(--mut);font-size:var(--t-s)}
 .tf-steps{margin:0;padding-left:22px;display:grid;gap:8px;line-height:1.5}
 .tf-link{background:none;border:0;padding:0;box-shadow:none;font:inherit;font-weight:600;color:var(--txt);text-align:left;text-decoration:underline;text-decoration-color:var(--bd);text-underline-offset:3px;display:block}
 .tf-cv{margin:4px 0 8px}.tf-cv button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px}
