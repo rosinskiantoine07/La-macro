@@ -616,10 +616,13 @@ const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem
 const exAll = () => { const m = new Map(); [...exList(logs().filter(e => e.kind !== 'v')), ...EXS, ...Object.keys(HOW)].forEach(x => { const k = norm(nm(x)); if (x && !m.has(k)) m.set(k, x); }); return [...m.values()]; };
 const lastTxt = ex => { const l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex)); if (!l) return '';
  return `Dernière fois (${new Date(l.d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}) : ${setsTxt(l)}`; };
+/* Haltères : poids noté par bras (16 kg par bras), affiché « 16 kg/bras » */
+const KU = e => e?.pb ? ' kg/bras' : ' kg';
+const PBX = /halt[eè]re|[ée]l[ée]vations? lat[ée]rales?|oiseau|kettlebell/i;
 function setsTxt(e) {
  const u = e.u === 's' ? ' s' : '', rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps), ks = e.ks || rs.map(() => e.kg || 0);
- if (ks.every(k => k === ks[0])) return `${rs.length > 1 && rs.every(r => r === rs[0]) ? rs.length + ' × ' + rs[0] + (u || ' reps') : rs.join(', ') + (u || ' reps')}${ks[0] ? ' à ' + kg(ks[0]) + ' kg' : ''}`;
- return rs.map((r, j) => `${r}${u}${ks[j] ? ' × ' + kg(ks[j]) + ' kg' : ''}`).join(', ');
+ if (ks.every(k => k === ks[0])) return `${rs.length > 1 && rs.every(r => r === rs[0]) ? rs.length + ' × ' + rs[0] + (u || ' reps') : rs.join(', ') + (u || ' reps')}${ks[0] ? ' à ' + kg(ks[0]) + KU(e) : ''}`;
+ return rs.map((r, j) => `${r}${u}${ks[j] ? ' × ' + kg(ks[j]) + KU(e) : ''}`).join(', ');
 }
 /* Séances libres enregistrées : chaque exercice est une perf mxml, regroupées par séance (sid, ou jour + heure pour les anciennes) */
 const skey = e => e.sid || e.d + ' ' + e.t;
@@ -656,7 +659,7 @@ function libExDraw() {
  const b = best(ex), hv = es.reduce((m, e) => Math.max(m, ...(e.ks || [e.kg || 0])), 0), lg = es.reduce((m, e) => Math.max(m, ...(e.rs || [e.reps || 0])), 0);
  const nt = es.find(e => e.note)?.note;
  $('#mus').innerHTML = `<div class="mx-mh"><h3>${esc(nm(ex))}</h3><button class="s" data-mu="${SH.back ? 'lback' : 'close'}">${SH.back ? 'Retour' : 'Fermer'}</button></div>
- <div class="mu-lst">${sec ? `<div><b>${lg}</b><small>secondes, record</small></div>` : `${b ? `<div><b>${kg(b)}</b><small>kg, max estimé</small></div>` : ''}${hv ? `<div><b>${kg(hv)}</b><small>kg, plus lourd</small></div>` : `<div><b>${lg}</b><small>reps, record</small></div>`}`}<div><b>${es.length}</b><small>fois</small></div></div>
+ <div class="mu-lst">${sec ? `<div><b>${lg}</b><small>secondes, record</small></div>` : `${b ? `<div><b>${kg(b)}</b><small>${es[0]?.pb ? 'kg par bras, max estimé' : 'kg, max estimé'}</small></div>` : ''}${hv ? `<div><b>${kg(hv)}</b><small>${es[0]?.pb ? 'kg par bras, plus lourd' : 'kg, plus lourd'}</small></div>` : `<div><b>${lg}</b><small>reps, record</small></div>`}`}<div><b>${es.length}</b><small>fois</small></div></div>
  ${nt ? `<p class="mu-lnt"><span>Dernière note</span>${esc(nt)}</p>` : ''}
  <h4 class="mu-h4">Toutes tes perfs</h4>
  <div class="mu-lsx">${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(fdc(e.d))}</b><small>${esc(perfTxt(e))}${e.day && e.day !== 'Séance libre' ? ` · ${esc(e.day.split(' · ')[0])}` : ''}</small>${e.note ? `<small class="mu-hn">${esc(e.note)}</small>` : ''}</div>${!sec && e1rm(e.kg, e.reps) && e1rm(e.kg, e.reps) === b ? '<span class="mu-ok">Record</span>' : ''}</div>`).join('') || '<p class="mut">Pas encore de perf.</p>'}</div>`;
@@ -665,7 +668,8 @@ function libAdd(ex) {
  const L = LIB() || { t0: Date.now(), ex: [] }, l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex));
  const u = l?.u || (/(^|[\s(])(gainage|planche|chaise|cardio|v[ée]lo|rameur|corde)/i.test(ex) ? 's' : undefined);
  const ln = logs().find(e => e.kind !== 'v' && e.note && norm(e.ex) === norm(ex));
- L.ex.push({ ex, u, kg: l ? (l.ks?.[0] ?? l.kg ?? 0) : 0, r: l ? (l.rs?.[0] ?? l.reps ?? 10) : u === 's' ? 30 : 10, sets: [], note: ln ? ln.note : '' });
+ const pb = l ? !!l.pb : PBX.test(ex);
+ L.ex.push({ ex, u, ...(pb ? { pb: 1 } : {}), kg: l ? (l.ks?.[0] ?? l.kg ?? 0) : 0, r: l ? (l.rs?.[0] ?? l.reps ?? 10) : u === 's' ? 30 : 10, sets: [], note: ln ? ln.note : '' });
  libSave(L); return L.ex.length - 1;
 }
 function vLibre() {
@@ -682,9 +686,10 @@ function vLibre() {
  ${L.ex.map((x, k) => `<div class="card mu-lx" id="mulx${k}">
   <div class="row" style="align-items:flex-start">${fig(x.ex, 40, true) ? `<span class="mu-th">${fig(x.ex, 40, true)}</span>` : ''}<div class="grow"><b class="mu-ln">${esc(nm(x.ex))}${HOW[x.ex] ? ` <button class="mu-q" data-mu="lhow" data-k="${k}" aria-label="Comment faire ${esc(nm(x.ex))}">?</button>` : ''}</b><small class="mut">${lastTxt(x.ex) ? `${esc(lastTxt(x.ex))} <button class="mu-lhl" data-mu="lexh" data-v="${esc(x.ex)}">Historique</button>` : (sec(x) ? 'Première fois : tiens tant que la position reste propre.' : 'Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.')}</small></div><button class="s mu-del" data-mu="lrmex" data-k="${k}" aria-label="Retirer ${esc(nm(x.ex))}">${ico(I.x, 14)}</button></div>
   <label class="mu-lnote"><span>Note</span><textarea data-li="note" data-k="${k}" rows="1" maxlength="300" enterkeyhint="done" placeholder="Réglage machine, ressenti…" aria-label="Note pour ${esc(nm(x.ex))}">${esc(x.note || '')}</textarea></label>
-  ${x.sets.length ? `<div class="mu-ls">${x.sets.map((s, j) => `<div class="mu-h"><span class="mu-ln2">Série ${j + 1}</span><b class="grow">${s.r}${sec(x) ? ' s' : ' reps'}${s.kg ? ` × ${kg(s.kg)} kg` : ''}</b><button class="s mu-del" data-mu="ldel" data-k="${k}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">${ico(I.x, 14)}</button></div>`).join('')}</div>` : ''}
+  ${x.sets.length ? `<div class="mu-ls">${x.sets.map((s, j) => `<div class="mu-h"><span class="mu-ln2">Série ${j + 1}</span><b class="grow">${s.r}${sec(x) ? ' s' : ' reps'}${s.kg ? ` × ${kg(s.kg)}${KU(x)}` : ''}</b><button class="s mu-del" data-mu="ldel" data-k="${k}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">${ico(I.x, 14)}</button></div>`).join('')}</div>` : ''}
+  <div class="seg mu-lpb" role="group" aria-label="Comment noter le poids">${[[0, 'Charge totale'], [1, 'Par bras (haltères)']].map(([v, t]) => `<button data-mu="lpb" data-k="${k}" data-v="${v}" class="${!!x.pb === !!v ? 'on' : ''}" aria-pressed="${!!x.pb === !!v}">${t}</button>`).join('')}</div>
   <div class="mu-le">
-   <div class="mu-lf"><span>Poids <small>(0 = poids du corps)</small></span><div class="mx-step sm"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="-1" aria-label="Moins lourd">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" data-li="kg" data-k="${k}" value="${kg(x.kg)}" aria-label="Poids en kilos pour ${esc(nm(x.ex))}"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="1" aria-label="Plus lourd">+</button><em>kg</em></div></div>
+      <div class="mu-lf"><span>${x.pb ? 'Par bras' : 'Poids'} <small>${x.pb ? '(un haltère)' : '(0 = poids du corps)'}</small></span><div class="mx-step sm"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="-1" aria-label="Moins lourd">−</button><input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" data-li="kg" data-k="${k}" value="${kg(x.kg)}" aria-label="${x.pb ? 'Poids par bras' : 'Poids'} en kilos pour ${esc(nm(x.ex))}"><button data-mu="lst" data-k="${k}" data-f="kg" data-d="1" aria-label="Plus lourd">+</button><em>kg</em></div></div>
    <div class="mu-lf"><span><button class="mu-lu" data-mu="lunit" data-k="${k}" aria-label="${sec(x) ? 'En secondes, passer en répétitions' : 'En répétitions, passer en secondes'}">${sec(x) ? 'Secondes' : 'Reps'} <small>changer</small></button></span><div class="mx-step sm"><button data-mu="lst" data-k="${k}" data-f="r" data-d="-1" aria-label="Moins">−</button><input type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" data-li="r" data-k="${k}" value="${x.r}" aria-label="${sec(x) ? 'Secondes' : 'Répétitions'} pour ${esc(nm(x.ex))}"><button data-mu="lst" data-k="${k}" data-f="r" data-d="1" aria-label="Plus">+</button><em>${sec(x) ? 's' : 'reps'}</em></div></div>
   </div>
   <button class="p big" data-mu="lok" data-k="${k}">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 20)} Série ${x.sets.length + 1} faite</button></div>`).join('')}
@@ -707,7 +712,7 @@ function libEnd() {
  L.ex.forEach(x => { if (!x.sets.length) return; const rs = x.sets.map(s => s.r), ks = x.sets.map(s => s.kg || 0);
   const bi = x.sets.reduce((b, s, j) => (x.u !== 's' && e1rm(s.kg, s.r) > e1rm(x.sets[b].kg, x.sets[b].r)) || (x.u === 's' && s.r > x.sets[b].r) ? j : b, 0), bs = x.sets[bi];
   if (x.u !== 's' && bs.kg) { const ob = best(x.ex); if (ob && e1rm(bs.kg, bs.r) > ob) rec = `Nouveau record sur ${nm(x.ex)} : max estimé ${kg(e1rm(bs.kg, bs.r))} kg`; }
-  ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', sid, o: n, ...(dur ? { dur } : {}), ...(x.u ? { u: x.u } : {}), ...(x.note?.trim() ? { note: x.note.trim().slice(0, 300) } : {}) }; n++; });
+  ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', sid, o: n, ...(x.pb ? { pb: 1 } : {}), ...(dur ? { dur } : {}), ...(x.u ? { u: x.u } : {}), ...(x.note?.trim() ? { note: x.note.trim().slice(0, 300) } : {}) }; n++; });
  if (!n) return toast('Note au moins une série');
  set(ops); libSave(null); stopRest(); window.FB?.go('done'); MV = 'libre'; toast(rec || `Séance enregistrée${D !== today() ? ' au ' + fdc(D) : ''} · ${n} exercice${n > 1 ? 's' : ''}`);
 }
@@ -990,6 +995,7 @@ document.addEventListener('click', e => {
   case 'lst': { const L = LIB(), k = +b.dataset.k, x = L?.ex[k]; if (!x) break; const f = b.dataset.f, d = +b.dataset.d;
    x[f] = f === 'kg' ? Math.max(0, Math.round((num(x.kg) + d * LSTEP()) * 100) / 100) : Math.max(0, Math.round(num(x.r)) + d * (x.u === 's' ? 5 : 1)); libSave(L);
    const i = document.querySelector(`[data-li="${f}"][data-k="${k}"]`); if (i) i.value = f === 'kg' ? kg(x.kg) : x.r; break; }
+  case 'lpb': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; if (b.dataset.v === '1') x.pb = 1; else delete x.pb; libSave(L); rr(); break; }
   case 'lunit': { const L = LIB(), x = L?.ex[+b.dataset.k]; if (!x) break; x.u = x.u === 's' ? undefined : 's'; x.r = x.u === 's' ? 30 : 10; libSave(L); rr(); break; }
   case 'lok': { const L = LIB(), k = +b.dataset.k, x = L?.ex[k]; if (!x) break; if (!num(x.r)) return toast(x.u === 's' ? 'Indique les secondes tenues' : 'Indique les reps faites');
    x.sets.push({ kg: num(x.kg), r: Math.round(num(x.r)) }); libSave(L); window.FB ? FB.go('set') : navigator.vibrate?.(30); startRest(restDef()); rr(); break; }
