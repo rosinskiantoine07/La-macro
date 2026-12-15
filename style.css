@@ -766,6 +766,11 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .mu-lx .mu-ln{display:block;font:700 var(--t-b)/1.25 var(--fd)}.mu-lx .mu-th{flex:none}
 .mu-ls{margin:10px 0 2px}.mu-ls .mu-h{padding:6px 0}.mu-ln2{color:var(--mut);font-size:var(--t-s);min-width:64px}
 .mu-le{display:grid;gap:8px;margin:12px 0}
+.mu-lnote{display:flex;align-items:flex-start;gap:10px;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--txt) 5%,transparent);border:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}
+.mu-lnote>span{flex:none;padding-top:3px;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.mu-lnote textarea{flex:1;min-width:0;min-height:26px;border:0;background:none;padding:2px 0;margin:0;resize:none;overflow:hidden;font:inherit;font-size:var(--t-s);line-height:1.4;color:var(--txt);box-shadow:none}
+.mu-lnote textarea:focus{outline:none}.mu-lnote:focus-within{border-color:var(--pri)}
+.mu-hn{display:block;font-style:italic;margin-top:2px}
 .mu-lf{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px}
 .mu-lf>span{font-size:var(--t-m)}.mu-lf>span small{display:block;color:var(--mut);font-size:var(--t-xs)}
 .mu-lf .mx-step.sm input{width:68px}
@@ -869,3 +874,25 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 /* Hors ligne : petite pastille discrète dans l'en-tête (les changements attendent le réseau) */
 .tf-offp{display:none;align-self:center;padding:3px 9px;border-radius:999px;font-size:var(--t-s,13px);font-weight:600;color:var(--warn,#8a5a00);background:color-mix(in srgb,var(--warn,#8a5a00) 14%,transparent)}
 html.tf-off .tf-offp{display:inline-flex}
+/* Muscu libre : mes séances, mes exercices, séance déjà faite */
+.mu-lpast{display:block;margin:12px auto 0;background:none;border:0;color:var(--pri);font-weight:600;font-size:var(--t-s);text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.mu-lh .mx-mh .mut{font-size:var(--t-s)}
+.mu-lsr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;padding:11px 0;color:var(--txt);min-height:56px}
+.mu-lsr:last-of-type{border-bottom:0}.mu-lsr>svg{flex:none;color:var(--mut)}
+.mu-lsr b{display:block;font-weight:600}.mu-lsr small{display:block;color:var(--mut);font-size:var(--t-s);margin-top:2px}
+.mu-lsd{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-content:center;text-align:center;background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
+.mu-lsd b{font:700 var(--t-b)/1 var(--fd)}.mu-lsd small{color:inherit!important;font-size:var(--t-xs)!important;margin:0!important}
+.mu-lbest{flex:none;text-align:right}.mu-lbest b{font:700 min(calc(22*var(--u)),30px)/1 var(--fd);font-variant-numeric:tabular-nums}.mu-lbest small{font-size:var(--t-xs)!important}
+.mu-lmore{margin-top:8px;width:100%}
+.mu-lhl{background:none;border:0;padding:0 2px;color:var(--pri);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px}
+.mu-ldate{flex-basis:100%;display:flex;align-items:center;gap:10px;font-size:var(--t-s);color:var(--mut);margin-top:10px}
+.mu-ldate input{width:auto;flex:1;padding:8px 10px}
+.mu-lhd{flex-wrap:wrap}
+.mu-lst{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:4px 0 12px}
+.mu-lst>div{padding:12px;border-radius:16px;background:color-mix(in srgb,var(--txt) 5%,transparent);border:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}
+.mu-lst b{display:block;font:700 min(calc(26*var(--u)),34px)/1 var(--fd);font-variant-numeric:tabular-nums}.mu-lst small{display:block;color:var(--mut);font-size:var(--t-xs);margin-top:4px}
+.mu-lnt{margin:0 0 12px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--pri) 8%,transparent);font-size:var(--t-s)}
+.mu-lnt span{display:block;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.mu-lsx .mu-h small{display:block}
+.mu-lh .mu-lsr .grow{min-width:0}.mu-lh .mu-lsr .grow>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mus .mx-dell{display:block;margin:14px auto 0;background:none;border:0;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
