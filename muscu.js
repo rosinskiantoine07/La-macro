@@ -62,6 +62,7 @@ const TPL = {
  b6sq: { name: 'Blocs 6 semaines · squat', ex: 'Squat', pct: 100, steps: B6, inc: 5, rnd: 2.5, perWeek: 1, info: '2 semaines de volume, 2 de force, 1 de pic, puis un record. Si tu le réussis, ton max monte de 5 kg.' },
  b6bp: { name: 'Blocs 6 semaines · développé couché', ex: 'Développé couché', pct: 100, steps: B6, inc: 2.5, rnd: 2.5, perWeek: 1, info: 'Même chemin vers un record au couché, +2,5 kg au max si réussi.' },
  b6dl: { name: 'Blocs 6 semaines · soulevé de terre', ex: 'Soulevé de terre', pct: 100, steps: B6, inc: 5, rnd: 2.5, perWeek: 1, info: 'Même chemin vers un record au soulevé de terre.' },
+ nadc: { name: 'Nael DC Force +', ex: 'Développé couché', pct: 90, steps: W4.slice(0, 3), inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle', info: '5+, 3+ puis 1+ au développé couché, sans séance légère. À la fin de chaque cycle, tout monte de 2,5 kg (107,5 → 110 sur le 5+).' },
  spsq: { name: 'Spécial squat 3 semaines (avancé)', ex: 'Squat', pct: 100, steps: SP(5), inc: 5, rnd: 2.5, perWeek: 4, info: '4 séances par semaine sur le squat seul, charges qui montent chaque semaine. Très dur : seulement si tu as déjà 1 an de squat régulier, et pas plus de 3 semaines.' },
  spbp: { name: 'Spécial couché 3 semaines (avancé)', ex: 'Développé couché', pct: 100, steps: SP(2.5), inc: 2.5, rnd: 1.25, perWeek: 4, info: '4 séances par semaine sur le couché seul. Échauffe bien les épaules, arrête si ça tire.' }
 };
@@ -744,6 +745,7 @@ const ACCS = {
 ACCS['Développé militaire'] = ACCS['Développé militaire barre'];
 const TPLG = [['v4', 'Vagues de 4 semaines', ['4 semaines', 'Intermédiaire', '1 séance/sem.'], 'Une séance lourde par semaine sur le mouvement choisi : 5 reps, puis 3, puis 1, puis une semaine légère. +5 kg à chaque cycle.'],
  ['b6', 'Blocs vers un record', ['6 semaines', 'Intermédiaire', '1 séance/sem.'], 'Volume, puis force, puis pic : tu finis par une tentative de record. Réussi, ton max monte.'],
+ ['na', 'Nael DC Force +', ['3 séances', 'Intermédiaire', '2 séances/sem.'], 'Développé couché : 5+, 3+ puis 1+ lourds, sans semaine légère. +2,5 kg à chaque cycle, tout seul.'],
  ['sp', 'Spécialisation', ['3 semaines', 'Avancé', '4 séances/sem.'], 'Un seul mouvement travaillé 4 fois par semaine. Très dur : seulement avec au moins 1 an de pratique régulière.']];
 let CY = { g: 'v4', ex: '' }, CYO = false, MV = '';
 document.addEventListener('toggle', e => { if (e.target?.classList?.contains('mu-cyc')) CYO = e.target.open; }, true);
