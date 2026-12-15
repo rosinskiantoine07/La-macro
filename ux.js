@@ -103,7 +103,9 @@ function journee() {
  const n = done.filter(Boolean).length;
  /* Manger */
  const pT = Math.round(st.T.p), pM = Math.round(st.t.p);
- const r1 = { ic: IC.meal, ok: st.manger, l: st.manger ? 'Bien mangé' : st.meals >= 2 ? 'Atteindre tes protéines' : 'Noter tes repas', s: `${pM} / ${pT} g de protéines · ${st.meals} repas noté${st.meals > 1 ? 's' : ''}`, b: 'Noter', a: 'jadd' };
+ const kT = Math.round(st.T.kcal), kM = Math.round(st.t.kcal), over = kM - kT;
+ const l1 = st.manger ? 'Bien mangé' : st.meals < 2 ? 'Noter tes repas' : !st.kOk ? { perdre: 'Rester sous ton objectif', prendre: 'Manger assez', garder: 'Rester proche de ton objectif' }[st.goal] : 'Atteindre tes protéines';
+ const r1 = { ic: IC.meal, ok: st.manger, l: l1, s: `${fmt(kM)} / ${fmt(kT)} kcal · ${pM} / ${pT} g de protéines`, b: 'Noter', a: 'jadd' };
  /* Bouger */
  let r2;
  const lt = mu?.lastToday?.(), td = mu?.today?.();
@@ -116,9 +118,11 @@ function journee() {
  /* Prendre soin : cuisine / courses / plats le bon jour, sinon l'eau */
  const r3 = so ? { ...so, ok: !!so.ok } : { ic: IC.water, ok: st.eau, l: st.eau ? 'Eau : objectif atteint' : 'Boire de l’eau', s: `${fr(st.w)} L sur ${fr(st.wg)} L`, b: '+ 0,5 L', a: 'jwater' };
  /* Phrase du coach */
- const nom = X.prenom?.() || '', left = X.left?.(), sg = h >= 15 && !st.manger ? X.sug?.() : null;
+ const nom = X.prenom?.() || '', left = X.left?.(), sg = h >= 15 && !st.protOk ? X.sug?.() : null;
  let say;
  if (n === 3) say = `<b>Journée réussie${nom ? ', ' + esc(nom) : ''}.</b> Tout est coché, profite de ta soirée.`;
+ else if (st.goal === 'perdre' && over > 80 && h >= 14) say = `<b>${fmt(over)} kcal au-dessus aujourd’hui.</b> Pas grave : c’est la moyenne de la semaine qui compte. Garde le dîner léger.`;
+ else if (st.goal === 'prendre' && h >= 17 && kT - kM > 300) say = `<b>Il te manque ${fmt(kT - kM)} kcal.</b> Pour prendre, il faut manger assez : ajoute une collation${sg ? ` (${esc(sg.q)} de ${esc(sg.name)})` : ', par exemple fromage blanc, flocons d’avoine et banane'}.`;
  else if (sg) say = `<b>Il te reste ${Math.round(left.p)} g de protéines.</b> Idée : ${esc(sg.q)} de ${esc(sg.name)}, +${sg.p} g.`;
  else if (!st.meals && h < 11) say = `<b>Bonjour${nom ? ' ' + esc(nom) : ''}.</b> ${n ? 'Bien commencé.' : 'Coche 2 cases sur 3 et c’est une journée réussie.'}`;
  else if (n >= 2) say = `<b>Journée réussie.</b> La dernière case, c’est du bonus.`;
@@ -130,7 +134,7 @@ function journee() {
  return `<section class="card tf-jr" aria-label="Ta journée">
  <div class="tf-jrh"><svg class="tf-jring" viewBox="0 0 62 62" role="img" aria-label="${n} case${n > 1 ? 's' : ''} sur 3"><circle class="t" cx="31" cy="31" r="26"/><circle class="v" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / 3)}"/><text x="31" y="36">${n}/3</text></svg>
  <div class="grow"><small>Ta journée<span class="tf-jpill">${pill}</span></small><p>${say}</p></div></div>
- ${sg && !st.manger ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
+ ${sg ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
  <ul class="tf-jl">${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><i class="tf-jck" aria-hidden="true">${r.ok ? svg(IC.check, 14) : ''}</i><span class="grow"><b>${esc(r.l)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span>${!r.ok && r.b ? `<button class="s" data-ux="${r.a}">${esc(r.b)}</button>` : r.ok ? '<span class="sr">fait</span>' : ''}</li>`).join('')}</ul>
  <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
  <small class="tf-jwt">${wtxt}</small></section>`;

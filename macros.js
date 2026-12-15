@@ -907,7 +907,7 @@ function sheetCmp() {
 
 /* ---------- Objectifs ---------- */
 const ACT = [[1.2, 'Peu actif (bureau, peu de marche)'], [1.375, 'Un peu de sport (1 à 3 fois par semaine)'], [1.55, 'Sport régulier (3 à 5 fois par semaine)'], [1.725, 'Sport presque tous les jours'], [1.9, 'Métier physique et sport']];
-const GOALS = [['cut', -0.2, 'Perdre du poids'], ['slow', -0.1, 'Perdre du poids en douceur'], ['keep', 0, 'Garder mon poids'], ['bulk', 0.1, 'Prendre du muscle']];
+const GOALS = [['cut', -0.2, 'Perdre du poids'], ['slow', -0.1, 'Perdre du poids en douceur'], ['keep', 0, 'Garder mon poids'], ['bulk', 0.1, 'Prendre du muscle ou du poids']];
 const SPLITS = [['auto', 'Conseillé (le plus simple)'], ['bal', 'Équilibré'], ['hp', 'Plus de protéines'], ['low', 'Moins de féculents et de sucre'], ['custom', 'Je choisis mes grammes']];
 function compute(p, fixed) {
  const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'h' ? 5 : -161), tdee = bmr * p.act;
@@ -1709,8 +1709,12 @@ function jourStat(d) {
  const seance = !!window.MU?.logsOn?.(d), sport = seance || stravaOf(d).reduce((x, v) => x + (+v.dur || 0), 0) >= 20 * 60 || num(a?.ex) >= 30, pas = num(a?.steps) >= G;
  const repos = !sport && tr.length > 0 && tr.length < 7 && !tr.includes(parseYmd(d).getDay());
  const eau = waterOf(dd) >= waterGoal() - 1e-9;
- const manger = meals >= 2 && t.p >= T.p * 0.9;
- return { manger, bouger: sport || pas || repos, eau, seance, sport, pas, repos, meals, t, T, steps: a?.steps !== undefined ? num(a.steps) : null, G, w: waterOf(dd), wg: waterGoal() };
+ /* Manger selon le but : perdre = rester sous l'objectif ; prendre = manger assez ; garder = à ±10 %.
+    Protéines : 90 % pour qui fait de la muscu ou veut prendre du muscle, 75 % sinon. */
+ const goal = { cut: 'perdre', slow: 'perdre', bulk: 'prendre' }[P()?.goal] || 'garder', mus = goal === 'prendre' || (window.UX?.has?.('muscu') ?? true);
+ const protOk = t.p >= T.p * (mus ? 0.9 : 0.75), kOk = goal === 'perdre' ? t.kcal <= T.kcal * 1.05 : goal === 'prendre' ? t.kcal >= T.kcal * 0.9 : Math.abs(t.kcal - T.kcal) <= T.kcal * 0.1;
+ const manger = meals >= 2 && protOk && kOk;
+ return { manger, goal, protOk, kOk, mus, bouger: sport || pas || repos, eau, seance, sport, pas, repos, meals, t, T, steps: a?.steps !== undefined ? num(a.steps) : null, G, w: waterOf(dd), wg: waterGoal() };
 }
 const reussi = (s, alt) => [s.manger, s.bouger, alt === undefined ? s.eau : alt].filter(Boolean).length >= 2;
 const lundi = d => { const x = parseYmd(d), k = (x.getDay() + 6) % 7; return addDays(d, -k); };

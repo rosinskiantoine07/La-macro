@@ -36,7 +36,7 @@ async function fakeSupa(route) {
 }
 
 const E = (id, meal, kcal, p) => [id, meal, 'Plat ' + id, 100, kcal, p, 20, 10, {}];
-const good = d => ({ e: [E(d + 'a', 'b', 500, 35), E(d + 'b', 'l', 900, 60), E(d + 'c', 'd', 900, 60)], w: 2.5, u: 1 });
+const good = d => ({ e: [E(d + 'a', 'b', 500, 35), E(d + 'b', 'l', 900, 60), E(d + 'c', 'd', 1100, 60)], w: 2.5, u: 1 });
 const add = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const BASE = JSON.parse(JSON.stringify(DOC));
 (async () => {
@@ -80,7 +80,7 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Journée complète');
- { const { p, ctx, errs, txt } = await open('2026-12-15T21:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55), E('t3', 'd', 900, 70)], w: 2.5, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Squat', day: 'Jambes', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1 } } }; });
+ { const { p, ctx, errs, txt } = await open('2026-12-15T21:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55), E('t3', 'd', 1250, 70)], w: 2.5, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Squat', day: 'Jambes', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1 } } }; });
   const t = await txt();
   check('3/3 et « Journée réussie »', /3\/3/.test(t) && /Journée réussie/.test(t), t.slice(0, 120));
   check('2 jours réussis cette semaine (lundi + mardi)', (await p.$$('.tf-jw span.y')).length === 2);
@@ -90,6 +90,16 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  { const { ctx, errs, txt } = await open('2026-12-15T09:00:00', d => { for (let i = -7; i <= -1; i++) delete d.mxj.a[add('2026-12-15', i)]; d.mxj.a['2026-12-14'] = good('2026-12-14'); });
   const t = await txt();
   check('pas de semaine tenue : la pastille montre la semaine en cours', /1 \/ 4 jours cette semaine/.test(t), t);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ console.log('Selon le but : perdre, prendre');
+ { const { ctx, errs, txt } = await open('2026-12-15T20:00:00', d => { d.mxp.a.goal = 'cut'; d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 900, 50), E('t2', 'l', 1200, 60), E('t3', 'd', 800, 50)], w: 2, u: 1 }; });
+  const t = await txt();
+  check('perdre, 300 kcal au-dessus : case non cochée, ton rassurant', /Rester sous ton objectif/.test(t) && /au-dessus aujourd’hui/.test(t) && /Pas grave/.test(t), t.slice(0, 200));
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ { const { ctx, errs, txt } = await open('2026-12-15T19:00:00', d => { d.mxp.a.goal = 'bulk'; d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 500, 40), E('t2', 'l', 900, 70)], w: 2, u: 1 }; });
+  const t = await txt();
+  check('prendre, 1 200 kcal manquantes le soir : « Manger assez » et idée de collation', /Manger assez/.test(t) && /Il te manque 1\u202f?.?200 kcal|Il te manque 1.200 kcal/.test(t), t.slice(0, 220));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  await b.close(); srv.close();
