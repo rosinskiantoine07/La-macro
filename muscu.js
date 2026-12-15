@@ -693,15 +693,18 @@ const fdc = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: '
 const perfTxt = e => e.kind === 'v' ? `${Math.round((e.dur || 0) / 60)} min` : e.ks ? setsTxt(e) : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}`;
 const nSets = e => e.rs?.length || e.sets || 1;
 let LALL = false;
+/* Mes séances / Mes exercices : repliés par défaut, on touche le titre pour les dévoiler (gardé sur l'appareil) */
+const LHO = () => { try { return JSON.parse(localStorage.getItem('tf_lhopen') || '{}'); } catch (e) { return {}; } };
+const lhHead = (k, t, n) => `<button class="mx-mh mu-lhh" data-mu="lhtog" data-v="${k}" aria-expanded="${!!LHO()[k]}"><h3>${t}</h3><span class="mut">${n}</span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
 function vLibHist() {
- const ss = libSessions(), ex = exList(logs().filter(e => e.kind !== 'v'));
+ const ss = libSessions(), ex = exList(logs().filter(e => e.kind !== 'v')), O = LHO();
  if (!ss.length && !ex.length) return '';
  const sh = LALL ? ss : ss.slice(0, 5);
- return `${ss.length ? `<div class="card mu-lh"><div class="mx-mh"><h3>Mes séances</h3><span class="mut">${ss.length}</span></div>
+ return `${ss.length ? `<div class="card mu-lh${O.s ? ' on' : ''}">${lhHead('s', 'Mes séances', ss.length)}${O.s ? `
  ${sh.map(x => `<button class="mu-lsr" data-mu="lsess" data-v="${esc(x.k)}"><span class="mu-lsd"><b>${new Date(x.d + 'T12:00').getDate()}</b><small>${esc(new Date(x.d + 'T12:00').toLocaleDateString('fr-FR', { month: 'short' }))}</small></span><span class="grow"><b>${x.nom ? esc(x.nom) : `${esc(x.es.map(e => nm(e.ex)).slice(0, 3).join(', '))}${x.es.length > 3 ? '…' : ''}`}</b><small>${x.es.length} exercice${x.es.length > 1 ? 's' : ''} · ${x.es.reduce((s, e) => s + nSets(e), 0)} séries${x.dur ? ` · ${x.dur} min` : ''}${x.eff ? ` · ${effTxt(x.eff)}` : ''}</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}
- ${ss.length > 5 ? `<button class="s mu-lmore" data-mu="lall">${LALL ? 'Voir moins' : `Voir les ${ss.length} séances`}</button>` : ''}</div>` : ''}
- ${ex.length ? `<div class="card mu-lh"><div class="mx-mh"><h3>Mes exercices</h3><span class="mut">${ex.length}</span></div>
- ${ex.map(x => { const es = logs().filter(e => e.kind !== 'v' && norm(e.ex) === norm(x)), b = best(x); return `<button class="mu-lsr" data-mu="lexh" data-v="${esc(x)}"><span class="grow"><b>${esc(nm(x))}</b><small>${es.length} fois · dernière ${esc(fdc(es[0].d))}</small></span>${b ? `<span class="mu-lbest"><b>${kg(b)}</b><small>max estimé</small></span>` : ''}${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`; }).join('')}</div>` : ''}`;
+ ${ss.length > 5 ? `<button class="s mu-lmore" data-mu="lall">${LALL ? 'Voir moins' : `Voir les ${ss.length} séances`}</button>` : ''}` : ''}</div>` : ''}
+ ${ex.length ? `<div class="card mu-lh${O.e ? ' on' : ''}">${lhHead('e', 'Mes exercices', ex.length)}${O.e ? `
+ ${ex.map(x => { const es = logs().filter(e => e.kind !== 'v' && norm(e.ex) === norm(x)), b = best(x); return `<button class="mu-lsr" data-mu="lexh" data-v="${esc(x)}"><span class="grow"><b>${esc(nm(x))}</b><small>${es.length} fois · dernière ${esc(fdc(es[0].d))}</small></span>${b ? `<span class="mu-lbest"><b>${kg(b)}</b><small>max estimé</small></span>` : ''}${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`; }).join('')}` : ''}</div>` : ''}`;
 }
 function libSessDraw() {
  const x = libSessions().find(z => z.k === SH.k); if (!x) return close();
@@ -1113,6 +1116,7 @@ document.addEventListener('click', e => {
   case 'lagain': { const ls = lastSess(); if (ls) ls.forEach(e => libAdd(e.ex)); rr(); break; }
   case 'lpast': { const L = { t0: Date.now(), ex: [], d: ymd(new Date(Date.now() - 864e5)) }; libSave(L); MV = 'libre'; rr(); toast('Choisis le jour, puis ajoute tes exercices'); break; }
   case 'lall': LALL = !LALL; rr(); break;
+  case 'lhtog': { const O = LHO(), k = b.dataset.v; O[k] = !O[k]; try { localStorage.setItem('tf_lhopen', JSON.stringify(O)); } catch (e) {} rr(); break; }
   case 'lsess': open({ mode: 'lsess', k: b.dataset.v }); break;
   case 'lexh': open(SH?.mode === 'lsess' ? { mode: 'lexh', ex: b.dataset.v, back: SH.k } : { mode: 'lexh', ex: b.dataset.v }); break;
   case 'lback': open({ mode: 'lsess', k: SH.back }); break;
