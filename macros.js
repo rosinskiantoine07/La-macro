@@ -1403,7 +1403,7 @@ async function iaCall(body, ms) {
 /* Demande au serveur (gratuit, sans photo) si le repas en photo est activé pour ce compte ; une fois activé, au plus toutes les 10 min */
 function iaEtat() {
  if (Date.now() - iaT < (iaOk() ? 6e5 : 15e3)) return; iaT = Date.now(); // pas encore activé : on redemande vite (clé tout juste ajoutée)
- iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste, why: !j.actif ? 'cle' : !j.autorise ? 'compte' : '' }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if (was !== iaOk() && SH?.mode === 'add') drawSheet(); }).catch(e => { if (e.message === 'hors-ligne') iaT = 0; IA = { ...(IA || {}), actif: false, why: e.message }; if (SH?.mode === 'add') drawSheet(); });
+ const w0 = IA?.why; iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste, why: !j.actif ? 'cle' : !j.autorise ? 'compte' : '' }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if ((was !== iaOk() || w0 !== IA.why) && SH?.mode === 'add') drawSheet(); }).catch(e => { if (!MM()?.fn?.url) return; if (e.message === 'hors-ligne') iaT = 0; const was = IA?.why; IA = { ...(IA || {}), actif: false, why: e.message }; if (was !== e.message && SH?.mode === 'add') drawSheet(); });
 }
 async function iaImage(file) {
  const bmp = await createImageBitmap(file), sc = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
