@@ -1269,6 +1269,13 @@ document.addEventListener('input', e => {
 });
 
 window.MU = { _advice: x => advice(x), view, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+ /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
+ semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
+  const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));
+  const best = {}; w.forEach(e => { const k = nkey(e.ex), m = mx(e); if (m && (!best[k] || m > best[k].kg)) best[k] = { ex: e.ex, kg: m }; });
+  Object.entries(best).forEach(([k, x]) => { const av = Math.max(0, ...L.filter(e => e.d < a && nkey(e.ex) === k).map(mx)); if (av && x.kg > av) recs.push({ ex: x.ex, kg: x.kg, gain: Math.round((x.kg - av) * 10) / 10 }); });
+  const min = [...new Set(w.filter(e => e.dur).map(e => (e.sid || e.d + e.t) + '|' + e.dur))].reduce((s, k) => s + +k.split('|')[1], 0) / 60;
+  return { n: S.size, min: Math.round(min), recs: recs.sort((x, y) => y.gain - x.gain) }; },
  /* Pour « Ta journée » : séance libre en cours, ou séance du jour du programme (null si rien) */
  today: () => { try { if (!me()) return null; const LL = LIB(); if (LL) return { libre: true, n: 'Séance libre en cours', ex: LL.ex.length }; const r = RTN(); if (!r) return null; const d = DAY(r); return { n: d.n, ex: d.ex.length, min: Math.round(d.est / 60) }; } catch (e) { return null; } },
  lastToday: () => { const e = logs().find(x => x.d === today() && !x.imp); return e ? { n: e.nom || e.day || 'Séance', dur: e.dur } : null; },

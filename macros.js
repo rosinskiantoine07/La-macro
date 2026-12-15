@@ -606,8 +606,9 @@ function coachPlan(cd) {
  const r = compute({ ...p, weight: +lw || p.weight }, kcal);
  return { kcal, want, cur, t: { kcal, p: r.p, c: r.c, f: r.f } };
 }
-function vCoach() {
- if (day !== today() || !P()?.targets) return '';
+function vCoach(bilan) {
+ if (!bilan && (day !== today() || window.BL?.pending?.())) return ''; /* le dimanche soir et le lundi, le bilan passe dans « Ta semaine » */
+ if (!P()?.targets) return '';
  const c = P().coach || {}, since = c.last ? daysBetween(c.last, today()) : 99, cd = coachData();
  if (!cd.ok) {
   return ''; /* le coach se montre seulement quand son bilan est prêt */
@@ -616,7 +617,7 @@ function vCoach() {
   <div class="mx-bar" style="margin-top:8px"><i class="mx-f" style="width:${Math.min(100, (Math.min(cd.n, COACH_MIN_DAYS) / COACH_MIN_DAYS * 0.6 + Math.min(cd.ws, COACH_MIN_W) / COACH_MIN_W * 0.4) * 100)}%"></i></div></div>`;
  }
  const monday = new Date().getDay() === 1;
- if (!(since >= 7 && (monday || since >= 8 || !c.last))) return '';
+ if (bilan ? since < 6 : !(since >= 7 && (monday || since >= 8 || !c.last))) return '';
  const pl = coachPlan(cd), diff = pl.kcal - pl.cur;
  const why = diff === 0 ? 'Tu avances au bon rythme : on garde les mêmes objectifs.' : diff > 0 ? `Ta dépense réelle est plus haute que prévu : on remonte de ${fmt(diff)} kcal.` : `Ta dépense réelle est plus basse que prévu : on baisse de ${fmt(-diff)} kcal.`;
  return `<div class="card mx-coach"><div class="mx-mh"><h3>Bilan de la semaine</h3><span>coach</span></div>
@@ -1749,6 +1750,8 @@ window.MX = {
  /* meilleure idée pour finir ses protéines (aliments déjà mangés) */
  sug: () => { const t = totals(peek(today()).entries), T = targetsFor(today()), x = sugList(t, T)[0]; return x ? { id: x.f.id, name: x.f.name, g: r0(x.g), q: sugQty(x), p: r0(x.p), kcal: fmt(x.k) } : null; },
  prenom: () => (P()?.name || '').split(' ')[0],
+ /* Bilan de la semaine (bilan.js) : tendance du poids à une date, carte du coach si son bilan est prêt */
+ tendance: d => trendAt(trend(), d), coachCard: () => vCoach(true), goal: () => P()?.goal || 'keep',
  /* Loi de Hick : les repas favoris du moment, en tête de la fiche « Ajouter » (bouton +) */
  habituels: () => { const k = mealNow(); return { k, nom: MN[k], L: sortMeals(Object.entries(X.meals || {}), k).slice(0, 3).map(([id, m]) => ({ id, name: m.name, kcal: fmt(totals(m.items).kcal) })) }; },
  useFav: id => { day = today(); useMeal(id, mealNow()); window.FB?.go?.('set'); },

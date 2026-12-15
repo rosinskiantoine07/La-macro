@@ -102,6 +102,23 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   check('prendre, 1 200 kcal manquantes le soir : « Manger assez » et idée de collation', /Manger assez/.test(t) && /Il te manque 1\u202f?.?200 kcal|Il te manque 1.200 kcal/.test(t), t.slice(0, 220));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
+ console.log('Bilan du lundi : Ta semaine en 30 secondes');
+ { const { p, ctx, errs } = await open('2026-12-21T08:30:00', d => { ['2026-12-15', '2026-12-16', '2026-12-18'].forEach(x => d.mxj.a[x] = good(x));
+   d.mxml = { a: { s0: { d: '2026-12-08', t: '12:00', ex: 'Développé couché', kg: 80, reps: 8, sid: 'z0' }, s1: { d: '2026-12-15', t: '12:10', ex: 'Développé couché', kg: 82.5, reps: 6, sid: 'z1', dur: 3000 }, s3: { d: '2026-12-18', t: '18:00', ex: 'Squat', kg: 100, reps: 6, sid: 'z2', dur: 2700 } } }; });
+  check('la carte du bilan est en haut le lundi', !!(await p.$('.tf-blc')));
+  await p.click('[data-bl=open]'); await p.waitForTimeout(500);
+  const s = async i => (await p.textContent(`#blk .bl-s:nth-child(${i})`)).replace(/\s+/g, ' ');
+  check('écran 1 : jours réussis et semaine tenue', /4 jours réussis/.test(await s(1)) && /Semaine tenue/.test(await s(1)), await s(1));
+  check('écran 2 : moyenne des calories et jours de protéines', /kcal \/ jour/.test(await s(2)) && /Protéines atteintes \d jours? sur 7/.test(await s(2)));
+  check('écran 3 : 2 séances et record au développé couché (+2,5)', /2 séances/.test(await s(3)) && /Développé couché.*82,5 kg.*\+2,5/.test(await s(3)), await s(3));
+  for (let i = 0; i < 3; i++) { await p.click('[data-bl=next]'); await p.waitForTimeout(500); }
+  check('dernier écran : bouton « Préparer ma semaine »', !!(await p.$('#blk [data-bl=prep]')));
+  await p.click('[data-bl=close]'); await p.waitForTimeout(300);
+  check('vu : la carte disparaît', !(await p.$('.tf-blc')));
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ { const { p, ctx } = await open('2026-12-16T18:00:00');
+  check('un mercredi : pas de bilan', !(await p.$('.tf-blc'))); await ctx.close(); }
+
  await b.close(); srv.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

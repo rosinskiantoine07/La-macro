@@ -139,7 +139,7 @@ function journee() {
  <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
  <small class="tf-jwt">${wtxt}</small></section>`;
 }
-function jour() { const j = journee(); return butCard() + (j || nextCard()); }
+function jour() { const j = journee(); return butCard() + (window.BL?.card?.() || '') + (j || nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="uxm" role="dialog" aria-modal="true" aria-labelledby="uxt"><div class="sheet" id="uxs"></div></div>');
