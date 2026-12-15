@@ -28,6 +28,8 @@ const BAR = 20, PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 const INC = x => { let sm = false; try { sm = JSON.parse(localStorage.getItem('tf_prefs') || '{}').petits; } catch (e) {} return sm && x.inc >= 2.5 ? x.inc / 2 : x.inc; };
 const rnd = (x, r) => Math.round(x / (r || 2.5)) * (r || 2.5);
 const loadOf = (p, i) => rnd(p.ref * (p.steps[i]?.pct || 0) / 100, p.rnd);
+/* Fin de cycle : la référence monte pour que la 1re séance prenne « + kg par cycle » (107,5 -> 110), les autres suivent */
+const nextRef = p => Math.round((p.ref + (p.inc || 0) * 100 / (p.steps[0]?.pct || 100)) * 100) / 100;
 // max estimé (Epley) : 100 kg × 6 reps ≈ 120 kg
 const e1rm = (k, r) => !k || !r ? 0 : r <= 1 ? k : Math.round(k * (1 + r / 30) * 2) / 2;
 function plates(total) {
@@ -778,7 +780,7 @@ function vSession(p) {
   <input inputmode="numeric" aria-label="Séries" data-mi="as" data-id="${p.id}" data-k="${k}" value="${esc(x.sets)}"><span>×</span><input inputmode="numeric" aria-label="Reps" data-mi="ar" data-id="${p.id}" data-k="${k}" value="${esc(x.reps)}"><span>à</span><input inputmode="decimal" aria-label="Kilos" data-mi="ak" data-id="${p.id}" data-k="${k}" value="${esc(show(x.kg ?? ''))}"></div>`; }).join('')}</div>` : ''}
  <button class="s mu-fit" data-mu="fitcyc" data-id="${p.id}" ${num(d.kg) && Math.abs(num(d.kg) - load) >= 0.01 ? '' : 'hidden'}>Recalculer tout le cycle à partir de ${kg(num(d.kg))} kg</button>
  <button class="p big" data-mu="done" data-id="${p.id}">Valider la séance</button>
- <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.ref + (p.up === 'cycle' || res.concat(true).every(Boolean) ? p.inc : 0) }, 0) : loadOf(p, nx))} kg${nx === 0 ? (p.up === 'cycle' ? ' (nouveau cycle)' : ' (nouveau cycle si tout est réussi)') : ''}</p>
+ <p class="mut mu-next">Ensuite : ${esc(p.steps[nx].l)} · ${p.steps[nx].reps} × ${kg(nx === 0 && p.i === p.steps.length - 1 ? loadOf({ ...p, ref: p.up === 'cycle' || res.concat(true).every(Boolean) ? nextRef(p) : p.ref }, 0) : loadOf(p, nx))} kg${nx === 0 ? (p.up === 'cycle' ? ' (nouveau cycle)' : ' (nouveau cycle si tout est réussi)') : ''}</p>
  ${(p.fails || 0) >= 2 ? `<div class="ban w" style="margin:10px 0 0">Deux cycles ratés d’affilée : baisse la référence de 10 % pour repartir. <button class="s" data-mu="deload" data-id="${p.id}" style="margin-top:8px">Baisser à ${kg(rnd(p.ref * 0.9, 0.5))} kg</button></div>` : ''}
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="edit" data-id="${p.id}">${ico(I.edit, 15)} Modifier le cycle</button><button class="s" data-mu="share" data-id="${p.id}">${ico(I.share, 15)} Partager</button>${undo ? `<button class="s" data-mu="undo" data-id="${p.id}">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}</div>
 </div>`;
@@ -830,7 +832,7 @@ function validate(id) {
  let res = [...(p.res || []), ok], i = p.i + 1, cyc = p.cyc || 1, ref = p.ref, fails = p.fails || 0, msg = ok ? 'Séance validée' : `Séance notée : ${R}/${st.reps} reps`;
  if (i >= p.steps.length) {
   i = 0; cyc++;
-  if (p.up === 'cycle' || res.every(Boolean)) { ref = Math.round((ref + p.inc) * 100) / 100; fails = 0; msg = `Cycle terminé ! Nouvelle référence : ${kg(ref)} kg`; }
+  if (p.up === 'cycle' || res.every(Boolean)) { ref = nextRef(p); fails = 0; msg = `Cycle terminé ! Nouvelle référence : ${kg(ref)} kg`; }
   else { fails++; msg = 'Cycle incomplet : on le refait avec la même charge'; }
   res = [];
  }
@@ -912,6 +914,7 @@ function draw() {
  <p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Dans l’ordre où tu les fais. Change une charge : toutes les autres suivent. La croix retire une séance (la séance légère par exemple).</p><div class="mu-st mu-sth"><span>Nom</span><span>% réf.</span><span>Reps</span><span>Charge</span><span></span></div>
  ${p.steps.map((s, k) => `<div class="mu-st"><input data-sk="${k}" data-sf2="l" value="${esc(s.l)}" aria-label="Nom de la séance ${k + 1}"><input inputmode="decimal" data-sk="${k}" data-sf2="pct" value="${esc(s.pct)}" aria-label="Pourcentage de la référence"><input inputmode="numeric" data-sk="${k}" data-sf2="reps" value="${esc(s.reps)}" aria-label="Reps visées"><input inputmode="decimal" data-skg="${k}" value="${p.ref && s.pct ? kg(loadOf(p, k)) : ''}" placeholder="kg" aria-label="Charge en kilos de ${esc(s.l)}"><button class="s" data-mu="delstep" data-k="${k}" aria-label="Retirer ${esc(s.l)}" ${p.steps.length < 2 ? 'disabled' : ''}>${ico(I.x, 14)}</button></div>`).join('')}
  <button class="s" data-mu="addstep">${ico(I.plus, 14)} Ajouter une séance</button>
+ <p class="mut mu-nxc" style="font-size:var(--t-s);margin:10px 0 0">${nxcTxt(p)}</p>
  <div class="mu-3" style="margin-top:14px"><label class="mu-f">+ kg par cycle<input inputmode="decimal" data-pf="inc" value="${esc(kg(p.inc))}"></label><label class="mu-f">Arrondi (kg)<input inputmode="decimal" data-pf="rnd" value="${esc(kg(p.rnd))}"></label><label class="mu-f">Séances / sem.<input inputmode="numeric" data-pf="perWeek" value="${esc(p.perWeek)}"></label></div>
  <label class="mu-f">Monter la charge<select data-pf="up"><option value="ok" ${p.up !== 'cycle' ? 'selected' : ''}>Seulement si toutes les séances sont réussies</option><option value="cycle" ${p.up === 'cycle' ? 'selected' : ''}>À chaque cycle terminé</option></select></label>
  <h4 class="mu-h4">Exercices complémentaires</h4>
@@ -922,6 +925,8 @@ ${(() => { const have = new Set((p.acc || []).map(a => a.ex)), L = (ACCS[p.ex] |
  <button class="p big" data-mu="saveprog" style="margin-top:16px">${SH.isNew ? 'Créer le cycle' : 'Enregistrer'}</button>
  ${SH.isNew ? '' : '<button class="big mu-rm" data-mu="rmprog">Supprimer ce cycle</button>'}`;
 }
+/* Aperçu du cycle suivant : pas besoin d'ajouter les semaines à la main, l'appli recommence le cycle avec les charges montées */
+const nxcTxt = p => p.ref && p.steps.length ? `Cycle suivant, tout seul (inutile d’ajouter les semaines) : ${p.steps.map((s, k) => kg(loadOf({ ...p, ref: nextRef(p) }, k))).join(' · ')} kg${p.up === 'cycle' ? '' : ', si tout est réussi'}.` : '';
 function readProg() {
  const p = SH.p, el = $('#mus');
  el.querySelectorAll('[data-pf]').forEach(i => { const f = i.dataset.pf; p[f] = ['name', 'ex', 'up'].includes(f) ? i.value.trim() : num(i.value); });
@@ -1087,6 +1092,7 @@ document.addEventListener('input', e => {
   if (t.dataset.skg) { const pc = num(el.querySelector(`[data-sk="${t.dataset.skg}"][data-sf2="pct"]`)?.value), K = num(t.value); if (!K || !pc) return; R.value = kg(Math.round(K * 10000 / pc) / 100); }
   const ref = num(R.value);
   el.querySelectorAll('[data-skg]').forEach(i => { if (i === t) return; const pc = num(el.querySelector(`[data-sk="${i.dataset.skg}"][data-sf2="pct"]`)?.value); i.value = ref && pc ? kg(rnd(ref * pc / 100, rd)) : ''; });
+  const N = el.querySelector('.mu-nxc'); if (N) { const P = { ...SH.p, ref, rnd: rd, inc: num(el.querySelector('[data-pf="inc"]')?.value), up: el.querySelector('[data-pf="up"]')?.value, steps: [...el.querySelectorAll('[data-skg]')].map(i => ({ pct: num(el.querySelector(`[data-sk="${i.dataset.skg}"][data-sf2="pct"]`)?.value) })) }; N.textContent = nxcTxt(P); }
  }
 });
 
