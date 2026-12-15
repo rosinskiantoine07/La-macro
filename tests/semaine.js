@@ -80,6 +80,12 @@ async function fakeSupa(route) {
  for (const k of ks) { await p.click(`#app [data-rp=chk][data-k="${k}"]`); await p.waitForTimeout(150); }
  await p.waitForTimeout(300);
  check('articles cochés enregistrés', Object.keys(DOC.data.mxlc?.[wk] || {}).length >= 3, JSON.stringify(DOC.data.mxlc));
+ check('plus de liens vers les sites de drive, seulement « Partager la liste »', !(await p.$('[data-rp=drive]')) && !/Faire mes courses en drive/.test(await txt()) && !!(await p.$('#app [data-rp=share]')));
+ // un autre téléphone du foyer ajoute un article (le direct est coupé dans ce test : relecture de secours)
+ DOC.data.mxl = { ...(DOC.data.mxl || {}), zz1: { n: 'Papier cuisson', q: '' } }; DOC.rev++;
+ const tA = Date.now(); await p.waitForFunction(() => /Papier cuisson/.test(document.querySelector('#app')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+ const dA = Date.now() - tA; check('article ajouté par un autre membre du foyer : visible en moins de 12 s même sans le direct', /Papier cuisson/.test(await txt()) && dA < 12000, dA + ' ms');
+ delete DOC.data.mxl.zz1; DOC.rev++;
 
  console.log('3. Cuisiner avec le plan de cuisson');
  await tab('repas');
