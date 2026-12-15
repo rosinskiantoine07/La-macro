@@ -558,6 +558,24 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('haltères : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Muscu libre : recherche par muscle');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(async () => {
+   MX.ready = () => true; MM.rerender = () => { document.getElementById('app').innerHTML = MU.view(); }; localStorage.clear(); MM.S.mxml = { a: {} };
+   const q = s => document.querySelector(s), w = () => new Promise(r => setTimeout(r, 60)), o = {};
+   MM.rerender(); q('[data-mu=mv][data-v=libre]').click(); q('[data-mu=lpick]').click(); await w();
+   const look = async t => { const i = q('[data-lq]'); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); await w(); return [...document.querySelectorAll('#mulpl [data-mu=ladd]:not(.mu-lnew)')].map(b => b.textContent.trim()); };
+   o.ep = await look('épaule'); o.h = q('#mulpl .mu-h4')?.textContent; o.pecs = await look('pecs'); o.fess = await look('fessiers'); o.abdo = await look('abdos'); o.dos = await look('dos');
+   o.nw = !!q('#mulpl .mu-lnew'); o.sq = await look('squat');
+   return o; });
+  check('« épaule » propose les exercices d’épaules', /Pour les épaules/.test(r.h) && ['Élévations latérales', 'Développé militaire', 'Oiseau haltères', 'Arnold press'].every(x => r.ep.includes(x)) && !r.ep.includes('Squat'), JSON.stringify(r.ep));
+  check('« pecs » propose développé couché, pompes, écarté', ['Développé couché', 'Pompes', 'Écarté poulie'].every(x => r.pecs.includes(x)), JSON.stringify(r.pecs));
+  check('« fessiers » et « abdos » marchent aussi', r.fess.some(x => /Hip thrust/.test(x)) && r.abdo.length >= 4, JSON.stringify([r.fess, r.abdo]));
+  check('« dos » propose tirage et rowing', r.dos.includes('Tirage vertical') && r.dos.includes('Rowing barre'), JSON.stringify(r.dos));
+  check('recherche par nom inchangée', r.sq[0] === 'Squat', JSON.stringify(r.sq));
+  check('recherche par muscle : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Plan de cuisson : minuteurs');
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'ux.js') });
