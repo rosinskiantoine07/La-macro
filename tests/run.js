@@ -276,6 +276,65 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('« poulet 150g », « 2cs » et « mayo light » reconnus', g(r[2], 'Blanc de poulet') === 150 && g(r[2], 'Yaourt grec 0 %') === 30 && g(r[2], 'Fromage râpé') === 30 && r[2].rows.some(y => /Mayonnaise/.test(y.n)), JSON.stringify(r[2].rows));
   await p.close(); }
 
+ console.log('Cycle de force : retirer une séance, charges qui suivent');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {};
+   const o = {}, q = s => document.querySelector(s), click = s => { if (!q(s)) throw new Error('absent ' + s); q(s).click(); }, typ = (s, v) => { const i = q(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+   draw(); click('[data-mu=mv][data-v=cycles]'); draw(); click('[data-mu=new]'); await w();
+   typ('[data-pf=max]', '120'); o.kg = [...document.querySelectorAll('[data-skg]')].map(i => i.value);
+   typ('[data-skg="0"]', '100'); o.kg2 = [...document.querySelectorAll('[data-skg]')].map(i => i.value); o.ref = q('[data-pf=ref]').value;
+   click('[data-mu=delstep][data-k="3"]'); await w(); o.n = document.querySelectorAll('[data-skg]').length;
+   click('[data-mu=saveprog]'); const P = Object.values(MM.S.mxm.a)[0]; o.steps = P.steps.map(s => s.l); o.ref2 = P.ref;
+   draw(); click('[data-mu=mv][data-v=seance]'); draw(); o.fitHidden = q('.mu-fit')?.hidden;
+   typ('[data-mi=kg]', '105'); o.fitShown = !q('.mu-fit').hidden; click('.mu-fit'); const P2 = Object.values(MM.S.mxm.a)[0]; o.load = q('.mu-load b').textContent;
+   o.next = q('.mu-next').textContent;
+   draw(); click('[data-mu=mv][data-v=cycles]'); draw(); q('[data-mu=cyg][data-v=na]')?.click(); draw(); o.na = q('.mu-cysum b')?.textContent; q('[data-mu=new]')?.click(); await w(); o.naSteps = [...document.querySelectorAll('[data-sf2=pct]')].map(i => i.value).join(','); q('[data-mu=close]')?.click(); draw(); click('[data-mu=mv][data-v=seance]');
+   MM.S.mxm.a = { c1: { id: 'c1', name: 'Couché', ex: 'Développé couché', max: 0, pct: 90, ref: 126.5, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '3+', pct: 90, reps: 3 }, { l: '1+', pct: 95, reps: 1 }], inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle', acc: [], i: 0, cyc: 1, res: [], fails: 0 } };
+   draw(); o.c1 = [...document.querySelectorAll('.mu-load b')].map(b => b.textContent)[0];
+   for (let n = 0; n < 3; n++) { draw(); click('[data-mu=done][data-id=c1]'); } draw();
+   o.c2 = [0, 1, 2].map(i => { MM.S.mxm.a.c1.i = i; draw(); return q('.mu-load b').textContent; });
+   MM.S.mxm.a.c1.i = 0; draw(); click('[data-mu=edit][data-id=c1]'); await w(); o.prev = q('.mu-nxc')?.textContent;
+   click('[data-mu=copyprog]'); await w(); const nI = q('[data-pf=name]'); nI.value = 'Nael DC Force +'; click('[data-mu=saveprog]'); o.copies = Object.values(MM.S.mxm.a).map(x => x.name);
+   return o; });
+  check('cycle : chaque séance montre sa charge', r.kg.length === 4 && r.kg.every(Boolean), JSON.stringify(r.kg));
+  check('cycle : changer la 1re charge recalcule les autres', r.kg2[0] === '100' && r.kg2[2] !== r.kg[2], JSON.stringify(r.kg2) + ' ref ' + r.ref);
+  check('cycle : la croix retire la séance légère', r.n === 3 && r.steps.length === 3 && !r.steps.some(l => /léger/.test(l)), JSON.stringify(r.steps));
+  check('séance : bouton « recalculer » seulement si la charge change', r.fitHidden === true && r.fitShown, `${r.fitHidden}/${r.fitShown}`);
+  check('séance : recalculer cale la séance sur la charge tapée', /105/.test(r.load), r.load + ' · ' + r.next);
+  check('cycle suivant : 5+ passe de 107,5 à 110 kg tout seul', r.c1 === '107,5' && r.c2[0] === '110', `${r.c1} -> ${JSON.stringify(r.c2)}`);
+  check('cycle suivant : 3+ et 1+ montent aussi', r.c2[1] === '117,5' && r.c2[2] === '122,5', JSON.stringify(r.c2));
+  check('fiche du cycle : aperçu du cycle suivant', /Cycle suivant.*112,5/.test(r.prev || ''), r.prev);
+  check('Nael DC Force + dans la liste des cycles, 85/90/95 sans semaine légère', r.na === 'Nael DC Force +' && r.naSteps === '85,90,95', `${r.na} ${r.naSteps}`);
+  check('copie d’un cycle sous un autre nom, l’original reste', r.copies.length === 2 && r.copies.includes('Nael DC Force +') && r.copies.includes('Couché'), JSON.stringify(r.copies));
+  check('cycle : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Programme de force : séance de départ qui pilote les autres, séance retirée');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
+   draw(); click('[data-mu=mv][data-v=progs]'); draw(); q('[data-mu=pkopen]')?.click(); draw();
+   click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); click('[data-mu=mv][data-v=seance]'); draw();
+   o.day1 = q('.mu-r h3').textContent; o.hint = q('.mu-link')?.textContent;
+   const k = q('[data-ri=kg][data-k="0"]'); k.value = '100'; k.dispatchEvent(new Event('input', { bubbles: true })); o.live = q('.mu-link').textContent;
+   k.dispatchEvent(new Event('change', { bubbles: true })); await w(); draw();
+   click('[data-mu=rskip]'); await w(); draw(); o.day2 = q('.mu-r h3').textContent; o.wedKg = q('[data-ri=kg][data-k="0"]').value; o.wedTxt = q('.mu-rx small').textContent;
+   click('[data-mu=rdelday]'); await w(); draw(); const R = MM.S.mxr.a; o.days = R.days.map(d => d.n); o.day3 = q('.mu-r h3').textContent; o.friKg = q('[data-ri=kg][data-k="0"]').value;
+   return o; });
+  check('force : la 1re séance dit que les autres suivent', /suivront|suivent/.test(r.hint || ''), r.hint);
+  check('force : en tapant 100 kg, léger et record se recalculent', /80 kg/.test(r.live) && /110 kg/.test(r.live), r.live);
+  check('force : la séance légère part de 80 kg', /léger/.test(r.day2) && r.wedKg === '80', `${r.day2} ${r.wedKg} ${r.wedTxt}`);
+  check('force : « Retirer cette séance » enlève la séance légère', r.days.length === 2 && !r.days.some(n => /léger/.test(n)) && /record/.test(r.day3), JSON.stringify(r.days) + ' ' + r.day3);
+  check('force : le record suit aussi (110 kg)', r.friKg === '110', r.friKg);
+  check('force : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
