@@ -282,7 +282,7 @@ const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some
 function plan(w) {
  const wk = w || weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), who: who.length ? who : ps.map(p => p.id) };
+ return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
 }
 const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
 
@@ -429,7 +429,7 @@ function view() {
    : !pl.d.every(id => pl.k.includes(id)) ? `<p class="mut" style="margin:12px 0 0">Coche « J’ai cuisiné » sur chaque plat prêt, ou lance le plan de cuisson.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="cookplan">Plan de cuisson</button><button class="grow" data-rp="etape" data-v="2">Revenir à Cuisiner</button></div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
   h += addCard();
-  h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
+  if (pl.j === 'fixe') h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
    return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir${so && soirF(pl, byId(so)) < 1 ? ` · léger, ${Math.round(byId(so).kcal * soirF(pl, byId(so)))} kcal` : ''}</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
   }).join('')}</details>`;
@@ -438,10 +438,12 @@ function view() {
  }
  h += plaisirCard();
  h += petitsCard(pl);
- h += `<details class="card tf-det" ${fo('reg')}><summary><h3>Réglages de la semaine</h3><span class="mut" style="font-size:var(--t-s)">${pl.c === 'both' ? 'midis et soirs' : 'midis'} · ${pl.who.length} pers.</span></summary>
+ h += `<details class="card tf-det" ${fo('reg')}><summary><h3>Réglages de la semaine</h3><span class="mut" style="font-size:var(--t-s)">${pl.c === 'both' ? 'midis et soirs' : 'midis'} · ${pl.j === 'choix' ? 'au choix' : 'jours fixes'} · ${pl.who.length} pers.</span></summary>
   <p class="tf-lab">Repas préparés à l’avance</p>
   <div class="seg" role="group" aria-label="Repas préparés"><button data-rp="c" data-v="midi" class="${pl.c === 'midi' ? 'on' : ''}" aria-pressed="${pl.c === 'midi'}">Midis (5)</button><button data-rp="c" data-v="both" class="${pl.c === 'both' ? 'on' : ''}" aria-pressed="${pl.c === 'both'}">Midis et soirs (10)</button></div>
   ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
+  <p class="tf-lab">Quel plat chaque jour ?</p><div class="seg" role="group" aria-label="Quel plat chaque jour"><button data-rp="jfix" data-v="choix" class="${pl.j === 'choix' ? 'on' : ''}" aria-pressed="${pl.j === 'choix'}">Au choix, le jour même</button><button data-rp="jfix" data-v="fixe" class="${pl.j === 'fixe' ? 'on' : ''}" aria-pressed="${pl.j === 'fixe'}">Jours fixes</button></div>
+  <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${pl.j === 'choix' ? 'Dans le journal, tu touches le plat que tu as envie de manger : la portion restante se met à jour.' : 'Chaque plat a ses jours, il arrive tout seul dans le journal.'}</p>
   ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
   ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); const g = Math.round(poidsCuit(d) * x / 10) * 10; return `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal · ≈ ${g} g, ${assiette(g, true)}`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
@@ -759,7 +761,7 @@ function openPick() {
 function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
-function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
+function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, j: pl.j, who: pl.who, ...ch }); }
 
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
@@ -790,6 +792,7 @@ document.addEventListener('click', async e => {
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
+ else if (a === 'jfix') setPlan({ j: b.dataset.v === 'fixe' ? 'fixe' : 'choix' });
  else if (a === 'col') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.col`]: b.dataset.v }); }
  else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'ptog') { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id, on = L.includes(id); m?.setMany?.({ [`mxpx.${wk}`]: on ? L.filter(x => x !== id) : [...L, id] }); if (!on) m?.toast?.(`Ajouté à la semaine : ${petitById(id)?.nom}`); setTimeout(() => $(`[data-rp=ptog][data-id="${id}"]`)?.focus(), 60); }
@@ -1057,7 +1060,19 @@ function journee() {
   <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Choisis tes petits-déj et collations de la semaine dans Repas : ils arrivent dans ta liste de courses.</p></details>`;
 }
 
-/* Plats du meal prep prévus aujourd'hui pour un profil (ajoutés tout seuls au journal) */
+/* Semaine d'un jour du journal (le lundi), comme curWeek : samedi et dimanche préparent la semaine suivante */
+function weekOf(ds) { const d = new Date(ds + 'T12:00'), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
+/* Plats préparés au choix : les plats de la semaine du jour donné, avec la portion de la personne pour ce repas
+   et le nombre de repas prévus (n). Le journal compte ce qui est déjà mangé pour afficher ce qui reste. */
+function platsJour(me, meal, ds) {
+ const wd = new Date(ds + 'T12:00').getDay(); if (!(wd >= 1 && wd <= 5)) return null;
+ const wk = weekOf(ds), pl = plan(wk), pf = profils().find(x => x.id === me); if (!pf || !pl.d.length || !pl.who.includes(me)) return null;
+ if (meal === 'd' && pl.c !== 'both') return null;
+ const sl = slots(pl), mon = new Date(wk + 'T12:00'), jours = [0, 1, 2, 3, 4].map(i => { const d = new Date(mon); d.setDate(d.getDate() + i); return ymd(d); });
+ return { wk, j: pl.j, jours, L: pl.d.map(id => { const d = byId(id), x = partOf(pf, d) * (meal === 'd' ? soirF(pl, d) : 1), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
+  return { id, nom: d.nom, n: sl.filter(y => y === id).length, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9), g: Math.round(poidsCuit(d) * x / 10) * 10 }; }) };
+}
+/* Plats du meal prep prévus aujourd'hui pour un profil (ajoutés tout seuls au journal en jours fixes) */
 function prevus(me) {
  const pl = plan(curWeek()), wd = new Date().getDay(); if (!(wd >= 1 && wd <= 5) || !pl.who.includes(me) || !pl.d.length) return [];
  const sl = slots(pl), i = wd - 1, pf = profils().find(x => x.id === me); if (!pf) return [];
@@ -1174,5 +1189,5 @@ function plzList() {
   <ul class="tf-lib">${PLAISIR.map(d => { const no = refus(d, who), on = x?.id === d.id; return `<li><button data-rp="plzopen" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal.toLocaleString('fr-FR')} kcal la portion · ${svg(IC.clock, 14)} ${d.min} min</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
  $('#rpm [data-rp=close]')?.focus();
 }
-window.RP = { PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
