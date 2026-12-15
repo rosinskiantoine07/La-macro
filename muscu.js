@@ -203,7 +203,32 @@ let PK = { g: 'h', n: 3, eq: 'salle', open: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
 function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
-function advice(x) {
+/* Programmes de force : un même mouvement a plusieurs types de séance (volume, léger, record...). La première séance du programme
+   où il apparaît sert de départ : les autres types en découlent (léger = 80 %, record = 110 %...). Changer la charge de départ
+   (tapée dans la séance, ou validée) recalcule donc toutes les autres. r.base.<mouvement> = { kg, at } = dernière charge de départ tapée. */
+const KR = { vol: 1, leg: 0.8, rec: 1.1, lourd: 1, moyen: 0.85, leger: 0.7 };
+const KN = { vol: 'volume', leg: 'léger', rec: 'record', lourd: 'lourd', moyen: 'moyen', leger: 'léger' };
+const nkey = ex => norm(ex).replace(/[.\s]+/g, '_');
+function refOf(ex, r = RTN()) {
+ if (!r?.days) return null; let d0 = -1, x0 = null;
+ r.days.some((d, i) => { const x = d.ex.find(y => norm(y.ex) === norm(ex) && y.k); if (x) { d0 = i; x0 = x; } return !!x; });
+ return x0 && KR[x0.k] ? { k: x0.k, day: d0, n: plain(r.days[d0].n).split(' · ')[0] } : null;
+}
+function startKg(ex, r = RTN()) {
+ const R = refOf(ex, r); if (!R) return null; const l = lastRt(ex, R.k), b = r.base?.[nkey(ex)];
+ const lt = l ? `${l.d}T${l.t || '00:00'}` : '';
+ if (b && b.kg && b.at > lt) return { ...R, kg: b.kg };
+ return num(l?.kg) ? { ...R, kg: num(l.kg) } : null;
+}
+function derived(x) {
+ if (!x.k || !KR[x.k] || !x.inc) return null; const S0 = startKg(x.ex); if (!S0 || S0.k === x.k) return null;
+ return { kg: rnd(S0.kg * KR[x.k] / KR[S0.k], INC(x) || 2.5), from: S0 };
+}
+function advice(x, own) {
+ const dv = !own && derived(x); if (dv) { const l0 = lastRt(x.ex, x.k);
+  return { kg: dv.kg, txt: `${l0 ? `Dernière fois : ${l0.rs.join(', ')}${l0.kg ? ` à ${kg(l0.kg)} kg` : ''}. ` : ''}Calculé depuis ${dv.from.n} (${kg(dv.from.kg)} kg) : ${Math.round(KR[x.k] / KR[dv.from.k] * 100)} %.` }; }
+ if (!own && x.k && x.inc) { const r = RTN(), R = refOf(x.ex, r), b = r?.base?.[nkey(x.ex)], l1 = lastRt(x.ex, x.k);
+  if (R && R.k === x.k && b && b.kg && b.at > (l1 ? `${l1.d}T${l1.t || '00:00'}` : '')) return { kg: b.kg, txt: `Charge de départ : ${kg(b.kg)} kg. Les autres séances suivent.` }; }
  const l = lastRt(x.ex, x.k); if (!l) return { kg: '', txt: '', first: 1 };
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
@@ -498,6 +523,15 @@ function guideNext(rest) {
  if (rest) startRest(x.r); guideSet(); guideDraw();
 }
 
+/* Sous la charge de départ : les charges des autres séances, recalculées en direct */
+function linked(r, x, k) {
+ const R = x.k && x.inc && refOf(x.ex, r); if (!R || R.k !== x.k || R.day !== r.i) return '';
+ const o = []; r.days.forEach((d, i) => d.ex.forEach(y => { if (norm(y.ex) === norm(x.ex) && y.k && y.k !== x.k && KR[y.k] && !o.some(z => z.k === y.k)) o.push({ k: y.k, n: plain(d.n).split(' · ')[0], inc: INC(y) || 2.5 }); }));
+ if (!o.length) return '';
+ const q = rdraft(r).ex[k], base = num(q.kg) || num(startKg(x.ex, r)?.kg);
+ return `<p class="mut mu-link" data-lk="${k}" data-o='${esc(JSON.stringify(o.map(z => [z.n, KR[z.k] / KR[x.k], z.inc, KN[z.k]])))}'>${linkTxt(base, o.map(z => [z.n, KR[z.k] / KR[x.k], z.inc, KN[z.k]]))}</p>`;
+}
+const linkTxt = (base, o) => base ? `Les autres séances suivent : ${o.map(([n, f, inc, l]) => `${esc(n)} (${l}) ${kg(rnd(base * f, inc))} kg`).join(' · ')}` : 'Mets ta charge ici : les autres séances la suivront.';
 function vRoutine(r) {
  const day = DAY(r), dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[(r.i + 1) % r.days.length];
  return `<div class="card mu-s mu-r"><div class="mu-top">
@@ -512,10 +546,10 @@ function vRoutine(r) {
  ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : choisis une charge qui rend les 2 dernières reps dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
   <div class="row" style="align-items:flex-start">${fig(x.ex, 44, true) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, true)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
-  <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div></div>`; }).join('')}
+  <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div>${linked(r, x, k)}</div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
- <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button><button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
+ <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button>${r.days.length > 1 ? '<button class="s" data-mu="rdelday">Retirer cette séance du programme</button>' : ''}<button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
 </div>`;
 }
 function vPicker(has) {
@@ -539,7 +573,7 @@ function rValidate() {
  day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
   const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
- ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, undo: { i: r.i, ids, d: D } };
+ ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, base: {}, undo: { i: r.i, ids, d: D } };
  set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
@@ -1006,6 +1040,10 @@ document.addEventListener('click', e => {
    delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
   case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, undo: null }; set(o); toast('Validation annulée'); break; }
+  case 'rdelday': { const r = RTN(); if (!r || r.days.length < 2) break; const k = r.i, was = r, days = r.days.filter((_, i) => i !== k), v = {};
+   Object.entries(r.v || {}).forEach(([i, x]) => { i = +i; if (i !== k) v[i > k ? i - 1 : i] = x; });
+   set({ [`mxr.${me()}`]: { ...r, days, v, i: k % days.length, undo: null } }); Object.keys(RD).forEach(x => delete RD[x]);
+   MM()?.toast?.(`${plain(r.days[k].n)} retirée du programme`, { label: 'Annuler', fn: () => { set({ [`mxr.${me()}`]: was }); Object.keys(RD).forEach(x => delete RD[x]); rr(); } }); break; }
   case 'rstop': if (confirm('Arrêter ce programme ? Tes perfs restent dans l’historique.')) set({ [`mxr.${me()}`]: undefined }); break;
   case 'rshare': { const r = RTN(); if (r) rShare(r); break; }
   case 'impno': impDone(); rr(); break;
@@ -1026,7 +1064,7 @@ document.addEventListener('input', e => {
  const t = e.target;
  /* Séance guidée : poids et reps tapés au clavier (virgule ou point acceptés, 22,5) */
  if (t.dataset.gi && GD) { if (t.dataset.gi === 'kg') { t.value = t.value.replace(/[^0-9.,]/g, '').replace('.', ','); GD.kg = Math.min(999, Math.round(num(t.value) * 100) / 100); } else { t.value = t.value.replace(/\D/g, '').slice(0, 4); GD.reps = parseInt(t.value, 10) || 0; } t.style.width = gw(t.value); return; }
- if (t.dataset.ri) { const r = RTN(); if (!r) return; const q = rdraft(r).ex[+t.dataset.k]; if (!q) return; if (t.dataset.ri === 'kg') q.kg = t.value; else q.rs[+t.dataset.j] = t.value; return; }
+ if (t.dataset.ri) { const r = RTN(); if (!r) return; const q = rdraft(r).ex[+t.dataset.k]; if (!q) return; if (t.dataset.ri === 'kg') { q.kg = t.value; const L = document.querySelector(`.mu-link[data-lk="${t.dataset.k}"]`); if (L) L.innerHTML = linkTxt(num(t.value), JSON.parse(L.dataset.o)); } else q.rs[+t.dataset.j] = t.value; return; }
  if (t.dataset.mi) {
   const p = prog(t.dataset.id); if (!p) return; const d = draftOf(p), f = t.dataset.mi;
   if (f === 'kg' || f === 'reps') d[f] = t.value;
@@ -1059,5 +1097,9 @@ window.MU = { _advice: x => advice(x), view, after: () => document.querySelector
 /* Champ de la séance guidée : tout sélectionner au toucher pour retaper direct, « OK » ferme le clavier, valeur remise au propre en sortant */
 document.addEventListener('focusin', e => { if (e.target.dataset?.gi || e.target.dataset?.li) setTimeout(() => e.target.select?.(), 0); });
 document.addEventListener('keydown', e => { if ((e.target.dataset?.gi || e.target.dataset?.li || e.target.dataset?.lq) && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+/* Charge de départ d'un programme de force tapée : gardée pour recalculer les autres séances */
+document.addEventListener('change', e => { const t = e.target; if (t.dataset?.ri !== 'kg') return; const r = RTN(), x = r && DAY(r).ex[+t.dataset.k], K = num(t.value);
+ if (!x?.k || !K) return; const R = refOf(x.ex, r); if (!R || R.k !== x.k || R.day !== r.i) return;
+ set({ [`mxr.${me()}`]: { ...r, base: { ...(r.base || {}), [nkey(x.ex)]: { kg: K, at: `${today()}T${hm()}` } } } }); });
 document.addEventListener('focusout', e => { const t = e.target; if (!t.dataset?.gi || !GD) return; t.value = t.dataset.gi === 'kg' ? kg(GD.kg) : GD.reps; t.style.width = gw(t.value); });
 })();
