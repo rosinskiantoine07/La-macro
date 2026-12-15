@@ -218,6 +218,37 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Mes collations (ajout à la main), sucré / salé, carrousels');
+ { const { p, errs } = await fresh();
+  await p.evaluate(() => { MM.rerender = () => { document.querySelector('#app').innerHTML = RP.view(); document.querySelector('#app details[data-fold=px]')?.setAttribute('open', ''); };
+   const sm = MM.setMany; MM.setMany = o => { sm(o); MM.rerender(); };
+   Object.assign(MX, { isToday: () => true, targetsToday: () => ({ kcal: 2400, p: 150 }) });
+   MM.S.mxp = { a: { name: 'Antoine', part: 'auto', targets: { kcal: 2400 }, col: 'sucre' } }; MM.S.mxmp = { [RP.weekKey()]: { d: [], c: 'midi' } }; MM.rerender(); });
+  const q = s => p.evaluate(s => document.querySelector(s)?.click(), s);
+  const r = await p.evaluate(() => ({ nb: RP.PETITS.filter(x => x.t === 'col').length, sucre: RP.PETITS.filter(x => x.t === 'col' && x.st === 'sucre').length, sale: RP.PETITS.filter(x => x.t === 'col' && x.st === 'sale').length, inconnu: RP.PETITS.flatMap(x => Object.keys(x.ing).filter(n => !RP.ING[n])) }));
+  check('au moins 30 idées de collations, sucrées et salées', r.nb >= 30 && r.sucre >= 12 && r.sale >= 12, JSON.stringify(r));
+  check('nouvelles collations : tous les ingrédients ont leurs valeurs', !r.inconnu.length, r.inconnu.join(', '));
+  await q('[data-rp=pxt][data-v=col]');
+  const c0 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, h: [...document.querySelectorAll('.tf-pxh')].map(x => x.textContent) }));
+  check('collations : rangées qui défilent (miennes, sucrées, salées)', c0.rows === 3 && /Mes collations/.test(c0.h[0]) && /sucrées/.test(c0.h[1]) && /salées/.test(c0.h[2]), JSON.stringify(c0));
+  await q('[data-rp=pxs][data-v=sale]');
+  const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
+  check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
+  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]'); await p.waitForTimeout(150);
+  await p.fill('#pxf-nom', 'Compote et 2 biscuits'); await p.fill('#pxf-k', '210'); await p.fill('#pxf-p', '3');
+  await q('[data-rp=pxsave]');
+  const c2 = await p.evaluate(() => { const wk = RP.weekKey(), first = document.querySelector('.tf-pxr .tf-pxc'); return { first: first?.textContent, on: first?.classList.contains('on'), sem: RP.petitsSem(wk).length, form: !!document.querySelector('.tf-pxf'), id: Object.keys(MM.S.mxpxu || {})[0] }; });
+  check('ma collation : enregistrée, en premier, choisie pour la semaine', /Compote et 2 biscuits/.test(c2.first || '') && /210/.test(c2.first) && c2.on && c2.sem === 1 && !c2.form, JSON.stringify(c2));
+  const j = await p.evaluate(() => [...document.createRange().createContextualFragment(RP.journee()).querySelectorAll('.tf-day-l li')].map(x => x.textContent).join(' | '));
+  check('ma collation : proposée dans la journée type', /Compote et 2 biscuits/.test(j), j);
+  const l = await p.evaluate(() => RP.restants());
+  check('ma collation : n’ajoute rien d’inconnu à la liste de courses', l === 0, l);
+  await q('[data-rp=pxdel]');
+  const c3 = await p.evaluate(() => ({ u: Object.keys(MM.S.mxpxu || {}).length, sem: RP.petitsSem(RP.weekKey()).length }));
+  check('ma collation : supprimée (et retirée de la semaine)', c3.u === 0 && c3.sem === 0, JSON.stringify(c3));
+  check('mes collations : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Rangement au placard');
  { const { p } = await fresh();
   const cas = { 'Frites allumettes McCain 1kg': 'congel', 'Pommes frites surgelées': 'congel', 'Glace vanille': 'congel', 'Mousse au chocolat': 'frigo', 'Céréales chocolat': 'placard', 'Papillotes chocolat': 'placard', 'Yaourt nature x8': 'frigo', 'Jambon cuit 4 tranches': 'frigo', 'Riz basmati 1kg': 'placard', 'Lait de coco': 'placard', 'Coca-Cola 1,5L': 'boissons', 'Jus d’orange': 'boissons', 'Thé vert': 'boissons', 'Eau minérale': 'boissons', 'Gel douche': 'hygiene', 'Eau de javel': 'hygiene', 'Piles AA': 'hygiene', 'Liquide vaisselle': 'hygiene', 'Croquettes chat': 'hygiene', 'Papier toilette': 'hygiene', 'Pâte à tartiner': 'placard', 'Crème fraîche épaisse': 'frigo', 'Gâteau au café': 'placard' };
