@@ -387,6 +387,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    for (let n = 0; n < 3; n++) { draw(); click('[data-mu=done][data-id=c1]'); } draw();
    o.c2 = [0, 1, 2].map(i => { MM.S.mxm.a.c1.i = i; draw(); return q('.mu-load b').textContent; });
    MM.S.mxm.a.c1.i = 0; draw(); click('[data-mu=edit][data-id=c1]'); await w(); o.prev = q('.mu-nxc')?.textContent;
+   click('[data-mu=copyprog]'); await w(); const nI = q('[data-pf=name]'); nI.value = 'Nael DC Force +'; click('[data-mu=saveprog]'); o.copies = Object.values(MM.S.mxm.a).map(x => x.name);
    return o; });
   check('cycle : chaque séance montre sa charge', r.kg.length === 4 && r.kg.every(Boolean), JSON.stringify(r.kg));
   check('cycle : changer la 1re charge recalcule les autres', r.kg2[0] === '100' && r.kg2[2] !== r.kg[2], JSON.stringify(r.kg2) + ' ref ' + r.ref);
@@ -396,6 +397,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('cycle suivant : 5+ passe de 107,5 à 110 kg tout seul', r.c1 === '107,5' && r.c2[0] === '110', `${r.c1} -> ${JSON.stringify(r.c2)}`);
   check('cycle suivant : 3+ et 1+ montent aussi', r.c2[1] === '117,5' && r.c2[2] === '122,5', JSON.stringify(r.c2));
   check('fiche du cycle : aperçu du cycle suivant', /Cycle suivant.*112,5/.test(r.prev || ''), r.prev);
+  check('copie d’un cycle sous un autre nom, l’original reste', r.copies.length === 2 && r.copies.includes('Nael DC Force +') && r.copies.includes('Couché'), JSON.stringify(r.copies));
   check('cycle : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
