@@ -107,7 +107,7 @@ Deno.serve(async req => {
     console.log('photo ok', modele, rep.usage?.input_tokens, rep.usage?.output_tokens, aliments.length);
     return out({ nourriture: j.nourriture !== false && aliments.length > 0, plat: String(j.plat || '').slice(0, 80), aliments, remarque: String(j.remarque || '').slice(0, 240), reste: d.reste ?? 0 });
   } catch (e) {
-    if (e instanceof Anthropic.AuthenticationError) { console.log('cle refusee'); return out({ erreur: 'cle' }, 502); }
+    if (e instanceof Anthropic.AuthenticationError) { const k = (Deno.env.get('ANTHROPIC_API_KEY') || '').replace(/[\s"'«»]/g, ''); console.log('cle refusee', 'longueur', k.length, 'forme', /^sk-ant-api\d\d-/.test(k) ? 'ok' : 'pas une cle API'); return out({ erreur: 'cle' }, 502); }
     if (e instanceof Anthropic.RateLimitError) return out({ erreur: 'occupe' }, 429);
     if (e instanceof Anthropic.APIError) { console.log('api', e.status, e.message); return out({ erreur: 'ia ' + (e.status ?? '') }, 502); }
     console.log('erreur', String((e as Error)?.message || e));
