@@ -27,7 +27,7 @@ const I = {
  plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
  photo: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="12" cy="12" r="3.2"/>', user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/>',
  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9.5 12.5L11 8l3 1.5 2 3.5M11 8l-3 2-1 3"/>', up: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', star: '<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', starF: '<path fill="currentColor" d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', bookmark: '<path d="M7 4h10v16l-5-3.5L7 20z"/>', watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 10v2.5l1.5 1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', chev: '<path d="m7 10 5 5 5-5"/>',
- glass: '<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v6M8.5 20.5h7"/>', burger: '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3.5 13.5h17"/><path d="M5 17h14a1 1 0 0 1-1 2.5H6A1 1 0 0 1 5 17z"/>',
+ chips: '<path d="M5 8c3-4 11-4 14 0l-1.5 11a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7z"/><path d="M9 12.5h.01M14.5 11.5h.01M12 15.5h.01"/>', glass: '<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v6M8.5 20.5h7"/>', burger: '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3.5 13.5h17"/><path d="M5 17h14a1 1 0 0 1-1 2.5H6A1 1 0 0 1 5 17z"/>',
 };
 const MEALS = [['b', 'Petit-déjeuner'], ['l', 'Déjeuner'], ['d', 'Dîner'], ['s', 'Collations'], ['x', 'Extra']];
 const MN = Object.fromEntries(MEALS);
@@ -137,6 +137,8 @@ const BASE = [
  .concat((window.ALIM || []).map(([name, kcal, p, c, f, serving, servingLabel], i) => ({ id: 'a' + i, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true })))
  // Boissons alcoolisées : valeurs pour 100 ml, « grams » = ml. al = grammes d'alcool (7 kcal/g, comptés dans les kcal)
  .concat((window.BOISSONS || []).map(([name, al, c, p, f, sv, syn], i) => ({ id: 'v' + i, name, per100: { kcal: Math.round(7 * al + 4 * c + 4 * p + 9 * f), p, c, f, al }, serving: sv[0][1], servingLabel: '1 ' + sv[0][0], unit: { g: sv[0][1], l: sv[0][0] }, sv, syn, drink: true, cat: dCat(name, al), base: true })))
+ // Apéro de marque (chips, biscuits, cacahuètes) : pour 100 g, portion d'une poignée
+ .concat((window.APERO || []).map(([name, brand, kcal, p, c, f, syn], i) => ({ id: 'ap' + i, name, brand, per100: { kcal, p, c, f }, serving: 30, servingLabel: '1 poignée', syn, apero: true, base: true })))
  // Fast food : valeurs officielles par produit, ramenées à 100 g pour le calcul
  .concat((window.FASTFOOD || []).map(([name, brand, ul, g, kcal, p, c, f, syn, dp], i) => { const k = 100 / g, r = v => Math.round(v * k * 100) / 100; return { id: 'ff' + i, name, brand, per100: { kcal: r(kcal), p: r(p), c: r(c), f: r(f) }, serving: g, servingLabel: '1 ' + ul, unit: { g, l: ul }, syn, dp: dp || 1, ff: true, base: true }; }));
 function dCat(n, al) { n = norm(n); return /biere|panache|monaco|cidre/.test(n) ? 'Bières et cidres' : /vin|champagne|cremant|kir|porto|martini|sangria/.test(n) ? 'Vins et champagne' : al >= 13 && !/punch|margarita|caipi|cosmo/.test(n) ? 'Alcools forts' : 'Cocktails'; }
@@ -1038,16 +1040,17 @@ function favBlock(ms) {
 }
 /* Extra : apéro, soirée, fast food. Raccourcis quand rien n'est noté. */
 const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin'], ['Whisky-coca', 'Whisky-coca'], ['Mojito', 'Mojito'], ['Spritz', 'Spritz']];
-function xChips() { return `<div class="mx-jchips">${XQ.map(([n, l]) => { const f = BASE.find(x => x.name === n); return f ? `<button class="s mx-chip" data-mx="pick" data-f="${f.id}" data-m="x">${ico(I.plus, 14)}${esc(l)}<small>${fmt(f.per100.kcal * f.serving / 100)} kcal</small></button>` : ''; }).join('')}<button class="s mx-chip" data-mx="add" data-m="x" data-cat="ff">${ico(I.plus, 14)}Fast food</button></div>`; }
+function xChips() { return `<div class="mx-jchips">${XQ.map(([n, l]) => { const f = BASE.find(x => x.name === n); return f ? `<button class="s mx-chip" data-mx="pick" data-f="${f.id}" data-m="x">${ico(I.plus, 14)}${esc(l)}<small>${fmt(f.per100.kcal * f.serving / 100)} kcal</small></button>` : ''; }).join('')}<button class="s mx-chip" data-mx="add" data-m="x" data-cat="apero">${ico(I.plus, 14)}Chips et apéro</button><button class="s mx-chip" data-mx="add" data-m="x" data-cat="ff">${ico(I.plus, 14)}Fast food</button></div>`; }
 const SRC_ALC = 'Boissons : valeurs pour 100 ml (ANSES Ciqual, USDA, étiquettes). L’alcool compte 7 kcal par gramme, inclus dans les calories, mais ce n’est ni une protéine, ni un glucide, ni un lipide. Un verre standard = 10 g d’alcool pur. L’abus d’alcool est dangereux pour la santé, à consommer avec modération.';
 const SRC_FF = 'Fast food : valeurs publiées par chaque enseigne en France (Domino’s : moyennes du guide de la marque, kebab : ANSES Ciqual).';
 const ffSrc = f => f.brand === 'Kebab' ? 'valeurs ANSES Ciqual' : f.brand === "Domino's" ? 'valeurs moyennes Domino’s' : f.brand === "O'Tacos" ? 'analyse CLCV' : 'valeurs officielles ' + f.brand + (f.brand === 'Subway' ? ' Europe' : ' France');
 const qtyTxt = (f, pcs, u) => plural(pcs, u.l) + (f.ff ? '' : ' · ' + (isDrink(f) ? vol(pcs * u.g) : fmt(pcs * u.g) + ' g'));
 const pcsChips = f => f.dp > 1 ? (/nugget/.test(f.unit?.l) ? [4, 6, 9, 20] : [f.dp, f.dp * 2, f.dp * 3, f.dp * 5]) : [1, 2, 3, 4];
-const CATS = [['alc', 'Boissons alcoolisées'], ['ff', 'Fast food']];
-const catBar = () => `<div class="chips mx-cats" role="group" aria-label="Catégories">${CATS.map(([k, n]) => `<button data-mx="cat" data-v="${k}" class="${SH.cat === k ? 'on' : ''}" aria-pressed="${SH.cat === k}">${k === 'alc' ? ico(I.glass, 15) : ico(I.burger, 15)}${n}</button>`).join('')}</div>`;
+const CATS = [['alc', 'Boissons alcoolisées'], ['apero', 'Chips et apéro'], ['ff', 'Fast food']];
+const catBar = () => `<div class="chips mx-cats" role="group" aria-label="Catégories">${CATS.map(([k, n]) => `<button data-mx="cat" data-v="${k}" class="${SH.cat === k ? 'on' : ''}" aria-pressed="${SH.cat === k}">${k === 'alc' ? ico(I.glass, 15) : k === 'apero' ? ico(I.chips, 15) : ico(I.burger, 15)}${n}</button>`).join('')}</div>`;
 function catGroups(c) {
  if (c === 'alc') { const g = {}; BASE.filter(f => f.drink).forEach(f => (g[f.cat] = g[f.cat] || []).push(f)); return ['Bières et cidres', 'Vins et champagne', 'Cocktails', 'Alcools forts'].filter(k => g[k]).map(k => [k, g[k]]); }
+ if (c === 'apero') return [['Marques', BASE.filter(f => f.apero)], ['Sans marque', BASE.filter(f => !f.hide && !f.apero && /^(chips|tuiles|biscuits (aperitif|sales)|bretzels|cacahuetes|noix de cajou|pistaches|olives|saucisson sec)/.test(norm(f.name)))]];
  const g = {}; BASE.filter(f => f.ff).forEach(f => (g[f.brand] = g[f.brand] || []).push(f)); return Object.entries(g);
 }
 function favChips(k) {
@@ -1094,10 +1097,10 @@ function list() {
   const mine = Object.values(X.foods).filter(f => !X.recent.includes(f.id) && !(X.favs || []).includes(f.id)).sort((a, b) => a.name.localeCompare(b.name)); if (mine.length) groups.push(['Mes produits', mine]);
   const fps = fpFoods(); if (fps.length) groups.push(['Produits de votre drive', fps]);
   if (SH.cat) groups.length = 0, groups.push(...catGroups(SH.cat));
-  else groups.push(['Aliments courants', BASE.filter(f => !f.hide && !f.drink && !f.ff)]);
+  else groups.push(['Aliments courants', BASE.filter(f => !f.hide && !f.drink && !f.ff && !f.apero)]);
  } else {
   const w0 = q.split(/\s+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '') + ' ' + (f.syn || '')); return w.every(x => s.includes(x)); };
-  const rk = f => { const n = norm(f.name); return n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
+  const rk = f => { const n = norm(f.name); return f.brand && norm(f.brand).replace(/[^a-z0-9]/g, '').startsWith(w[0].replace(/[^a-z0-9]/g, '')) ? -1 : n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
   const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
