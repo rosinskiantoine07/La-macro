@@ -229,6 +229,37 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
 
+ console.log('Scan : produits introuvables');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/openfoodfacts\.org/, r => { const u = r.request().url();
+   if (u.includes('/api/v2/product/3000000000001')) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name: 'Yaourt', nutriments: { 'energy-kcal_100g': 60, proteins_100g: 4, carbohydrates_100g: 5, fat_100g: 2 } } }) });
+   if (u.includes('/api/v2/product/')) return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
+   return r.fulfill({ status: 200, contentType: 'application/json', body: '{"hits":[],"products":[]}' }); });
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} };
+   window.RI = { ocr: async () => 'Valeurs nutritionnelles Pour 100 g Par portion\nÉnergie 1046 kJ / 250 kcal 314 kJ / 75 kcal\nMatières grasses 9,5 g 2,9 g\ndont acides gras saturés 1,2 g\nGlucides 30 g 9 g\ndont sucres 4,1 g\nProtéines 12 g 3,6 g\nSel 0,9 g' }; });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  const e = await p.evaluate(() => [MX.etiq('Energie (kJ/kcal) 1590/378\nLipides 2,1g\nGlucldes 75g\nProtéïnes 11,5 g'), MX.etiq('Énergie (kcal) 100\nMatières grasses <0,5 g\nGlucides 3,9 g\nProtéines 1O g')]);
+  check('étiquette lue : kcal, lipides, glucides, protéines (même mal lue)', JSON.stringify(e) === '[{"kcal":378,"f":2.1,"c":75,"p":11.5},{"kcal":100,"f":0.5,"c":3.9,"p":10}]', JSON.stringify(e));
+  const s = await p.evaluate(() => MX.offToFood({ product_name: 'Soupe', serving_quantity: 250, nutriments: { 'energy-kcal_serving': 100, proteins_serving: 5, carbohydrates_serving: 10, fat_serving: 2.5 } }, '1').per100);
+  check('valeurs données seulement par portion : ramenées à 100 g', JSON.stringify(s) === '{"kcal":40,"p":2,"c":4,"f":1}', JSON.stringify(s));
+  check('code UPC-E : on cherche aussi sa forme longue', (await p.evaluate(() => MX.codeVars('01234565'))).includes('012345000065'));
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.scan(); });
+  await p.fill('#mxean', '2123456000017'); await p.click('[data-mx=ean]'); await p.waitForTimeout(500);
+  check('étiquette du magasin (code en 2…) : expliqué, recherche par nom', /étiquette du magasin/.test(await p.textContent('#mxs .ban')) && await p.evaluate(() => document.activeElement?.id === 'mxq'));
+  await p.click('[data-mx=bindform]'); await p.fill('#mxf [name=name]', 'Biscuits');
+  await p.setInputFiles('#mxet', { name: 'e.png', mimeType: 'image/png', buffer: Buffer.from('x') }); await p.waitForTimeout(300);
+  const v = await p.evaluate(() => ['name', 'kcal', 'p', 'c', 'f'].map(k => document.querySelector(`#mxf [name=${k}]`).value).join('|'));
+  check('photo du tableau nutritionnel : cases remplies (colonne 100 g)', v === 'Biscuits|250|12|30|9,5', v);
+  await p.click('#mxf button[type=submit]'); await p.waitForTimeout(200);
+  check('produit saisi : reconnu ensuite par tout le foyer', await p.evaluate(() => MM.S['mxbc.2123456000017']?.per100?.kcal === 250));
+  await p.evaluate(() => MX.found(['3000000000001', '3000000000018'])); await p.waitForTimeout(500);
+  await p.click('[data-mx=mfind]'); await p.fill('#mxq', 'skyr'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick]'); await p.waitForTimeout(200);
+  const m = await p.evaluate(() => document.querySelector('#mxmb')?.textContent);
+  check('plusieurs produits : un inconnu se cherche par nom puis revient dans la liste', m === 'Ajouter les 2 produits', m);
+  check('aucune erreur', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Import de recette : description TikTok / Instagram');
  { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
   const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';
