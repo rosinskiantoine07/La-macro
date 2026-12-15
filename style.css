@@ -981,3 +981,8 @@ html.tf-off .tf-offp{display:inline-flex}
 .mu-effs button{min-width:0;min-height:44px;padding:0;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
 .mu-effs button.on{background:hsl(var(--h) 45% 38%);border-color:transparent;color:#fff}
 .mu-effe{display:flex;justify-content:space-between;font-size:var(--t-xs);color:var(--mut);margin-top:4px}
+
+/* Analyse 2026-12-15 : quand une fenêtre du bas est ouverte, le chrono de repos et les messages passent en haut (ils cachaient « Enregistrer la séance » et les boutons du bas) */
+body:has(#mum.on,#uxm.on,#rpm) #toast,body:has(#mum.on,#uxm.on,#rpm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
+/* Séance libre sur petit écran : poids et reps tiennent dans la largeur (débordaient de 8 px sur iPhone) */
+@media (max-width:400px){.mu-lx .mx-step.sm{gap:6px}.mu-lx .mx-step.sm button{width:46px;height:46px}.mu-lx .mx-step.sm input,.mu-lf .mx-step.sm input{width:72px}.mu-lf>span{min-width:0}.mu-lu{flex-wrap:wrap;column-gap:6px;row-gap:0}}
