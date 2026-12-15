@@ -66,7 +66,7 @@ Deno.serve(async req => {
   try {
     const uid = await utilisateur(req);
     if (!uid) return out({ erreur: 'connexion' }, 401);
-    const cle = Deno.env.get('ANTHROPIC_API_KEY') || '';
+    const cle = (Deno.env.get('ANTHROPIC_API_KEY') || '').replace(/[\s"'«»]/g, ''); // une clé collée avec un retour à la ligne, une espace ou des guillemets casse l'appel
     const corps = await req.json().catch(() => ({}));
     if (corps.etat) {
       if (!cle) return out({ actif: false, autorise: false });
