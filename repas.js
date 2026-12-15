@@ -489,9 +489,7 @@ function courses() {
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
- if (rest) h += `<details class="card tf-det" data-ray="_drv" ${SHUT.has('_drv') ? '' : 'open'}><summary><h3>Faire mes courses en drive</h3></summary><p class="mut" style="margin:0 0 10px;font-size:var(--t-s)">La liste est copiée, puis le site de ton drive s’ouvre : colle-la dans sa recherche ou garde-la sous les yeux.</p>
-  <div class="tf-drives">${(() => { const f = window.RG?.get?.().drive; const D = drives(), L = D.map((d, i) => [d[0], i]); if (f != null && D[f]) L.unshift(L.splice(f, 1)[0]); return L.map(([n, i]) => `<button data-rp="drive" data-i="${i}" class="${i === f ? 'p tf-fav' : ''}">${esc(n)}</button>`).join(''); })()}</div>
-  <button class="big" data-rp="share" style="margin-top:10px">${svg(IC.share)} Partager la liste</button></details>`;
+ if (rest) h += `<button class="big tf-share" data-rp="share" style="margin-bottom:12px">${svg(IC.share)} Partager la liste</button>`;
  return h;
 }
 function placard() {
