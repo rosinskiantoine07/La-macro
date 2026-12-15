@@ -290,12 +290,21 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=saveprog]'); const P = Object.values(MM.S.mxm.a)[0]; o.steps = P.steps.map(s => s.l); o.ref2 = P.ref;
    draw(); click('[data-mu=mv][data-v=seance]'); draw(); o.fitHidden = q('.mu-fit')?.hidden;
    typ('[data-mi=kg]', '105'); o.fitShown = !q('.mu-fit').hidden; click('.mu-fit'); const P2 = Object.values(MM.S.mxm.a)[0]; o.load = q('.mu-load b').textContent;
-   o.next = q('.mu-next').textContent; return o; });
+   o.next = q('.mu-next').textContent;
+   MM.S.mxm.a = { c1: { id: 'c1', name: 'Couché', ex: 'Développé couché', max: 0, pct: 90, ref: 126.5, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '3+', pct: 90, reps: 3 }, { l: '1+', pct: 95, reps: 1 }], inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle', acc: [], i: 0, cyc: 1, res: [], fails: 0 } };
+   draw(); o.c1 = [...document.querySelectorAll('.mu-load b')].map(b => b.textContent)[0];
+   for (let n = 0; n < 3; n++) { draw(); click('[data-mu=done][data-id=c1]'); } draw();
+   o.c2 = [0, 1, 2].map(i => { MM.S.mxm.a.c1.i = i; draw(); return q('.mu-load b').textContent; });
+   MM.S.mxm.a.c1.i = 0; draw(); click('[data-mu=edit][data-id=c1]'); await w(); o.prev = q('.mu-nxc')?.textContent;
+   return o; });
   check('cycle : chaque séance montre sa charge', r.kg.length === 4 && r.kg.every(Boolean), JSON.stringify(r.kg));
   check('cycle : changer la 1re charge recalcule les autres', r.kg2[0] === '100' && r.kg2[2] !== r.kg[2], JSON.stringify(r.kg2) + ' ref ' + r.ref);
   check('cycle : la croix retire la séance légère', r.n === 3 && r.steps.length === 3 && !r.steps.some(l => /léger/.test(l)), JSON.stringify(r.steps));
   check('séance : bouton « recalculer » seulement si la charge change', r.fitHidden === true && r.fitShown, `${r.fitHidden}/${r.fitShown}`);
   check('séance : recalculer cale la séance sur la charge tapée', /105/.test(r.load), r.load + ' · ' + r.next);
+  check('cycle suivant : 5+ passe de 107,5 à 110 kg tout seul', r.c1 === '107,5' && r.c2[0] === '110', `${r.c1} -> ${JSON.stringify(r.c2)}`);
+  check('cycle suivant : 3+ et 1+ montent aussi', r.c2[1] === '117,5' && r.c2[2] === '122,5', JSON.stringify(r.c2));
+  check('fiche du cycle : aperçu du cycle suivant', /Cycle suivant.*112,5/.test(r.prev || ''), r.prev);
   check('cycle : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
