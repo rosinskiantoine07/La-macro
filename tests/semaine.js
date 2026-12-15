@@ -108,6 +108,26 @@ async function fakeSupa(route) {
  const noms = await p.evaluate(ids => ids.map(id => RP.byId(id)?.nom), ids);
  const jt = await txt();
  check('le plat prévu ce midi arrive tout seul dans le journal', noms.some(n => n && jt.includes(n)), JSON.stringify(noms) + ' / ' + jt.slice(0, 200));
+ const jm = await p.$$eval('.mx-jn .mx-jm', l => l.map(x => x.querySelector('.mx-jtt b').textContent + (x.classList.contains('now') ? '*' : '')));
+ check('journal : un bloc séparé par repas, celui de l’heure mis en avant', jm.join('|') === 'Petit-déjeuner|Déjeuner*|Dîner|Collations', jm.join('|'));
+ await p.click('.mx-jm-d [data-mx=add]'); await p.waitForTimeout(200);
+ const a1 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
+ await p.click('#mxs .mx-mch [data-m=s]'); await p.waitForTimeout(150);
+ const a2 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
+ check('ajouter : on choisit le repas (part du repas touché)', a1 === 'Dîner' && a2 === 'Collations', a1 + ' → ' + a2);
+ await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
+ await p.click('[data-mx=jfold][data-m=l]'); await p.waitForTimeout(250);
+ const f1 = await p.$eval('.mx-jm-l', x => x.classList.contains('fold') && !x.querySelector('.mx-e'));
+ await p.reload(); await p.waitForSelector('.mx-jm-l', { timeout: 15000 });
+ const f2 = await p.$eval('.mx-jm-l', x => x.classList.contains('fold'));
+ await p.click('[data-mx=jfold][data-m=l]'); await p.waitForTimeout(250);
+ const f3 = await p.$eval('.mx-jm-l', x => !x.classList.contains('fold') && !!x.querySelector('.mx-e'));
+ check('journal : toucher « Déjeuner » le replie, gardé après réouverture, se redéplie', f1 && f2 && f3, [f1, f2, f3].join());
+ const k0 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, ''));
+ await p.click('.mx-jm-l .mx-e'); await p.waitForSelector('#mxpc');
+ const pc0 = await p.inputValue('#mxpc'); await p.fill('#mxpc', '1,5'); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(300);
+ const k1 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, '')), sub = await p.$eval('.mx-jm-l .mx-e small', x => x.textContent);
+ check('plat préparé ajouté tout seul : quantité modifiable (1,5 portion)', pc0 === '1' && Math.abs(k1 - k0 * 1.5) <= 2 && /1,5 portions/.test(sub), `${pc0} ${k0}→${k1} ${sub}`);
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
