@@ -645,7 +645,7 @@ function setsTxt(e) {
 /* Séances libres enregistrées : chaque exercice est une perf mxml, regroupées par séance (sid, ou jour + heure pour les anciennes) */
 const skey = e => e.sid || e.d + ' ' + e.t;
 function libSessions() {
- const m = new Map(); logs().filter(e => e.day === 'Séance libre').forEach(e => { const k = skey(e); if (!m.has(k)) m.set(k, { k, d: e.d, t: e.t, dur: e.dur, es: [] }); m.get(k).es.push(e); });
+ const m = new Map(); logs().filter(e => e.day === 'Séance libre').forEach(e => { const k = skey(e); if (!m.has(k)) m.set(k, { k, d: e.d, t: e.t, dur: e.dur, nom: e.nom, es: [] }); m.get(k).es.push(e); });
  return [...m.values()].map(x => ({ ...x, es: x.es.sort((a, b) => (a.o ?? 0) - (b.o ?? 0)) }));
 }
 const lastSess = () => libSessions()[0]?.es || null;
@@ -659,15 +659,15 @@ function vLibHist() {
  if (!ss.length && !ex.length) return '';
  const sh = LALL ? ss : ss.slice(0, 5);
  return `${ss.length ? `<div class="card mu-lh"><div class="mx-mh"><h3>Mes séances</h3><span class="mut">${ss.length}</span></div>
- ${sh.map(x => `<button class="mu-lsr" data-mu="lsess" data-v="${esc(x.k)}"><span class="mu-lsd"><b>${new Date(x.d + 'T12:00').getDate()}</b><small>${esc(new Date(x.d + 'T12:00').toLocaleDateString('fr-FR', { month: 'short' }))}</small></span><span class="grow"><b>${esc(x.es.map(e => nm(e.ex)).slice(0, 3).join(', '))}${x.es.length > 3 ? '…' : ''}</b><small>${x.es.length} exercice${x.es.length > 1 ? 's' : ''} · ${x.es.reduce((s, e) => s + nSets(e), 0)} séries${x.dur ? ` · ${x.dur} min` : ''}</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}
+ ${sh.map(x => `<button class="mu-lsr" data-mu="lsess" data-v="${esc(x.k)}"><span class="mu-lsd"><b>${new Date(x.d + 'T12:00').getDate()}</b><small>${esc(new Date(x.d + 'T12:00').toLocaleDateString('fr-FR', { month: 'short' }))}</small></span><span class="grow"><b>${x.nom ? esc(x.nom) : `${esc(x.es.map(e => nm(e.ex)).slice(0, 3).join(', '))}${x.es.length > 3 ? '…' : ''}`}</b><small>${x.es.length} exercice${x.es.length > 1 ? 's' : ''} · ${x.es.reduce((s, e) => s + nSets(e), 0)} séries${x.dur ? ` · ${x.dur} min` : ''}</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}
  ${ss.length > 5 ? `<button class="s mu-lmore" data-mu="lall">${LALL ? 'Voir moins' : `Voir les ${ss.length} séances`}</button>` : ''}</div>` : ''}
  ${ex.length ? `<div class="card mu-lh"><div class="mx-mh"><h3>Mes exercices</h3><span class="mut">${ex.length}</span></div>
  ${ex.map(x => { const es = logs().filter(e => e.kind !== 'v' && norm(e.ex) === norm(x)), b = best(x); return `<button class="mu-lsr" data-mu="lexh" data-v="${esc(x)}"><span class="grow"><b>${esc(nm(x))}</b><small>${es.length} fois · dernière ${esc(fdc(es[0].d))}</small></span>${b ? `<span class="mu-lbest"><b>${kg(b)}</b><small>max estimé</small></span>` : ''}${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`; }).join('')}</div>` : ''}`;
 }
 function libSessDraw() {
  const x = libSessions().find(z => z.k === SH.k); if (!x) return close();
- $('#mus').innerHTML = `<div class="mx-mh"><h3>${esc(fdl(x.d).replace(/^./, c => c.toUpperCase()))}</h3><button class="s" data-mu="close">Fermer</button></div>
- <p class="mut" style="margin:-4px 0 10px">Séance libre${x.t ? ` à ${esc(x.t.replace(':', ' h '))}` : ''}${x.dur ? ` · ${x.dur} min` : ''}</p>
+ $('#mus').innerHTML = `<div class="mx-mh"><h3>${esc(x.nom || fdl(x.d).replace(/^./, c => c.toUpperCase()))}</h3><button class="s" data-mu="close">Fermer</button></div>
+ <p class="mut" style="margin:-4px 0 10px">${x.nom ? esc(fdl(x.d).replace(/^./, c => c.toUpperCase())) : 'Séance libre'}${x.t ? ` à ${esc(x.t.replace(':', ' h '))}` : ''}${x.dur ? ` · ${x.dur} min` : ''}</p>
  <div class="mu-lsx">${x.es.map(e => `<button class="mu-lsr" data-mu="lexh" data-v="${esc(e.ex)}"><span class="grow"><b>${esc(nm(e.ex))}</b><small>${esc(perfTxt(e))}</small>${e.note ? `<small class="mu-hn">${esc(e.note)}</small>` : ''}</span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>
  <div class="bar"><button class="p" data-mu="lredo">Refaire cette séance</button></div>
  <button class="mx-del mx-dell" data-mu="lsdel">Supprimer cette séance</button>`;
@@ -695,7 +695,7 @@ function vLibre() {
  if (!L) { const ls = lastSess();
   return `<div class="card mu-lib0"><h3 style="margin-top:0">Muscu libre</h3><p class="mut" style="margin:4px 0 14px">Fais ta séance à ta façon : choisis tes exercices, note chaque série (poids et reps). Le chrono de repos se lance tout seul après chaque série.</p>
   <button class="p big" data-mu="lpick">${ico(I.plus)} Commencer : choisir un exercice</button>
-  ${ls ? `<button class="big" data-mu="lagain" style="margin-top:8px">Refaire ma dernière séance libre<small class="mu-lsub">${esc(ls.map(e => nm(e.ex)).slice(0, 4).join(', '))}${ls.length > 4 ? '…' : ''}</small></button>` : ''}
+  ${ls ? `<button class="big" data-mu="lagain" style="margin-top:8px">Refaire ma dernière séance${ls[0].nom ? ` « ${esc(ls[0].nom)} »` : ' libre'}<small class="mu-lsub">${esc(ls.map(e => nm(e.ex)).slice(0, 4).join(', '))}${ls.length > 4 ? '…' : ''}</small></button>` : ''}
   <button class="mu-lpast" data-mu="lpast">Noter une séance déjà faite</button></div>${vLibHist()}`;
  }
  const n = L.ex.reduce((s, x) => s + x.sets.length, 0), sec = x => x.u === 's';
@@ -727,14 +727,25 @@ function libPickDraw() {
  <label class="mu-f">Cherche un exercice ou un muscle<input data-lq="1" type="search" value="${esc(SH.q || '')}" placeholder="Ex. développé couché, épaules, fessiers…" autocomplete="off" enterkeyhint="done"></label>
  <div id="mulpl" class="mu-lpl">${h}</div>`;
 }
-function libEnd() {
+/* Terminer : on propose de nommer la séance (facultatif), puis on revient à l'accueil Muscu */
+function libNameDraw() {
+ const L = LIB(); if (!L) return close(); const n = L.ex.filter(x => x.sets.length).length, ns = L.ex.reduce((s, x) => s + x.sets.length, 0), mn = Math.max(1, Math.round((Date.now() - L.t0) / 60000));
+ const prev = [...new Set(libSessions().map(x => x.nom).filter(Boolean))].slice(0, 5);
+ $('#mus').innerHTML = `<div class="mx-mh"><h3>Terminer la séance</h3><button class="s" data-mu="close">Fermer</button></div>
+ <p class="mut" style="margin:-2px 0 14px">${n} exercice${n > 1 ? 's' : ''} · ${ns} série${ns > 1 ? 's' : ''}${!L.d || L.d === today() ? ` · ${mn} min` : ''}</p>
+ <label class="mu-f">Nom de la séance <small class="mut">(facultatif)</small><input data-lnm="1" type="text" maxlength="40" value="${esc(SH.nom || '')}" placeholder="Ex. Haut du corps, Jambes, Push…" autocomplete="off" enterkeyhint="done"></label>
+ ${prev.length ? `<div class="mu-lnms">${prev.map(x => `<button class="s" data-mu="lnmc" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>` : ''}
+ <div class="bar"><button class="p" data-mu="lsave">Enregistrer la séance</button></div>
+ <button class="mu-lpast" data-mu="close">Continuer la séance</button>`;
+}
+function libEnd(nom) {
  const L = LIB(); if (!L) return; const D = L.d && L.d <= today() ? L.d : today(), t = hm(), ops = {}, sid = uid(), dur = D === today() ? Math.max(1, Math.round((Date.now() - L.t0) / 60000)) : 0; let rec = '', n = 0;
  L.ex.forEach(x => { if (!x.sets.length) return; const rs = x.sets.map(s => s.r), ks = x.sets.map(s => s.kg || 0);
   const bi = x.sets.reduce((b, s, j) => (x.u !== 's' && e1rm(s.kg, s.r) > e1rm(x.sets[b].kg, x.sets[b].r)) || (x.u === 's' && s.r > x.sets[b].r) ? j : b, 0), bs = x.sets[bi];
   if (x.u !== 's' && bs.kg) { const ob = best(x.ex); if (ob && e1rm(bs.kg, bs.r) > ob) rec = `Nouveau record sur ${nm(x.ex)} : max estimé ${kg(e1rm(bs.kg, bs.r))} kg`; }
-  ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', sid, o: n, ...(x.pb ? { pb: 1 } : {}), ...(dur ? { dur } : {}), ...(x.u ? { u: x.u } : {}), ...(x.note?.trim() ? { note: x.note.trim().slice(0, 300) } : {}) }; n++; });
+  ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', sid, o: n, ...(nom ? { nom } : {}), ...(x.pb ? { pb: 1 } : {}), ...(dur ? { dur } : {}), ...(x.u ? { u: x.u } : {}), ...(x.note?.trim() ? { note: x.note.trim().slice(0, 300) } : {}) }; n++; });
  if (!n) return toast('Note au moins une série');
- set(ops); libSave(null); stopRest(); window.FB?.go('done'); MV = 'libre'; toast(rec || `Séance enregistrée${D !== today() ? ' au ' + fdc(D) : ''} · ${n} exercice${n > 1 ? 's' : ''}`);
+ set(ops); libSave(null); stopRest(); close(); window.FB?.go('done'); MV = RTN() || progs().length ? 'seance' : 'libre'; window.scrollTo?.({ top: 0, behavior: 'smooth' }); toast(rec || `${nom ? '« ' + nom + ' » enregistrée' : 'Séance enregistrée'}${D !== today() ? ' au ' + fdc(D) : ''} · ${n} exercice${n > 1 ? 's' : ''}`);
 }
 /* La note grandit avec le texte (pas de barre de défilement dans une petite case) */
 const noteFit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -911,6 +922,7 @@ function draw() {
   return;
  }
  if (SH.mode === 'lpick') return libPickDraw();
+ if (SH.mode === 'lname') return libNameDraw();
  if (SH.mode === 'lsess') return libSessDraw();
  if (SH.mode === 'lexh') return libExDraw();
  if (SH.mode === 'vid') {
@@ -1024,7 +1036,9 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'lend': libEnd(); break;
+  case 'lend': { const L = LIB(); if (!L?.ex.some(x => x.sets.length)) { toast('Note au moins une série'); break; } open({ mode: 'lname', nom: '' }); setTimeout(() => $('[data-lnm]')?.focus(), 60); break; }
+  case 'lnmc': SH.nom = b.dataset.v; libNameDraw(); break;
+  case 'lsave': { const nom = (SH?.nom || '').trim().slice(0, 40); libEnd(nom); MM()?.rerender?.(); break; }
   case 'golibre': MV = 'libre'; MM()?.go?.('muscu'); break;
   case 'vcat': vidCat = +b.dataset.v; rr(); break;
   case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
@@ -1106,6 +1120,7 @@ document.addEventListener('input', e => {
   else { const x = d.acc[+t.dataset.k] = d.acc[+t.dataset.k] || {}; x[{ as: 'sets', ar: 'reps', ak: 'kg' }[f]] = t.value; }
   return;
  }
+ if (t.dataset.lnm && SH?.mode === 'lname') { SH.nom = t.value; return; }
  if (t.dataset.lq && SH?.mode === 'lpick') { SH.q = t.value; libPickDraw(); return; }
  if (t.dataset.ld) { const L = LIB(); if (!L || !/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return; L.d = t.value > today() ? today() : t.value; libSave(L); MM()?.rerender?.(); return; }
  if (t.dataset.li) { const L = LIB(), x = L?.ex[+t.dataset.k]; if (!x) return; if (t.dataset.li === 'note') { x.note = t.value.slice(0, 300); libSave(L); noteFit(t); return; } if (t.dataset.li === 'kg') { t.value = t.value.replace(/[^0-9.,]/g, '').replace('.', ','); x.kg = Math.min(999, Math.round(num(t.value) * 100) / 100); } else { t.value = t.value.replace(/\D/g, '').slice(0, 4); x.r = parseInt(t.value, 10) || 0; } libSave(L); return; }
@@ -1131,7 +1146,7 @@ window.MU = { _advice: x => advice(x), view, after: () => document.querySelector
 };
 /* Champ de la séance guidée : tout sélectionner au toucher pour retaper direct, « OK » ferme le clavier, valeur remise au propre en sortant */
 document.addEventListener('focusin', e => { if (e.target.dataset?.gi || e.target.dataset?.li) setTimeout(() => e.target.select?.(), 0); });
-document.addEventListener('keydown', e => { if ((e.target.dataset?.gi || e.target.dataset?.li || e.target.dataset?.lq) && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+document.addEventListener('keydown', e => { if ((e.target.dataset?.gi || e.target.dataset?.li || e.target.dataset?.lq) && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } if (e.target.dataset?.lnm && e.key === 'Enter') { e.preventDefault(); $('[data-mu=lsave]')?.click(); } });
 /* Charge de départ d'un programme de force tapée : gardée pour recalculer les autres séances */
 document.addEventListener('change', e => { const t = e.target; if (t.dataset?.ri !== 'kg') return; const r = RTN(), x = r && DAY(r).ex[+t.dataset.k], K = num(t.value);
  if (!x?.k || !K) return; const R = refOf(x.ex, r); if (!R || R.k !== x.k || R.day !== r.i) return;
