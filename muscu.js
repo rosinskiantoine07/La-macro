@@ -923,7 +923,7 @@ ${(() => { const have = new Set((p.acc || []).map(a => a.ex)), L = (ACCS[p.ex] |
  <button class="s" data-mu="addacc">${ico(I.plus, 14)} Ajouter un autre exercice</button>
  ${SH.isNew ? '' : `<label class="mu-f" style="margin-top:14px">Prochaine séance<select data-pf="i">${p.steps.map((s, k) => `<option value="${k}" ${k === p.i ? 'selected' : ''}>${esc(s.l)} · ${s.pct} % × ${s.reps}</option>`).join('')}</select></label>`}
  <button class="p big" data-mu="saveprog" style="margin-top:16px">${SH.isNew ? 'Créer le cycle' : 'Enregistrer'}</button>
- ${SH.isNew ? '' : '<button class="big mu-rm" data-mu="rmprog">Supprimer ce cycle</button>'}`;
+ ${SH.isNew ? '' : '<button class="big" data-mu="copyprog" style="margin-top:8px">Faire une copie de ce cycle</button><button class="big mu-rm" data-mu="rmprog">Supprimer ce cycle</button>'}`;
 }
 /* Aperçu du cycle suivant : pas besoin d'ajouter les semaines à la main, l'appli recommence le cycle avec les charges montées */
 const nxcTxt = p => p.ref && p.steps.length ? `Cycle suivant, tout seul (inutile d’ajouter les semaines) : ${p.steps.map((s, k) => kg(loadOf({ ...p, ref: nextRef(p) }, k))).join(' · ')} kg${p.up === 'cycle' ? '' : ', si tout est réussi'}.` : '';
@@ -970,6 +970,7 @@ document.addEventListener('click', e => {
   case 'addacc': readProg(); SH.p.acc.push({ ex: '', tgt: '3×10' }); draw(); $('#mus').querySelector(`[data-ak="${SH.p.acc.length - 1}"]`)?.focus(); break;
   case 'delacc': readProg(); SH.p.acc.splice(+b.dataset.k, 1); draw(); break;
   case 'saveprog': MV = 'seance'; saveProg(); break;
+  case 'copyprog': { readProg(); const c = structuredClone(SH.p); open({ isNew: true, p: { ...c, id: uid(), created: new Date().toISOString(), name: `${c.name} (copie)`, i: 0, cyc: 1, res: [], fails: 0, undo: null } }); setTimeout(() => { const n = $('#mus [data-pf=name]'); n?.focus(); n?.select(); }, 60); break; }
   case 'rmprog': if (confirm('Supprimer ce cycle ? Tes perfs restent dans l’historique.')) { set({ [`mxm.${me()}.${SH.p.id}`]: undefined }); close(); toast('Cycle supprimé'); } break;
   case 'log': open({ mode: 'log', e: { ex: lastOf('')?.ex || '', sets: 1, reps: '', kg: '' } }); break;
   case 'lpick': open({ mode: 'lpick', q: '' }); setTimeout(() => $('[data-lq]')?.focus(), 60); break;
