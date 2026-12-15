@@ -545,6 +545,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
     b1: { d: '2026-12-12', t: '18:30', ex: 'Squat', kg: 70, rs: [5], ks: [70], reps: 5, sets: 1, day: 'Séance libre', sid: 's2', o: 0, dur: 42 } } };
    const o = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], click = s => q(s).click();
    draw(); click('[data-mu=mv][data-v=libre]');
+   o.folded = qa('[data-mu=lsess]').length === 0 && !q('.mu-lh [data-mu=lexh]') && qa('[data-mu=lhtog][aria-expanded=false]').length === 2;
+   click('[data-mu=lhtog][data-v=s]'); click('[data-mu=lhtog][data-v=e]'); o.opened = qa('[data-mu=lhtog][aria-expanded=true]').length === 2;
    o.sess = qa('[data-mu=lsess]').length; o.exs = qa('.mu-lh [data-mu=lexh]').map(b => b.textContent);
    click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); o.detail = q('#mus').textContent;
    click('#mus [data-mu=lexh]'); await w(); o.exh = q('#mus').textContent; o.rows = qa('#mus .mu-lsx .mu-h').length;
@@ -560,6 +562,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); click('[data-mu=lsdel]'); await w();
    o.afterDel = Object.values(MM.S.mxml.a).filter(e => e.d === '2026-12-10').length;
    return o; });
+  check('Mes séances et Mes exercices repliés au départ, dévoilés en touchant le titre', r.folded && r.opened, JSON.stringify([r.folded, r.opened]));
   check('mes séances : une ligne par séance', r.sess === 2, r.sess);
   check('mes exercices : liste des exercices faits', r.exs.length === 2 && /Squat/.test(r.exs.join()), JSON.stringify(r.exs));
   check('détail d’une séance : exercices, séries et note', /Squat/.test(r.detail) && /Tirage vertical/.test(r.detail) && /Pieds largeur épaules/.test(r.detail), r.detail.slice(0, 200));
