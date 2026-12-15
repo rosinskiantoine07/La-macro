@@ -896,3 +896,17 @@ html.tf-off .tf-offp{display:inline-flex}
 .mu-lsx .mu-h small{display:block}
 .mu-lh .mu-lsr .grow{min-width:0}.mu-lh .mu-lsr .grow>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mus .mx-dell{display:block;margin:14px auto 0;background:none;border:0;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
+
+/* Choix de la semaine (Repas et Courses) : 4 pastilles en verre, la semaine choisie en vert */
+.tf-wsel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px 12px;padding:2px 16px 4px;scrollbar-width:none}
+.tf-wsel::-webkit-scrollbar{display:none}
+.tf-wsel button{position:relative;flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;min-width:118px;padding:8px 14px;border-radius:18px;text-align:left;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glass-bd);box-shadow:var(--glass-sh);color:var(--txt)}
+.tf-wsel button b{font-size:var(--t-s);font-weight:700;line-height:1.2}
+.tf-wsel button small{font-size:var(--t-xs);color:var(--mut);line-height:1.2}
+.tf-wsel button.on{background:var(--pri);border-color:transparent;color:var(--onp)}
+.tf-wsel button.on small{color:var(--onp);opacity:.85}
+.tf-wn{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;font-size:var(--t-xs);font-weight:700;background:var(--pri2);color:var(--pri)}
+.tf-wsel button.on .tf-wn{background:var(--onp);color:var(--pri)}
+.tf-wsel button b{padding-right:22px}
+.tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
+@media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
