@@ -1011,3 +1011,10 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .tf-wsel button b{padding-right:22px}
 .tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
 @media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
+/* Journal : toucher le nom d'un repas le replie */
+.mx-jn .mx-jtt{display:flex;align-items:stretch;gap:8px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;font:inherit;min-height:44px;cursor:pointer}
+.mx-jtx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mx-jtx b{font:700 var(--t-l)/1.2 var(--fd)}.mx-jtx small{flex-basis:100%;color:var(--mut);font-size:var(--t-s);font-variant-numeric:tabular-nums}
+.mx-jchev{flex:none;align-self:center;color:var(--mut);transition:transform .2s}.mx-jm.fold .mx-jchev{transform:rotate(-90deg)}
+.mx-jn .mx-jm.fold{padding-bottom:12px}
+@media (prefers-reduced-motion:reduce){.mx-jchev{transition:none}}

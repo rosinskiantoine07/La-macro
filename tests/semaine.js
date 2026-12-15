@@ -116,6 +116,13 @@ async function fakeSupa(route) {
  const a2 = await p.$eval('#mxs .mx-mch button.on', x => x.textContent);
  check('ajouter : on choisit le repas (part du repas touché)', a1 === 'Dîner' && a2 === 'Collations', a1 + ' → ' + a2);
  await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
+ await p.click('[data-mx=jfold][data-m=l]'); await p.waitForTimeout(250);
+ const f1 = await p.$eval('.mx-jm-l', x => x.classList.contains('fold') && !x.querySelector('.mx-e'));
+ await p.reload(); await p.waitForSelector('.mx-jm-l', { timeout: 15000 });
+ const f2 = await p.$eval('.mx-jm-l', x => x.classList.contains('fold'));
+ await p.click('[data-mx=jfold][data-m=l]'); await p.waitForTimeout(250);
+ const f3 = await p.$eval('.mx-jm-l', x => !x.classList.contains('fold') && !!x.querySelector('.mx-e'));
+ check('journal : toucher « Déjeuner » le replie, gardé après réouverture, se redéplie', f1 && f2 && f3, [f1, f2, f3].join());
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
