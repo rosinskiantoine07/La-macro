@@ -971,3 +971,6 @@ html.tf-off .tf-offp{display:inline-flex}
 .mx-jchev{flex:none;align-self:center;color:var(--mut);transition:transform .2s}.mx-jm.fold .mx-jchev{transform:rotate(-90deg)}
 .mx-jn .mx-jm.fold{padding-bottom:12px}
 @media (prefers-reduced-motion:reduce){.mx-jchev{transition:none}}
+/* Muscu libre : charge totale ou par bras (haltères) */
+.mu-lpb{display:flex;margin:12px 0 0;min-width:0;width:100%;box-sizing:border-box}.mu-lpb button{flex:1 1 0;min-width:0;font-size:var(--t-s);min-height:40px;padding:6px 8px}
+.mu-lnms{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}.mu-lnms button{min-height:36px;border:1px solid var(--bd)}
