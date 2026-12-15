@@ -421,7 +421,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 @media (max-width:380px){.mx-sum{grid-template-columns:110px minmax(0,1fr)}.mx-ring{width:110px;height:110px}.mx-rt b{font-size:min(calc(23*var(--u)),31px)}}
 @media (prefers-reduced-motion:reduce){.mx-ring .v{transition:none}}
 </style>`);
-document.body.insertAdjacentHTML('beforeend', '<div id="mxm" role="dialog" aria-modal="true"><div class="sheet" id="mxs"></div></div>');
+document.body.insertAdjacentHTML('beforeend', '<div id="mxm" role="dialog" aria-modal="true" aria-labelledby="mxh"><div class="sheet" id="mxs"></div></div>');
 // Quand le clavier s'ouvre (iPhone), la feuille se cale en haut de la zone visible : les résultats restent au-dessus du clavier
 (() => { const vv = window.visualViewport; if (!vv) return; const fit = () => { const r = document.documentElement.style; r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); document.body.classList.toggle('kb', vv.height < window.innerHeight * 0.8); };
  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); })();
@@ -976,7 +976,7 @@ function updGoals() {
 /* ---------- Feuilles (ajout, scan, quantité, création) ---------- */
 function openSheet(s) { stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; }
-const head = t => `<div class="mx-sh"><h3>${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+const head = t => `<div class="mx-sh"><h3 id="mxh">${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 const mealSeg = (v, act) => `<div class="seg mx-mseg" style="margin:10px 0" role="group" aria-label="Repas">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="mx-ms-${k}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${n.replace('Petit-déjeuner', 'Petit-déj')}</button>`).join('')}</div>`;
 
 function drawSheet() {
