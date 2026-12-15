@@ -1039,7 +1039,7 @@ function favBlock(ms) {
 /* Extra : apéro, soirée, fast food. Raccourcis quand rien n'est noté. */
 const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin'], ['Whisky-coca', 'Whisky-coca'], ['Mojito', 'Mojito'], ['Spritz', 'Spritz']];
 function xChips() { return `<div class="mx-jchips">${XQ.map(([n, l]) => { const f = BASE.find(x => x.name === n); return f ? `<button class="s mx-chip" data-mx="pick" data-f="${f.id}" data-m="x">${ico(I.plus, 14)}${esc(l)}<small>${fmt(f.per100.kcal * f.serving / 100)} kcal</small></button>` : ''; }).join('')}<button class="s mx-chip" data-mx="add" data-m="x" data-cat="ff">${ico(I.plus, 14)}Fast food</button></div>`; }
-const SRC_ALC = 'Boissons : valeurs pour 100 ml (ANSES Ciqual, USDA, étiquettes). L’alcool compte 7 kcal par gramme, inclus dans les calories, mais ce n’est ni une protéine, ni un glucide, ni un lipide. Un verre standard = 10 g d’alcool pur.';
+const SRC_ALC = 'Boissons : valeurs pour 100 ml (ANSES Ciqual, USDA, étiquettes). L’alcool compte 7 kcal par gramme, inclus dans les calories, mais ce n’est ni une protéine, ni un glucide, ni un lipide. Un verre standard = 10 g d’alcool pur. L’abus d’alcool est dangereux pour la santé, à consommer avec modération.';
 const SRC_FF = 'Fast food : valeurs publiées par chaque enseigne en France (Domino’s : moyennes du guide de la marque, kebab : ANSES Ciqual).';
 const ffSrc = f => f.brand === 'Kebab' ? 'valeurs ANSES Ciqual' : f.brand === "Domino's" ? 'valeurs moyennes Domino’s' : f.brand === "O'Tacos" ? 'analyse CLCV' : 'valeurs officielles ' + f.brand + (f.brand === 'Subway' ? ' Europe' : ' France');
 const qtyTxt = (f, pcs, u) => plural(pcs, u.l) + (f.ff ? '' : ' · ' + (isDrink(f) ? vol(pcs * u.g) : fmt(pcs * u.g) + ' g'));
