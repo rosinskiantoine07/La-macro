@@ -378,6 +378,41 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('aucune erreur', !errs.length, errs.join(' | '));
   await p.close(); }
 
+ console.log('Repas en photo (IA)');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); const appels = [];
+  await p.route(/functions\/v1\/repas-photo/, async r => { const j = JSON.parse(r.request().postData() || '{}'); appels.push(j.etat ? 'etat' : 'photo');
+   if (j.etat) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(globalThis.__IA_ETAT || { actif: true, autorise: true, reste: 30 }) });
+   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Poulet riz brocolis', remarque: 'Huile de cuisson non visible : ajoute-la si besoin.', reste: 29, aliments: [
+    { nom: 'Riz basmati cuit', grammes: 180, kcal100: 130, prot100: 2.7, gluc100: 28, lip100: 0.3, confiance: 'haute' },
+    { nom: 'Blanc de poulet grillé', grammes: 150, kcal100: 165, prot100: 31, gluc100: 0, lip100: 3.6, confiance: 'moyenne' },
+    { nom: 'Brocolis vapeur', grammes: 100, kcal100: 35, prot100: 2.8, gluc100: 4, lip100: 0.4, confiance: 'basse' }] }) }); });
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
+  check('serveur activé : bouton « Photo de mon repas » dans Ajouter', await p.isVisible('#mxs #mxia >> xpath=..') && appels[0] === 'etat', appels.join());
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#mxib', { timeout: 3000 });
+  const r1 = await p.evaluate(() => ({ t: document.querySelector('#mxs h3').textContent, n: document.querySelectorAll('#mxs [data-ig]').length, b: document.querySelector('#mxib').textContent, v: !!document.querySelector('#mxs .mx-iav') }));
+  check('photo analysée : 3 aliments avec grammes modifiables, total sur le bouton', r1.t === 'Poulet riz brocolis' && r1.n === 3 && /Ajouter au journal · 517 kcal/.test(r1.b) && r1.v, JSON.stringify(r1));
+  await p.fill('[data-ig="0"]', '250'); await p.click('[data-io="2"]');
+  check('grammes changés et aliment décoché : total recalculé', /· 573 kcal/.test(await p.textContent('#mxib')), await p.textContent('#mxib'));
+  await p.click('#mxs [data-mx=qmeal][data-m=d]'); await p.click('#mxib'); await p.waitForTimeout(200);
+  const r2 = await p.evaluate(() => { const es = Object.values(MX.data.days)[0].entries; return es.map(e => `${e.meal}|${e.name}|${e.grams}|${e.src}`); });
+  check('ajouté au journal (dîner), une ligne par aliment, quantités gardées', JSON.stringify(r2) === '["d|Riz basmati cuit|250|ia","d|Blanc de poulet grillé|150|ia"]', JSON.stringify(r2));
+  // Serveur éteint (pas de clé) : pas de bouton
+  check('pas d’erreur JS (repas en photo)', !errs.length, errs.join(' | '));
+  await p.close(); }
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/functions\/v1\/repas-photo/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"actif":false,"autorise":false}' }));
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
+  check('serveur éteint (pas de clé IA) : aucun bouton photo', !(await p.$('#mxia')) && !(await p.evaluate(() => MX.iaOk())));
+  await p.close(); }
+
  console.log('Import de recette : description TikTok / Instagram');
  { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
   const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';

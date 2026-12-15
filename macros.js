@@ -404,6 +404,11 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-mr>label{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.mx-mr>label>span{display:flex;flex-direction:column;min-width:0}.mx-mr input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--pri)}
 .mx-st{min-height:20px;font-size:var(--t-s);color:var(--mut);margin:6px 0}
 .mx-file{position:relative;overflow:hidden;display:block;text-align:center}.mx-file input{position:absolute;inset:0;opacity:0;font-size:0}
+.mx-iaw{position:relative;border-radius:16px;overflow:hidden;margin:4px 0 8px;max-height:260px}.mx-iaw .mx-iaimg{display:block;width:100%;max-height:260px;object-fit:cover}
+.mx-iasc{position:absolute;left:0;right:0;top:0;height:30%;background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--pri) 45%,transparent));animation:mxiasc 1.6s ease-in-out infinite alternate}
+@keyframes mxiasc{from{transform:translateY(-10%)}to{transform:translateY(240%)}}@media (prefers-reduced-motion:reduce){.mx-iasc{animation:none;opacity:.4}}html.no-motion .mx-iasc{animation:none;opacity:.4}
+.mx-iah{display:flex;gap:12px;align-items:center;margin:2px 0 6px}.mx-iah .mx-iaimg{width:76px;height:76px;object-fit:cover;border-radius:14px;flex:none}.mx-iah p{margin:0;font-size:var(--t-s)}
+.mx-iav{color:var(--warn,#B25E00);font-weight:600}
 .mx-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mx-form label{display:grid;gap:4px;font-size:var(--t-s);color:var(--mut)}.mx-form .w{grid-column:1/-1}
 .mx-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.mx-g[hidden]{display:none}.mx-g label{display:grid;gap:4px;font-size:var(--t-s);color:var(--mut)}
 .mx-res .mx-big{color:var(--pri)}
@@ -982,8 +987,10 @@ const mealSeg = (v, act) => `<div class="seg mx-mseg" style="margin:10px 0" role
 function drawSheet() {
  const s = $('#mxs'); if (!SH) return;
  if (SH.mode === 'photo' || SH.mode === 'cmp') { s.innerHTML = SH.mode === 'photo' ? sheetPhoto() : sheetCmp(); fillImgs(s); return; }
+ if (SH.mode === 'add') iaEtat();
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
+  ${iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : ''}
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
@@ -994,6 +1001,7 @@ function drawSheet() {
   startScan();
  }
  else if (SH.mode === 'multi') s.innerHTML = sheetMulti();
+ else if (SH.mode === 'ia') s.innerHTML = sheetIA();
  else if (SH.mode === 'qty') s.innerHTML = sheetQty();
  else if (SH.mode === 'dish') s.innerHTML = sheetDish();
  else if (SH.mode === 'savemeal') { const es = peek(day).entries.filter(e => e.meal === SH.meal), t = totals(es);
@@ -1375,6 +1383,60 @@ function sheetMulti() {
  return head(`${SH.items.length} produits trouvés`) + `<p class="mut" style="margin-top:-4px">Vérifie les quantités puis ajoute tout d’un coup. Décoche ce que tu ne veux pas noter.</p>`
   + `<div>${SH.items.map(multiRow).join('')}</div>${mealSeg(SH.meal, 'qmeal')}<div class="bar">${multiBtn()}</div>`;
 }
+/* ---------- Repas en photo (IA) ----------
+   Fonction serveur « repas-photo » (Claude, l'IA d'Anthropic) : éteinte tant que la clé IA n'est pas mise sur le serveur,
+   et réservée aux comptes autorisés (testeurs, puis abonnés Toque & Forme+), avec un nombre de photos par jour.
+   Le bouton n'apparaît que quand le serveur dit oui. Les valeurs sont une estimation que la personne vérifie avant de noter. */
+let IA = (() => { try { return JSON.parse(localStorage.getItem('tf_ia') || 'null'); } catch (e) { return null; } })(), iaT = 0;
+const iaOk = () => !!(IA?.actif && IA?.autorise);
+const IAERR = { 'hors-ligne': 'Pas de connexion : la photo a besoin d’internet. Tu peux chercher l’aliment ou faire un ajout rapide.', quota: 'Tu as utilisé toutes tes photos du jour. Elles reviennent demain.', reserve: 'Le repas en photo fait partie de Toque & Forme+.', pas_active: 'Le repas en photo n’est pas encore activé.', illisible: 'Je n’arrive pas à lire cette photo. Essaie avec plus de lumière, l’assiette entière dans le cadre.', occupe: 'Le service est très demandé. Réessaie dans une minute.', image: 'Cette image n’a pas pu être lue. Essaie une autre photo.' };
+async function iaCall(body, ms) {
+ const f = MM()?.fn; if (!f?.url || navigator.onLine === false) throw new Error('hors-ligne');
+ const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
+ try {
+  const r = await fetch(`${f.url}/functions/v1/repas-photo`, { signal: ac.signal, method: 'POST', headers: { 'Content-Type': 'application/json', apikey: f.key, Authorization: 'Bearer ' + (await f.token?.().catch(() => f.key) || f.key) }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
+ } finally { clearTimeout(t); }
+}
+/* Demande au serveur (gratuit, sans photo) si le repas en photo est activé pour ce compte ; au plus toutes les 10 min */
+function iaEtat() {
+ if (Date.now() - iaT < 6e5) return; iaT = Date.now();
+ iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if (was !== iaOk() && SH?.mode === 'add') drawSheet(); }).catch(e => { if (e.message === 'hors-ligne') iaT = 0; });
+}
+async function iaImage(file) {
+ const bmp = await createImageBitmap(file), sc = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
+ c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+ return c.toDataURL('image/jpeg', .82);
+}
+async function iaPhoto(file) {
+ if (window.AB && !AB.gate('photo')) return;
+ const S = { mode: 'ia', meal: SH?.meal || (day === today() ? mealNow() : 'l'), st: 'load', img: '' }; openSheet(S);
+ try {
+  S.img = await iaImage(file); if (SH === S) drawSheet();
+  const j = await iaCall({ image: S.img.split(',')[1], type: 'image/jpeg' }, 60000);
+  if (IA) IA.reste = j.reste;
+  Object.assign(S, j.nourriture ? { st: 'ok', plat: j.plat, rem: j.remarque, items: j.aliments.map(a => ({ name: a.nom, g: a.grammes, per100: { kcal: a.kcal100, p: a.prot100, c: a.gluc100, f: a.lip100 }, conf: a.confiance, on: true })) }
+   : { st: 'err', msg: 'Je ne vois pas d’aliment sur cette photo. Reprends-la de plus près, l’assiette entière dans le cadre.' });
+ } catch (e) { Object.assign(S, { st: 'err', msg: IAERR[e.message] || (e.name === 'AbortError' ? 'L’analyse a pris trop de temps. Réessaie.' : `La photo n’a pas pu être analysée (code : ${e.message}).`) }); }
+ if (SH === S) drawSheet();
+}
+const iaK = it => { const m = mac({ grams: it.g, per100: it.per100 }); return `${fmt(m.kcal)} kcal · P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}${it.conf === 'basse' ? ' · <span class="mx-iav">à vérifier</span>' : ''}`; };
+const iaRow = (it, i) => `<div class="mx-dr mx-mr" id="mxir${i}"><label><input type="checkbox" data-io="${i}" ${it.on ? 'checked' : ''}><span><b>${esc(it.name)}</b><small id="mxik${i}">${iaK(it)}</small></span></label><span class="mx-qin"><input type="number" inputmode="decimal" min="0" data-ig="${i}" value="${r0(it.g)}" aria-label="Grammes de ${esc(it.name)}"><span>g</span></span></div>`;
+const iaBtn = () => { const its = (SH.items || []).filter(x => x.on && x.g > 0), t = totals(its.map(x => ({ grams: x.g, per100: x.per100 }))); return `<button class="p" id="mxib" data-mx="isave" ${its.length ? '' : 'disabled'}>${its.length ? `Ajouter au journal · ${fmt(t.kcal)} kcal` : 'Ajouter'}</button>`; };
+const iaPick = (lab, p) => `<label class="mx-file" style="flex:1"><button class="${p ? 'p ' : ''}mx-ib" tabindex="-1" style="width:100%;pointer-events:none">${ico(I.photo)}${lab}</button><input type="file" id="mxia" accept="image/*" aria-label="${lab}"></label>`;
+function sheetIA() {
+ const ph = SH.img ? `<img class="mx-iaimg" src="${SH.img}" alt="Ta photo">` : '';
+ if (SH.st === 'load') return head('Repas en photo') + `<div class="mx-iaw">${ph}${SH.img ? '<span class="mx-iasc" aria-hidden="true"></span>' : ''}</div><p class="mx-st" role="status">${SH.img ? 'J’analyse ton assiette… (quelques secondes)' : 'Préparation de la photo…'}</p>`;
+ if (SH.st === 'err') return head('Repas en photo') + `${ph ? `<div class="mx-iaw">${ph}</div>` : ''}<p class="ban w" role="alert">${esc(SH.msg)}</p><div class="row" style="margin-top:10px">${iaPick('Reprendre', 1)}<button class="mx-ib" data-mx="add" data-m="${SH.meal}" style="flex:1">${ico(I.search)}Chercher</button></div>`;
+ return head(esc(SH.plat || 'Repas en photo')) + `<div class="mx-iah">${ph}<p class="mut">Estimation de l’IA d’après ta photo. Vérifie les grammes : change-les ou décoche un aliment avant d’ajouter.</p></div>${SH.rem ? `<p class="ban w" style="margin:8px 0">${esc(SH.rem)}</p>` : ''}<div>${SH.items.map(iaRow).join('')}</div>${mealSeg(SH.meal, 'qmeal')}<div class="bar">${iaBtn()}</div>${IA?.reste != null ? `<p class="mx-fine" style="text-align:center">Encore ${IA.reste} photo${IA.reste > 1 ? 's' : ''} aujourd’hui.</p>` : ''}`;
+}
+function saveIA() {
+ const its = SH.items.filter(x => x.on && x.g > 0); if (!its.length) return toast('Rien à ajouter');
+ undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
+ const d = dayOf(day), meal = SH.meal;
+ its.forEach(x => d.entries.push({ id: uid(), meal, name: x.name, grams: Math.round(x.g), per100: { ...x.per100 }, src: 'ia' }));
+ save(); closeSheet(); rerender(); undoToast(`${its.length} aliment${its.length > 1 ? 's ajoutés' : ' ajouté'} · ${MN[meal]}`); window.FB?.go?.('set');
+}
 function saveMulti() {
  const its = SH.items.filter(x => x.st === 'ok' && x.on && x.g > 0); if (!its.length) return toast('Rien à ajouter');
  undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
@@ -1411,6 +1473,7 @@ document.addEventListener('click', e => {
   case 'quick': openSheet({ mode: 'quick', meal: SH?.meal || mealNow(), q: { name: SH?.q || '' } }); break;
   case 'qsave': saveQuick(); break;
   case 'msave': saveMulti(); break;
+  case 'isave': saveIA(); break;
   case 'mfind': { const it = SH.items[+b.dataset.i], ret = SH, q = [it.name, it.brand].filter(Boolean).join(' ');
    openSheet({ mode: 'add', meal: ret.meal, q, ret, bind: { code: it.code, name: it.name || '', brand: it.brand || '', why: it.name ? 'est connu d’Open Food Facts mais sans ses valeurs nutritionnelles' : inStore(it.code) ? 'est une étiquette du magasin (produit pesé ou à la coupe), absente des bases de produits' : 'n’est pas encore dans Open Food Facts' } });
    if (q) setTimeout(() => document.querySelector('[data-mx="offsearch"]')?.click(), 50); else setTimeout(() => $('#mxq')?.focus(), 80); break; }
@@ -1503,6 +1566,7 @@ document.addEventListener('input', e => {
  if (t.id === 'mxq') { SH.q = t.value; SH.off = null; clearTimeout(qT); qT = setTimeout(() => { const l = $('#mxl'); if (l) l.innerHTML = list(); }, 120); clearTimeout(oT); if (t.value.trim().length >= 3 && navigator.onLine !== false) oT = setTimeout(() => runOff(true), 650); }
  else if (t.id === 'mxpc') { const u = unitOf(SH.food); SH.pcs = num(t.value); const g = SH.pcs * u.g; $('#mxpv').innerHTML = prev(SH.food, g); $('#mxpl').textContent = `${plural(SH.pcs, u.l)} · ${fmt(g)} g`; document.querySelectorAll('#mxs [data-mx="pcs"]').forEach(c => c.classList.toggle('on', +c.dataset.v === SH.pcs)); }
  else if (t.dataset.pc != null && SH?.mode === 'dish') { const r = SH.parts[+t.dataset.pc]; r.pcs = num(t.value); r.g = Math.round(r.pcs * r.ug); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); const sm = $('#mxpg' + t.dataset.pc); if (sm) sm.textContent = fmt(r.g) + ' g'; }
+ else if (t.dataset.ig != null && SH?.mode === 'ia') { const i = +t.dataset.ig, it = SH.items[i]; it.g = num(t.value); const k = $('#mxik' + i); if (k) k.innerHTML = iaK(it); const b = $('#mxib'); if (b) b.outerHTML = iaBtn(); }
  else if (t.dataset.mg != null && SH?.mode === 'multi') { const i = +t.dataset.mg, it = SH.items[i]; it.g = num(t.value); const k = $('#mxmk' + i); if (k) k.textContent = (it.food.brand ? it.food.brand + ' · ' : '') + fmt(mac({ grams: it.g, per100: it.food.per100 }).kcal) + ' kcal'; }
  else if (t.id === 'mxg') { SH.grams = num(t.value); $('#mxpv').innerHTML = prev(SH.food, SH.grams); document.querySelectorAll('#mxs .chips button').forEach(c => c.classList.toggle('on', Math.abs(+c.dataset.g - SH.grams) < .5)); }
  else if (t.dataset.pi != null && SH?.mode === 'dish') { SH.parts[+t.dataset.pi].g = Math.round(num(t.value)); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); }
@@ -1518,6 +1582,8 @@ document.addEventListener('change', e => {
  const t = e.target;
  if (t.id === 'mxph' && t.files.length) { const fs = [...t.files]; t.value = ''; fromPhoto(fs); }
  else if (t.id === 'mxet' && t.files[0]) { const f = t.files[0]; t.value = ''; photoEtiq(f); }
+ else if (t.id === 'mxia' && t.files[0]) { const f = t.files[0]; t.value = ''; iaPhoto(f); }
+ else if (t.dataset?.io != null && SH?.mode === 'ia') { SH.items[+t.dataset.io].on = t.checked; const b = $('#mxib'); if (b) b.outerHTML = iaBtn(); }
  else if (t.dataset?.mo != null && SH?.mode === 'multi') { SH.items[+t.dataset.mo].on = t.checked; const b = $('#mxmb'); if (b) b.outerHTML = multiBtn(); }
  else if (t.id === 'mxwp' && t.files[0]) {
   document.activeElement?.blur?.();
@@ -1550,6 +1616,8 @@ window.MX = {
  /* Ajout en un geste depuis la journée type ou une idée (petit-déjeuner, collation) */
  quick: o => { const dd = dayOf(today()); undo = { d: today(), e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries.push({ id: uid(), meal: o.meal, name: o.name, grams: 100, per100: { kcal: o.kcal, p: o.p, c: o.c, f: o.f }, quick: true, src: o.src }); save(); rerender(); undoToast(`${o.name} noté · ${MN[o.meal]}`); window.FB?.go?.('set'); },
  has: src => peek(today()).entries.some(e => e.src === src),
+ /* Repas en photo : vrai quand le serveur l'a activé pour ce compte ; iaPick = bouton photo (champ #mxia) */
+ iaOk, iaPick, iaEtat, iaPhoto,
  /* Loi de Hick : les repas favoris du moment, en tête de la fiche « Ajouter » (bouton +) */
  habituels: () => { const k = mealNow(); return { k, nom: MN[k], L: sortMeals(Object.entries(X.meals || {}), k).slice(0, 3).map(([id, m]) => ({ id, name: m.name, kcal: fmt(totals(m.items).kcal) })) }; },
  useFav: id => { day = today(); useMeal(id, mealNow()); window.FB?.go?.('set'); },

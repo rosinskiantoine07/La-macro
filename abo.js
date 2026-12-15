@@ -30,7 +30,7 @@ const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu�
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
 const LIMITS = { plats: 3 };
 const ESSAI_J = 14;
-const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', scan: 'Le scan des codes-barres fait partie de Toque & Forme+. Tu peux toujours chercher un aliment par son nom.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Les programmes et la séance guidée font partie de Toque & Forme+. La muscu libre reste gratuite.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
+const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', scan: 'Le scan des codes-barres fait partie de Toque & Forme+. Tu peux toujours chercher un aliment par son nom.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Les programmes et la séance guidée font partie de Toque & Forme+. La muscu libre reste gratuite.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
 
 let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '' };
 
@@ -62,7 +62,7 @@ function card() {
    bascule Mois/Année avec le vrai % d'économie, 2 cartes de formule, prix mensuel équivalent barré face au tarif mensuel,
    « Tu économises X € par an », gros bouton d'essai, ligne de réassurance, tableau Gratuit / Plus.
    Tout est calculé depuis les prix de l'App Store : aucun chiffre écrit en dur, aucune promesse qu'Apple ne tient pas. */
-const TABLE = [['Journal des calories', '✓', '✓'], ['Scan des codes-barres', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Liste de courses', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes et séance guidée', '', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
+const TABLE = [['Journal des calories', '✓', '✓'], ['Scan des codes-barres', '', '✓'], ['Repas en photo (IA)', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Liste de courses', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes et séance guidée', '', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
 const money = (v, cur) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (e) { return v.toFixed(2).replace('.', ',') + ' €'; } };
 function calc(plan) {
  const m = pkgOf(plan, 'mois')?.product, a = pkgOf(plan, 'an')?.product; if (!m || !a) return null;
