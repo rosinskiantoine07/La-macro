@@ -418,7 +418,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); const appels = [];
   await p.route(/functions\/v1\/repas-photo/, async r => { const j = JSON.parse(r.request().postData() || '{}'); appels.push(j.etat ? 'etat' : 'photo');
    if (j.etat) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(globalThis.__IA_ETAT || { actif: true, autorise: true, reste: 30 }) });
-   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Poulet riz brocolis', remarque: 'Huile de cuisson non visible : ajoute-la si besoin.', reste: 29, aliments: [
+   if (j.indice) { appels.push('indice:' + j.indice); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Bruschetta', autres: [], remarque: '', reste: 28, aliments: [{ nom: 'Pain grillé', grammes: 80, kcal100: 270, prot100: 9, gluc100: 50, lip100: 3, confiance: 'haute' }] }) }); }
+   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Poulet riz brocolis', autres: ['Poke bowl', 'Poulet riz brocolis'], remarque: 'Huile de cuisson non visible : ajoute-la si besoin.', reste: 29, aliments: [
     { nom: 'Riz basmati cuit', grammes: 180, kcal100: 130, prot100: 2.7, gluc100: 28, lip100: 0.3, confiance: 'haute' },
     { nom: 'Blanc de poulet grillé', grammes: 150, kcal100: 165, prot100: 31, gluc100: 0, lip100: 3.6, confiance: 'moyenne' },
     { nom: 'Brocolis vapeur', grammes: 100, kcal100: 35, prot100: 2.8, gluc100: 4, lip100: 0.4, confiance: 'basse' }] }) }); });
@@ -432,6 +433,10 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#mxib', { timeout: 3000 });
   const r1 = await p.evaluate(() => ({ t: document.querySelector('#mxs h3').textContent, n: document.querySelectorAll('#mxs [data-ig]').length, b: document.querySelector('#mxib').textContent, v: !!document.querySelector('#mxs .mx-iav') }));
   check('photo analysée : 3 aliments avec grammes modifiables, total sur le bouton', r1.t === 'Poulet riz brocolis' && r1.n === 3 && /Ajouter au journal · 517 kcal/.test(r1.b) && r1.v, JSON.stringify(r1));
+  check('« Ce n’est pas ça ? » : autres plats proposés (sans répéter le plat trouvé)', JSON.stringify(await p.$$eval('#mxs .mx-iafix [data-v]', l => l.map(x => x.dataset.v))) === '["Poke bowl"]');
+  await p.fill('#mxiai', 'bruschetta'); await p.click('#mxs .mx-iafix button.s'); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Bruschetta', null, { timeout: 3000 });
+  check('plat précisé : nouvelle analyse de la même photo avec ce nom', appels.includes('indice:bruschetta') && await p.evaluate(() => document.querySelectorAll('#mxs [data-ig]').length === 1));
+  await p.evaluate(() => MX.add('l')); await p.waitForTimeout(200); await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Poulet riz brocolis', null, { timeout: 3000 });
   await p.fill('[data-ig="0"]', '250'); await p.click('[data-io="2"]');
   check('grammes changés et aliment décoché : total recalculé', /· 573 kcal/.test(await p.textContent('#mxib')), await p.textContent('#mxib'));
   await p.click('#mxs [data-mx=qmeal][data-m=d]'); await p.click('#mxib'); await p.waitForTimeout(200);

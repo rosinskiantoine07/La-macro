@@ -27,21 +27,25 @@ const ALIMENT = {
 };
 const SCHEMA = {
   type: 'object', additionalProperties: false,
-  required: ['nourriture', 'plat', 'aliments', 'remarque'],
+  required: ['nourriture', 'plat', 'autres', 'aliments', 'remarque'],
   properties: {
     nourriture: { type: 'boolean', description: 'false si la photo ne montre pas de nourriture ni de boisson' },
     plat: { type: 'string', description: 'Nom du repas en quelques mots (ex. « Poulet riz brocolis »)' },
+    autres: { type: 'array', items: { type: 'string' }, description: '2 ou 3 autres plats que ça pourrait être, du plus au moins probable (ex. pour une quiche : « Tarte salée », « Flan de légumes »)' },
     aliments: { type: 'array', items: ALIMENT },
     remarque: { type: 'string', description: 'Une phrase courte et utile pour corriger l’estimation (ex. « Huile de cuisson non visible : ajoute-la si besoin »), ou vide' },
   },
 };
 const CONSIGNE = `Tu es le module « repas en photo » d'une appli française de suivi des calories et de meal prep.
 On te donne une photo de ce que la personne va manger (assiette, plat, boîte de meal prep, yaourt, fruit, produit emballé, boisson).
-1. Liste chaque aliment visible séparément (ex. riz, poulet, sauce, légumes), sans doublon. Un produit emballé dont on lit la marque : nomme-le avec la marque.
-2. Estime les grammes réellement présents grâce aux repères de taille (assiette ~26 cm, couverts, main, pot de yaourt 125 g, canette 33 cl…). Pour un plat cuit, donne le poids cuit.
-3. Donne des valeurs nutritionnelles pour 100 g réalistes (tables françaises type Ciqual ; étiquette si elle est lisible).
-4. Pense aux matières grasses de cuisson et aux sauces probables quand elles se voient ; sinon signale-le dans la remarque.
-5. confiance = basse quand l'aliment ou la quantité est difficile à juger.
+
+1. Identifie d'abord le plat avec précision, en regardant les indices avant de conclure : la base (tranche de pain grillé, pâte à pizza, pâte brisée, pain de mie, wrap, galette de sarrasin…), la forme et la taille des morceaux, la cuisson, la vaisselle. Ne confonds pas les plats proches : bruschetta / pizza / tartine / croque-monsieur / pissaladière / flammekueche / quiche / tarte salée ; galette / crêpe ; gratin / lasagnes ; wrap / burrito ; yaourt / skyr / fromage blanc. Donne dans « autres » 2 ou 3 plats que ça pourrait aussi être.
+2. Décompose en aliments séparés, chacun avec sa quantité, pour que la personne puisse corriger : par exemple bruschetta = pain grillé + tomates + huile d'olive + mozzarella ; pizza = pâte + sauce tomate + fromage + garniture ; assiette = riz + poulet + légumes + sauce. Un produit emballé dont on lit la marque : une seule ligne avec la marque.
+3. Estime les grammes réellement présents grâce aux repères de taille (assiette ~26 cm, couverts, main, tranche de pain ~30-40 g, pot de yaourt 125 g, canette 33 cl…). Compte toutes les pièces visibles. Pour un plat cuit, donne le poids cuit.
+4. Valeurs pour 100 g réalistes (tables françaises type Ciqual ; étiquette si elle est lisible).
+5. Pense aux matières grasses (huile, beurre) et aux sauces quand elles se voient ou sont habituelles dans ce plat ; sinon signale-le dans la remarque.
+6. confiance = basse quand l'aliment ou la quantité est difficile à juger.
+Si la personne précise ce que c'est, crois-la : c'est elle qui a le plat devant elle ; sers-toi de la photo pour les quantités.
 Réponds en français. Si la photo ne montre pas de nourriture : nourriture=false et aliments vide.`;
 
 async function utilisateur(req: Request): Promise<string | null> {
@@ -76,19 +80,20 @@ Deno.serve(async req => {
     if (!cle) return out({ erreur: 'pas_active' }, 503);
     const image = String(corps.image || ''), type = String(corps.type || 'image/jpeg');
     if (!image || image.length > MAX_B64 || !TYPES.includes(type) || !/^[A-Za-z0-9+/=]+$/.test(image)) return out({ erreur: 'image' }, 400);
+    const indice = String(corps.indice || '').replace(/[<>`]/g, '').replace(/\s+/g, ' ').trim().slice(0, 100);
     const d = await droit(uid, true);
     if (!d.ok) return out({ erreur: d.raison || 'reserve' }, 403);
 
     const modele = Deno.env.get('PHOTO_IA_MODELE') || 'claude-opus-5-5';
-    const client = new Anthropic({ apiKey: cle, timeout: 45_000, maxRetries: 1 });
+    const client = new Anthropic({ apiKey: cle, timeout: 60_000, maxRetries: 1 });
     const params: Record<string, unknown> = {
       model: modele,
       max_tokens: 8000,
-      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+      output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
       system: CONSIGNE,
       messages: [{ role: 'user', content: [
         { type: 'image', source: { type: 'base64', media_type: type, data: image } },
-        { type: 'text', text: 'Qu’y a-t-il sur cette photo, et en quelle quantité ?' },
+        { type: 'text', text: indice ? `La personne précise : « ${indice} ». Détaille ce plat et estime les quantités d’après la photo.` : 'Qu’y a-t-il sur cette photo, et en quelle quantité ?' },
       ] }],
     };
     // Si le modèle refuse par prudence, l'API relance d'elle-même sur un autre modèle (Opus / Sonnet / Fable seulement)
@@ -105,7 +110,7 @@ Deno.serve(async req => {
       confiance: ['haute', 'moyenne', 'basse'].includes(String(a.confiance)) ? a.confiance : 'moyenne',
     })).filter((a: { nom: string, grammes: number }) => a.nom && a.grammes > 0);
     console.log('photo ok', modele, rep.usage?.input_tokens, rep.usage?.output_tokens, aliments.length);
-    return out({ nourriture: j.nourriture !== false && aliments.length > 0, plat: String(j.plat || '').slice(0, 80), aliments, remarque: String(j.remarque || '').slice(0, 240), reste: d.reste ?? 0 });
+    return out({ nourriture: j.nourriture !== false && aliments.length > 0, plat: String(j.plat || '').slice(0, 80), autres: (Array.isArray(j.autres) ? j.autres : []).map((x: unknown) => String(x).slice(0, 60)).filter(Boolean).slice(0, 3), aliments, remarque: String(j.remarque || '').slice(0, 240), reste: d.reste ?? 0 });
   } catch (e) {
     if (e instanceof Anthropic.AuthenticationError) { const k = (Deno.env.get('ANTHROPIC_API_KEY') || '').replace(/[\s"'«»]/g, ''); console.log('cle refusee', 'longueur', k.length, 'forme', /^sk-ant-api\d\d-/.test(k) ? 'ok' : 'pas une cle API'); return out({ erreur: 'cle' }, 502); }
     if (e instanceof Anthropic.RateLimitError) return out({ erreur: 'occupe' }, 429);
