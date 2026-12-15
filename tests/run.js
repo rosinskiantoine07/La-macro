@@ -108,7 +108,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'Antoine', ok: 1 } }; document.body.insertAdjacentHTML('beforeend', '<button id="go" data-rp="pick">x</button>'); });
-  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.click('#go'); await p.click('#rpm [data-rp=addplat]'); await p.click('[data-rp=new]');
   await p.fill('#rpnom', 'Bol poulet riz');
   const sug = async q => { await p.fill('#rpis', q); return p.$$eval('#rpisl .tf-isug .grow', l => l.map(x => x.firstChild.textContent)); };
   const s1 = await sug('poulet'), s2 = await sug('pates'), s3 = await sug('courgete'), s4 = await sug('creme fraiche');
@@ -151,7 +151,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    window.ASKED = [];
    window.MX = { catalog: () => [{ name: 'Pain aux céréales', brand: 'Harrys', per100: { kcal: 260, p: 9, c: 45, f: 4 }, serving: 40, servingLabel: '1 tranche' }, ...ALIM.map(a => ({ name: a[0], per100: { kcal: a[1], p: a[2], c: a[3], f: a[4] }, serving: a[5], servingLabel: a[6], base: true }))],
     offSearch: async q => { ASKED.push(q); return /samoura/.test(q) ? [{ name: 'Sauce samouraï', brand: 'Amora', per100: { kcal: 500, p: 1, c: 10, f: 50 }, serving: 15, servingLabel: '1 c. à s.' }] : []; } }; });
-  await p.click('#go'); await p.click('[data-rp=new]');
+  await p.click('#go'); await p.click('#rpm [data-rp=addplat]'); await p.click('[data-rp=new]');
   await p.fill('#rpnom', 'Test');
   await p.fill('#rpis', 'pain aux cer'); const mine = await p.$$eval('#rpisl .tf-isug', l => l.map(x => x.textContent));
   await p.fill('#rpis', 'samourai'); await p.waitForTimeout(900);

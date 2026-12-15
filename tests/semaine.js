@@ -138,7 +138,7 @@ async function fakeSupa(route) {
  await p.fill('[data-li=kg][data-k="0"]', '60'); await p.fill('[data-li=r][data-k="0"]', '8').catch(() => {});
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
- await p.click('[data-mu=lend]'); await p.waitForTimeout(500);
+ await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(500);
  const ml = Object.values(DOC.data.mxml?.a || {});
  check('séance libre enregistrée sur le serveur (2 séries à 60 kg)', ml.length === 1 && ml[0].sets === 2 && ml[0].kg === 60, JSON.stringify(ml));
 
@@ -161,7 +161,7 @@ async function fakeSupa(route) {
  await tab('muscu'); await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]'); await p.fill('[data-lq]', 'pompes'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
- await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.waitForTimeout(300);
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300);
  check('hors ligne : une séance de muscu s’enregistre quand même', /Séance enregistrée|record/i.test(await p.textContent('#toast')), await p.textContent('#toast'));
  OFF = false; await ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event('online')));
  await p.waitForTimeout(1500);

@@ -40,7 +40,7 @@ function butCard() {
  PICK = PICK || ['cuis'];
  return `<div class="card ux-but"><h3>Tu viens pour quoi ?</h3><p class="mut">Coche tout ce qui te concerne : l’app met en avant ce qui t’est utile. Tu pourras changer dans Réglages.</p>
  <div class="ux-bl">${BUTS.map(([k, t, d, i]) => `<button class="ux-bo ${PICK.includes(k) ? 'on' : ''}" data-ux="but" data-v="${k}" aria-pressed="${PICK.includes(k)}"><span class="oi">${svg(i)}</span><span class="grow"><b>${t}</b><small>${d}</small></span><span class="ux-ck">${PICK.includes(k) ? svg(IC.check, 18) : ''}</span></button>`).join('')}</div>
- <button class="p big" data-ux="butok" ${PICK.length ? '' : 'disabled'}>C’est parti</button></div>`;
+ <button class="p big" data-ux="butok" ${PICK.length ? '' : 'disabled'}>Enregistrer mes choix</button></div>`;
 }
 const butsHTML = () => `<div class="ux-bl">${BUTS.map(([k, t, , i]) => { const on = (buts() || ['cuis', 'muscu']).includes(k); return `<button class="ux-bo sm ${on ? 'on' : ''}" data-ux="butset" data-v="${k}" aria-pressed="${on}"><span class="oi">${svg(i, 20)}</span><span class="grow"><b>${t}</b></span><span class="ux-ck">${on ? svg(IC.check, 18) : ''}</span></button>`; }).join('')}</div>`;
 
@@ -112,7 +112,7 @@ function menu() {
 let CK = null, WL = null, TM = null;
 const stepsOf = ids => { const out = []; ids.forEach((id, i) => { const d = window.RP?.byId?.(id); if (!d) return; const et = window.RP.etapes(id); const L = [...(et.length ? et : ['Prépare ce plat selon ta recette.'])], po = window.RP.portions?.(id) || [];
  const pp = window.RP.parPersonne?.(id), low = t => t.charAt(0).toLowerCase() + t.slice(1), de = t => (/^[aeiouyhœéèêâîô]/i.test(t) ? 'd’' : 'de ') + low(t);
- if (pp?.cuire.length) L.unshift(`Pèse avant de cuire, pour les ${pp.n} repas : ${pp.cuire.map(c => `${c.cru} ${de(c.nom)} (environ ${c.cuit} après cuisson)`).join(', ')}.`);
+ if (pp?.cuire.length) L.unshift(`Pèse avant de cuire, pour ${pp.n > 1 ? `les ${pp.n} repas` : `le repas`} : ${pp.cuire.map(c => `${c.cru} ${de(c.nom)} (environ ${c.cuit} après cuisson)`).join(', ')}.`);
  if (pp?.pers.length) L.push(`Remplis les boîtes. Pour un repas : ${pp.pers.map(p => `${p.name}, ${p.items.map(x => `${x.txt} ${de(x.nom)}${x.cuit ? ' (poids cuit)' : ''}`).join(', ')}`).join(' ; ')}.`);
  else if (po.length) L.push(`Remplis les boîtes. Par repas : ${po.map(x => `${x.name} ${x.long} (environ ${x.g} g)`).join(', ')}.`);
  L.forEach((t, j) => out.push({ id, nom: d.nom, i, j, n: L.length, t })); }); return out; };
@@ -157,7 +157,7 @@ const tTxt = t => t.done ? 'Prêt !' : mmss(left(t));
 function barHTML() {
  const rows = TMS.map(t => `<div class="ux-tr${t.done ? ' fini' : ''}" data-tid="${t.id}"><span class="ux-tl">${svg(IC.clock, 18)}<span>${esc(t.lab)}</span></span>
   <b class="ux-tv" role="timer" aria-label="${esc(t.lab)}">${tTxt(t)}</b>
-  ${t.done ? `<button class="ux-tbt" data-ux="tok" data-id="${t.id}">OK</button>` : `<button class="ux-tbt" data-ux="tadd" data-id="${t.id}" aria-label="Ajouter 1 minute à ${esc(t.lab)}">+1 min</button><button class="ux-tbt ux-tx" data-ux="tdel" data-id="${t.id}" aria-label="Arrêter le minuteur ${esc(t.lab)}">${svg(IC.x, 16)}</button>`}</div>`).join('');
+  ${t.done ? `<button class="ux-tbt" data-ux="tok" data-id="${t.id}">Arrêter</button>` : `<button class="ux-tbt" data-ux="tadd" data-id="${t.id}" aria-label="Ajouter 1 minute à ${esc(t.lab)}">+1 min</button><button class="ux-tbt ux-tx" data-ux="tdel" data-id="${t.id}" aria-label="Arrêter le minuteur ${esc(t.lab)}">${svg(IC.x, 16)}</button>`}</div>`).join('');
  const pick = PICKT ? `<div class="ux-tp" role="group" aria-label="Durée du minuteur">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map(n => `<button class="ux-tbt" data-ux="tnew" data-m="${n}">${n} min</button>`).join('')}<button class="ux-tbt ux-tx" data-ux="tpick" aria-label="Fermer">${svg(IC.x, 16)}</button></div>`
   : `<button class="ux-tbt ux-tplus" data-ux="tpick">+ Minuteur</button>`;
  return rows + pick;

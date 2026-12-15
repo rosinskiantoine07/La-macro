@@ -298,7 +298,7 @@ function assiette(g, long) {
  if (!e) return f === 0.5 ? 'une demi-assiette' : f === 0.25 ? 'un quart d’assiette' : 'trois quarts d’assiette';
  return `${N[e] || e} assiette${e > 1 ? 's' : ''}${f ? (f === 0.75 ? ' trois quarts' : ' ' + fr[f]) : ''}`;
 }
-const portions = (id, pl = plan()) => { const d = byId(id); if (!d) return []; return profils().filter(p => pl.who.includes(p.id)).map(p => { const g = Math.round(poidsCuit(d) * partOf(p, d) / 10) * 10; return { name: p.name, g, court: assiette(g), long: assiette(g, true) }; }); };
+const portions = (id, pl = plan()) => { const d = byId(id); if (!d) return []; return profils().filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d), g = Math.round(poidsCuit(d) * x / 10) * 10; return { name: p.name, g, court: assiette(g), long: assiette(g, true), k: Math.round(d.kcal * x), p: Math.round(d.p * x) }; }); };
 /* Poids par personne et par repas, ingrédient par ingrédient (cuit quand la cuisson change le poids), et quantités crues à cuire pour la semaine */
 const gTxt = g => g >= 1000 ? `${(Math.round(g / 50) / 20).toLocaleString('fr-FR')}\u00a0kg` : `${Math.max(5, Math.round(g / 5) * 5)}\u00a0g`;
 const uTxt = (n, g) => { const u = ING[n]?.[3]; if (!u) return ''; const k = Math.max(0.5, Math.round(g / u * 2) / 2); return String(k).replace('.', ','); };
@@ -387,6 +387,17 @@ function etapes(pl) {
  const cur = etapeCur(pl);
  return `<ol class="ux-steps" aria-label="Étapes de la semaine">${['Choisir', 'Acheter', 'Cuisiner', 'Manger'].map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"><button data-rp="etape" data-v="${i}"${i === cur ? ' aria-current="step"' : ''} aria-label="Étape ${i + 1} : ${l}${i === cur ? ' (en cours)' : ''}">${l}</button></li>`).join('')}</ol>`;
 }
+/* Un seul endroit pour ajouter son propre plat : à la main, ou depuis un lien ou une vidéo (TikTok, Instagram, site) */
+const addRow = (cls = '') => `<button class="opt ux-opt tf-addpl ${cls}" data-rp="addplat"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Ajouter un plat</b><small>À la main, ou depuis TikTok, Instagram, un site</small></span>${svg(IC.chev, 18)}</button>`;
+const addCard = () => `<div class="card tf-addc">${addRow()}</div>`;
+let ADD = null; // d'où vient le choix : 'view' (écran Repas) ou 'pick' (liste des plats)
+function sheetAdd() {
+ const s = $('#rpm .sheet'); if (!s) return;
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Ajouter un plat</h3><button class="tf-x" data-rp="addx" aria-label="${ADD === 'pick' ? 'Retour' : 'Fermer'}">${svg(IC.x)}</button></div></div>
+  <p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Il rejoint « Mes plats » et tu peux le choisir chaque semaine.</p>
+  <div class="ux-list tf-addch"><button class="opt ux-opt" data-rp="new"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Créer à la main</b><small>Son nom, puis les ingrédients et leurs quantités</small></span>${svg(IC.chev, 18)}</button>
+  <button class="opt ux-opt" data-rp="imp"><span class="oi">${svg(IC.share)}</span><span class="grow"><b>Depuis un lien ou une vidéo</b><small>Colle le lien TikTok, Instagram ou d’une recette</small></span>${svg(IC.chev, 18)}</button></div>`;
+}
 function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
  const d0 = new Date(pl.wk + 'T12:00'), fin = new Date(d0); fin.setDate(fin.getDate() + 4);
@@ -394,17 +405,18 @@ function view() {
  let h = `${weekSel('repas')}<h2>${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${etapes(pl)}`;
  if (!pl.d.length) {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
-  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-imp" data-rp="imp">${svg(IC.book, 18)} Importer une recette depuis un lien<small>TikTok, Instagram, Marmiton…</small></button></div>`;
+  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>${addCard()}`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
   const reste = liste().items.filter(x => !x.ok).length, cur = etapeCur(pl);
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
-  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas · ${d.kcal} kcal · ${d.p} g de protéines</small><small class="tf-por">${portions(id, pl).map(x => `${esc(x.name)} : ${x.court}`).join(' · ')}</small></span>${svg(IC.chev, 18)}</button>${`<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
+  h += `<div class="card"><div class="tf-ph">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length; const ck = pl.k.includes(id); return `<div class="tf-pl"><button class="tf-plb grow" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-th" aria-hidden="true">${svg(IC.bowl, 22)}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${(pr => pr.length ? pr.map(x => `<small class="tf-por">${esc(x.name)} : ${x.court} · <b>${x.k} kcal</b> · ${x.p} g de prot.</small>`).join('') : `<small class="tf-por">${d.kcal} kcal · ${d.p} g de prot. la portion</small>`)(portions(id, pl))}</span>${svg(IC.chev, 18)}</button>${`<button class="s ${ck ? 'on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}">${ck ? `${svg(IC.check, 16)} Cuisiné` : 'J’ai cuisiné'}</button>`}</div>`; }).join('')}</div>
   ${cur === 1 ? `<div style="margin-top:12px">${btnListe(true)}</div><button class="big tf-next" data-rp="etape" data-v="2">${svg(IC.check, 18)} Courses faites, je passe à Cuisiner</button><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
    : !pl.d.every(id => pl.k.includes(id)) ? `<p class="mut" style="margin:12px 0 0">Coche « J’ai cuisiné » sur chaque plat prêt, ou lance le plan de cuisson.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="cookplan">Plan de cuisson</button><button class="grow" data-rp="etape" data-v="2">Revenir à Cuisiner</button></div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
+  h += addCard();
   h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
    return `<div class="tf-day"><b>${j}</b><span class="tf-slot"><small>Midi</small>${mi ? esc(byId(mi).nom) : '<em class="mut">Libre</em>'}</span><span class="tf-slot"><small>Soir${so && soirF(pl, byId(so)) < 1 ? ` · léger, ${Math.round(byId(so).kcal * soirF(pl, byId(so)))} kcal` : ''}</small>${so ? esc(byId(so).nom) : '<em class="mut">Libre</em>'}</span></div>`;
@@ -520,9 +532,8 @@ function sheet() {
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
-  <ul class="tf-lib">${L.map(d => { const on = SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
+  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d => { const on = SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small><small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
-  <div class="row" style="margin-top:10px;gap:8px"><button class="big grow" data-rp="new">${svg(IC.plus)} Créer mon plat</button><button class="big grow" data-rp="imp">${svg(IC.book, 18)} Importer un lien</button></div>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
@@ -550,7 +561,7 @@ function parts(d) {
  return `<h4 class="tf-lab">Dans l’assiette, à chaque repas</h4>
   <div class="tf-pp" role="region" aria-label="Poids par personne" tabindex="0"><table><thead><tr><th scope="col"><span class="sr">Ingrédient</span></th>${P.map(p => `<th scope="col">${esc(p.name)}</th>`).join('')}</tr></thead>
   <tbody>${pp.ings.map((i, k) => `<tr><th scope="row">${esc(i.nom)}</th>${P.map(p => { const x = p.items[k]; return `<td><b>${esc(x.txt)}</b>${x.cuit ? '<small>cuit</small>' : ''}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div>
-  ${pp.cuire.length ? `<div class="tf-acuire"><b>À cuire pour les ${pp.n} repas</b><ul>${pp.cuire.map(c => `<li><b>${esc(c.nom)}</b> : ${esc(c.cru)} avant cuisson, environ ${esc(c.cuit)} après</li>`).join('')}</ul><small>Pèse cru, cuis le tout, puis pèse ta part et celle de chacun dans les boîtes.</small></div>` : ''}`;
+  ${pp.cuire.length ? `<div class="tf-acuire"><b>À cuire pour ${pp.n > 1 ? `les ${pp.n} repas` : `le repas`}</b><ul>${pp.cuire.map(c => `<li><b>${esc(c.nom)}</b> : ${esc(c.cru)} avant cuisson, environ ${esc(c.cuit)} après</li>`).join('')}</ul><small>Pèse cru, cuis le tout, puis pèse ta part et celle de chacun dans les boîtes.</small></div>` : ''}`;
 }
 const recSrc = id => document.querySelector(`#app [data-rp=rec][data-id="${CSS.escape(String(id))}"]`) || lastFocus;
 function openRec(id, from) {
@@ -732,7 +743,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
+function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -741,12 +752,15 @@ document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
  const a = b.dataset.rp, m = MM();
  if (a === 'pick') openPick();
+ else if (a === 'addplat') { ADD = $('#rpm') ? 'pick' : 'view'; if (!$('#rpm')) openPick(); NEW = null; IMP = null; sheetAdd(); $('#rpm [data-rp=new]')?.focus(); }
+ else if (a === 'addx') { if (ADD === 'pick') { ADD = null; sheet(); $('#rpm [data-rp=addplat]')?.focus(); } else closePick(); }
  else if (a === 'etape') { const v = +b.dataset.v, pl = plan(); if (!v || !pl.d.length) { openPick(); return; } if (v === 3 && pl.d.every(id => pl.k.includes(id))) return; m?.setMany?.({ [`mxet.${pl.wk}`]: v }); }
  else if (a === 'close') closePick();
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { ICAT = null; OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'back' && ADD && (NEW || IMP)) { NEW = null; IMP = null; sheetAdd(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
  else if (a === 'rectog') { const id = REC.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; recette(); }
