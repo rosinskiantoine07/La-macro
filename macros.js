@@ -1398,9 +1398,9 @@ async function iaCall(body, ms) {
   const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
  } finally { clearTimeout(t); }
 }
-/* Demande au serveur (gratuit, sans photo) si le repas en photo est activé pour ce compte ; au plus toutes les 10 min */
+/* Demande au serveur (gratuit, sans photo) si le repas en photo est activé pour ce compte ; une fois activé, au plus toutes les 10 min */
 function iaEtat() {
- if (Date.now() - iaT < 6e5) return; iaT = Date.now();
+ if (Date.now() - iaT < (iaOk() ? 6e5 : 15e3)) return; iaT = Date.now(); // pas encore activé : on redemande vite (clé tout juste ajoutée)
  iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if (was !== iaOk() && SH?.mode === 'add') drawSheet(); }).catch(e => { if (e.message === 'hors-ligne') iaT = 0; });
 }
 async function iaImage(file) {
