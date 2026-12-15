@@ -990,7 +990,7 @@ function drawSheet() {
  if (SH.mode === 'add') iaEtat();
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
-  ${iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : ''}
+  ${iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : IA?.why ? `<p class="mx-fine" style="margin:6px 2px 0">Repas en photo (test) : ${esc(IAWHY[IA.why] || 'pas disponible (code : ' + IA.why + ')')}</p>` : ''}
   <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
@@ -1390,6 +1390,8 @@ function sheetMulti() {
 let IA = (() => { try { return JSON.parse(localStorage.getItem('tf_ia') || 'null'); } catch (e) { return null; } })(), iaT = 0;
 const iaOk = () => !!(IA?.actif && IA?.autorise);
 const IAERR = { 'hors-ligne': 'Pas de connexion : la photo a besoin d’internet. Tu peux chercher l’aliment ou faire un ajout rapide.', quota: 'Tu as utilisé toutes tes photos du jour. Elles reviennent demain.', reserve: 'Le repas en photo fait partie de Toque & Forme+.', pas_active: 'Le repas en photo n’est pas encore activé.', illisible: 'Je n’arrive pas à lire cette photo. Essaie avec plus de lumière, l’assiette entière dans le cadre.', occupe: 'Le service est très demandé. Réessaie dans une minute.', image: 'Cette image n’a pas pu être lue. Essaie une autre photo.' };
+// Phase de test : on dit pourquoi le bouton photo n'apparaît pas (à retirer avant la sortie)
+const IAWHY = { cle: 'la clé IA n’est pas encore trouvée sur le serveur (secret ANTHROPIC_API_KEY).', compte: 'ce compte n’est pas autorisé.', connexion: 'il faut être connecté avec ton compte (e-mail).', 'hors-ligne': 'pas de connexion internet.' };
 async function iaCall(body, ms) {
  const f = MM()?.fn; if (!f?.url || navigator.onLine === false) throw new Error('hors-ligne');
  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
@@ -1401,7 +1403,7 @@ async function iaCall(body, ms) {
 /* Demande au serveur (gratuit, sans photo) si le repas en photo est activé pour ce compte ; une fois activé, au plus toutes les 10 min */
 function iaEtat() {
  if (Date.now() - iaT < (iaOk() ? 6e5 : 15e3)) return; iaT = Date.now(); // pas encore activé : on redemande vite (clé tout juste ajoutée)
- iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if (was !== iaOk() && SH?.mode === 'add') drawSheet(); }).catch(e => { if (e.message === 'hors-ligne') iaT = 0; });
+ iaCall({ etat: true }, 8000).then(j => { const was = iaOk(); IA = { actif: !!j.actif, autorise: !!j.autorise, reste: j.reste, why: !j.actif ? 'cle' : !j.autorise ? 'compte' : '' }; try { localStorage.setItem('tf_ia', JSON.stringify(IA)); } catch (e) {} if (was !== iaOk() && SH?.mode === 'add') drawSheet(); }).catch(e => { if (e.message === 'hors-ligne') iaT = 0; IA = { ...(IA || {}), actif: false, why: e.message }; if (SH?.mode === 'add') drawSheet(); });
 }
 async function iaImage(file) {
  const bmp = await createImageBitmap(file), sc = Math.min(1, 1024 / Math.max(bmp.width, bmp.height)), c = document.createElement('canvas');
