@@ -428,6 +428,7 @@ function view() {
    : cur === 2 ? `<div style="margin-top:12px">${btnCuire(true)}</div><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button>${btnListe(false)}</div>`
    : !pl.d.every(id => pl.k.includes(id)) ? `<p class="mut" style="margin:12px 0 0">Coche « J’ai cuisiné » sur chaque plat prêt, ou lance le plan de cuisson.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="cookplan">Plan de cuisson</button><button class="grow" data-rp="etape" data-v="2">Revenir à Cuisiner</button></div>`
    : `<p class="mut" style="margin:12px 0 0">Tout est cuisiné : bon appétit ! Les portions de chacun sont au-dessus.</p><div class="row" style="margin-top:8px"><button class="grow" data-rp="pick">Changer les plats</button></div>`}</div>`;
+  h += `<button class="tf-implnk tf-shwk" data-rp="shwk">${svg(IC.share, 18)} Partager ma semaine</button>`;
   h += addCard();
   h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -817,6 +818,7 @@ function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-rp]'); if (!b) { if (e.target.id === 'rpm') closePick(); return; }
  const a = b.dataset.rp, m = MM();
+ if (a === 'shwk') return shareWeek();
  if (a === 'pick') openPick();
  else if (a === 'addplat') { ADD = $('#rpm') ? 'pick' : 'view'; if (!$('#rpm')) openPick(); NEW = null; IMP = null; sheetAdd(); $('#rpm [data-rp=new]')?.focus(); }
  else if (a === 'addx') { if (ADD === 'pick') { ADD = null; sheet(); $('#rpm [data-rp=addplat]')?.focus(); } else closePick(); }
@@ -1285,5 +1287,38 @@ function plzList() {
   <ul class="tf-lib">${PLAISIR.map(d => { const no = refus(d, who), on = x?.id === d.id; return `<li><button data-rp="plzopen" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal.toLocaleString('fr-FR')} kcal la portion · ${svg(IC.clock, 14)} ${d.min} min</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
  $('#rpm [data-rp=close]')?.focus();
 }
-window.RP = { decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+/* ---------- Partager sa semaine (partage.js) : les plats choisis, avec la recette des plats maison. Ni portions, ni calories de la personne. ---------- */
+function shareWeek() {
+ const pl = plan(); if (!pl.d.length || !window.PT) return;
+ const d0 = new Date(pl.wk + 'T12:00');
+ window.PT.envoyer({ kind: 'semaine', titre: `Semaine du ${d0.getDate()} ${d0.toLocaleDateString('fr-FR', { month: 'long' })}`, sous: `${pl.d.length} plat${pl.d.length > 1 ? 's' : ''} choisi${pl.d.length > 1 ? 's' : ''}. Décoche ceux que tu ne veux pas envoyer.`,
+  rows: pl.d.map(id => ({ k: id, l: byId(id).nom, on: true })),
+  build: sel => ({ n: sel.length, data: { plats: sel.map(id => { const d = byId(id), m = d.mine && S().mxpl?.[d.mine];
+   return m ? { nom: m.nom, own: JSON.parse(JSON.stringify({ nom: m.nom, ing: m.ing, et: m.et, min: m.min, nut: m.nut, mac: m.mac })) } : { id, nom: d.nom }; }) } }) });
+}
+const nums = a => Array.isArray(a) && a.length <= 12 && a.every(v => typeof v === 'number' || typeof v === 'string') ? a : undefined;
+function ownClean(o) {
+ if (!o || typeof o !== 'object') return null; const ing = {}, nut = {}, mac = {};
+ Object.entries(o.ing || {}).slice(0, 40).forEach(([n, g]) => { if (n && +g > 0) ing[String(n).slice(0, 80)] = Math.min(5000, +g); });
+ if (!o.nom || !Object.keys(ing).length) return null;
+ for (const n in ing) { if (nums(o.nut?.[n])) nut[n] = o.nut[n]; if (nums(o.mac?.[n])) mac[n] = o.mac[n]; }
+ return JSON.parse(JSON.stringify({ nom: String(o.nom).slice(0, 80), ing, et: Array.isArray(o.et) ? o.et.slice(0, 30).map(x => String(x).slice(0, 400)) : undefined, min: +o.min || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined }));
+}
+/* Semaine reçue : les plats s'ajoutent à la semaine choisie (portions et courses recalculées pour ce foyer) */
+function importSemaine(data, wk, de) {
+ const L = (data?.plats || []).slice(0, 30), ops = {}, ids = []; if (!L.length) return;
+ const mine = Object.entries(S().mxpl || {});
+ L.forEach((p, i) => {
+  if (!p.own && p.id && byId(p.id) && !byId(p.id).mine) return ids.push(p.id);
+  const o = ownClean(p.own); if (!o) return;
+  const ex = mine.find(([, x]) => x?.nom && nrm(x.nom) === nrm(o.nom)); if (ex) return ids.push('u' + ex[0]);
+  const nid = Date.now().toString(36) + i; ops[`mxpl.${nid}`] = { ...o, src: de ? `Partagé par ${String(de).slice(0, 40)}` : 'Partagé' }; ids.push('u' + nid);
+ });
+ if (!ids.length) return MM()?.toast?.('Aucun plat à ajouter');
+ const w = /^\d{4}-\d\d-\d\d$/.test(wk || '') ? wk : curWeek(), pl = plan(w), d = [...pl.d, ...ids.filter(x => !pl.d.includes(x))];
+ ops[`mxmp.${w}`] = { d, c: pl.c, l: pl.l, who: pl.who, k: pl.k };
+ MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
+ MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
+}
+window.RP = { importSemaine, shareWeek, decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

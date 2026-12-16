@@ -161,7 +161,7 @@ let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
- tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
+ tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
@@ -264,6 +264,7 @@ if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
  if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.TU?.maybe?.(tab);
+ if (window.MX?.ready?.()) window.PT?.check?.();
 }
 
 function consentHTML() {
@@ -335,6 +336,28 @@ const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').in
   <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
   <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
+/* Lien de partage ouvert sans être connecté : on montre qui partage et quoi, jamais le contenu (il faut l'app) */
+const PT_FAUX = ['Développé couché', 'Rowing haltère', 'Élévations latérales', 'Gainage'], PL_FAUX = ['Poulet riz brocolis', 'Chili con carne', 'Curry de pois chiches'];
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function partageScreen(code, step) {
+ const c = String(code).toUpperCase().replace(/[^A-Z0-9]/g, ''), cf = c.replace(/^(.{4})(.+)$/, '$1-$2');
+ welcome('<p class="mut" role="status">Chargement…</p>');
+ let p = null; try { const r = await fetch(`${TF_URL}/rest/v1/rpc/tf_share_peek`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) }); if (r.ok) p = await r.json(); } catch (e) {}
+ const sem = p?.kind === 'semaine', qui = p?.de ? esc(p.de) : 'Quelqu’un';
+ const faux = (sem ? PL_FAUX : PT_FAUX).map(x => `<div class="pt-li"><span class="grow">${x}</span><span class="mut">${sem ? '2 repas' : '4 × 10'}</span></div>`).join('');
+ const titre = !p ? 'Ce partage n’existe plus' : sem ? `${qui} t’a partagé sa semaine de plats` : `${qui} t’a partagé une séance${p.titre ? ` : « ${esc(p.titre)} »` : ''}`;
+ const inst = isIOS() ? '<ol class="pt-ol"><li>Dans Safari, touche le bouton <b>Partager</b> (carré avec une flèche).</li><li>Choisis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li><li>Ouvre Toque & Forme depuis l’icône et crée ton compte.</li></ol>'
+  : '<ol class="pt-ol"><li>Dans le menu du navigateur (⋮), touche <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li><li>Ouvre Toque & Forme depuis l’icône et crée ton compte.</li></ol>';
+ document.querySelector('.lm-wel').innerHTML = `<div class="lm-logo"><img src="icons/icon.svg" alt="" width="80" height="80"></div>
+  <h1 class="lm-t pt-tt">${titre}</h1>
+  ${p ? `<div class="card pt-blur" aria-hidden="true">${faux}</div><p class="mut">Pour ${sem ? `voir ${p.n ? `ses ${p.n} plats` : 'ses plats'}` : 'voir la séance'}, il te faut Toque & Forme. C’est gratuit.</p>` : '<p class="mut">Le lien a plus de 30 jours ou n’est pas complet. Demande un nouveau lien.</p>'}
+  ${step === 'inst' ? `<div class="card" style="text-align:left"><h3 style="margin-top:0">Installer Toque & Forme</h3>${inst}<p class="mut" style="margin-bottom:0">Ensuite, dans l’app : <b>Réglages › Partages reçus</b>, tape le code <b>${cf}</b>.</p></div>
+   <button class="p big" data-lm="ptlogin" style="margin-top:12px">Continuer ici, dans le navigateur</button>`
+  : `<button class="p big" data-lm="ptinst">Installer Toque & Forme</button>
+   <button class="big" data-lm="ptlogin" style="margin-top:8px">J’ai déjà un compte : me connecter</button>`}
+  ${p ? `<p class="mut pt-fine">Déjà l’app sur ton écran d’accueil ? Ouvre-la, puis Réglages › Partages reçus, et tape le code <b>${cf}</b>.</p>` : ''}
+  <p class="lm-legal"><a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>`;
+}
 function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <div class="tf-oauth">
@@ -481,6 +504,8 @@ document.addEventListener('click', e => {
  else if (a === 'tfback') loginScreen();
  else if (a === 'tfretry') afterLogin();
  else if (a === 'tfcreate') tfCreate();
+ else if (a === 'ptinst') partageScreen(LS.get('tf_partage') || '', 'inst');
+ else if (a === 'ptlogin') loginScreen(LS.get('tf_partage') ? 'Connecte-toi : ce qu’on t’a partagé s’ouvrira juste après.' : '');
  else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); afterLogin(); } }
  else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
@@ -495,6 +520,8 @@ window.addEventListener('DOMContentLoaded', () => {
  if (STRAVA_RET?.c) return connect(STRAVA_RET.c);
  if (TF && oauthReturn()) return;
  const fromHash = (location.hash.match(/(?:rejoindre|code)=([A-Za-z0-9-]+)/) || [])[1];
+ const share = TF && (location.hash.match(/^#partage=([A-Za-z0-9-]+)/) || [])[1];
+ if (share) { LS.set('tf_partage', share); history.replaceState(null, '', location.pathname); return SESS ? afterLogin() : partageScreen(share); }
  if (TF) { if (fromHash) { LS.set('tf_join', fromHash); history.replaceState(null, '', location.pathname); } return SESS ? afterLogin() : loginScreen(); }
  const c = fromHash || LS.get('lm_code');
  c ? connect(c) : pinScreen();

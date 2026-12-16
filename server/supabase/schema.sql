@@ -147,3 +147,59 @@ end $$;
 revoke all on function public.tf_set_path(jsonb, text[], jsonb), public.tf_is_member(uuid) from public, anon, authenticated;
 revoke all on function public.tf_my_foyers(), public.tf_create_foyer(jsonb), public.tf_get(uuid), public.tf_patch(uuid, jsonb), public.tf_invite(uuid), public.tf_join(text), public.tf_leave(uuid), public.tf_delete_account() from public, anon;
 grant execute on function public.tf_my_foyers(), public.tf_create_foyer(jsonb), public.tf_get(uuid), public.tf_patch(uuid, jsonb), public.tf_invite(uuid), public.tf_join(text), public.tf_leave(uuid), public.tf_delete_account() to authenticated;
+
+-- ---------- Partages : une séance ou une semaine de plats envoyée à quelqu'un ----------
+-- Le contenu n'est lisible que par une personne connectée à un compte Toque & Forme (il faut l'app).
+-- Sans compte, tf_share_peek ne donne que le type, le prénom de l'envoyeur, le titre et le nombre d'éléments.
+create table if not exists public.tf_partages (
+  code text primary key,
+  kind text not null check (kind in ('seance', 'semaine')),
+  titre text not null default '',
+  de text not null default '',
+  n integer not null default 0,
+  data jsonb not null,
+  created_by uuid references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '30 days',
+  vues integer not null default 0
+);
+create index if not exists tf_partages_by on public.tf_partages(created_by, created_at);
+alter table public.tf_partages enable row level security;
+revoke all on public.tf_partages from anon, authenticated;
+
+create or replace function public.tf_share(p_kind text, p_titre text, p_de text, p_n integer, p_data jsonb) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; i int; rb bytea := decode(replace(gen_random_uuid()::text, '-', ''), 'hex');
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if p_kind not in ('seance', 'semaine') then raise exception 'type inconnu'; end if;
+  if octet_length(coalesce(p_data, 'null')::text) > 100000 then raise exception 'partage trop gros'; end if;
+  if (select count(*) from tf_partages where created_by = auth.uid() and created_at > now() - interval '1 day') >= 40 then raise exception 'trop de partages aujourd''hui'; end if;
+  c := ''; for i in 1..8 loop c := c || substr(alpha, 1 + (get_byte(rb, i) % length(alpha)), 1); end loop;
+  insert into tf_partages(code, kind, titre, de, n, data, created_by)
+  values (c, p_kind, left(coalesce(p_titre, ''), 80), left(coalesce(p_de, ''), 40), greatest(0, least(coalesce(p_n, 0), 999)), p_data, auth.uid());
+  return c;
+end $$;
+
+-- Aperçu sans compte : pas le contenu
+create or replace function public.tf_share_peek(p_code text) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object('kind', kind, 'titre', titre, 'de', de, 'n', n) from tf_partages
+  where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g')) and expires_at > now();
+$$;
+
+-- Contenu : seulement connecté
+create or replace function public.tf_share_get(p_code text) returns json
+language plpgsql security definer set search_path = public as $$
+declare r record;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  select * into r from tf_partages where code = upper(regexp_replace(p_code, '[^A-Za-z0-9]', '', 'g')) and expires_at > now();
+  if r is null then raise exception 'partage inconnu ou expiré'; end if;
+  if r.created_by is distinct from auth.uid() then update tf_partages set vues = vues + 1 where code = r.code; end if;
+  return json_build_object('code', r.code, 'kind', r.kind, 'titre', r.titre, 'de', r.de, 'n', r.n, 'data', r.data);
+end $$;
+
+revoke all on function public.tf_share(text, text, text, integer, jsonb), public.tf_share_get(text), public.tf_share_peek(text) from public, anon;
+grant execute on function public.tf_share(text, text, text, integer, jsonb), public.tf_share_get(text) to authenticated;
+grant execute on function public.tf_share_peek(text) to anon, authenticated;
