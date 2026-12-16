@@ -827,7 +827,7 @@ document.addEventListener('click', async e => {
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
- else if (a === 'new') { ICAT = null; OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
+ else if (a === 'new') { ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'back' && ADD && (NEW || IMP)) { NEW = null; IMP = null; sheetAdd(); }
  else if (a === 'back') { NEW = null; IMP = null; const r = REC?.id; REC = null; sheet(); if (r) $(`#rpm [data-rp=rec][data-id="${r}"]`)?.focus(); }
  else if (a === 'rec') openRec(b.dataset.id, $('#rpm') ? 'pick' : 'view');
