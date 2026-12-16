@@ -37,6 +37,7 @@ function data(L) {
  return { L, st, ok: ok.length, noted: noted.length, avgK, avgT, pr, mu, dw: t1 != null && t0 != null ? t1 - t0 : null, t1, cuis, plats: pl ? pl.d.length : 0, goal: X.goal?.() || 'keep' };
 }
 function pending() {
+ if (window.AB && !AB.can()) return null; /* bilan du dimanche = coach complet, Toque & Forme+ */
  const L = semaineDue(); if (!L || !me() || !window.MX?.hasTargets?.() || !window.MX.jourStat) return null;
  try { if (localStorage.getItem(KEY()) === L) return null; } catch (e) {}
  const D = data(L); return D.noted >= 2 || D.mu.n ? L : null;
@@ -87,6 +88,7 @@ function mark() { const el = $('#blk'); el.querySelectorAll('.bl-prog i').forEac
 function go(k) { const sc = $('#blk .bl-sc'), N = $('#blk').querySelectorAll('.bl-s').length; I = Math.max(0, Math.min(N - 1, k)); const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches; sc.scrollTo({ left: sc.clientWidth * I, behavior: smooth ? 'smooth' : 'auto' }); mark(); }
 let back = null;
 function open(L) {
+ if (window.AB && !AB.gate('coach')) return;
  W = L || semaineDue() || lundi(add(today(), -7)); I = 0; back = document.activeElement;
  try { localStorage.setItem(KEY(), W); } catch (e) {}
  draw(); $('#blk').classList.add('on'); document.documentElement.classList.add('bl-open'); setTimeout(() => $('#blk .bl-sc')?.focus(), 30);

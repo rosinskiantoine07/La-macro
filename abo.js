@@ -12,10 +12,12 @@
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
      Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
-   Après l'essai, gratuit : 1 profil, journal des calories SANS scan, 3 plats par semaine, liste de courses simple
-   (sans photo de commande drive ni ticket), muscu libre seulement (aucun programme, pas de séance guidée).
-   Toque & Forme+ : scan, plats illimités, plan de cuisson et mode cuisine, import de recette, commande drive,
-   tous les programmes, profils du foyer (Famille). AB.gate(clé) vérifie, et ouvre l'écran d'abonnement si besoin. */
+   Après l'essai, gratuit (Antoine, 14/12 puis 16/12/2026) : 1 profil, journal des calories AVEC scan, « Ta journée » simple,
+   3 plats par semaine (jours fixes), liste de courses simple avec dictée (sans commande drive), muscu libre, 1 routine d'étirements,
+   historique et courbes sur 30 jours.
+   Toque & Forme+ : repas en photo, plats illimités, choix du plat du jour, repas plaisir du week-end, plan de cuisson et mode cuisine,
+   import de recette, commande drive, coach complet (bilan du dimanche, objectifs ajustés chaque semaine, rappels intelligents),
+   programmes, versions A à D, séance par muscle, tous les étirements guidés, historique complet, profils du foyer (Famille). AB.gate(clé) vérifie, et ouvre l'écran d'abonnement si besoin. */
 (() => {
 'use strict';
 const RC_KEY = ''; // clé publique iOS RevenueCat (appl_…), à renseigner quand le compte Apple Developer existe
@@ -30,7 +32,7 @@ const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu�
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
 const LIMITS = { plats: 3 };
 const ESSAI_J = 14;
-const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', scan: 'Le scan des codes-barres fait partie de Toque & Forme+. Tu peux toujours chercher un aliment par son nom.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Les programmes et la séance guidée font partie de Toque & Forme+. La muscu libre reste gratuite.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
+const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', coach: 'Le coach complet (bilan du dimanche, objectifs ajustés chaque semaine) fait partie de Toque & Forme+.', muscle: 'La séance par muscle fait partie de Toque & Forme+. La muscu libre reste gratuite.', etir: 'Tous les étirements guidés font partie de Toque & Forme+. La routine « Tout le corps » reste gratuite.', platjour: 'Choisir ton plat préparé le jour même fait partie de Toque & Forme+. En gratuit, les plats suivent des jours fixes.', plaisir: 'Les repas plaisir du week-end font partie de Toque & Forme+.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Les programmes et la séance guidée font partie de Toque & Forme+. La muscu libre reste gratuite.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
 
 let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '' };
 
@@ -50,6 +52,12 @@ function essaiJours() {
  return Math.max(0, ESSAI_J - Math.floor((Date.now() - new Date(S.tfessai)) / 864e5));
 }
 const enEssai = () => essaiJours() > 0;
+/* Vrai si c'est permis, sans rien ouvrir (cartes, rappels, courbes) */
+const can = () => ST.premium || !RC_KEY || enEssai();
+/* Historique gratuit : 30 jours. Renvoie la date de début (AAAA-MM-JJ), ou '' si tout est visible */
+function since() { if (can()) return ''; const d = new Date(Date.now() - 30 * 864e5), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
+/* Points d'une courbe [[date, valeur]…] limités aux 30 derniers jours en gratuit (au moins 2 points pour tracer) */
+function histo(pts) { const c = since(); if (!c) return pts; const f = pts.filter(p => String(p[0]) >= c); return f.length >= 2 ? f : pts.slice(-2); }
 
 /* Carte d'accès depuis Objectifs */
 function card() {
@@ -62,7 +70,7 @@ function card() {
    bascule Mois/Année avec le vrai % d'économie, 2 cartes de formule, prix mensuel équivalent barré face au tarif mensuel,
    « Tu économises X € par an », gros bouton d'essai, ligne de réassurance, tableau Gratuit / Plus.
    Tout est calculé depuis les prix de l'App Store : aucun chiffre écrit en dur, aucune promesse qu'Apple ne tient pas. */
-const TABLE = [['Journal des calories', '✓', '✓'], ['Scan des codes-barres', '', '✓'], ['Repas en photo (IA)', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Liste de courses', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes et séance guidée', '', 'Les 13'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
+const TABLE = [['Journal et scan des codes-barres', '✓', '✓'], ['« Ta journée »', 'Simple', 'Avec le coach'], ['Repas en photo (IA)', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Plat du jour au choix', '', '✓'], ['Repas plaisir du week-end', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Liste de courses et dictée', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Bilan du dimanche, objectifs ajustés', '', '✓'], ['Rappels intelligents', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes, versions A à D', '', 'Les 13'], ['Séance par muscle', '', '✓'], ['Étirements guidés', '1 routine', 'Tous'], ['Historique et courbes', '30 jours', 'Complet'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
 const money = (v, cur) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (e) { return v.toFixed(2).replace('.', ',') + ' €'; } };
 function calc(plan) {
  const m = pkgOf(plan, 'mois')?.product, a = pkgOf(plan, 'an')?.product; if (!m || !a) return null;
@@ -113,7 +121,7 @@ function open() {
 }
 function close() { $('#abm')?.remove(); ST.open = false; ST.why = ''; }
 /* Vrai si c'est permis ; sinon ouvre l'abonnement avec la raison. Tant que RC_KEY est vide, tout est permis. */
-function gate(k, n) { if (ST.premium || !RC_KEY || enEssai()) return true; if (k === 'plats' && (n ?? 0) <= LIMITS.plats) return true; ST.why = WHY[k] || ''; if (ST.plan === 'solo' && k === 'foyer') ST.plan = 'famille'; open(); sheet(); return false; }
+function gate(k, n) { if (can()) return true; if (k === 'plats' && (n ?? 0) <= LIMITS.plats) return true; ST.why = WHY[k] || ''; if (ST.plan === 'solo' && k === 'foyer') ST.plan = 'famille'; open(); sheet(); return false; }
 
 document.addEventListener('click', async e => {
  const b = e.target.closest('[data-ab]'); if (!b) { if (e.target.id === 'abm') close(); return; }
@@ -136,6 +144,6 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm')) close(); });
 
-window.AB = { card, open, init, gate, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
+window.AB = { card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -640,6 +640,7 @@ function coachPlan(cd) {
  return { kcal, want, cur, t: { kcal, p: r.p, c: r.c, f: r.f } };
 }
 function vCoach(bilan) {
+ if (window.AB && !AB.can()) return ''; /* coach complet = Toque & Forme+ */
  if (!bilan && (day !== today() || window.BL?.pending?.())) return ''; /* le dimanche soir et le lundi, le bilan passe dans « Ta semaine » */
  if (!P()?.targets) return '';
  const c = P().coach || {}, since = c.last ? daysBetween(c.last, today()) : 99, cd = coachData();
@@ -868,7 +869,7 @@ function drawCharts() {
  }
  const ms = $('#mxmc svg');
  if (ms && msel) {
-  const W = ms.clientWidth, H = ms.clientHeight, pts = measHist(msel).slice(-30), vs = pts.map(p => +p[1]), lo = Math.min(...vs) - 1, hi = Math.max(...vs) + 1;
+  const W = ms.clientWidth, H = ms.clientHeight, pts = (window.AB ? AB.histo(measHist(msel)) : measHist(msel)).slice(-30), vs = pts.map(p => +p[1]), lo = Math.min(...vs) - 1, hi = Math.max(...vs) + 1;
   const t0 = parseYmd(pts[0][0]).getTime(), t1 = parseYmd(pts.at(-1)[0]).getTime(), px = 16, x = d => px + (parseYmd(d).getTime() - t0) / Math.max(1, t1 - t0) * (W - px * 2), y = v => 16 + (hi - v) / (hi - lo) * (H - 36);
   let g = `<path class="wl" d="${pts.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(+p[1]).toFixed(1)).join(' ')}"/>`;
   pts.forEach((p, i) => { g += `<circle class="wd" cx="${x(p[0])}" cy="${y(+p[1])}" r="3.5"/>`; if (i === 0 || i === pts.length - 1) g += `<text x="${x(p[0])}" y="${y(+p[1]) - 8}" text-anchor="${i ? 'end' : 'start'}">${kg(+p[1])}</text>`; });
@@ -877,7 +878,7 @@ function drawCharts() {
  }
  const s = $('#mxwc svg');
  if (s) {
-  const W = s.clientWidth, H = s.clientHeight, pts = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).slice(-40);
+  const W = s.clientWidth, H = s.clientHeight, pts = (p => window.AB ? AB.histo(p) : p)(Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1)).slice(-40);
   const vs = pts.map(p => +p[1]), lo = Math.min(...vs) - 1, hi = Math.max(...vs) + 1, t0 = parseYmd(pts[0][0]).getTime(), t1 = parseYmd(pts.at(-1)[0]).getTime() || t0 + 1;
   const px = 12, x = d => px + (parseYmd(d).getTime() - t0) / Math.max(1, t1 - t0) * (W - px * 2), y = v => 14 + (hi - v) / (hi - lo) * (H - 34);
   const tl = trend().filter(([d]) => d >= pts[0][0] && d <= pts.at(-1)[0]);
@@ -1041,7 +1042,7 @@ function updGoals() {
 }
 
 /* ---------- Feuilles (ajout, scan, quantité, création) ---------- */
-function openSheet(s) { if (s?.mode === 'scan' && window.AB && !AB.gate('scan')) return; stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
+function openSheet(s) { stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
 function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; }
 const head = t => `<div class="mx-sh"><h3 id="mxh">${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 const mealSeg = (v, act) => `<div class="seg mx-mseg" style="margin:10px 0" role="group" aria-label="Repas">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="mx-ms-${k}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${n.replace('Petit-déjeuner', 'Petit-déj')}</button>`).join('')}</div>`;
@@ -1692,8 +1693,8 @@ document.addEventListener('click', e => {
    if (r) openSheet(r); else closeSheet(); rerender(); toast(old ? `Favori « ${nm} » mis à jour` : `« ${nm} » ajouté à tes favoris`); break; }
   case 'usemeal': { const meal = SH.meal; closeSheet(); useMeal(b.dataset.id, meal); break; }
   case 'usefav': useMeal(b.dataset.id, b.dataset.m); break;
-  case 'mpj': mpPick(b.dataset.m, b.dataset.id); break;
-  case 'mpopen': MPOPEN[b.dataset.m] = 1; rerender(); break;
+  case 'mpj': if (window.AB && !AB.gate('platjour')) break; mpPick(b.dataset.m, b.dataset.id); break;
+  case 'mpopen': if (window.AB && !AB.gate('platjour')) break; MPOPEN[b.dataset.m] = 1; rerender(); break;
   case 'useidee': { const x = IDEE[b.dataset.m]; if (x) window.MX.quick({ meal: b.dataset.m, name: x.nom, kcal: x.kcal, p: x.p, c: x.c, f: x.f, src: x.src }); break; }
   case 'editmeal': { const m = X.meals?.[b.dataset.id]; if (!m) break; openSheet({ mode: 'editmeal', id: b.dataset.id, draft: JSON.parse(JSON.stringify(m)), ret: SH }); break; }
   case 'emk': readEditMeal(); SH.draft.k = b.dataset.m; drawSheet(); break;

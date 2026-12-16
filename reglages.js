@@ -160,7 +160,8 @@ function remList(p = get(), now = new Date()) {
   for (let j = 0; j < 7; j++) {
    const d = new Date(now); d.setDate(d.getDate() + j); d.setHours(hh, mm, 0, 0); if (d <= now) continue;
    const wd = d.getDay(), today = j === 0; let body = '';
-   if (k === 'repas') {
+   if (window.AB && !AB.can()) { if (k === 'cuisine' && wd !== (p.prep === 'sam' ? 6 : 0) || k === 'courses' && wd !== (p.prep === 'sam' ? 5 : 6)) continue; body = { repas: SOIR[(d.getDate() + ki) % SOIR.length], seance: 'C’est l’heure de ta séance.', cuisine: 'C’est le jour de cuisiner.', courses: 'C’est le jour des courses.' }[k] || ''; } /* rappels simples en gratuit, intelligents avec Toque & Forme+ */
+   else if (k === 'repas') {
     if (today && st) {
      if (st.manger) continue;
      const left = X.left?.() || {}, sg = X.sug?.();

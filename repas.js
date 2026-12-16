@@ -282,7 +282,7 @@ const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some
 function plan(w) {
  const wk = w || weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
+ return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' || (window.AB && !AB.can()) ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
 }
 const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
 
@@ -847,7 +847,7 @@ document.addEventListener('click', async e => {
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
- else if (a === 'jfix') setPlan({ j: b.dataset.v === 'fixe' ? 'fixe' : 'choix' });
+ else if (a === 'jfix') { if (b.dataset.v === 'choix' && window.AB && !AB.gate('platjour')) return; setPlan({ j: b.dataset.v === 'fixe' ? 'fixe' : 'choix' }); }
  else if (a === 'col') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.col`]: b.dataset.v }); }
  else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'ptog') { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id, on = L.includes(id); m?.setMany?.({ [`mxpx.${wk}`]: on ? L.filter(x => x !== id) : [...L, id] }); if (!on) m?.toast?.(`Ajouté à la semaine : ${petitById(id)?.nom}`); setTimeout(() => $(`[data-rp=ptog][data-id="${id}"]`)?.focus(), 60); }
@@ -1285,7 +1285,7 @@ function plzManger() {
 }
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rp]'); if (!b) return; const a = b.dataset.rp, m = MM();
- if (a === 'plzopen') openPlz(b.dataset.id);
+ if (a === 'plzopen') { if (window.AB && !AB.gate('plaisir')) return; openPlz(b.dataset.id); }
  else if (a === 'plzchg') { const x = plzGet(); openPlz(x?.id || PLAISIR[0].id); PLZ.list = 1; plzList(); }
  else if (a === 'plzset') { if (!PLZ) return; PLZ[b.dataset.k] = b.dataset.v; plzSheet(); $(`#rpm [data-rp=plzset][data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'plzok') { if (!PLZ) return; const d = plzById(PLZ.id), sam = plzSam(), was = S().mxrpl?.[sam]; m?.setMany?.({ [`mxrpl.${sam}`]: { id: PLZ.id, j: PLZ.j, m: PLZ.m, ...(was?.id === PLZ.id && was.k ? { k: 1 } : {}) } }); closePick(); m?.toast?.(`${d.nom} : ${PLZ.j === 'dim' ? 'dimanche' : 'samedi'} ${PLZ.m === 'midi' ? 'midi' : 'soir'}`); }

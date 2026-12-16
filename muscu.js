@@ -981,7 +981,7 @@ function vChart(L) {
  const ex = exList(L).filter(x => new Set(L.filter(e => norm(e.ex) === norm(x) && e.kg > 0).map(e => e.d)).size >= 2); if (!ex.length) return '';
  if (!ex.some(x => norm(x) === norm(chartEx))) chartEx = ex[0];
  const by = {}; L.filter(e => norm(e.ex) === norm(chartEx) && e.kg > 0).forEach(e => { by[e.d] = Math.max(by[e.d] || 0, e1rm(e.kg, e.reps)); });
- const pts = Object.entries(by).sort(([a], [b]) => a.localeCompare(b)).slice(-30), W = 320, H = 130, pad = 14;
+ const pts = (p => window.AB ? AB.histo(p) : p)(Object.entries(by).sort(([a], [b]) => a.localeCompare(b))).slice(-30), W = 320, H = 130, pad = 14;
  const vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
  const xy = pts.map(([, v], k) => [pad + (pts.length > 1 ? k * (W - 2 * pad) / (pts.length - 1) : (W - 2 * pad) / 2), H - pad - (v - lo) / sp * (H - 2 * pad)]);
  const dd = s => `${s.slice(8)}/${s.slice(5, 7)}`, gain = vs[vs.length - 1] - vs[0];
@@ -1183,7 +1183,7 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'mmopen': { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
+  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
   case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
   case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
   case 'mmrot': SH.ms.forEach(m => { SH.rot[m] = (SH.rot[m] || 0) + 1; }); SH.sw = {}; mDraw(); break;
@@ -1220,7 +1220,7 @@ document.addEventListener('click', e => {
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'pksp': PK.sp = { ...(PK.sp || {}), [PK.goal]: b.dataset.v }; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
-  case 'vers': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
+  case 'vers': { if (window.AB && !AB.gate('prog')) break; const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
   case 'rdone': rValidate(); break;
   case 'go': if (window.AB && !AB.gate('prog')) break; guideOpen(); break;

@@ -65,12 +65,12 @@ function open(s) { S = s; el().classList.add('on'); document.body.style.overflow
 function close() { clearInterval(TK); TK = null; S = null; const e = el(); e.classList.remove('on', 'et-sheet'); e.innerHTML = ''; document.body.style.overflow = ''; window.MM?.rerender?.(); }
 
 function after(exs, nom) {
- if (!me() || pref().off) return;
+ if (!me() || pref().off || (window.AB && !AB.can())) return; /* étirements adaptés après la séance = Toque & Forme+ */
  const zones = window.MU?.zones?.(exs || []) || [];
  const ids = pick(zones.length ? zones : ['dos'], 240);
  open({ v: 'offre', ids, zones, nom: nom || '' });
 }
-function choose() { const p = pref(); open({ v: 'choix', keys: p.keys || ['haut'], mins: p.mins || 5 }); }
+function choose() { const p = pref(), libre = !window.AB || AB.can(); open({ v: 'choix', keys: libre ? p.keys || ['haut'] : ['tout'], mins: p.mins || 5 }); }
 
 const zTxt = zs => { const t = zs.map(z => ZN[z]).filter(Boolean).slice(0, 3); return t.length > 1 ? t.slice(0, -1).join(', ') + ' et ' + t.at(-1) : t[0] || ''; };
 const chip = t => `<span class="et-chip">${esc(t)}</span>`;
@@ -168,7 +168,7 @@ document.addEventListener('click', ev => {
   case 'liste': S.v = 'liste'; draw(); break;
   case 'offre': S.v = 'offre'; draw(); break;
   case 'choix': S.v = 'choix'; draw(); break;
-  case 'zone': { const v = b.dataset.v; S.keys = S.keys.includes(v) ? S.keys.filter(x => x !== v) : [...S.keys.filter(x => v === 'tout' ? false : x !== 'tout'), v]; setPref({ keys: S.keys }); draw(); break; }
+  case 'zone': { const v = b.dataset.v; if (v !== 'tout' && window.AB && !AB.gate('etir')) break; /* gratuit : 1 routine, « Tout le corps » */ S.keys = S.keys.includes(v) ? S.keys.filter(x => x !== v) : [...S.keys.filter(x => v === 'tout' ? false : x !== 'tout'), v]; setPref({ keys: S.keys }); draw(); break; }
   case 'mins': S.mins = +b.dataset.v; setPref({ mins: S.mins }); draw(); break;
   case 'go': S.ids = pickPreset(S.keys, S.mins); if (!S.ids.length) return; S.from = 'choix'; S.v = 'liste'; draw(); break;
   case 'd': setPref({ d: +b.dataset.v }); draw(); break;
