@@ -496,6 +496,32 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('serveur éteint (pas de clé IA) : aucun bouton photo', !(await p.$('#mxia')) && !(await p.evaluate(() => MX.iaOk())));
   await p.close(); }
 
+ console.log('Repas dehors en 2 touches');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/openfoodfacts\.org/, r => r.abort());
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); document.getElementById('app').innerHTML = MX.view(); MX.add('l'); });
+  await p.click('#mxs [data-mx=dehors]');
+  check('12 types de repas, sans marque', await p.$$eval('#mxs [data-mx=dht]', l => l.length) === 12);
+  await p.click('#mxs [data-mx=dht][data-v=couscous]');
+  const tailles = await p.$$eval('#mxs [data-mx=dhs] b', l => l.map(x => x.textContent.replace(/\s/g, '')));
+  check('3 tailles : petit 70 %, normal, gros 135 %', JSON.stringify(tailles) === '["554","792","1069"]', JSON.stringify(tailles));
+  await p.click('#mxs [data-mx=dhs][data-v=g]'); await p.check('#mxs [data-dx=dessert]'); await p.waitForTimeout(100);
+  const tot = (await p.textContent('#mxs .mx-dtot')).replace(/\s/g, ' ');
+  check('gros + dessert : total recalculé, marqué « estimé »', /1 ?375 kcal/.test(tot) && /estimé/.test(tot), tot);
+  await p.click('#mxs [data-mx=dhsave]'); await p.waitForTimeout(150);
+  const e = await p.evaluate(() => Object.values(MX.data.days)[0].entries[0]);
+  check('noté au déjeuner, nom clair', e.meal === 'l' && e.name === 'Couscous, gros + dessert (estimé)' && Math.round(e.per100.kcal) === 1375 && e.src === 'dh:couscous:g:dessert', JSON.stringify(e));
+  await p.evaluate(() => MX.add('d')); await p.waitForTimeout(100);
+  const r = await p.$$eval('#mxs [data-mx=dhagain]', l => l.map(x => x.textContent));
+  check('le repas dehors revient en raccourci', r.length === 1 && /Couscous, gros \+ dessert/.test(r[0]), JSON.stringify(r));
+  await p.click('#mxs [data-mx=dhagain]'); await p.waitForTimeout(100);
+  check('raccourci : noté au dîner en une touche', await p.evaluate(() => Object.values(MX.data.days)[0].entries.filter(x => x.src === 'dh:couscous:g:dessert').map(x => x.meal).join()) === 'l,d');
+  check('pas d’erreur JS (repas dehors)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Import de recette : description TikTok / Instagram');
  { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
   const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';
