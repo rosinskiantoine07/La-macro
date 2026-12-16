@@ -175,6 +175,24 @@ async function fakeSupa(route) {
  const ml = Object.values(DOC.data.mxml?.a || {});
  check('séance libre enregistrée sur le serveur (2 séries à 60 kg)', ml.length === 1 && ml[0].sets === 2 && ml[0].kg === 60, JSON.stringify(ml));
 
+ console.log('5b. Courses : plusieurs articles d’un coup + dictée');
+ await tab('courses');
+ await p.fill('#rpadd', 'café, plastique,chips'); await p.click('[data-rp=add]'); await p.waitForTimeout(400);
+ const artn = () => Object.values(DOC.data.mxl || {}).map(x => x.n);
+ check('« café, plastique,chips » donne 3 articles', ['Café', 'Plastique', 'Chips'].every(n => artn().includes(n)), JSON.stringify(artn()));
+ await p.fill('#rpadd', 'sopalin et café'); await p.press('#rpadd', 'Enter'); await p.waitForTimeout(400);
+ check('« et » sépare aussi, et un article déjà sur la liste n’est pas doublé', artn().includes('Sopalin') && artn().filter(n => n === 'Café').length === 1 && /Déjà sur la liste : café/i.test(await p.textContent('#toast')), JSON.stringify(artn()) + ' / ' + await p.textContent('#toast'));
+ await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => { const r = [Object.assign([{ transcript: 'du beurre, 6 œufs et du lait' }], { isFinal: true })]; this.onresult?.({ results: r }); this.onend?.(); }, 200); } stop() { this.onend?.(); } }; });
+ await p.click('[data-rp=mic]'); await p.waitForTimeout(80);
+ check('micro : « J’écoute… » pendant la dictée', /J’écoute/.test(await p.textContent('#rpaddtip')) && await p.$eval('[data-rp=mic]', b => b.classList.contains('on')));
+ await p.waitForTimeout(600);
+ check('dictée « du beurre, 6 œufs et du lait » → 3 articles (6 œufs)', artn().includes('Beurre') && artn().includes('Lait') && Object.values(DOC.data.mxl).some(x => x.n === 'Œufs' && x.q === '6'), JSON.stringify(DOC.data.mxl));
+ await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => { this.onerror?.({ error: 'service-not-allowed' }); this.onend?.(); }, 50); } stop() {} }; });
+ await p.click('[data-rp=mic]'); await p.waitForTimeout(300);
+ check('dictée bloquée (app écran d’accueil) : on propose le micro du clavier', /micro du clavier/.test(await p.textContent('#rpaddtip')) && await p.evaluate(() => document.activeElement?.id === 'rpadd'));
+ await p.evaluate(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
+ await p.screenshot({ path: process.env.SHOT || path.join(os.tmpdir(), 'courses-dictee.png') });
+
  console.log('6. Hors ligne');
  const avant = patches;
  OFF = true; await ctx.setOffline(true);

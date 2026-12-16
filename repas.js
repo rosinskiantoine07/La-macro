@@ -375,7 +375,7 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
  cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
- plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
@@ -509,6 +509,8 @@ function courses() {
  if (CV === 'placard') return h + placard();
  if (CV === 'drive') return h + (window.DR?.view?.() || '');
  h += weekSel('courses') + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`;
+ if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
+ else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
@@ -516,24 +518,75 @@ function courses() {
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
- h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
+ h += `<div class="card tf-addli"><label class="tf-lab" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ex. café, chips, papier toilette" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : 'Plusieurs d’un coup : sépare par une virgule ou « et ».'}</p></div>`;
  if (rest) h += `<button class="big tf-share" data-rp="share" style="margin-bottom:12px">${svg(IC.share)} Partager la liste</button>`;
  return h;
 }
 function placard() {
- const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length;
+ const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length, nTri = triItems().length;
+ const addBox = `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
+ // placard vide (premier usage) : une seule carte qui explique, au lieu de cinq zones vides
+ if (!st.length) return `<div class="card tf-tri1"><h3 style="margin:0">Ton placard est vide pour l’instant</h3><p style="margin:6px 0 0">Il se remplit tout seul : quand tu as fini tes courses, ce que tu as coché est rangé ici. Quand tu cuisines, les ingrédients en sortent.</p>
+  <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
  let h = `<details class="tf-more"><summary>Ce que tu as à la maison</summary><p>Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p></details>
  <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
  // plat faisable avec ce qu'on a déjà
  if (st.length) { const best = allPlats().map(d => ({ d, m: besoinPlat(d).manque })).filter(x => x.m.length <= 2 && Object.keys(x.d.ing).some(n => stock()[slug(n)]?.g > 0)).sort((a, b) => a.m.length - b.m.length)[0];
   if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
- h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
+ h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';
   return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
- h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
- return h;
+ if (nTri) h += `<button class="big" data-rp="tri" style="margin-bottom:12px">${svg(IC.check)} Cocher ce que j’ai déjà dans ma liste</button>`;
+ return h + addBox;
 }
+
+/* ---------- « J'ai déjà » : premier usage des courses ----------
+   La première liste contient tout (huile, riz, épices…) car le placard est vide. Une feuille montre les articles des plats
+   rangés comme à la maison ; on touche ce qu'on a déjà, ça part au placard (quantité de la semaine) et sort de la liste.
+   mxtri.ok = 1 (foyer) quand c'est fait. « Plus tard » (mxtri.later) remplace la carte par une ligne de rappel en haut de la liste ;
+   le bouton « Cocher ce que j'ai déjà » reste toujours dans Placard pour le refaire. */
+const triItems = () => liste().items.filter(x => !x.id && !x.ok);
+const triMontrer = items => !S().mxtri?.ok && !S().mxtri?.later && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
+let TRI = null, TRIX = [];
+const TRIZ = [['placard', 'Au placard', 'pâtes, riz, conserves, huile, épices…'], ['frigo', 'Au frigo', 'œufs, fromage, crème, légumes…'], ['congel', 'Au congélo', ''], ['boissons', 'Boissons', ''], ['hygiene', 'Hygiène et maison', '']];
+const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
+function openTri() {
+ TRI = new Set(); TRIX = []; lastFocus = document.activeElement;
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tris" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
+ triSheet(); $('#rpm [data-rp=close]')?.focus();
+}
+function triSheet() {
+ const s = $('#rpm .sheet'); if (!s || !TRI) return;
+ const L = triItems(), n = TRI.size + TRIX.length;
+ s.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="rpmt" style="margin:0">Qu’as-tu déjà à la maison ?</h3><button class="s" data-rp="close">Fermer</button></div>
+ <p class="mut" style="margin:6px 0 4px;font-size:var(--t-s)">Touche ce qui te reste. Pas besoin d’être précis : ce que tu touches ne sera pas à acheter cette semaine.</p>
+ ${TRIZ.map(([z, l, ex]) => { const Z = L.filter(x => triZone(x) === z); if (!Z.length) return ''; const all = Z.every(x => TRI.has(x.k));
+  return `<section class="tf-triz"><div class="row" style="justify-content:space-between;align-items:baseline;margin:14px 0 6px;gap:8px"><h4 style="margin:0">${l}${ex ? ` <small class="mut" style="font-weight:400">${ex}</small>` : ''}</h4><button class="tf-implnk" data-rp="triall" data-z="${z}">${all ? 'Tout décocher' : 'J’ai tout'}</button></div>
+  <div class="chips tf-tric" style="flex-wrap:wrap" role="group" aria-label="${l}">${Z.map(x => { const on = TRI.has(x.k); return `<button data-rp="trik" data-k="${esc(x.k)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? svg(IC.check, 15) + ' ' : ''}${esc(x.n)}</button>`; }).join('')}</div></section>`; }).join('')}
+ <section class="tf-triz"><h4 style="margin:14px 0 6px">Autre chose à la maison ?</h4>
+ ${TRIX.length ? `<div class="chips tf-tric" style="flex-wrap:wrap;margin-bottom:8px" role="group" aria-label="Ajoutés par toi">${TRIX.map((x, j) => `<button class="on" aria-pressed="true" data-rp="trixdel" data-i="${j}" aria-label="Retirer ${esc(x)}">${svg(IC.check, 15)} ${esc(x)}</button>`).join('')}</div>` : ''}
+ <div class="row"><input id="rptri" placeholder="Ex. sel, 6 œufs, café" autocomplete="off" enterkeyhint="done" aria-label="Ajouter ce que tu as à la maison"><button class="tf-mic" data-rp="mic" data-t="tri" aria-pressed="false" aria-label="Dicter">${svg(IC.mic)}</button><button class="p" data-rp="trixadd" aria-label="Ajouter">${svg(IC.plus)}</button></div>
+ <p class="mut" id="rptritip" style="margin:6px 0 0;font-size:var(--t-s)">Écris ou dicte, plusieurs d’un coup : « sel, poivre et café ».</p></section>
+ <div class="tf-trib"><button class="p big" data-rp="triok">${n ? `C’est bon · ${n} en moins à acheter` : 'Je n’ai rien de tout ça'}</button></div>`;
+}
+function triOk() {
+ const L = triItems().filter(x => TRI?.has(x.k)), st = stock(), o = { 'mxtri.ok': 1 }, avant = { 'mxtri.ok': S().mxtri?.ok };
+ L.forEach(x => { const cur = st[x.k]; avant[`mxst.${x.k}`] = cur; o[`mxst.${x.k}`] = { n: cur?.n || x.n.replace(/ halal$/, ''), g: Math.round((cur?.g || 0) + x.g), z: cur?.z || triZone(x) }; });
+ TRIX.forEach(v => { const r = stOp(v); if (!(`mxst.${r.k}` in avant)) avant[`mxst.${r.k}`] = st[r.k]; const prev = o[`mxst.${r.k}`]; o[`mxst.${r.k}`] = prev ? { ...prev, g: prev.g + r.x.g - (st[r.k]?.g || 0) } : r.x; });
+ const nb = L.length + TRIX.length;
+ MM()?.setMany?.(o); closePick(); MM()?.rerender?.();
+ MM()?.toast?.(nb ? `${nb} article${nb > 1 ? 's' : ''} rangé${nb > 1 ? 's' : ''} au placard : ta liste est à jour` : 'C’est noté', nb ? { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } } : undefined);
+}
+/* Texte écrit ou dicté : ce qui est déjà dans la feuille est coché, le reste est ajouté en plus */
+function triAdd(txt) {
+ const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) return i?.focus();
+ const L = triItems(), MOT = t => MOTS(t)[0];
+ decoupe(v).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
+  if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
+ triRedraw('#rptri'); window.FB?.go?.('set');
+}
+const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
@@ -756,7 +809,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
+function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -809,6 +862,13 @@ document.addEventListener('click', async e => {
  else if (a === 'jadd') { const r = JROWS[+b.dataset.i]; if (r?.id) window.MX?.quick?.({ meal: r.meal, name: r.nom, ...macro(r.kcal, r.p), src: srcOf(r) }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
+ else if (a === 'tri') openTri();
+ else if (a === 'trilater') { m?.setMany?.({ 'mxtri.later': 1 }); m?.rerender?.(); m?.toast?.('D’accord. Un rappel reste en haut de ta liste pour le faire plus tard.'); }
+ else if (a === 'trik') { const k = b.dataset.k; TRI?.has(k) ? TRI.delete(k) : TRI?.add(k); triRedraw(`#rpm [data-rp=trik][data-k="${k}"]`); }
+ else if (a === 'triall') { const Z = triItems().filter(x => triZone(x) === b.dataset.z), all = Z.every(x => TRI?.has(x.k)); Z.forEach(x => all ? TRI.delete(x.k) : TRI.add(x.k)); triRedraw(`#rpm [data-rp=triall][data-z="${b.dataset.z}"]`); }
+ else if (a === 'triok') triOk();
+ else if (a === 'trixadd') triAdd();
+ else if (a === 'trixdel') { TRIX.splice(+b.dataset.i, 1); triRedraw('#rptri'); }
  else if (a === 'cv') { CV = b.dataset.v; document.getElementById('tfhave')?.remove(); m?.rerender?.(); scrollTo(0, 0); }
  else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
  else if (a === 'addst') addStock();
@@ -828,6 +888,7 @@ document.addEventListener('click', async e => {
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
+ else if (a === 'mic') micro(b.dataset.t);
  else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
@@ -854,6 +915,7 @@ document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
+ if (e.key === 'Enter' && e.target.id === 'rptri') { e.preventDefault(); triAdd(); }
  if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
 });
 function addGout(id, k) {
@@ -902,13 +964,18 @@ function stockGuess(n) {
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
  return /\b(lait|yaourts?|skyr|fromages?|emmental|comte|mozzarella|ricotta|creme fraiche|creme (dessert|liquide|epaisse)|beurre|oeufs?|jambon|lardons?|saucisses?|poulet|dinde|boeuf|porc|veau|viande|hache|steaks?|poissons?|saumon|cabillaud|crevettes?|surimi|salades?|quiches?|cordons? bleus?|tofu|houmous|mousses? au chocolat|flans?|liegeois|panna cotta|tiramisu|pate (feuilletee|brisee|sablee|a pizza)|traiteur|frais|fraiche)\b/.test(t) && !/\b(uht|lait de coco|en poudre|longue conservation)\b/.test(t) ? 'frigo' : 'placard';
 }
-function addStock() {
- const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
+/* « riz 1 kg », « 6 œufs », « gel douche » -> { k, x: entrée du placard, z } (ajouté à ce qu'il y a déjà) */
+function stOp(v, zc = '') {
  let n = v, g = 1, u = 1; const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
  if (mm) { n = mm[0]; const q = parseFloat(mm[1].replace(',', '.')), un = (mm[2] || '').toLowerCase(); if (un) { u = 0; g = q * ({ kg: 1000, l: 1000, cl: 10, ml: 1, g: 1 }[un]); } else g = q; }
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing && !u) n = ing; if (ing && u && ING[ing][3]) { n = ing; g = g * ING[ing][3]; u = 0; }
- const k = slug(n), cur = stock()[k], zc = ZF !== 'tout' ? ZF : ''; n = n.charAt(0).toUpperCase() + n.slice(1);
- MM()?.setMany?.({ [`mxst.${k}`]: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } });
+ const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
+ return { k, n, z: zc || cur?.z || stockGuess(n), x: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } };
+}
+function addStock() {
+ const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
+ const zc = ZF !== 'tout' ? ZF : '', { k, n, x } = stOp(v, zc), cur = stock()[k];
+ MM()?.setMany?.({ [`mxst.${k}`]: x });
  MM()?.toast?.(`Rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[zc || cur?.z || stockGuess(n)] || ''} : ${n}`); setTimeout(() => document.getElementById('rpst')?.focus(), 60);
 }
 /* Ce qu'il reste à la maison pour un article (même nom, ou mot principal commun) */
@@ -926,12 +993,56 @@ function haveNote(r, id) {
  d.innerHTML = `${svg(IC.box, 22)}<span class="grow"><b>Il t’en reste à la maison</b><small>${esc(r.n)} : ${esc(r.q)} ${esc(ouLabel(r.z))}</small></span><button class="s" data-rp="unadd" data-id="${esc(id)}">Ne pas l’acheter</button>`;
  document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
 }
-function addItem() {
- const i = $('#rpadd'), v = (i?.value || '').trim(); if (!v) return i?.focus();
- const m = v.match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|l|cl|ml|x)?))?$/i), id = 'a' + Date.now().toString(36);
- MM()?.setMany?.({ [`mxl.${id}`]: { n: m[1].slice(0, 60), q: (m[2] || '').slice(0, 20) } });
- const r = reste(m[1]); if (r) haveNote(r, id);
- setTimeout(() => $('#rpadd')?.focus(), 50);
+/* Un ou plusieurs articles : « café, chips et sopalin », « 6 œufs », « lait 2 » */
+const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:kg|g|l|cl|ml|x)?';
+function decoupe(v) {
+ return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:[,;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
+  .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
+  .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
+   m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
+   return { n: t, q: '' }; })
+  .map(o => ({ n: o.n.charAt(0).toUpperCase() + o.n.slice(1, 60), q: o.q.slice(0, 20) }));
+}
+function addItem(txt) {
+ const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) return i?.focus();
+ const L = decoupe(v); if (!L.length) return i?.focus();
+ const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}, ids = [], vus = [];
+ let t = Date.now();
+ for (const x of L) { const k = slug(x.n); if (deja.has(k)) { vus.push(x.n); continue; } deja.add(k); const id = 'a' + (t++).toString(36); o[`mxl.${id}`] = x; ids.push([id, x]); }
+ if (i && txt == null) i.value = '';
+ if (ids.length) MM()?.setMany?.(o);
+ if (ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
+  ids.length ? { label: 'Annuler', fn: () => MM()?.setMany?.(Object.fromEntries(ids.map(([id]) => [`mxl.${id}`, undefined]))) } : undefined);
+ const h = ids.map(([id, x]) => [id, reste(x.n)]).find(([, r]) => r); if (h && ids.length === 1) haveNote(h[1], h[0]);
+ if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+}
+/* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
+const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
+const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
+const voxUI = () => { const b = $(VOX.btn); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
+function clavierDictee(msg) {
+ VOX.on = false; voxUI(); const i = $(VOX.inp); i?.focus();
+ voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
+}
+function micro(t) {
+ if (VOX.on) { try { VOX.r?.stop(); } catch {} return; }
+ Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+ if (!SR) return clavierDictee();
+ let r; try { r = new SR(); } catch { return clavierDictee(); }
+ VOX.r = r; VOX.txt = ''; VOX.on = true; VOX.err = '';
+ r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+ r.onresult = e => { let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript)); VOX.txt = (f || tmp).trim(); const i = $(VOX.inp); if (i) i.value = (f + tmp).trim(); };
+ r.onerror = e => { VOX.err = e.error || 'x'; };
+ r.onend = () => {
+  VOX.on = false; VOX.r = null; voxUI();
+  const t = VOX.txt || ($(VOX.inp)?.value || '').trim();
+  if (t) { VOX.add(t); const i = $(VOX.inp); if (i) i.value = ''; voxTip('Plusieurs d’un coup : sépare par une virgule ou « et ».'); window.FB?.go?.('set'); return; }
+  if (/not-allowed|service-not-allowed|audio-capture/.test(VOX.err)) clavierDictee(VOX.err === 'audio-capture' ? 'Micro introuvable. Utilise le micro du clavier.' : 'Dictée bloquée ici : touche le micro du clavier (en bas), ou autorise le micro dans Réglages > Safari.');
+  else voxTip(VOX.err === 'no-speech' || !VOX.err ? 'Je n’ai rien entendu. Touche le micro et parle après le bip.' : 'La dictée n’a pas marché. Réessaie, ou utilise le micro du clavier.');
+ };
+ try { r.start(); } catch { VOX.on = false; return clavierDictee(); }
+ voxUI(); voxTip('J’écoute… dis par exemple « café, chips et sopalin »');
 }
 
 
@@ -1174,5 +1285,5 @@ function plzList() {
   <ul class="tf-lib">${PLAISIR.map(d => { const no = refus(d, who), on = x?.id === d.id; return `<li><button data-rp="plzopen" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal.toLocaleString('fr-FR')} kcal la portion · ${svg(IC.clock, 14)} ${d.min} min</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
  $('#rpm [data-rp=close]')?.focus();
 }
-window.RP = { PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
