@@ -511,6 +511,7 @@ function courses() {
  if (CV === 'placard') return h + placard();
  if (CV === 'drive') return h + (window.DR?.view?.() || '');
  h += weekSel('courses') + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`;
+ if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
@@ -523,19 +524,55 @@ function courses() {
  return h;
 }
 function placard() {
- const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length;
+ const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length, nTri = triItems().length;
+ const addBox = `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
+ // placard vide (premier usage) : une seule carte qui explique, au lieu de cinq zones vides
+ if (!st.length) return `<div class="card tf-tri1"><h3 style="margin:0">Ton placard est vide pour l’instant</h3><p style="margin:6px 0 0">Il se remplit tout seul : quand tu as fini tes courses, ce que tu as coché est rangé ici. Quand tu cuisines, les ingrédients en sortent.</p>
+  <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
  let h = `<details class="tf-more"><summary>Ce que tu as à la maison</summary><p>Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p></details>
  <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
  // plat faisable avec ce qu'on a déjà
  if (st.length) { const best = allPlats().map(d => ({ d, m: besoinPlat(d).manque })).filter(x => x.m.length <= 2 && Object.keys(x.d.ing).some(n => stock()[slug(n)]?.g > 0)).sort((a, b) => a.m.length - b.m.length)[0];
   if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
- h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z);
+ h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';
   return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
- h += `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
- return h;
+ if (nTri) h += `<button class="big" data-rp="tri" style="margin-bottom:12px">${svg(IC.check)} Cocher ce que j’ai déjà dans ma liste</button>`;
+ return h + addBox;
 }
+
+/* ---------- « J'ai déjà » : premier usage des courses ----------
+   La première liste contient tout (huile, riz, épices…) car le placard est vide. Une feuille montre les articles des plats
+   rangés comme à la maison ; on touche ce qu'on a déjà, ça part au placard (quantité de la semaine) et sort de la liste.
+   mxtri.ok = 1 (foyer) quand c'est fait ou remis à plus tard : la carte ne revient plus (le bouton reste dans Placard). */
+const triItems = () => liste().items.filter(x => !x.id && !x.ok);
+const triMontrer = items => !S().mxtri?.ok && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
+let TRI = null;
+const TRIZ = [['placard', 'Au placard', 'pâtes, riz, conserves, huile, épices…'], ['frigo', 'Au frigo', 'œufs, fromage, crème, légumes…'], ['congel', 'Au congélo', ''], ['boissons', 'Boissons', ''], ['hygiene', 'Hygiène et maison', '']];
+const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
+function openTri() {
+ TRI = new Set(); lastFocus = document.activeElement;
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tris" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
+ triSheet(); $('#rpm [data-rp=close]')?.focus();
+}
+function triSheet() {
+ const s = $('#rpm .sheet'); if (!s || !TRI) return;
+ const L = triItems(), n = TRI.size;
+ s.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="rpmt" style="margin:0">Qu’as-tu déjà à la maison ?</h3><button class="s" data-rp="close">Fermer</button></div>
+ <p class="mut" style="margin:6px 0 4px;font-size:var(--t-s)">Touche ce qui te reste. Pas besoin d’être précis : ce que tu touches ne sera pas à acheter cette semaine.</p>
+ ${TRIZ.map(([z, l, ex]) => { const Z = L.filter(x => triZone(x) === z); if (!Z.length) return ''; const all = Z.every(x => TRI.has(x.k));
+  return `<section class="tf-triz"><div class="row" style="justify-content:space-between;align-items:baseline;margin:14px 0 6px;gap:8px"><h4 style="margin:0">${l}${ex ? ` <small class="mut" style="font-weight:400">${ex}</small>` : ''}</h4><button class="tf-implnk" data-rp="triall" data-z="${z}">${all ? 'Tout décocher' : 'J’ai tout'}</button></div>
+  <div class="chips tf-tric" style="flex-wrap:wrap" role="group" aria-label="${l}">${Z.map(x => { const on = TRI.has(x.k); return `<button data-rp="trik" data-k="${esc(x.k)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? svg(IC.check, 15) + ' ' : ''}${esc(x.n)}</button>`; }).join('')}</div></section>`; }).join('')}
+ <div class="tf-trib"><button class="p big" data-rp="triok">${n ? `C’est bon · ${n} en moins à acheter` : 'Je n’ai rien de tout ça'}</button></div>`;
+}
+function triOk() {
+ const L = triItems().filter(x => TRI?.has(x.k)), st = stock(), o = { 'mxtri.ok': 1 }, avant = { 'mxtri.ok': S().mxtri?.ok };
+ L.forEach(x => { const cur = st[x.k]; avant[`mxst.${x.k}`] = cur; o[`mxst.${x.k}`] = { n: cur?.n || x.n.replace(/ halal$/, ''), g: Math.round((cur?.g || 0) + x.g), z: cur?.z || triZone(x) }; });
+ MM()?.setMany?.(o); closePick(); MM()?.rerender?.();
+ MM()?.toast?.(L.length ? `${L.length} article${L.length > 1 ? 's' : ''} rangé${L.length > 1 ? 's' : ''} au placard : ta liste est à jour` : 'C’est noté', L.length ? { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } } : undefined);
+}
+const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
@@ -758,7 +795,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; lastFocus?.focus?.(); }
+function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, j: pl.j, who: pl.who, ...ch }); }
@@ -812,6 +849,11 @@ document.addEventListener('click', async e => {
  else if (a === 'jadd') { const r = JROWS[+b.dataset.i]; if (r?.id) window.MX?.quick?.({ meal: r.meal, name: r.nom, ...macro(r.kcal, r.p), src: srcOf(r) }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
+ else if (a === 'tri') openTri();
+ else if (a === 'trilater') { m?.setMany?.({ 'mxtri.ok': 1 }); m?.rerender?.(); m?.toast?.('Tu pourras le faire plus tard depuis l’onglet Placard'); }
+ else if (a === 'trik') { const k = b.dataset.k; TRI?.has(k) ? TRI.delete(k) : TRI?.add(k); triRedraw(`#rpm [data-rp=trik][data-k="${k}"]`); }
+ else if (a === 'triall') { const Z = triItems().filter(x => triZone(x) === b.dataset.z), all = Z.every(x => TRI?.has(x.k)); Z.forEach(x => all ? TRI.delete(x.k) : TRI.add(x.k)); triRedraw(`#rpm [data-rp=triall][data-z="${b.dataset.z}"]`); }
+ else if (a === 'triok') triOk();
  else if (a === 'cv') { CV = b.dataset.v; document.getElementById('tfhave')?.remove(); m?.rerender?.(); scrollTo(0, 0); }
  else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
  else if (a === 'addst') addStock();
