@@ -750,9 +750,42 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
    let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
    return o; });
-  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 5, JSON.stringify(r2));
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 6, JSON.stringify(r2));
   check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Étirements après la séance');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'etirements.js') });
+  const r = await p.evaluate(() => {
+   const o = {}; localStorage.removeItem('tf_etir.a');
+   o.z = MU.zones(['Développé couché', 'Pompes', 'Développé militaire haltères', 'Extension triceps corde']);
+   o.leg = MU.zones(['Squat barre', 'Leg curl', 'Mollets debout']);
+   o.pick = ET.pick(o.z); o.sec = ET.secs(o.pick, 30);
+   o.legPick = ET.pick(o.leg);
+   o.none = ET.pick([]).length;
+   ET.after(['Développé couché'], 'Pecs'); o.offre = /On s’étire/.test(document.querySelector('#etr').innerHTML);
+   document.querySelector('[data-et=off]').click(); o.closed = !document.querySelector('#etr').classList.contains('on');
+   ET.after(['Développé couché'], 'Pecs'); o.offAfter = !document.querySelector('#etr').classList.contains('on');
+   localStorage.removeItem('tf_etir.a');
+   ET.choose(); o.choix = !!document.querySelector('[data-et=zone][data-v=haut].on');
+   document.querySelector('[data-et=go]').click(); o.liste = document.querySelectorAll('.et-row').length;
+   const before = ET._S().ids.join(); document.querySelector('[data-et=sw][data-k="0"]').click(); o.swapped = ET._S().ids.join() !== before && new Set(ET._S().ids).size === ET._S().ids.length;
+   document.querySelector('[data-et=start]').click(); o.run = ET._S().v === 'run' && ET._S().ph === 'prep';
+   for (let i = 0; i < 40 && ET._S()?.v === 'run'; i++) document.querySelector('[data-et=pass]').click();
+   o.fin = ET._S()?.v === 'fin' && ET._S().done === ET._S().ids.length;
+   document.querySelector('[data-et=close]').click(); o.end = !ET._S();
+   return o; });
+  check('muscles travaillés → zones (pecs, épaules, triceps, sans « cardio » à cause de la corde)', r.z.join() === 'pec,epa,tri', r.z.join());
+  check('séance jambes → cuisses, fessiers, ischios, mollets', ['qua', 'isc', 'mol'].every(z => r.leg.includes(z)), r.leg.join());
+  check('environ 4 minutes proposées, étirements adaptés', r.pick.includes('pec') && r.pick.includes('croise') && r.pick.includes('tri') && r.sec >= 240 && r.sec <= 330, r.pick.join() + ' ' + r.sec);
+  check('jambes : étirements des jambes', r.legPick.includes('quad') && r.legPick.includes('mollet'), r.legPick.join());
+  check('au moins 3 étirements même sans muscle reconnu', r.none >= 3);
+  check('proposition après la séance, « ne plus proposer » respecté', r.offre && r.closed && r.offAfter);
+  check('à tout moment : zones, liste, changer sans doublon', r.choix && r.liste >= 3 && r.swapped);
+  check('minuteur : départ, passer jusqu’à la fin, fermer', r.run && r.fin && r.end);
+  check('étirements sans erreur', !errs.length, errs.join(' | '));
   await p.close(); }
 
  await b.close();
