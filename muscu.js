@@ -1216,14 +1216,14 @@ document.addEventListener('click', e => {
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
   case 'pkshare': rShare(makeProg(PK.g, PK.n, PK.eq, PK.goal)); break;
-  case 'pkstart': { if (window.AB && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkstart': { const deb = PK.n === 2 && !['force', 'cardio', 'course'].includes(PK.goal); /* programme débutant 2 jours : gratuit */ if (window.AB && !deb && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, ...(deb ? { deb: 1 } : {}), id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'pksp': PK.sp = { ...(PK.sp || {}), [PK.goal]: b.dataset.v }; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
   case 'vers': { if (window.AB && !AB.gate('prog')) break; const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
   case 'rdone': rValidate(); break;
-  case 'go': if (window.AB && !AB.gate('prog')) break; guideOpen(); break;
+  case 'go': if (window.AB && !RTN()?.deb && !AB.gate('prog')) break; guideOpen(); break;
   case 'gotoday': MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break;
   /* Jour sans : charges conseillées −10 % pour cette séance seulement (arrondi au 0,5 kg), la progression reprend ensuite */
   case 'low': { const r = RTN(); if (!r) break; const dr = rdraft(r); dr.low = !dr.low;
