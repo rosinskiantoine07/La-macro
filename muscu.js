@@ -686,6 +686,10 @@ const MUS = [
  ['les mollets', ['mollet'], /mollet/],
  ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo/],
  ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saute|swing|corde/]];
+/* Étirements : muscles travaillés → zones (etirements.js, chargé seulement quand on s'en sert) */
+const ZMUS = { 'les épaules': ['epa'], 'les pectoraux': ['pec'], 'le dos': ['dos'], 'les biceps': ['bic'], 'les triceps': ['tri'], 'les jambes': ['qua', 'fes'], 'les ischios': ['isc'], 'les fessiers': ['fes'], 'les mollets': ['mol'], 'les abdos': ['abd'], 'le cardio': ['cardio'] };
+const zonesOf = exs => { const c = {}; exs.forEach(x => { const n = norm(nm(x)); MUS.forEach(([l, , re]) => (ZMUS[l] || []).forEach(z => { if (re.test(n)) c[z] = (c[z] || 0) + 1; })); }); const k = Object.keys(c).sort((a, b) => c[b] - c[a]); return k.length > 1 ? k.filter(z => z !== 'cardio') : k; };
+const etir = fn => { if (window.ET) return fn(window.ET); const s = document.createElement('script'); s.src = 'etirements.js'; s.onload = () => window.ET && fn(window.ET); document.head.appendChild(s); };
 const musOf = q => { let n = norm(q); if (n.length > 3) n = n.replace(/s$/, ''); return n.length < 3 ? null : MUS.find(([, k]) => k.some(w => w.startsWith(n) || n.startsWith(w))) || null; };
 /* Exercices de salle courants en plus de ceux expliqués (sans fiche « comment faire ») */
 const EXPLUS = ['Élévations frontales', 'Rowing menton', 'Shrug (haussement d’épaules)', 'Développé épaules machine', 'Élévations latérales poulie', 'Pec deck (butterfly)', 'Développé décliné', 'Pull-over', 'Barre au front', 'Curl pupitre', 'Russian twist', 'Leg curl assis', 'Hack squat'];
@@ -855,6 +859,8 @@ function libNameDraw() {
  <div class="bar"><button class="p" data-mu="lsave">Enregistrer la séance</button></div>
  <button class="mu-lpast" data-mu="close">Continuer la séance</button>`;
 }
+/* Proposer les étirements à la fin d'une séance, sauf si la personne a dit « ne plus proposer » */
+function etirOffer(exs, nom) { try { if (JSON.parse(localStorage.getItem(`tf_etir.${me()}`) || '{}').off) return; } catch (e) {} setTimeout(() => etir(E => E.after(exs, nom)), 350); }
 function libEnd(nom, eff) {
  const L = LIB(); if (!L) return; const D = L.d && L.d <= today() ? L.d : today(), t = hm(), ops = {}, sid = uid(), dur = D === today() ? Math.max(1, Math.round((Date.now() - L.t0) / 60000)) : 0; let rec = '', n = 0;
  L.ex.forEach(x => { if (!x.sets.length) return; const rs = x.sets.map(s => s.r), ks = x.sets.map(s => s.kg || 0);
@@ -862,7 +868,7 @@ function libEnd(nom, eff) {
   if (x.u !== 's' && bs.kg) { const ob = best(x.ex); if (ob && e1rm(bs.kg, bs.r) > ob) rec = `Nouveau record sur ${nm(x.ex)} : max estimé ${kg(e1rm(bs.kg, bs.r))} kg`; }
   ops[`mxml.${me()}.${uid()}`] = { d: D, t, ex: x.ex, kg: bs.kg || 0, reps: bs.r, rs, ks, sets: rs.length, day: 'Séance libre', sid, o: n, ...(nom ? { nom } : {}), ...(eff ? { eff } : {}), ...(x.pb ? { pb: 1 } : {}), ...(dur ? { dur } : {}), ...(x.u ? { u: x.u } : {}), ...(x.note?.trim() ? { note: x.note.trim().slice(0, 300) } : {}) }; n++; });
  if (!n) return toast('Note au moins une série');
- set(ops); libSave(null); stopRest(); close(); window.FB?.go('done'); MV = RTN() || progs().length ? 'seance' : 'libre'; window.scrollTo?.({ top: 0, behavior: 'smooth' }); toast(rec || `${nom ? '« ' + nom + ' » enregistrée' : 'Séance enregistrée'}${D !== today() ? ' au ' + fdc(D) : ''} · ${n} exercice${n > 1 ? 's' : ''}`);
+ set(ops); libSave(null); stopRest(); close(); etirOffer(L.ex.filter(x => x.sets.length).map(x => x.ex), nom); window.FB?.go('done'); MV = RTN() || progs().length ? 'seance' : 'libre'; window.scrollTo?.({ top: 0, behavior: 'smooth' }); toast(rec || `${nom ? '« ' + nom + ' » enregistrée' : 'Séance enregistrée'}${D !== today() ? ' au ' + fdc(D) : ''} · ${n} exercice${n > 1 ? 's' : ''}`);
 }
 /* La note grandit avec le texte (pas de barre de défilement dans une petite case) */
 const noteFit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
@@ -879,7 +885,7 @@ function view() {
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
  // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
- const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button></div>`;
+ const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button></div>`;
  if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
@@ -1202,6 +1208,7 @@ document.addEventListener('click', e => {
    DAY(r).ex.forEach((x, k) => { const base = advice(x).kg; if (!x.inc || typeof base !== 'number' || !base) return; dr.ex[k].kg = dr.low ? Math.round(base * 0.9 * 2) / 2 : base; });
    rr(); toast(dr.low ? 'Charges baissées de 10 % pour aujourd’hui' : 'Charges normales'); break; }
   case 'gclose': guideClose(); break;
+  case 'etir': etir(E => E.choose()); break;
   /* − et + changent la valeur sur place (pas de redessin : le champ garde sa place et le lecteur d'écran annonce la nouvelle valeur) */
   case 'gkg': { GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); const i = $('#mugkg'); if (i) { i.value = kg(GD.kg); i.style.width = gw(i.value); } else guideDraw(); break; }
   case 'grep': { GD.reps = Math.max(0, GD.reps + +b.dataset.d); const i = $('#mugrp'); if (i) { i.value = GD.reps; i.style.width = gw(i.value); } else guideDraw(); break; }
@@ -1209,7 +1216,7 @@ document.addEventListener('click', e => {
   case 'gskip': if (DAY(RTN()).circuit) guideNext(false); else { GD.j = 1e3; guideNext(false); } break;
   case 'gend': GD.end = true; stopRest(); guideDraw(); break;
   case 'gback': GD.end = false; GD.vu = 0; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
-  case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); rValidate(); guideClose(); break; }
+  case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); const exs = DAY(r).ex.filter((x, k) => rdraft(r).ex[k].rs.some(v => num(v))).map(x => x.ex), dn = DAY(r).n; rValidate(); guideClose(); etirOffer(exs, dn); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x }); break; }
   case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
@@ -1268,7 +1275,7 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { _advice: x => advice(x), view, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+window.MU = { _advice: x => advice(x), view, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Raccourci de l'accueil : séance du jour du programme suivi */
  card: () => { try { if (!me()) return ''; const LL = LIB(); if (LL) return `<div class="card tf-today"><div class="grow"><small>Séance libre en cours</small><b>${LL.ex.length} exercice${LL.ex.length > 1 ? 's' : ''}</b><span>${LL.ex.reduce((s, x) => s + x.sets.length, 0)} séries notées</span></div><button class="p" data-mu="golibre">Reprendre</button></div>`; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };
