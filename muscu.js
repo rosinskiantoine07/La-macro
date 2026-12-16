@@ -734,7 +734,7 @@ function libSessDraw() {
  $('#mus').innerHTML = `<div class="mx-mh"><h3>${esc(x.nom || fdl(x.d).replace(/^./, c => c.toUpperCase()))}</h3><button class="s" data-mu="close">Fermer</button></div>
  <p class="mut" style="margin:-4px 0 10px">${x.nom ? esc(fdl(x.d).replace(/^./, c => c.toUpperCase())) : 'Séance libre'}${x.t ? ` à ${esc(x.t.replace(':', ' h '))}` : ''}${x.dur ? ` · ${x.dur} min` : ''}${x.eff ? ` · ${effTxt(x.eff)} (${EFF[x.eff].toLowerCase()})` : ''}</p>
  <div class="mu-lsx">${x.es.map(e => `<button class="mu-lsr" data-mu="lexh" data-v="${esc(e.ex)}"><span class="grow"><b>${esc(nm(e.ex))}</b><small>${esc(perfTxt(e))}</small>${e.note ? `<small class="mu-hn">${esc(e.note)}</small>` : ''}</span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>
- <div class="bar"><button class="p" data-mu="lredo">Refaire cette séance</button></div>
+ <div class="bar"><button data-mu="lshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="lredo">Refaire cette séance</button></div>
  <button class="mx-del mx-dell" data-mu="lsdel">Supprimer cette séance</button>`;
 }
 function libExDraw() {
@@ -746,6 +746,27 @@ function libExDraw() {
  ${nt ? `<p class="mu-lnt"><span>Dernière note</span>${esc(nt)}</p>` : ''}
  <h4 class="mu-h4">Toutes tes perfs</h4>
  <div class="mu-lsx">${es.map(e => `<div class="mu-h"><div class="grow"><b>${esc(fdc(e.d))}</b><small>${esc(perfTxt(e))}${e.day && e.day !== 'Séance libre' ? ` · ${esc(e.day.split(' · ')[0])}` : ''}</small>${e.note ? `<small class="mu-hn">${esc(e.note)}</small>` : ''}</div>${!sec && e1rm(e.kg, e.reps) && e1rm(e.kg, e.reps) === b ? '<span class="mu-ok">Record</span>' : ''}</div>`).join('') || '<p class="mut">Pas encore de perf.</p>'}</div>`;
+}
+/* ---------- Partager une séance libre (partage.js) : exercices et séries ; charges et notes seulement si on veut ---------- */
+const objTxt = e => { const rs = e.rs || [], u = e.u === 's' ? ' s' : ''; if (!rs.length) return ''; const ks = e.ks || [];
+ const r = rs.every(v => v === rs[0]) ? `${rs.length} × ${rs[0]}${u}` : rs.join(', ') + (u || ' reps'); const k = ks.length && ks.every(v => v === ks[0]) ? ks[0] : 0;
+ return r + (k ? ` · ${kg(k)}${KU(e)}` : ks.some(Boolean) ? ` · ${ks.map(kg).join('/')} kg` : ''); };
+function shareSess(x) {
+ const titre = x.nom || (x.es.length > 2 ? `${nm(x.es[0].ex)} et ${x.es.length - 1} autres` : x.es.map(e => nm(e.ex)).join(' + '));
+ window.PT.envoyer({ kind: 'seance', titre, sous: `${fdl(x.d).replace(/^./, c => c.toUpperCase())} · ${x.es.length} exercice${x.es.length > 1 ? 's' : ''}`,
+  rows: [{ k: 'ex', l: `Les ${x.es.length} exercice${x.es.length > 1 ? 's' : ''} et séries`, on: true, lock: true }],
+  opts: [{ k: 'kg', l: 'Mes charges (kg)', on: false }, ...(x.es.some(e => e.note) ? [{ k: 'note', l: 'Mes notes', on: false }] : [])],
+  build: (_, o) => ({ n: x.es.length, data: { nom: titre, es: x.es.map(e => { const rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 0); return { ex: nm(e.ex), rs, ...(e.u ? { u: e.u } : {}), ...(e.pb ? { pb: 1 } : {}), ...(o.kg ? { ks: e.ks || rs.map(() => e.kg || 0) } : {}), ...(o.note && e.note ? { note: e.note } : {}) }; }) } }) });
+}
+/* Séance reçue : elle devient la séance libre en cours, avec tes propres charges (dernière perf) */
+function importSeance(d, titre, de) {
+ const es = (d?.es || []).filter(e => e?.ex).slice(0, 30); if (!es.length || !me()) return;
+ if (LIB()?.ex.length && !confirm('Une séance est déjà en cours. Ajouter ces exercices à la suite ?')) return;
+ es.forEach(e => { const k = libAdd(String(e.ex).slice(0, 80)), L = LIB(), x = L.ex[k], had = logs().some(l => l.kind !== 'v' && norm(l.ex) === norm(x.ex));
+  if (!had) { if (e.rs?.[0]) x.r = +e.rs[0] || x.r; if (e.u === 's') x.u = 's'; if (e.pb) x.pb = 1; }
+  x.obj = objTxt({ ...e, ks: undefined }); if (de) x.de = String(de).slice(0, 40); libSave(L); });
+ const L = LIB(); if (L && !L.nom && titre) { L.nom = String(titre).slice(0, 60); libSave(L); }
+ MV = 'libre'; window.MM?.go?.('muscu'); toast(`Séance${de ? ' de ' + de : ''} prête : ${es.length} exercice${es.length > 1 ? 's' : ''}, mets tes charges`);
 }
 function libAdd(ex) {
  const L = LIB() || { t0: Date.now(), ex: [] }, l = logs().find(e => e.kind !== 'v' && norm(e.ex) === norm(ex));
@@ -816,7 +837,7 @@ function vLibre() {
  return `<div class="card mu-lhd"><div class="grow"><small>${L.d && L.d !== today() ? 'Séance déjà faite' : 'Séance libre en cours'}</small><b>${L.d && L.d !== today() ? esc(fdc(L.d)) : '<span id="mult">0:00</span>'} · ${n} série${n > 1 ? 's' : ''}</b></div><button class="s" data-mu="lcancel">Abandonner</button>${L.d ? `
  <label class="mu-ldate">Faite le<input type="date" data-ld="1" value="${esc(L.d)}" max="${today()}"></label>` : ''}</div>
  ${L.ex.map((x, k) => `<div class="card mu-lx" id="mulx${k}">
-  <div class="row" style="align-items:flex-start">${fig(x.ex, 40, true) ? `<span class="mu-th">${fig(x.ex, 40, true)}</span>` : ''}<div class="grow"><b class="mu-ln">${esc(nm(x.ex))}${HOW[x.ex] ? ` <button class="mu-q" data-mu="lhow" data-k="${k}" aria-label="Comment faire ${esc(nm(x.ex))}">?</button>` : ''}</b><small class="mut">${lastTxt(x.ex) ? `${esc(lastTxt(x.ex))} <button class="mu-lhl" data-mu="lexh" data-v="${esc(x.ex)}">Historique</button>` : (sec(x) ? 'Première fois : tiens tant que la position reste propre.' : 'Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.')}</small></div><button class="s mu-del" data-mu="lrmex" data-k="${k}" aria-label="Retirer ${esc(nm(x.ex))}">${ico(I.x, 14)}</button></div>
+  <div class="row" style="align-items:flex-start">${fig(x.ex, 40, true) ? `<span class="mu-th">${fig(x.ex, 40, true)}</span>` : ''}<div class="grow"><b class="mu-ln">${esc(nm(x.ex))}${HOW[x.ex] ? ` <button class="mu-q" data-mu="lhow" data-k="${k}" aria-label="Comment faire ${esc(nm(x.ex))}">?</button>` : ''}</b><small class="mut">${lastTxt(x.ex) ? `${esc(lastTxt(x.ex))} <button class="mu-lhl" data-mu="lexh" data-v="${esc(x.ex)}">Historique</button>` : (sec(x) ? 'Première fois : tiens tant que la position reste propre.' : 'Première fois : prends une charge qui rend les 2 dernières reps dures mais propres.')}</small>${x.obj ? `<small class="mu-lobj">Proposé${x.de ? ` par ${esc(x.de)}` : ''} : ${esc(x.obj)}</small>` : ''}</div><button class="s mu-del" data-mu="lrmex" data-k="${k}" aria-label="Retirer ${esc(nm(x.ex))}">${ico(I.x, 14)}</button></div>
   <label class="mu-lnote"><span>Note</span><textarea data-li="note" data-k="${k}" rows="1" maxlength="300" enterkeyhint="done" placeholder="Réglage machine, ressenti…" aria-label="Note pour ${esc(nm(x.ex))}">${esc(x.note || '')}</textarea></label>
   ${x.sets.length ? `<div class="mu-ls">${x.sets.map((s, j) => `<div class="mu-h"><span class="mu-ln2">Série ${j + 1}</span><b class="grow">${s.r}${sec(x) ? ' s' : ' reps'}${s.kg ? ` × ${kg(s.kg)}${KU(x)}` : ''}</b><button class="s mu-del" data-mu="ldel" data-k="${k}" data-j="${j}" aria-label="Supprimer la série ${j + 1}">${ico(I.x, 14)}</button></div>`).join('')}</div>` : ''}
   <div class="seg mu-lpb" role="group" aria-label="Comment noter le poids">${[[0, 'Charge totale'], [1, 'Par bras (haltères)']].map(([v, t]) => `<button data-mu="lpb" data-k="${k}" data-v="${v}" class="${!!x.pb === !!v ? 'on' : ''}" aria-pressed="${!!x.pb === !!v}">${t}</button>`).join('')}</div>
@@ -1145,6 +1166,7 @@ document.addEventListener('click', e => {
   case 'lsess': open({ mode: 'lsess', k: b.dataset.v }); break;
   case 'lexh': open(SH?.mode === 'lsess' ? { mode: 'lexh', ex: b.dataset.v, back: SH.k } : { mode: 'lexh', ex: b.dataset.v }); break;
   case 'lback': open({ mode: 'lsess', k: SH.back }); break;
+  case 'lshare': { const x = libSessions().find(z => z.k === SH.k); if (!x || !window.PT) break; close(); shareSess(x); break; }
   case 'lredo': { const x = libSessions().find(z => z.k === SH.k); if (!x) break; if (LIB()?.ex.length && !confirm('Une séance est déjà en cours. Ajouter ces exercices à la suite ?')) break; x.es.forEach(e => libAdd(e.ex)); close(); MV = 'libre'; rr(); window.scrollTo?.({ top: 0 }); toast(`${x.es.length} exercice${x.es.length > 1 ? 's' : ''} repris avec tes derniers poids`); break; }
   case 'lsdel': { const x = libSessions().find(z => z.k === SH.k); if (!x || !confirm('Supprimer cette séance de ton historique ?')) break; const was = {}, ops = {}; x.es.forEach(e => { const { id, ...r } = e; was[`mxml.${me()}.${id}`] = r; ops[`mxml.${me()}.${id}`] = undefined; }); set(ops); close(); rr();
    MM()?.toast?.('Séance supprimée', { label: 'Annuler', fn: () => { set(was); rr(); } }); break; }
@@ -1275,7 +1297,7 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { _advice: x => advice(x), view, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+window.MU = { _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
  semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
   const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));

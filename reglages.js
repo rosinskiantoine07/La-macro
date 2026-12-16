@@ -11,6 +11,7 @@ const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs'))
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+ share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
@@ -128,6 +129,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
   <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions d’utilisation</a><a class="s" href="cgv.html">Conditions de vente</a><a class="s" href="mentions-legales.html">Mentions légales</a></div>`;
+ if (MM()?.tf && window.PT) h += window.PT.reglages();
  return pages(h);
 }
 
@@ -138,6 +140,7 @@ const PAGES = [
  ['vue', IC.sun, 'Apparence et confort', 'Thème, animations, sons, grands boutons', /Apparence<\/h2>|Accessibilité<\/h2>/],
  ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
  ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
+ ['ptg', IC.share, 'Partages reçus', 'Une séance ou des plats qu’on t’a envoyés', /Partages reçus<\/h2>/],
  ['cpt', IC.data, 'Compte et aide', 'Mes données, abonnement, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
 ];
 function pages(h) {

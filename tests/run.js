@@ -834,6 +834,58 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('minuteur : départ, passer jusqu’à la fin, fermer', r.run && r.fin && r.end);
   check('étirements sans erreur', !errs.length, errs.join(' | '));
   await p.close(); }
+ { /* Partager une séance et une semaine de plats : ce qui part, ce qui arrive */
+  const SRV = {};
+  const page = async () => { const { p, errs } = await fresh(); await p.addScriptTag({ path: path.join(ROOT, 'partage.js') });
+   await p.evaluate(() => { MM.go = () => {}; MM.tf = { share: async (k, t, de, n, d) => { window.__sent = { k, t, de, n, d: JSON.parse(JSON.stringify(d)) }; return 'ABCD2345'; }, shareGet: async c => window.__srv[c] }; MX.who = () => 'Antoine'; localStorage.clear(); }); return { p, errs }; };
+  const tick = p => p.evaluate(() => new Promise(k => setTimeout(k, 30)));
+  // envoyeur
+  const A = await page();
+  const s1 = await A.p.evaluate(async () => {
+   const D = new Date().toISOString().slice(0, 10), o = {};
+   MM.S.mxml = { a: { e1: { d: D, t: '18:00', ex: 'Développé couché', day: 'Séance libre', sid: 's1', nom: 'Pecs + Épaules', rs: [8, 8, 8, 8], ks: [70, 70, 70, 70], kg: 70, reps: 8, sets: 4, o: 0, note: 'banc 3' }, e2: { d: D, t: '18:00', ex: 'Élévations latérales', day: 'Séance libre', sid: 's1', nom: 'Pecs + Épaules', rs: [12, 12, 10], ks: [10, 10, 10], kg: 10, reps: 12, sets: 3, o: 1, pb: 1 } } };
+   MU.shareSess('s1'); o.ouvert = !!document.querySelector('#ptm'); o.charges = document.querySelector('[data-pt=tg][data-k=kg]')?.getAttribute('aria-checked');
+   document.querySelector('[data-pt=send]').click(); await new Promise(k => setTimeout(k, 30)); o.sent = window.__sent; o.code = document.querySelector('.pt-code b')?.textContent;
+   document.querySelector('[data-pt=x]').click();
+   const wk = RP.curWeek(), ids = RP.PLATS.slice(0, 2).map(x => x.id);
+   MM.S.mxpl = { m1: { nom: 'Bowl maison', ing: { 'Blanc de poulet': 150, 'Riz basmati': 80 }, et: ['Cuire le riz'] } };
+   MM.S.mxmp = { [wk]: { d: [...ids, 'um1'] } };
+   RP.shareWeek(); o.rows = document.querySelectorAll('#ptm [data-pt=tg]').length;
+   document.querySelector(`[data-pt=tg][data-k="${ids[1]}"]`).click();
+   o.btn = document.querySelector('[data-pt=send]').textContent.trim();
+   document.querySelector('[data-pt=send]').click(); await new Promise(k => setTimeout(k, 30)); o.sem = window.__sent;
+   o.ids = ids; return o; });
+  check('partage séance : la fiche s’ouvre, charges désactivées par défaut', s1.ouvert && s1.charges === 'false', JSON.stringify(s1.charges));
+  check('séance partagée : exercices et séries, sans charges ni notes ni date', s1.sent.k === 'seance' && s1.sent.n === 2 && s1.sent.d.es.length === 2 && s1.sent.d.es.every(e => !e.ks && !e.note && !e.d && !e.kg) && s1.sent.d.es[0].rs.length === 4 && s1.sent.de === 'Antoine', JSON.stringify(s1.sent));
+  check('lien prêt : code affiché', s1.code === 'ABCD-2345', s1.code);
+  check('partage semaine : un interrupteur par plat, décocher en retire un', s1.rows === 3 && /2 plats/.test(s1.btn), s1.btn);
+  check('semaine partagée : plat maison avec sa recette, plat intégré par son id, aucune portion', s1.sem.k === 'semaine' && s1.sem.d.plats.length === 2 && s1.sem.d.plats[0].id === s1.ids[0] && s1.sem.d.plats[1].own?.ing?.['Blanc de poulet'] === 150 && !JSON.stringify(s1.sem.d).match(/kcal|part|who/), JSON.stringify(s1.sem));
+  check('partage : aucune erreur côté envoi', A.errs.length === 0, A.errs.join(' | '));
+  await A.p.close();
+  // destinataire
+  const B = await page();
+  const s2 = await B.p.evaluate(async ([sea, sem]) => {
+   window.__srv = { SEA00001: { kind: 'seance', titre: sea.t, de: 'Antoine', n: sea.n, data: sea.d }, SEM00001: { kind: 'semaine', titre: sem.t, de: 'Antoine', n: sem.n, data: sem.d } };
+   const o = {}, w = ms => new Promise(k => setTimeout(k, ms));
+   MM.S.mxml = { a: { z: { d: '2026-01-01', t: '10:00', ex: 'Développé couché', day: 'Séance libre', rs: [5], ks: [90], kg: 90, reps: 5, sets: 1 } } };
+   PT.ouvrir('sea0-0001'); await w(30); o.lignes = document.querySelectorAll('#ptm .pt-li').length;
+   document.querySelector('[data-pt=faire]').click(); await w(10);
+   const L = JSON.parse(localStorage.getItem('tf_libre.a')); o.lib = L;
+   PT.ouvrir('SEM00001'); await w(30); o.wks = document.querySelectorAll('[data-pt=wk]').length;
+   const nx = document.querySelectorAll('[data-pt=wk]')[1]; o.nxw = nx.dataset.v; nx.click();
+   document.querySelector('[data-pt=utiliser]').click(); await w(10);
+   o.plan = MM.S.mxmp?.[o.nxw]; o.pl = MM.S.mxpl;
+   PT.ouvrir('SEM00001'); await w(30); document.querySelector('[data-pt=garder]').click(); o.recu = MM.S.mxrecu?.a?.SEM00001;
+   PT.ouvrir('NOPE1234'); await w(30); o.introuvable = /introuvable/i.test(document.querySelector('#ptm h3')?.textContent || '');
+   return o; }, [s1.sent, s1.sem]);
+  check('séance reçue : aperçu des exercices', s2.lignes === 2, String(s2.lignes));
+  check('« Faire cette séance » : séance libre prête, ses propres charges gardées, objectif affiché', s2.lib?.ex.length === 2 && s2.lib.ex[0].kg === 90 && s2.lib.ex[1].r === 12 && s2.lib.ex[1].pb === 1 && s2.lib.ex[0].obj === '4 × 8' && s2.lib.nom === 'Pecs + Épaules', JSON.stringify(s2.lib));
+  check('semaine reçue : choix parmi 4 semaines', s2.wks === 4);
+  check('« Utiliser ces plats » : ajoutés à la semaine choisie, plat maison copié', s2.plan?.d?.length === 2 && s2.plan.d[0] === s1.ids[0] && Object.values(s2.pl || {}).some(x => x.nom === 'Bowl maison' && /Antoine/.test(x.src)), JSON.stringify([s2.plan, s2.pl]));
+  check('garder pour plus tard : rangé dans mes partages reçus', s2.recu?.kind === 'semaine' && s2.recu.data.plats.length === 2);
+  check('code inconnu : message clair', s2.introuvable);
+  check('partage : aucune erreur côté réception', B.errs.length === 0, B.errs.join(' | '));
+  await B.p.close(); }
 
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
