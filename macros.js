@@ -341,7 +341,26 @@ function fpFoods0(m) {
  Object.entries(m.S?.mxprod || {}).forEach(([k, fp]) => { if (!out.has(k) && fp.per100 && fp.ok !== false) out.set(k, { id: 'fp:' + k, name: fp.name, brand: fp.brand || '', per100: fp.per100, serving: fp.serving || 0, servingLabel: fp.servingLabel || '', fp: true, exact: true }); });
  return [...out.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
-const getFood = id => X.foods[id] || BASE.find(f => f.id === id) || (String(id).startsWith('fp:') ? fpFoods().find(f => f.id === id) : null);
+/* Base étendue, chargée à la demande (première recherche, scan, ou peu après l'ouverture) :
+   table Ciqual 2025 de l'Anses (aliments génériques français) + produits de marque de France et des pays voisins (Open Food Facts) */
+const XT_SRC = ['aliments-ciqual.js', 'aliments-marques.js'], PAYS = { F: 'France', B: 'Belgique', S: 'Suisse', L: 'Luxembourg', D: 'Allemagne', E: 'Espagne', I: 'Italie' };
+let XT = null, xtP = null;
+function xtLoad() {
+ if (xtP) return xtP;
+ xtP = Promise.all(XT_SRC.map(src => new Promise(ok => { const s = document.createElement('script'); s.src = src; s.onload = s.onerror = () => ok(); document.head.appendChild(s); })))
+  .then(() => {
+   const c = (window.CIQUAL || []).map(([code, name, kcal, p, cg, f, serving, servingLabel, syn]) => ({ id: 'cq' + code, name, per100: { kcal, p, c: cg, f }, serving: serving || 0, servingLabel: servingLabel || '', base: true, ciq: true, _s: norm(name + ' ' + (syn || '')) }));
+   const m = (window.MARQUES || []).map(([code, name, brand, kcal, p, cg, f, serving, pays, mag]) => ({ id: 'mq' + code, name, brand, barcode: code, per100: { kcal, p, c: cg, f }, serving: serving || 0, servingLabel: serving ? '1 portion' : '', pays: pays || '', mag: mag ? mag.split('|') : [], base: true, mq: true, _s: norm(name + ' ' + brand + ' ' + code + ' ' + (mag || '').replace(/\|/g, ' ')) }));
+   const id = new Map(); c.forEach(f => id.set(f.id, f)); m.forEach(f => id.set(f.id, f));
+   const bc = new Map(); m.forEach(f => bc.set(f.barcode, f));
+   XT = { c, m, id, bc }; window.CIQUAL = window.MARQUES = null;
+   if (SH?.mode === 'add' && $('#mxl')) $('#mxl').innerHTML = list();
+  });
+ return xtP;
+}
+const xtGet = id => /^(cq|mq)/.test(id) ? (XT ? XT.id.get(id) || null : (xtLoad(), null)) : null;
+const xtCode = vs => XT ? vs.map(v => XT.bc.get(v)).find(Boolean) || null : null;
+const getFood = id => X.foods[id] || BASE.find(f => f.id === id) || (String(id).startsWith('fp:') ? fpFoods().find(f => f.id === id) : null) || xtGet(String(id));
 function byBarcode(c) {
  const vs = codeVars(String(c || '')); if (!vs[0]) return null;
  const mine = Object.values(X.foods).find(f => f.barcode && vs.includes(f.barcode)); if (mine) return mine;
@@ -452,7 +471,7 @@ function vPick(first) {
 function view(t) {
  if (!MM()?.S) return '<div class="card mut">Chargement…</div>';
  if (!P()) return vPick(true);
- syncIn();
+ syncIn(); if (!xtP) setTimeout(xtLoad, 4000);
  if (stLink()?.t && !stLink().bad) setTimeout(() => stravaSync(false), 900);
  if (MM().standalone) { sub = t || sub; return sub === 'jour' ? vJour() : sub === 'prog' ? vProg() : vObj(); }
  return `<div class="row" style="justify-content:space-between;margin:-4px 0 8px"><button class="s mx-who" data-mx="switch">${ico(I.user, 16)}${esc(P().name)}${ico(I.chev, 14)}</button><span class="mut">Pâtes ${P().starch?.pates ?? defStarch().pates} g · riz ${P().starch?.riz ?? defStarch().riz} g cuits</span></div>
@@ -1099,21 +1118,25 @@ function list() {
   if (SH.cat) groups.length = 0, groups.push(...catGroups(SH.cat));
   else groups.push(['Aliments courants', BASE.filter(f => !f.hide && !f.drink && !f.ff && !f.apero)]);
  } else {
-  const w0 = q.split(/\s+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '') + ' ' + (f.syn || '')); return w.every(x => s.includes(x)); };
+  const w0 = q.split(/[\s'’]+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '') + ' ' + (f.syn || '')); return w.every(x => s.includes(x)); };
   const rk = f => { const n = norm(f.name); return f.brand && norm(f.brand).replace(/[^a-z0-9]/g, '').startsWith(w[0].replace(/[^a-z0-9]/g, '')) ? -1 : n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
-  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
+  const xh = f => w.every(x => f._s.includes(x)), xc = XT ? XT.c.filter(xh).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length) : [], mbc = new Set(Object.values(X.foods).map(f => f.barcode).filter(Boolean)), xm = XT ? XT.m.filter(f => xh(f) && !mbc.has(f.barcode)).map((f, i) => [f, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(a => a[0]) : [];
+  if (!XT) xtLoad();
+  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length || xc.length || xm.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
   if (mine.length) groups.push(['Mes produits', mine]); if (base.length) groups.push(['Aliments courants', base]);
+  if (xc.length) groups.push(['Table Ciqual (Anses)', xc.slice(0, 40)]); if (xm.length) groups.push(['Marques · France et pays voisins', xm.slice(0, 40)]);
+  if (!XT) groups.push(['Plus d’aliments', []]);
  }
  if (SH.off?.length) groups.push(['En ligne · Open Food Facts', SH.off]);
  const star = id => (X.favs || []).includes(id) ? `<span class="mx-star">${ico(I.starF, 13)}</span>` : '';
  const fr = f => f.drink || f.ff ? `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.ff ? f.brand : '', f.servingLabel + (f.drink ? ' · ' + vol(f.serving) : ''), f.per100.al ? 'alcool ' + d1(f.per100.al * f.serving / 100) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${fmt(f.per100.kcal * f.serving / 100)} <small>kcal</small></span></button>`
-  : `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`;
- let h = (q ? '' : catBar()) + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + fs.map(fr).join('')).join('');
+  : `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.mq && f.pays && !f.pays.includes('F') ? PAYS[f.pays[0]] : '', f.mq && f.mag.length ? 'chez ' + f.mag.slice(0, 2).join(', ') : '', f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`;
+ let h = (q ? '' : catBar()) + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + (fs.length ? fs.map(fr).join('') : '<p class="mut">Chargement de la base d’aliments…</p>')).join('');
  if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
- return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
+ return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (groups.some(g => /Ciqual|Marques/.test(g[0])) ? `<p class="mx-fine">${SRC_XT}</p>` : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
 }
 
 function sheetQty() {
@@ -1222,7 +1245,7 @@ function openEntry(id) {
 }
 async function lookup(code) {
  code = String(code || '').replace(/\D/g, ''); if (code.length < 6) return toast('Code-barres incomplet');
- const known = byBarcode(code); if (known) return pick(known);
+ const known = byBarcode(code) || (await xtLoad().catch(() => {}), xtCode(codeVars(code))); if (known) return pick(known);
  const st = $('#mxst'); if (st) st.textContent = 'Recherche du produit ' + code + '…';
  try {
   const f = await offProduct(code);
@@ -1575,10 +1598,12 @@ document.addEventListener('submit', e => { if (e.target.id === 'mxf') { e.preven
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SH) closeSheet(); if (e.key === 'Enter' && e.target.id === 'mxfnom') document.querySelector('[data-mx="fnom"]')?.click(); if (e.key === 'Enter' && e.target.id === 'mxean') lookup(e.target.value); if (e.key === 'Enter' && e.target.id === 'mxq' && SH?.q?.trim()) document.querySelector('[data-mx="offsearch"]')?.click(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) stravaSync(false); if (document.hidden) stopScan(); else if (SH?.mode === 'scan') startScan(); });
 
+const SRC_XT = 'Sources : table Ciqual 2025 de l’Anses (Licence Ouverte Etalab) et Open Food Facts (licence ODbL), produits les plus scannés en France et dans les pays voisins.';
 window.MX = {
+ xtLoad, get xt() { return XT; },
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, etiq, offToFood, codeVars, found, get data() { return X; },
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
- catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE],
+ catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE, ...(XT?.c || [])],
  who: () => P()?.name || '', ready: () => !!P(), hasTargets: () => !!P()?.targets, me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' }),

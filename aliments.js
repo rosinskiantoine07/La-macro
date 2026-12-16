@@ -223,6 +223,38 @@ window.ALIM = window.ALIM.concat([
  ['Sardines à la tomate',180,16,2,12,120,'1 boîte','sardine tomate'],['Thon à la catalane / cuisiné',130,12,5,7,140,'1 boîte','catalane cuisine'],
 ]);
 
+/* ---------- Boulangerie, pâtisserie et boucherie de France et des pays voisins (2026-12-16) : ajoutés à la suite, les numéros existants ne bougent pas.
+   Spécialités absentes de la table Ciqual (chargée à part, aliments-ciqual.js). Valeurs moyennes estimées pour 100 g, d'après les produits proches de la table Ciqual. ---------- */
+window.ALIM = window.ALIM.concat([
+ // Boulangerie
+ ['Pain d’épeautre',250,9.5,45,2.5,40,'1 tranche','epeautre boulangerie'],['Pain aux noix',300,9.5,45,9,40,'1 tranche','noix boulangerie'],['Pain aux olives',275,8,46,6.5,40,'1 tranche','olive olives boulangerie'],
+ ['Pain aux figues',285,8,55,3.5,40,'1 tranche','figue figues boulangerie'],['Baguette viennoise',330,9,52,9.5,50,'1/5 de baguette','viennois pain viennois boulangerie'],['Ciabatta',265,9,50,3,80,'1 pain','pain italien'],
+ ['Brioche tressée',360,8.5,50,13.5,50,'1 tranche','tresse tressee brioche'],['Pain suisse (viennoiserie)',390,7,47,19,90,'1 pain suisse','suisse brioche suisse chocolat'],['Torsade au chocolat',400,7,47,20,90,'1 torsade','tresse chocolat viennoiserie'],
+ ['Feuilleté saucisse',340,9,25,23,100,'1 feuilleté','friand saucisse roule'],['Club sandwich',230,11,22,11,200,'1 sandwich','club'],
+ // Pâtisserie
+ ['Tarte au citron meringuée',300,4,46,11,120,'1 part','meringuee citron'],['Religieuse',280,5,34,13.5,90,'1 religieuse','religieuse cafe chocolat'],['Tarte tropézienne',350,6,40,18,120,'1 part','tropezienne'],
+ ['Merveilleux',440,4,45,27,60,'1 merveilleux','meringue chantilly'],['Tartelette aux framboises',280,3.5,33,14.5,90,'1 tartelette','framboise framboises'],['Tarte aux pralines',420,5,58,19,100,'1 part','praline pralines rose lyon'],
+ ['Kouglof',370,7,48,16,70,'1 part','kougelhopf kugelhopf alsace'],['Palmier (biscuit feuilleté)',540,6,55,33,15,'1 palmier','palmiers feuillete sucre'],
+ // Belgique, Suisse, Luxembourg
+ ['Cramique',330,8,52,9.5,50,'1 tranche','pain raisins brioche belge'],['Craquelin',360,8,55,11.5,50,'1 tranche','sucre perle brioche belge'],['Cougnou',340,8,52,10.5,80,'1 part','cougnolle quignon'],
+ ['Couque suisse',360,6,48,16,100,'1 couque','couque belge'],['Tarte au riz',230,6,35,7,120,'1 part','riz verviers belge'],['Boulets liégeois',200,14,8,12.5,200,'2 boulets','boulet boulette sauce lapin liege'],
+ ['Carbonnade flamande',150,15,7,6.5,300,'1 assiette','carbonade stoofvlees'],['Stoemp',105,2.5,13,4.5,250,'1 portion','puree legumes'],['Filet américain (préparé)',200,17,2,14,100,'1 portion','americain prepare tartare'],
+ ['Jambon d’Ardenne',240,27,0.5,15,20,'1 tranche','ardenne jambon cru'],['Cervelas suisse',270,12,1.5,24,100,'1 cervelas','cervelat'],['Tresse au beurre (Zopf)',330,9,47,11,50,'1 tranche','zopf tresse beurre'],
+ ['Birchermüesli',110,3,17,3,200,'1 bol','bircher muesli birchermuesli'],['Papet vaudois',120,5,10,7,300,'1 assiette','poireaux saucisse'],
+ // Allemagne
+ ['Berliner (beignet)',380,6.5,48,18,70,'1 berliner','beignet krapfen'],['Strudel aux pommes',260,3,37,11,120,'1 part','apfelstrudel strudel'],['Stollen',400,6.5,55,17,60,'1 tranche','christstollen'],
+ ['Weisswurst',280,11,0.5,26,80,'1 saucisse','saucisse blanche munich'],['Leberkäse',290,12,1,26,100,'1 tranche','leberkase'],['Currywurst',230,10,9,17,200,'1 portion','saucisse curry'],['Pumpernickel',200,5.5,38,1.2,40,'1 tranche','pain seigle noir'],
+ // Espagne
+ ['Jambon serrano',240,30,0.5,13,20,'1 tranche','jamon serrano espagnol'],['Jambon ibérique',375,30,0.5,28,20,'1 tranche','jamon iberico bellota pata negra'],['Churros',410,5,45,23,60,'3 churros','churro'],
+ ['Ensaïmada',420,7,50,21,80,'1 ensaïmada','ensaimada'],['Magdalena',440,5.5,52,23,30,'1 magdalena','madeleine espagnole'],['Tortilla de patatas',150,6,12,9,150,'1 part','omelette espagnole pommes de terre'],
+ // Italie
+ ['Pandoro',410,7.5,53,19,80,'1 part','pandoro'],['Cantucci',430,10,65,14,10,'1 biscuit','cantuccini biscotti'],['Cannoli',380,7,42,20,80,'1 cannolo','cannolo'],
+ ['Piadina',310,8,51,8,100,'1 piadina','piadine'],['Arancini',230,6,30,9.5,120,'1 arancino','arancino'],['Sfogliatella',360,6,45,17,90,'1 sfogliatella','sfogliatelle'],
+ // Boucherie
+ 
+ ['Poire, merlan ou araignée de bœuf crus',120,22,0,3.5,150,'1 pièce','poire merlan araignee boeuf boucherie'],
+]);
+
 /* Autres noms pour les aliments déjà présents (marques, mots du drive) */
 window.ALIMSYN = {
  'Soda sucré': 'coca cola pepsi fanta orangina sprite schweppes', 'Soda light / zéro': 'zero light', 'Pâte à tartiner chocolat noisette': 'nutella',
