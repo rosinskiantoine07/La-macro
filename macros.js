@@ -27,6 +27,13 @@ const I = {
  plus: '<path d="M12 5v14M5 12h14"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/>',
  photo: '<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><circle cx="12" cy="12" r="3.2"/>', user: '<circle cx="12" cy="8.5" r="3.5"/><path d="M5 20c1.2-3.6 4-5 7-5s5.8 1.4 7 5"/>',
  down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', walk: '<circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2-6 3 3v3M9.5 12.5L11 8l3 1.5 2 3.5M11 8l-3 2-1 3"/>', up: '<path d="M12 15V4M7 9l5-5 5 5M5 20h14"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', bolt: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>', star: '<path d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', starF: '<path fill="currentColor" d="m12 3.5 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>', bookmark: '<path d="M7 4h10v16l-5-3.5L7 20z"/>', watch: '<rect x="7" y="6" width="10" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 10v2.5l1.5 1"/>', copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>', chev: '<path d="m7 10 5 5 5-5"/>',
+ dehors: '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 12v9M17 3c-2 0-3 3-3 7h3v11"/>',
+ t_pizza: '<circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.4 6.4M12 12l-6.4 6.4"/><circle cx="9" cy="8" r="1"/><circle cx="15" cy="9" r="1"/>',
+ t_burger: '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3 13h18M4 16h16a2 2 0 0 1-2 3H6a2 2 0 0 1-2-3z"/>', t_kebab: '<path d="M8 3h8l-2 18h-4z"/><path d="M9 8h6M9.5 12h5M10 16h4"/>',
+ t_couscous: '<path d="M3 12h18a9 6 0 0 1-18 0z"/><path d="M7 9c1-2 3-2 4 0M13 8c1-2 3-2 4 0"/>', t_sauce: '<path d="M4 11h16v3a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M20 12h2M8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+ t_pates: '<path d="M3 12h18a9 6 0 0 1-18 0z"/><path d="M6 12c2-3 4 0 6-3s4 0 6-3"/>', t_sushi: '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><ellipse cx="12" cy="9" rx="3" ry="1.2"/>',
+ t_salade: '<path d="M3 12h18a9 6 0 0 1-18 0z"/><path d="M7 11c0-3 3-4 4-2M12 10c1-3 4-3 5 0"/>', t_viande: '<path d="M5 14c-1-5 4-9 9-8s6 6 3 9-11 4-12-1z"/><circle cx="13" cy="11" r="2"/>',
+ t_galette: '<path d="M3 7l9 3 9-3-3 11H6z"/><path d="M12 10v8"/>', t_sandwich: '<path d="M3 10c0-3 18-3 18 0l-1 6H4z"/><path d="M4 13h16"/>', t_fete: '<path d="M5 21h14M7 21V11h10v10M12 11V5"/><path d="M10 5h4"/>',
  chips: '<path d="M5 8c3-4 11-4 14 0l-1.5 11a2 2 0 0 1-2 1.7h-7a2 2 0 0 1-2-1.7z"/><path d="M9 12.5h.01M14.5 11.5h.01M12 15.5h.01"/>', glass: '<path d="M7 3h10l-1 7a4 4 0 0 1-8 0z"/><path d="M12 14v6M8.5 20.5h7"/>', burger: '<path d="M4 10a8 5 0 0 1 16 0z"/><path d="M3.5 13.5h17"/><path d="M5 17h14a1 1 0 0 1-1 2.5H6A1 1 0 0 1 5 17z"/>',
 };
 const MEALS = [['b', 'Petit-déjeuner'], ['l', 'Déjeuner'], ['d', 'Dîner'], ['s', 'Collations'], ['x', 'Extra']];
@@ -395,6 +402,11 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-p{background:var(--mp)}.mx-c{background:var(--mc)}.mx-f{background:var(--mf)}
 .mx-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .mx-qa{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.mx-add4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.mx-add4 button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px;border-radius:14px;font-size:var(--t-s);font-weight:600;line-height:1.1;text-align:center}
+.mx-dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0 10px}.mx-dt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 4px 10px;border-radius:16px;background:var(--fill);color:var(--txt);font-size:var(--t-s);font-weight:600;text-align:center;line-height:1.15}.mx-dt svg{color:var(--pri)}
+.mx-sz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.mx-sz button{display:flex;flex-direction:column;align-items:center;padding:10px 4px;border-radius:14px;background:var(--fill);color:var(--txt)}.mx-sz button b{font-size:var(--t-l);font-weight:700}.mx-sz button small{font-size:var(--t-s)}.mx-sz button.on{background:var(--pri);color:var(--onp)}
+.mx-dx{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:.5px solid var(--bd)}.mx-dx input{width:22px;height:22px;accent-color:var(--pri)}.mx-dx span{flex:1}.mx-dx b{color:var(--pri);font-weight:600}
+.mx-dtot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding:12px;border-radius:14px;background:var(--fill)}.mx-est{font-size:var(--t-s);font-weight:700;color:#8a5a00;background:#fbecc9;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .mx-mh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.mx-mh h3{margin:0;font-size:var(--t-l);font-weight:600}.mx-mh span{color:var(--mut);font-size:var(--t-s);font-variant-numeric:tabular-nums}
 .mx-e{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:.5px solid var(--bd);padding:10px 0;color:var(--txt)}
 .mx-e:last-of-type{border-bottom:0}.mx-e>span:first-child{display:flex;flex-direction:column;min-width:0}.mx-e b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mx-e small{color:var(--mut);font-size:var(--t-s)}.mx-e>span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mut)}
@@ -1017,7 +1029,7 @@ function drawSheet() {
  if (SH.mode === 'photo' || SH.mode === 'cmp') { s.innerHTML = SH.mode === 'photo' ? sheetPhoto() : sheetCmp(); fillImgs(s); return; }
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
-  <div class="row" style="margin-top:8px"><button class="p mx-ib" data-mx="scan" style="flex:1">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="create" style="flex:1">${ico(I.edit)}Créer</button><button class="mx-ib" data-mx="quick" style="flex:1">${ico(I.bolt)}Rapide</button></div><div id="mxl">${list()}</div>`;
+  <div class="mx-add4"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner</button><button data-mx="create">${ico(I.edit, 20)}Créer</button><button data-mx="quick">${ico(I.bolt, 20)}Rapide</button><button data-mx="dehors">${ico(I.dehors, 20)}Repas dehors</button></div>${SH.q || SH.cat ? '' : dhRecent()}<div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
   <div class="row"><input id="mxean" inputmode="numeric" placeholder="Ou tape les chiffres" autocomplete="off"><button class="p" data-mx="ean">Chercher</button></div>
@@ -1037,6 +1049,7 @@ function drawSheet() {
   <p class="mx-fine">Même nom qu’un favori existant : il est remplacé par ce repas.</p>
   <div class="bar"><button class="p mx-ib" data-mx="savemealok">${ico(I.starF, 16)}Mettre en favori</button></div>`; }
  else if (SH.mode === 'editmeal') s.innerHTML = sheetEditMeal();
+ else if (SH.mode === 'dehors') s.innerHTML = sheetDehors();
  else if (SH.mode === 'pick') s.innerHTML = head('Profil') + vPick(false).replace('<div class="card">', '<div>');
  else if (SH.mode === 'form') s.innerHTML = sheetForm();
  else if (SH.mode === 'quick') { const q = SH.q || {}, i = (n, l, w) => `<label${w ? ' class="w"' : ''}>${l}<input name="${n}" ${n === 'name' ? '' : 'inputmode="decimal"'} value="${esc(q[n] ?? '')}" autocomplete="off"></label>`;
@@ -1224,6 +1237,46 @@ function saveEntry() {
 }
 const strip = f => { const { missing, ...r } = f; return r; };
 function readQuick() { const f = $('#mxqf'); if (f) SH.q = Object.fromEntries(new FormData(f)); }
+/* ---------- Repas dehors : type de plat, taille, ajouts. Valeurs moyennes (Ciqual), notées « estimé ». ---------- */
+const DH_T = () => window.DEHORS || [], DH_P = () => window.DEHORS_PLUS || [];
+const DH_S = [['p', 'Petit', 0.7], ['n', 'Normal', 1], ['g', 'Gros', 1.35]];
+function dhVal(t, s, x) {
+ const d = DH_T().find(r => r[0] === t); if (!d) return null; const k = DH_S.find(r => r[0] === s)?.[2] || 1, v = { kcal: d[4] * k, p: d[5] * k, c: d[6] * k, f: d[7] * k };
+ (x || []).forEach(a => { const e = DH_P().find(r => r[0] === a); if (e) { v.kcal += e[2]; v.p += e[3]; v.c += e[4]; v.f += e[5]; } });
+ for (const z in v) v[z] = Math.round(v[z] * 10) / 10; v.kcal = Math.round(v.kcal); return v;
+}
+function dhName(t, s, x) {
+ const d = DH_T().find(r => r[0] === t); if (!d) return 'Repas dehors';
+ const plus = (x || []).map(a => DH_P().find(r => r[0] === a)?.[1].toLowerCase()).filter(Boolean);
+ return `${d[1]}, ${DH_S.find(r => r[0] === s)?.[1].toLowerCase() || 'normal'}${plus.length ? ' + ' + plus.join(' + ') : ''} (estimé)`;
+}
+/* Les 3 derniers repas dehors (15 derniers jours), en une touche */
+function dhRecent() {
+ const out = [], seen = new Set();
+ for (let i = 0; i < 15 && out.length < 3; i++) { const d = peek(addDays(today(), -i)); [...d.entries].reverse().forEach(e => { if (out.length < 3 && String(e.src || '').startsWith('dh:') && !seen.has(e.src)) { seen.add(e.src); out.push(e); } }); }
+ if (!out.length) return '';
+ return `<div class="mx-h4">Repas dehors récents</div><div class="mx-jchips">${out.map(e => { const [, t, s, x] = e.src.split(':'), v = dhVal(t, s, x ? x.split(',') : []); return v ? `<button class="s mx-chip" data-mx="dhagain" data-v="${esc(e.src)}">${ico(I.plus, 14)}${esc(dhName(t, s, x ? x.split(',') : []).replace(' (estimé)', ''))}<small>${fmt(v.kcal)} kcal</small></button>` : ''; }).join('')}</div>`;
+}
+function sheetDehors() {
+ const t = SH.t, d = DH_T().find(r => r[0] === t);
+ if (!d) return head('C’était quoi ?') + `<p class="mut" style="margin-top:-4px">Resto, cantine, repas chez des amis : choisis ce qui ressemble le plus.</p><div class="mx-dg">${DH_T().map(r => `<button class="mx-dt" data-mx="dht" data-v="${r[0]}">${ico(I['t_' + r[2]] || I.dehors, 26)}<span>${esc(r[1])}</span></button>`).join('')}</div>
+  <p class="mx-fine">Valeurs moyennes d’une assiette, calculées avec la table Ciqual de l’Anses. C’est une estimation : la moyenne de ta semaine compte plus qu’un repas.</p>`;
+ const s = SH.s || 'n', x = SH.x || [], v = dhVal(t, s, x);
+ return head(esc(d[1])) + `<button class="s mx-ib" data-mx="dhback" style="margin:-4px 0 8px">← Autre plat</button>
+  <div class="mx-h4">Quelle quantité ?</div><div class="mx-sz" role="group" aria-label="Quantité">${DH_S.map(([k, l]) => `<button data-mx="dhs" data-v="${k}" class="${k === s ? 'on' : ''}" aria-pressed="${k === s}"><b>${fmt(dhVal(t, k, []).kcal)}</b><small>${l}</small></button>`).join('')}</div>
+  <p class="mx-fine" style="margin-top:6px">kcal · normal = ${esc(d[3])}</p>
+  <div class="mx-h4">En plus</div>${DH_P().map(([k, l, kc]) => `<label class="mx-dx"><input type="checkbox" data-dx="${k}" ${x.includes(k) ? 'checked' : ''}><span>${esc(l)}</span><b>+${fmt(kc)}</b></label>`).join('')}
+  <p class="mx-fine">Vin, bière, cocktail : dans Extra.</p>
+  <div class="mx-dtot"><span><b>${fmt(v.kcal)} kcal</b> · P ${d1(v.p)} · G ${d1(v.c)} · L ${d1(v.f)}</span><span class="mx-est">estimé</span></div>
+  ${mealSeg(SH.meal, 'qmeal')}
+  <div class="bar"><button class="p" data-mx="dhsave">Noter au ${esc(MN[SH.meal].toLowerCase())}</button></div>`;
+}
+function dhSave(t, s, x, meal) {
+ const v = dhVal(t, s, x); if (!v) return; undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
+ dayOf(day).entries.push({ id: uid(), meal, name: dhName(t, s, x), grams: 100, per100: v, quick: true, src: `dh:${t}:${s}:${x.join(',')}` });
+ save(); closeSheet(); rerender(); undoToast(`${dhName(t, s, x).replace(' (estimé)', '')} · ${MN[meal]}`);
+}
+
 function saveQuick() {
  readQuick(); const q = SH.q || {}, p = num(q.p), c = num(q.c), f = num(q.f); let kcal = num(q.kcal); if (!kcal) kcal = Math.round(p * 4 + c * 4 + f * 9);
  if (!kcal) return toast('Indique au moins les calories');
@@ -1469,6 +1522,12 @@ document.addEventListener('click', e => {
   case 'pcs': SH.pcs = +b.dataset.v; drawSheet(); break;
   case 'dpc': { const r = SH.parts[+b.dataset.i]; r.pcs = Math.max(0, (r.pcs || 0) + +b.dataset.d); r.g = Math.round(r.pcs * r.ug); drawSheet(); break; }
   case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add' && SH.meal === 'x' && !SH.cat && !SH.q) SH.cat = 'alc'; drawSheet(); break;
+  case 'dehors': openSheet({ mode: 'dehors', meal: SH?.meal && SH.meal !== 'x' ? SH.meal : mealNow() }); break;
+  case 'dht': SH.t = b.dataset.v; SH.s = 'n'; SH.x = []; drawSheet(); break;
+  case 'dhback': SH.t = null; drawSheet(); break;
+  case 'dhs': SH.s = b.dataset.v; drawSheet(); break;
+  case 'dhsave': dhSave(SH.t, SH.s || 'n', SH.x || [], SH.meal); break;
+  case 'dhagain': { const [, t, s, x] = b.dataset.v.split(':'); dhSave(t, s, x ? x.split(',') : [], SH?.meal || mealNow()); break; }
   case 'quick': openSheet({ mode: 'quick', meal: SH?.meal || mealNow(), q: { name: SH?.q || '' } }); break;
   case 'qsave': saveQuick(); break;
   case 'msave': saveMulti(); break;
@@ -1579,6 +1638,7 @@ document.addEventListener('change', e => {
  const t = e.target;
  if (t.id === 'mxph' && t.files.length) { const fs = [...t.files]; t.value = ''; fromPhoto(fs); }
  else if (t.id === 'mxet' && t.files[0]) { const f = t.files[0]; t.value = ''; photoEtiq(f); }
+ else if (t.dataset?.dx && SH?.mode === 'dehors') { const k = t.dataset.dx; SH.x = (SH.x || []).filter(v => v !== k); if (t.checked) SH.x.push(k); SH.x.sort((a, b) => DH_P().findIndex(r => r[0] === a) - DH_P().findIndex(r => r[0] === b)); drawSheet(); }
  else if (t.dataset?.mo != null && SH?.mode === 'multi') { SH.items[+t.dataset.mo].on = t.checked; const b = $('#mxmb'); if (b) b.outerHTML = multiBtn(); }
  else if (t.id === 'mxwp' && t.files[0]) {
   document.activeElement?.blur?.();
