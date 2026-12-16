@@ -510,6 +510,7 @@ function courses() {
  if (CV === 'drive') return h + (window.DR?.view?.() || '');
  h += weekSel('courses') + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`;
  if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
+ else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
@@ -543,32 +544,47 @@ function placard() {
 /* ---------- « J'ai déjà » : premier usage des courses ----------
    La première liste contient tout (huile, riz, épices…) car le placard est vide. Une feuille montre les articles des plats
    rangés comme à la maison ; on touche ce qu'on a déjà, ça part au placard (quantité de la semaine) et sort de la liste.
-   mxtri.ok = 1 (foyer) quand c'est fait ou remis à plus tard : la carte ne revient plus (le bouton reste dans Placard). */
+   mxtri.ok = 1 (foyer) quand c'est fait. « Plus tard » (mxtri.later) remplace la carte par une ligne de rappel en haut de la liste ;
+   le bouton « Cocher ce que j'ai déjà » reste toujours dans Placard pour le refaire. */
 const triItems = () => liste().items.filter(x => !x.id && !x.ok);
-const triMontrer = items => !S().mxtri?.ok && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
-let TRI = null;
+const triMontrer = items => !S().mxtri?.ok && !S().mxtri?.later && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
+let TRI = null, TRIX = [];
 const TRIZ = [['placard', 'Au placard', 'pâtes, riz, conserves, huile, épices…'], ['frigo', 'Au frigo', 'œufs, fromage, crème, légumes…'], ['congel', 'Au congélo', ''], ['boissons', 'Boissons', ''], ['hygiene', 'Hygiène et maison', '']];
 const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
 function openTri() {
- TRI = new Set(); lastFocus = document.activeElement;
+ TRI = new Set(); TRIX = []; lastFocus = document.activeElement;
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tris" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  triSheet(); $('#rpm [data-rp=close]')?.focus();
 }
 function triSheet() {
  const s = $('#rpm .sheet'); if (!s || !TRI) return;
- const L = triItems(), n = TRI.size;
+ const L = triItems(), n = TRI.size + TRIX.length;
  s.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="rpmt" style="margin:0">Qu’as-tu déjà à la maison ?</h3><button class="s" data-rp="close">Fermer</button></div>
  <p class="mut" style="margin:6px 0 4px;font-size:var(--t-s)">Touche ce qui te reste. Pas besoin d’être précis : ce que tu touches ne sera pas à acheter cette semaine.</p>
  ${TRIZ.map(([z, l, ex]) => { const Z = L.filter(x => triZone(x) === z); if (!Z.length) return ''; const all = Z.every(x => TRI.has(x.k));
   return `<section class="tf-triz"><div class="row" style="justify-content:space-between;align-items:baseline;margin:14px 0 6px;gap:8px"><h4 style="margin:0">${l}${ex ? ` <small class="mut" style="font-weight:400">${ex}</small>` : ''}</h4><button class="tf-implnk" data-rp="triall" data-z="${z}">${all ? 'Tout décocher' : 'J’ai tout'}</button></div>
   <div class="chips tf-tric" style="flex-wrap:wrap" role="group" aria-label="${l}">${Z.map(x => { const on = TRI.has(x.k); return `<button data-rp="trik" data-k="${esc(x.k)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${on ? svg(IC.check, 15) + ' ' : ''}${esc(x.n)}</button>`; }).join('')}</div></section>`; }).join('')}
+ <section class="tf-triz"><h4 style="margin:14px 0 6px">Autre chose à la maison ?</h4>
+ ${TRIX.length ? `<div class="chips tf-tric" style="flex-wrap:wrap;margin-bottom:8px" role="group" aria-label="Ajoutés par toi">${TRIX.map((x, j) => `<button class="on" aria-pressed="true" data-rp="trixdel" data-i="${j}" aria-label="Retirer ${esc(x)}">${svg(IC.check, 15)} ${esc(x)}</button>`).join('')}</div>` : ''}
+ <div class="row"><input id="rptri" placeholder="Ex. sel, 6 œufs, café" autocomplete="off" enterkeyhint="done" aria-label="Ajouter ce que tu as à la maison"><button class="tf-mic" data-rp="mic" data-t="tri" aria-pressed="false" aria-label="Dicter">${svg(IC.mic)}</button><button class="p" data-rp="trixadd" aria-label="Ajouter">${svg(IC.plus)}</button></div>
+ <p class="mut" id="rptritip" style="margin:6px 0 0;font-size:var(--t-s)">Écris ou dicte, plusieurs d’un coup : « sel, poivre et café ».</p></section>
  <div class="tf-trib"><button class="p big" data-rp="triok">${n ? `C’est bon · ${n} en moins à acheter` : 'Je n’ai rien de tout ça'}</button></div>`;
 }
 function triOk() {
  const L = triItems().filter(x => TRI?.has(x.k)), st = stock(), o = { 'mxtri.ok': 1 }, avant = { 'mxtri.ok': S().mxtri?.ok };
  L.forEach(x => { const cur = st[x.k]; avant[`mxst.${x.k}`] = cur; o[`mxst.${x.k}`] = { n: cur?.n || x.n.replace(/ halal$/, ''), g: Math.round((cur?.g || 0) + x.g), z: cur?.z || triZone(x) }; });
+ TRIX.forEach(v => { const r = stOp(v); if (!(`mxst.${r.k}` in avant)) avant[`mxst.${r.k}`] = st[r.k]; const prev = o[`mxst.${r.k}`]; o[`mxst.${r.k}`] = prev ? { ...prev, g: prev.g + r.x.g - (st[r.k]?.g || 0) } : r.x; });
+ const nb = L.length + TRIX.length;
  MM()?.setMany?.(o); closePick(); MM()?.rerender?.();
- MM()?.toast?.(L.length ? `${L.length} article${L.length > 1 ? 's' : ''} rangé${L.length > 1 ? 's' : ''} au placard : ta liste est à jour` : 'C’est noté', L.length ? { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } } : undefined);
+ MM()?.toast?.(nb ? `${nb} article${nb > 1 ? 's' : ''} rangé${nb > 1 ? 's' : ''} au placard : ta liste est à jour` : 'C’est noté', nb ? { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } } : undefined);
+}
+/* Texte écrit ou dicté : ce qui est déjà dans la feuille est coché, le reste est ajouté en plus */
+function triAdd(txt) {
+ const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) return i?.focus();
+ const L = triItems(), MOT = t => MOTS(t)[0];
+ decoupe(v).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
+  if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
+ triRedraw('#rptri'); window.FB?.go?.('set');
 }
 const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
@@ -793,7 +809,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; lastFocus?.focus?.(); }
+function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -847,10 +863,12 @@ document.addEventListener('click', async e => {
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
  else if (a === 'tri') openTri();
- else if (a === 'trilater') { m?.setMany?.({ 'mxtri.ok': 1 }); m?.rerender?.(); m?.toast?.('Tu pourras le faire plus tard depuis l’onglet Placard'); }
+ else if (a === 'trilater') { m?.setMany?.({ 'mxtri.later': 1 }); m?.rerender?.(); m?.toast?.('D’accord. Un rappel reste en haut de ta liste pour le faire plus tard.'); }
  else if (a === 'trik') { const k = b.dataset.k; TRI?.has(k) ? TRI.delete(k) : TRI?.add(k); triRedraw(`#rpm [data-rp=trik][data-k="${k}"]`); }
  else if (a === 'triall') { const Z = triItems().filter(x => triZone(x) === b.dataset.z), all = Z.every(x => TRI?.has(x.k)); Z.forEach(x => all ? TRI.delete(x.k) : TRI.add(x.k)); triRedraw(`#rpm [data-rp=triall][data-z="${b.dataset.z}"]`); }
  else if (a === 'triok') triOk();
+ else if (a === 'trixadd') triAdd();
+ else if (a === 'trixdel') { TRIX.splice(+b.dataset.i, 1); triRedraw('#rptri'); }
  else if (a === 'cv') { CV = b.dataset.v; document.getElementById('tfhave')?.remove(); m?.rerender?.(); scrollTo(0, 0); }
  else if (a === 'zf') { ZF = b.dataset.v; m?.rerender?.(); }
  else if (a === 'addst') addStock();
@@ -870,7 +888,7 @@ document.addEventListener('click', async e => {
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
- else if (a === 'mic') micro();
+ else if (a === 'mic') micro(b.dataset.t);
  else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
@@ -897,6 +915,7 @@ document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) closePick();
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
+ if (e.key === 'Enter' && e.target.id === 'rptri') { e.preventDefault(); triAdd(); }
  if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
 });
 function addGout(id, k) {
@@ -945,13 +964,18 @@ function stockGuess(n) {
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
  return /\b(lait|yaourts?|skyr|fromages?|emmental|comte|mozzarella|ricotta|creme fraiche|creme (dessert|liquide|epaisse)|beurre|oeufs?|jambon|lardons?|saucisses?|poulet|dinde|boeuf|porc|veau|viande|hache|steaks?|poissons?|saumon|cabillaud|crevettes?|surimi|salades?|quiches?|cordons? bleus?|tofu|houmous|mousses? au chocolat|flans?|liegeois|panna cotta|tiramisu|pate (feuilletee|brisee|sablee|a pizza)|traiteur|frais|fraiche)\b/.test(t) && !/\b(uht|lait de coco|en poudre|longue conservation)\b/.test(t) ? 'frigo' : 'placard';
 }
-function addStock() {
- const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
+/* « riz 1 kg », « 6 œufs », « gel douche » -> { k, x: entrée du placard, z } (ajouté à ce qu'il y a déjà) */
+function stOp(v, zc = '') {
  let n = v, g = 1, u = 1; const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
  if (mm) { n = mm[0]; const q = parseFloat(mm[1].replace(',', '.')), un = (mm[2] || '').toLowerCase(); if (un) { u = 0; g = q * ({ kg: 1000, l: 1000, cl: 10, ml: 1, g: 1 }[un]); } else g = q; }
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing && !u) n = ing; if (ing && u && ING[ing][3]) { n = ing; g = g * ING[ing][3]; u = 0; }
- const k = slug(n), cur = stock()[k], zc = ZF !== 'tout' ? ZF : ''; n = n.charAt(0).toUpperCase() + n.slice(1);
- MM()?.setMany?.({ [`mxst.${k}`]: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } });
+ const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
+ return { k, n, z: zc || cur?.z || stockGuess(n), x: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } };
+}
+function addStock() {
+ const i = $('#rpst'), v = (i?.value || '').trim(); if (!v) return i?.focus();
+ const zc = ZF !== 'tout' ? ZF : '', { k, n, x } = stOp(v, zc), cur = stock()[k];
+ MM()?.setMany?.({ [`mxst.${k}`]: x });
  MM()?.toast?.(`Rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[zc || cur?.z || stockGuess(n)] || ''} : ${n}`); setTimeout(() => document.getElementById('rpst')?.focus(), 60);
 }
 /* Ce qu'il reste à la maison pour un article (même nom, ou mot principal commun) */
@@ -993,26 +1017,27 @@ function addItem(txt) {
  if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
 }
 /* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
-const VOX = { on: false, r: null, txt: '' };
-const voxTip = t => { const e = $('#rpaddtip'); if (e) e.textContent = t; };
-const voxUI = () => { const b = $('[data-rp=mic]'); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
+const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
+const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
+const voxUI = () => { const b = $(VOX.btn); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
 function clavierDictee(msg) {
- VOX.on = false; voxUI(); const i = $('#rpadd'); i?.focus();
+ VOX.on = false; voxUI(); const i = $(VOX.inp); i?.focus();
  voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
 }
-function micro() {
+function micro(t) {
  if (VOX.on) { try { VOX.r?.stop(); } catch {} return; }
+ Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
  if (!SR) return clavierDictee();
  let r; try { r = new SR(); } catch { return clavierDictee(); }
  VOX.r = r; VOX.txt = ''; VOX.on = true; VOX.err = '';
  r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
- r.onresult = e => { let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript)); VOX.txt = (f || tmp).trim(); const i = $('#rpadd'); if (i) i.value = (f + tmp).trim(); };
+ r.onresult = e => { let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript)); VOX.txt = (f || tmp).trim(); const i = $(VOX.inp); if (i) i.value = (f + tmp).trim(); };
  r.onerror = e => { VOX.err = e.error || 'x'; };
  r.onend = () => {
   VOX.on = false; VOX.r = null; voxUI();
-  const t = VOX.txt || ($('#rpadd')?.value || '').trim();
-  if (t) { addItem(t); const i = $('#rpadd'); if (i) i.value = ''; voxTip('Plusieurs d’un coup : sépare par une virgule ou « et ».'); window.FB?.go?.('set'); return; }
+  const t = VOX.txt || ($(VOX.inp)?.value || '').trim();
+  if (t) { VOX.add(t); const i = $(VOX.inp); if (i) i.value = ''; voxTip('Plusieurs d’un coup : sépare par une virgule ou « et ».'); window.FB?.go?.('set'); return; }
   if (/not-allowed|service-not-allowed|audio-capture/.test(VOX.err)) clavierDictee(VOX.err === 'audio-capture' ? 'Micro introuvable. Utilise le micro du clavier.' : 'Dictée bloquée ici : touche le micro du clavier (en bas), ou autorise le micro dans Réglages > Safari.');
   else voxTip(VOX.err === 'no-speech' || !VOX.err ? 'Je n’ai rien entendu. Touche le micro et parle après le bip.' : 'La dictée n’a pas marché. Réessaie, ou utilise le micro du clavier.');
  };
