@@ -1144,3 +1144,12 @@ html.bl-open{overflow:hidden}
 .bl-nav button{min-height:48px;padding:0 22px;border-radius:999px}
 .tf-blc .oi{background:rgba(255,255,255,.16);color:var(--onp)}
 @media (prefers-reduced-motion:reduce){#blk.on{animation:none}}
+/* Liste de courses : dictée vocale + plusieurs articles d'un coup */
+.tf-addli .row{gap:8px}
+.tf-mic{flex:none;width:46px;height:46px;min-width:46px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--pri2,#E3F1EA);color:var(--pri,#2F6B4F);border:0;position:relative}
+.tf-mic svg{width:22px;height:22px}
+.tf-mic.on{background:#D93B30;color:#fff}
+.tf-mic.on::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid #D93B30;animation:tfmic 1.2s ease-out infinite}
+@keyframes tfmic{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.tf-mic.on::after{animation:none;opacity:.6}}
+.tf-addtip{margin:8px 2px 0;font-size:var(--t-s)}
