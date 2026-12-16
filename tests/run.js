@@ -412,6 +412,43 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('aucune erreur', !errs.length, errs.join(' | '));
   await p.close(); }
 
+ console.log('Base d’aliments étendue : table Ciqual (Anses), marques de France et des pays voisins');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/openfoodfacts\.org/, r => r.abort());
+  const tailles = ['aliments-ciqual.js', 'aliments-marques.js'].map(f => fs.statSync(path.join(ROOT, f)).size);
+  check('fichiers de la base étendue raisonnables (moins de 1,3 Mo chacun)', tailles.every(t => t > 100000 && t < 1300000), tailles.join(' / '));
+  const code1 = /\["(\d{8,14})"/.exec(fs.readFileSync(path.join(ROOT, 'aliments-marques.js'), 'utf8'))[1];
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
+  check('rien de plus chargé au démarrage', await p.evaluate(() => !MX.xt && !window.CIQUAL && !window.MARQUES));
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); });
+  const cherche = async q => { await p.fill('#mxq', q); await p.waitForFunction(() => MX.xt, null, { timeout: 8000 }); await p.waitForTimeout(150); await p.evaluate(() => document.getElementById('mxq').dispatchEvent(new Event('input', { bubbles: true }))); await p.waitForTimeout(150); return p.textContent('#mxl'); };
+  let t = await cherche('pain au chocolat');
+  check('boulangerie : « pain au chocolat » trouvé dans la table Ciqual, avec la pièce', /Table Ciqual/.test(t) && /Pain au chocolat, artisanal/.test(t) && /1 pain au chocolat · 65 g/.test(t), t.slice(0, 300));
+  t = await cherche('épaule d’agneau');
+  check('boucherie : « épaule d’agneau » (apostrophe) trouvée', /Agneau, épaule/.test(t), t.slice(0, 300));
+  t = await cherche('souris d agneau');
+  check('boucherie : souris d’agneau trouvée', /Souris d’agneau/.test(t));
+  t = await cherche('cramique');
+  check('spécialité belge : cramique', /Cramique/.test(t));
+  t = await cherche('nutella');
+  check('marques : Nutella trouvé hors ligne', /Marques · France et pays voisins/.test(t) && /Nutella/i.test(t), t.slice(0, 300));
+  t = await cherche('lidl');
+  check('enseignes : chercher « lidl » montre des produits vendus chez Lidl', /chez Lidl/.test(t), t.slice(0, 300));
+  t = await cherche('aldi');
+  check('enseignes : chercher « aldi » montre des produits vendus chez Aldi', /chez Aldi/.test(t));
+  check('sources Ciqual et Open Food Facts citées', /Anses/.test(t) && /Open Food Facts/.test(t));
+  await cherche('pain au chocolat'); await p.click('#mxl [data-mx=pick][data-f^=cq]'); await p.waitForTimeout(150); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(150);
+  const e = await p.evaluate(() => { const es = Object.values(MX.data.days)[0].entries; return { n: es[0]?.name, g: es[0]?.grams, r: MX.data.recent[0] }; });
+  check('aliment Ciqual ajouté au journal et gardé dans les récents', /Pain au chocolat/.test(e.n) && e.g === 65 && /^cq/.test(e.r), JSON.stringify(e));
+  await p.evaluate(() => MX.scan()); await p.fill('#mxean', code1); await p.click('[data-mx=ean]'); await p.waitForTimeout(400);
+  const h = await p.evaluate(() => document.querySelector('#mxs h3')?.textContent || '');
+  check('scan sans réseau : produit de marque reconnu grâce à la base livrée', h.length > 1 && !/Scanner/.test(h), h);
+  check('pas d’erreur JS (base étendue)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Import de recette : description TikTok / Instagram');
  { const p = await b.newPage(); await p.goto(url); await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') }); await p.addScriptTag({ path: path.join(ROOT, 'importrec.js') });
   const L = fs.readFileSync(path.join(ROOT, 'repas.js'), 'utf8').split('\n'), st = L.findIndex(l => l.startsWith('const ING = {')), ingTxt = L.slice(st, L.findIndex((l, i) => i > st && l.startsWith('};')) + 1).join('\n').replace('const ING =', 'window.RP = { ING:') + '}';
