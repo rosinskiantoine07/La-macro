@@ -510,3 +510,23 @@ window.APERO = [
  ['Twinuts (cacahuètes enrobées)','Bénénuts',543,14,43,34,'twinuts benenuts cacahuetes enrobees'],
  ['Cacahuètes grillées salées','Bénénuts',615,27,7.2,51,'benenuts cacahuetes grillees salees'],
 ];
+
+/* ---------- Repas dehors (2026-12-16) : une assiette moyenne de restaurant, cantine ou repas chez des amis, sans marque.
+   Valeurs calculées avec la table Ciqual 2025 de l'Anses (plat × poids d'une assiette normale). Petit = 70 %, Normal = 100 %, Gros = 135 %.
+   [clé, nom, icône, ce que compte l'assiette normale, kcal, protéines, glucides, lipides] ---------- */
+window.DEHORS = [
+ ['pizza','Pizza','pizza','1 pizza individuelle (environ 420 g)',983,42,115,37],
+ ['burger','Burger frites','burger','1 burger de restaurant (250 g) et 150 g de frites',1112,39,105,58],
+ ['kebab','Kebab frites','kebab','1 kebab en pain (300 g) et 130 g de frites',1151,49,133,44],
+ ['couscous','Couscous','couscous','1 assiette de couscous royal (environ 600 g)',792,46,84,27],
+ ['sauce','Plat en sauce','sauce','Blanquette, bourguignon, curry… (300 g) avec 200 g de riz ou de pâtes',631,52,71,13],
+ ['pates','Pâtes','pates','1 assiette de pâtes carbonara ou bolognaise (environ 450 g)',623,25,63,29],
+ ['sushi','Sushis','sushi','12 pièces, sushis et makis (environ 300 g)',513,20,81,11],
+ ['salade','Salade composée','salade','1 grande salade avec poulet, fromage et sauce (350 g)',529,28,17,35],
+ ['viande','Viande frites','viande','1 pièce de viande grillée (200 g) et 200 g de frites',976,59,65,52],
+ ['galette','Galette','galette','1 galette complète jambon, œuf, fromage (230 g)',504,35,35,23],
+ ['sandwich','Sandwich','sandwich','1 sandwich baguette jambon-beurre ou fromage (250 g)',675,28,88,24],
+ ['fete','Repas de fête','fete','Entrée, plat en sauce, fromage et dessert',1370,55,110,75],
+];
+/* Ajouts d'une touche : [clé, nom, kcal, protéines, glucides, lipides] (Ciqual : dessert moyen 120 g, pain 45 g, soda 33 cl) */
+window.DEHORS_PLUS = [['dessert','Dessert',306,5,39,14],['pain','Pain',129,4,26,1],['boisson','Boisson sucrée',139,0,35,0]];
