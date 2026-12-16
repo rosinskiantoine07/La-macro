@@ -59,12 +59,22 @@ async function fakeSupa(route) {
   check('bouton du bas compte les coches', /6 en moins/.test(await p.textContent('#rpm [data-rp=triok]')));
   await p.click('#rpm [data-rp=triall][data-z=frigo]'); check('« J’ai tout » coche une zone', (await p.$$('#rpm [data-rp=trik][aria-pressed=true]')).length > 6);
   await p.click('#rpm [data-rp=triall][data-z=frigo]');
+  await p.fill('#rptri', 'carottes, sel et 6 œufs'); await p.press('#rptri', 'Enter'); await shot('after-4b-ecrit');
+  check('écrit : un article de la liste est coché', (await p.getAttribute('#rpm [data-rp=trik]:has-text("Carottes")', 'aria-pressed')) === 'true');
+  check('écrit : le reste est ajouté en plus', (await p.$$('#rpm [data-rp=trixdel]')).length === 2);
+  check('bouton du bas compte tout', /9 en moins/.test(await p.textContent('#rpm [data-rp=triok]')), await p.textContent('#rpm [data-rp=triok]'));
+  check('micro présent dans la feuille', !!(await p.$('#rpm [data-rp=mic][data-t=tri]')));
   await p.click('#rpm [data-rp=triok]'); await shot('after-5-placard-rempli');
-  check('rangés au placard', Object.keys(DOC.data.mxst || {}).length === 6, JSON.stringify(Object.keys(DOC.data.mxst || {})));
-  check('placard : zones remplies affichées seulement', (await p.$$('[data-zo]')).length === 1);
+  check('rangés au placard', Object.keys(DOC.data.mxst || {}).length === 9 && DOC.data.mxst['oeufs']?.g >= 6, JSON.stringify(Object.keys(DOC.data.mxst || {})));
+  check('placard : zones remplies affichées seulement', (await p.$$('[data-zo]')).length === 2);
   await p.click('[data-rp=cv][data-v=liste]'); await shot('after-6-liste-juste');
-  check('liste raccourcie de 6', (await nListe()) === n0 - 6, `${n0} -> ${await nListe()}`);
+  check('liste raccourcie de 7', (await nListe()) === n0 - 7, `${n0} -> ${await nListe()}`);
   check('carte « Première fois » ne revient plus', !(await p.$('.tf-tri1')) && DOC.data.mxtri?.ok === 1);
+  // « Plus tard » : un rappel reste en haut de la liste et rouvre la feuille
+  await p.evaluate(() => { const o = { 'mxtri.ok': undefined }; Object.keys(window.MM.S?.mxst || {}).forEach(k => o['mxst.' + k] = undefined); return window.MM.setMany(o); }); await p.evaluate(() => window.MM.rerender?.()); await p.waitForTimeout(300);
+  await p.click('.tf-tri1 [data-rp=trilater]'); await p.waitForTimeout(300); await shot('after-7-rappel');
+  check('« Plus tard » : rappel en haut de la liste', !(await p.$('.tf-tri1')) && !!(await p.$('.tf-trir')));
+  await p.click('.tf-trir'); check('le rappel rouvre la feuille', !!(await p.$('#rpm [data-rp=triok]')));
  }
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  await b.close(); srv.close(); console.log(`${ok} ok, ${ko} en échec`); process.exit(ko ? 1 : 0);
