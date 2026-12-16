@@ -179,7 +179,22 @@ const X = {
  hydrant: [{ front: true, T: 180, L: { tr: 0.42, sh: 0.25, sh2: 0.25, ua: 1, fa: 1 }, th: 0, sh: 0, ft: 90, th2: 0, sh2: 0, ft2: -90, ua: 0, fa: 0, at: { K2: [44, G - 3] } }, { front: true, T: 180, L: { tr: 0.42, sh: 0.25, sh2: 0.25 }, th: 76, sh: 0, ft: 90, th2: 0, sh2: 0, ft2: -90, ua: 0, fa: 0, at: { K2: [44, G - 3] } }],
  clam: [{ T: -90, th: 60, sh: -60, ft: 0, th2: 60, sh2: -60, ft2: 0, ua: -150, fa: 40, hdA: -100, at: { H: [52, 84] } }, { T: -90, th: 60, sh: -60, ft: 0, th2: 120, sh2: -30, ft2: 0, ua: -150, fa: 40, hdA: -100, at: { H: [52, 84] } }],
  abdM: [F({ L: { th: 0.45, th2: 0.45 }, th: 20, sh: 2, ua: 20, fa: 40, at: { H: [50, 58] } }), F({ L: { th: 0.45, th2: 0.45 }, th: 70, sh: 4, ua: 20, fa: 40, at: { H: [50, 58] } })],
- abdS: [F({ th: 4, sh: 4, ua: 30, fa: 40, at: { A2: [44, G - 2.5] } }), F({ th: 38, sh: 38, ua: 30, fa: 40, at: { A2: [44, G - 2.5] } })]
+ abdS: [F({ th: 4, sh: 4, ua: 30, fa: 40, at: { A2: [44, G - 2.5] } }), F({ th: 38, sh: 38, ua: 30, fa: 40, at: { A2: [44, G - 2.5] } })],
+ /* Étirements : A = position de départ, B = on va doucement dans l'étirement */
+ etPec: [st({ ua: -70, fa: -70, ua2: 4, fa2: 4, at: { A: [52, G - 2.5] } }), st({ T: 182, ua: -92, fa: -92, ua2: 4, fa2: 4, at: { A: [52, G - 2.5] } })],
+ etBic: [st({ ua: -48, fa: -48, ua2: 4, fa2: 4, at: { A: [52, G - 2.5] } }), st({ T: 182, ua: -62, fa: -62, ua2: 4, fa2: 4, at: { A: [52, G - 2.5] } })],
+ etCroise: [F({ ua: -70, fa: -80, ua2: -10, fa2: 40 }), F({ ua: -88, fa: -92, ua2: -16, fa2: 78 })],
+ etTri: [F({ ua: 168, fa: 30, ua2: 150, fa2: 110 }), F({ ua: 176, fa: -14, ua2: 156, fa2: 118 })],
+ etEnfant: [{ T: 128, th: 58, sh: -90, ft: -90, ua: 160, fa: 160, hdA: 124, at: { H: [43, G - 13] } }, { T: 84, th: 58, sh: -90, ft: -90, ua: 94, fa: 94, hdA: 84, at: { H: [43, G - 13] } }],
+ etDos: [st({ ua: -12, fa: -8 }), st({ T: 184, ua: -38, fa: -30, hdA: 192 })],
+ etRond: [st({ ua: 90, fa: 90 }), st({ T: 164, th: 18, sh: -6, ua: 92, fa: 92, hdA: 140 })],
+ etCote: [F({ ua: 172, fa: 176, ua2: 10, fa2: 10 }), F({ T: 164, ua: 150, fa: 136, ua2: 20, fa2: 20 })],
+ etQuad: [st({ th: 2, sh: -150, ft: -60, ua: -14, fa: -14, th2: 0, sh2: 0, at: { A2: [50, G - 2.5] } }), st({ th: -6, sh: -172, ft: -82, ua: -22, fa: -30, th2: 0, sh2: 0, at: { A2: [50, G - 2.5] } })],
+ etIschio: [{ T: 176, th: 30, sh: 30, ft: 150, th2: -4, sh2: -20, ua: 20, fa: 20, at: { A2: [40, G - 2.5] } }, { T: 126, th: 30, sh: 30, ft: 150, th2: -4, sh2: -24, ua: 60, fa: 64, at: { A2: [40, G - 2.5] } }],
+ etFess: [{ T: -90, th: 160, sh: 100, ft: 190, th2: 90, sh2: 90, ft2: 180, ua: 160, fa: 130, hdA: -92, at: { H: [52, 85] } }, { T: -90, th: -150, sh: 110, ft: 200, th2: 90, sh2: 90, ft2: 180, ua: 150, fa: 110, hdA: -100, at: { H: [52, 85] } }],
+ etMollet: [{ T: 170, th: 30, sh: 4, th2: -24, sh2: -24, ft2: 66, ua: 90, fa: 96, at: { A2: [28, G - 2.5] } }, { T: 150, th: 44, sh: 10, th2: -32, sh2: -32, ft2: 58, ua: 70, fa: 80, at: { A2: [24, G - 2.5] } }],
+ etCobra: [{ T: 94, th: -90, sh: -90, ft: 180, ua: 160, fa: 90, hdA: 96, at: { H: [46, G - 4] } }, { T: 124, th: -90, sh: -90, ft: 180, ua: 6, fa: 6, hdA: 134, at: { H: [46, G - 4] } }],
+ etFente: [{ T: 180, th: 62, sh: 0, th2: -40, sh2: -90, ft2: -90, ua: 30, fa: 70, at: { A: [64, G - 2.5] } }, { T: 186, th: 76, sh: 6, th2: -56, sh2: -90, ft2: -90, ua: 30, fa: 70, at: { A: [68, G - 2.5] } }]
 };
 /* nom de l'exercice → [position, accessoires] */
 const pull = (x, y, b) => P.cable(x, y, b);
@@ -208,6 +223,11 @@ const MAP = {
  'Soulevé de terre': ['dead', [P.bar()]], 'Kettlebell swing': ['swing', [P.db()]], 'Burpees': ['jump', []], 'Vélo ou rameur': ['row', [P.static([R(8, G - 9, 72, 3)])]], 'Port de charges (marche avec haltères)': ['walk', [P.db()]],
  'Développé incliné barre': ['incl', [P.static([{ t: 'l', a: [26, 44], b: [52, 66], w: 5, c: 'eq' }, R(46, 64, 22, 5), R(50, 69, 2.4, G - 69), R(62, 69, 2.4, G - 69)]), P.bar()]], 'Développé Arnold': ['ohp', [P.db()]],
  'Rowing deux haltères buste penché': ['rowBar', [P.db()]], 'Curl barre': ['curl', [P.bar()]], 'Pompes diamant': ['push', []], 'Pompes larges': ['push', []], 'Fentes avant': ['lunge', []], 'Squat pause': ['squat', []],
+ /* Étirements (etirements.js) */
+ 'Pecs contre le mur': ['etPec', [wallP(22)]], 'Biceps contre le mur': ['etBic', [wallP(28)]], 'Bras croisé devant toi': ['etCroise', []], 'Coude vers le ciel': ['etTri', []],
+ 'Bras loin devant, au sol': ['etEnfant', []], 'Mains derrière le dos': ['etDos', []], 'Dos rond, bras devant': ['etRond', []], 'Bras au-dessus, penche sur le côté': ['etCote', []],
+ 'Talon vers la fesse': ['etQuad', []], 'Jambe tendue, buste penché': ['etIschio', []], 'Genou vers la poitrine': ['etFess', []], 'Mollet contre le mur': ['etMollet', [wallP(86)]],
+ 'Cobra': ['etCobra', []], 'Fente basse, bassin en avant': ['etFente', []],
  'Gainage épaules touchées': ['plank', []], 'Gainage': ['plank', []], 'Gainage latéral': ['sidePlank', []], 'Mountain climbers': ['climb', []], 'Crunch': ['crunch', []]
 };
 // Démonstration d'exercice = animation utile : on anime sauf si l'utilisateur coupe les animations dans Réglages.
