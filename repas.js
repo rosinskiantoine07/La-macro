@@ -375,7 +375,7 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
  cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
- plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
@@ -516,7 +516,7 @@ function courses() {
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
- h += `<div class="card"><label class="tf-lab" for="rpadd">Ajouter un article</label><div class="row"><input id="rpadd" placeholder="Ex. café, papier toilette" autocomplete="off" enterkeyhint="done"><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div></div>`;
+ h += `<div class="card tf-addli"><label class="tf-lab" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ex. café, chips, papier toilette" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : 'Plusieurs d’un coup : sépare par une virgule ou « et ».'}</p></div>`;
  if (rest) h += `<button class="big tf-share" data-rp="share" style="margin-bottom:12px">${svg(IC.share)} Partager la liste</button>`;
  return h;
 }
@@ -828,6 +828,7 @@ document.addEventListener('click', async e => {
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
+ else if (a === 'mic') micro();
  else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
@@ -926,12 +927,55 @@ function haveNote(r, id) {
  d.innerHTML = `${svg(IC.box, 22)}<span class="grow"><b>Il t’en reste à la maison</b><small>${esc(r.n)} : ${esc(r.q)} ${esc(ouLabel(r.z))}</small></span><button class="s" data-rp="unadd" data-id="${esc(id)}">Ne pas l’acheter</button>`;
  document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
 }
-function addItem() {
- const i = $('#rpadd'), v = (i?.value || '').trim(); if (!v) return i?.focus();
- const m = v.match(/^(.*?)(?:\s+(\d+(?:[.,]\d+)?\s*(?:kg|g|l|cl|ml|x)?))?$/i), id = 'a' + Date.now().toString(36);
- MM()?.setMany?.({ [`mxl.${id}`]: { n: m[1].slice(0, 60), q: (m[2] || '').slice(0, 20) } });
- const r = reste(m[1]); if (r) haveNote(r, id);
- setTimeout(() => $('#rpadd')?.focus(), 50);
+/* Un ou plusieurs articles : « café, chips et sopalin », « 6 œufs », « lait 2 » */
+const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:kg|g|l|cl|ml|x)?';
+function decoupe(v) {
+ return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:[,;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
+  .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
+  .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
+   m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
+   return { n: t, q: '' }; })
+  .map(o => ({ n: o.n.charAt(0).toUpperCase() + o.n.slice(1, 60), q: o.q.slice(0, 20) }));
+}
+function addItem(txt) {
+ const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) return i?.focus();
+ const L = decoupe(v); if (!L.length) return i?.focus();
+ const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}, ids = [], vus = [];
+ let t = Date.now();
+ for (const x of L) { const k = slug(x.n); if (deja.has(k)) { vus.push(x.n); continue; } deja.add(k); const id = 'a' + (t++).toString(36); o[`mxl.${id}`] = x; ids.push([id, x]); }
+ if (i && txt == null) i.value = '';
+ if (ids.length) MM()?.setMany?.(o);
+ if (ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
+  ids.length ? { label: 'Annuler', fn: () => MM()?.setMany?.(Object.fromEntries(ids.map(([id]) => [`mxl.${id}`, undefined]))) } : undefined);
+ const h = ids.map(([id, x]) => [id, reste(x.n)]).find(([, r]) => r); if (h && ids.length === 1) haveNote(h[1], h[0]);
+ if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+}
+/* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
+const VOX = { on: false, r: null, txt: '' };
+const voxTip = t => { const e = $('#rpaddtip'); if (e) e.textContent = t; };
+const voxUI = () => { const b = $('[data-rp=mic]'); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
+function clavierDictee(msg) {
+ VOX.on = false; voxUI(); const i = $('#rpadd'); i?.focus();
+ voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
+}
+function micro() {
+ if (VOX.on) { try { VOX.r?.stop(); } catch {} return; }
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+ if (!SR) return clavierDictee();
+ let r; try { r = new SR(); } catch { return clavierDictee(); }
+ VOX.r = r; VOX.txt = ''; VOX.on = true; VOX.err = '';
+ r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+ r.onresult = e => { let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript)); VOX.txt = (f || tmp).trim(); const i = $('#rpadd'); if (i) i.value = (f + tmp).trim(); };
+ r.onerror = e => { VOX.err = e.error || 'x'; };
+ r.onend = () => {
+  VOX.on = false; VOX.r = null; voxUI();
+  const t = VOX.txt || ($('#rpadd')?.value || '').trim();
+  if (t) { addItem(t); const i = $('#rpadd'); if (i) i.value = ''; voxTip('Plusieurs d’un coup : sépare par une virgule ou « et ».'); window.FB?.go?.('set'); return; }
+  if (/not-allowed|service-not-allowed|audio-capture/.test(VOX.err)) clavierDictee(VOX.err === 'audio-capture' ? 'Micro introuvable. Utilise le micro du clavier.' : 'Dictée bloquée ici : touche le micro du clavier (en bas), ou autorise le micro dans Réglages > Safari.');
+  else voxTip(VOX.err === 'no-speech' || !VOX.err ? 'Je n’ai rien entendu. Touche le micro et parle après le bip.' : 'La dictée n’a pas marché. Réessaie, ou utilise le micro du clavier.');
+ };
+ try { r.start(); } catch { VOX.on = false; return clavierDictee(); }
+ voxUI(); voxTip('J’écoute… dis par exemple « café, chips et sopalin »');
 }
 
 
@@ -1174,5 +1218,5 @@ function plzList() {
   <ul class="tf-lib">${PLAISIR.map(d => { const no = refus(d, who), on = x?.id === d.id; return `<li><button data-rp="plzopen" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal.toLocaleString('fr-FR')} kcal la portion · ${svg(IC.clock, 14)} ${d.min} min</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
  $('#rpm [data-rp=close]')?.focus();
 }
-window.RP = { PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
