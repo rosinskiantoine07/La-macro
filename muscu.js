@@ -753,7 +753,7 @@ const objTxt = e => { const rs = e.rs || [], u = e.u === 's' ? ' s' : ''; if (!r
  return r + (k ? ` · ${kg(k)}${KU(e)}` : ks.some(Boolean) ? ` · ${ks.map(kg).join('/')} kg` : ''); };
 function shareSess(x) {
  const titre = x.nom || (x.es.length > 2 ? `${nm(x.es[0].ex)} et ${x.es.length - 1} autres` : x.es.map(e => nm(e.ex)).join(' + '));
- window.PT.envoyer({ kind: 'seance', titre, sous: `${fdl(x.d).replace(/^./, c => c.toUpperCase())} · ${x.es.length} exercice${x.es.length > 1 ? 's' : ''}`,
+ window.PT.envoyer({ kind: 'seance', titre, sous: `${x.nom ? `« ${x.nom} » · ` : ''}${fdl(x.d).replace(/^./, c => c.toUpperCase())} · ${x.es.length} exercice${x.es.length > 1 ? 's' : ''}`,
   rows: [{ k: 'ex', l: `Les ${x.es.length} exercice${x.es.length > 1 ? 's' : ''} et séries`, on: true, lock: true }],
   opts: [{ k: 'kg', l: 'Mes charges (kg)', on: false }, ...(x.es.some(e => e.note) ? [{ k: 'note', l: 'Mes notes', on: false }] : [])],
   build: (_, o) => ({ n: x.es.length, data: { nom: titre, es: x.es.map(e => { const rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 0); return { ex: nm(e.ex), rs, ...(e.u ? { u: e.u } : {}), ...(e.pb ? { pb: 1 } : {}), ...(o.kg ? { ks: e.ks || rs.map(() => e.kg || 0) } : {}), ...(o.note && e.note ? { note: e.note } : {}) }; }) } }) });
