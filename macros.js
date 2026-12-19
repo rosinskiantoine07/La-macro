@@ -492,7 +492,7 @@ function vPick(first) {
  const ps = Object.entries(profs());
  return `<div class="card"><div class="mx-mh"><h3>${first ? 'Qui utilise ce téléphone ?' : 'Changer de profil'}</h3></div>
  <p class="mut" style="margin-top:0">Chaque personne du foyer a son profil : ses objectifs et ses portions (pâtes, riz…). Le journal reste sur le téléphone.</p>
- ${ps.map(([id, p]) => `<button class="opt" data-mx="me" data-id="${esc(id)}"><span class="oi">${ico(id === me ? I.check : I.user, 22)}</span><span class="grow" style="text-align:left"><b>${esc(p.name || 'Sans nom')}</b><br><span class="mut">${p.targets ? fmt(p.targets.kcal) + ' kcal' : 'objectifs à définir'} · pâtes ${(p.starch || defStarch()).pates} g cuites</span></span></button>`).join('')}
+ ${ps.map(([id, p]) => `<button class="opt" data-mx="me" data-id="${esc(id)}"><span class="oi tf-mo">${window.MASC ? MASC.img(id, 44) : ico(I.user, 22)}</span><span class="grow" style="text-align:left"><b>${esc(p.name || 'Sans nom')}</b>${id === me ? ' <span class="sr">(profil actuel)</span>' : ''}<br><span class="mut">${p.targets ? fmt(p.targets.kcal) + ' kcal' : 'objectifs à définir'} · pâtes ${(p.starch || defStarch()).pates} g cuites</span></span>${id === me ? `<span class="tf-mck">${ico(I.check, 20)}</span>` : ''}</button>`).join('')}
  <div class="row" style="margin-top:12px"><input id="mxnp" placeholder="${ps.length ? 'Ajouter un profil (prénom)' : 'Ton prénom'}" autocomplete="off"><button class="p" data-mx="newp">Créer</button></div></div>`;
 }
 function view(t) {
