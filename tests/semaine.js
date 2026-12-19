@@ -178,7 +178,7 @@ async function fakeSupa(route) {
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
- await p.click('[data-mu=mv][data-v=libre]');
+ await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]');
  await p.fill('[data-lq]', 'squat'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
@@ -223,7 +223,7 @@ async function fakeSupa(route) {
  check('hors ligne : rien n’est perdu en rechargeant', /Bananes/.test(await txt()) && await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('tf_q:'))));
  for (const t of ['jour', 'repas', 'muscu', 'courses']) { await tab(t); }
  check('hors ligne : tous les onglets s’ouvrent', /Courses/.test(await p.textContent('header h1')));
- await tab('muscu'); await p.click('[data-mu=mv][data-v=libre]');
+ await tab('muscu'); await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]'); await p.fill('[data-lq]', 'pompes'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300);
