@@ -1213,3 +1213,6 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .co-prot.co-hid .co-p{filter:blur(22px)}
 @media (prefers-reduced-motion:reduce){.co-dot{animation:none}}
 html.no-motion .co-dot{animation:none}
+
+/* Mes habituels (courses) */
+.tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
