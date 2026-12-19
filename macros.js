@@ -523,7 +523,7 @@ function vJour() {
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
  h += vCoach();
- h += `<div class="mx-qa"><button class="p mx-ib" data-mx="scan">${ico(I.scan)}Scanner</button><button class="mx-ib" data-mx="add" data-m="${day === today() ? mealNow() : 'l'}">${ico(I.plus)}Ajouter</button></div>`;
+ h += `<div class="mx-qa"></div>`;
  h += vSuggest(t, T);
  h += vActivity(t.kcal);
  h += vMenuDuJour(d);
@@ -1071,7 +1071,7 @@ function favBlock(ms) {
  return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.</p>`}</div>`;
 }
 /* Extra : apéro, soirée, fast food. Raccourcis quand rien n'est noté. */
-const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin'], ['Whisky-coca', 'Whisky-coca'], ['Mojito', 'Mojito'], ['Spritz', 'Spritz']];
+const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin']];
 function xChips() { return `<div class="mx-jchips">${XQ.map(([n, l]) => { const f = BASE.find(x => x.name === n); return f ? `<button class="s mx-chip" data-mx="pick" data-f="${f.id}" data-m="x">${ico(I.plus, 14)}${esc(l)}<small>${fmt(f.per100.kcal * f.serving / 100)} kcal</small></button>` : ''; }).join('')}<button class="s mx-chip" data-mx="add" data-m="x" data-cat="apero">${ico(I.plus, 14)}Chips et apéro</button><button class="s mx-chip" data-mx="add" data-m="x" data-cat="ff">${ico(I.plus, 14)}Fast food</button></div>`; }
 const SRC_ALC = 'Boissons : valeurs pour 100 ml (ANSES Ciqual, USDA, étiquettes). L’alcool compte 7 kcal par gramme, inclus dans les calories, mais ce n’est ni une protéine, ni un glucide, ni un lipide. Un verre standard = 10 g d’alcool pur. L’abus d’alcool est dangereux pour la santé, à consommer avec modération.';
 const SRC_FF = 'Fast food : valeurs publiées par chaque enseigne en France (Domino’s : moyennes du guide de la marque, kebab : ANSES Ciqual).';
