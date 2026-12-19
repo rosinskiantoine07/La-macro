@@ -11,6 +11,7 @@ const get = () => { try { const p = JSON.parse(localStorage.getItem('tf_prefs'))
 const put = p => { try { localStorage.setItem('tf_prefs', JSON.stringify(p)); } catch (e) {} apply(p); };
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+ star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
  share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
  bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
@@ -24,11 +25,14 @@ const IC = {
  chev: '<path d="m9 6 6 6-6 6"/>', back: '<path d="m15 6-6 6 6 6"/>'
 };
 
+/* Polices au choix (fichiers dans fonts/, licence OFL) : la classe fo-<id> sur <html> change --fu et --fd */
+const POLICES = [['barlow', 'Barlow', 'Sportive, l’actuelle'], ['systeme', 'Système iPhone', 'Celle de l’iPhone (SF Pro)'], ['inter', 'Inter', 'Nette et neutre'], ['nunito', 'Nunito', 'Ronde et douce'], ['dmsans', 'DM Sans', 'Moderne et légère'], ['outfit', 'Outfit', 'Géométrique, appli de sport'], ['jakarta', 'Plus Jakarta Sans', 'Élégante et chaleureuse']];
 /* Applique le thème et les animations (appelé au démarrage, avant le premier affichage) */
 function apply(p = get()) {
  const h = document.documentElement;
  h.classList.toggle('th-dark', p.theme === 'sombre'); h.classList.toggle('th-light', p.theme === 'clair');
  h.classList.toggle('no-motion', p.motion === 'off'); h.classList.toggle('gros', !!p.gros);
+ POLICES.forEach(([k]) => h.classList.toggle('fo-' + k, p.font === k && k !== 'barlow'));
  const dark = p.theme === 'sombre' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = dark ? '#0E1411' : '#F1F2ED'; m.removeAttribute('media'); });
  window.NATIVE?.theme?.(dark);
@@ -86,6 +90,7 @@ function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
  let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de ${APPAREIL()}.</p>
+  <p class="tf-lab">Police d’écriture</p><div class="tf-fonts" role="group" aria-label="Police d’écriture">${POLICES.map(([k, l, d]) => { const on = (p.font || 'barlow') === k; return `<button data-rg="font" data-v="${k}" class="tf-font fp-${k}${on ? ' on' : ''}" aria-pressed="${on}"><span class="tf-fa" aria-hidden="true">Aa</span><span class="grow"><b>${l}</b><small>${d} · 1 850 kcal</small></span></button>`; }).join('')}</div>
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
@@ -123,7 +128,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  h += `<h2>${svg(IC.data, 18)} Mes données</h2><div class="card tf-aide">
   <button class="s" data-mx="export">Exporter mon historique</button>
   <button class="s" data-lm="tab" data-t="obj">Gérer le foyer et les profils</button>
-  ${window.AB ? '<button class="s" data-lm="tab" data-t="obj">Mon abonnement</button>' : ''}
+  ${window.AB ? '<button class="s" data-ab="open">Mon abonnement</button>' : ''}
   <button class="s tf-dang" data-mx="delp">Supprimer mon profil et mes données</button>
   ${MM()?.tf ? '<button class="s tf-dang" data-rg="delacc">Supprimer mon compte</button>' : ''}</div>`;
  h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card tf-aide">
@@ -142,11 +147,11 @@ const PAGES = [
  ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
  ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],
  ['ptg', IC.share, 'Partages reçus', 'Une séance ou des plats qu’on t’a envoyés', /Partages reçus<\/h2>/],
- ['cpt', IC.data, 'Compte et aide', 'Mes données, abonnement, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
+ ['cpt', IC.data, 'Compte et aide', 'Mes données, nous écrire', /Mes données<\/h2>|Aide<\/h2>/]
 ];
 function pages(h) {
  const parts = h.split(/(?=<h2>)/), pg = PAGES.find(x => x[0] === SEC);
- if (!pg) return `<div class="card ux-list tf-rgl">${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
+ if (!pg) return `<div class="card ux-list tf-rgl">${window.AB ? `<button class="opt ux-opt tf-rgabo" data-ab="open"><span class="oi">${svg(IC.star || IC.heart)}</span><span class="grow"><b>Mon abonnement</b><small>${AB.premium && window.NATIVE ? 'Toque & Forme+ : gérer, changer de formule' : 'Solo ou Famille, gratuit pour l’instant'}</small></span>${svg(IC.chev, 18)}</button>` : ''}${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
  return `<button class="s tf-back" data-rg="sec" data-v="">${svg(IC.back, 18)} Réglages</button><h2 class="tf-rgt">${pg[2]}</h2>${parts.filter(x => pg[4].test(x)).join('')}`;
 }
 
@@ -166,7 +171,8 @@ document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
  const a = b.dataset.rg, p = get(), m = MM();
  if (a === 'sec') { SEC = b.dataset.v || null; m?.rerender?.(); scrollTo(0, 0); return; }
- if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
+ if (a === 'font') { p.font = b.dataset.v; put(p); m?.rerender?.(); m?.toast?.(`Police : ${POLICES.find(x => x[0] === p.font)?.[1] || ''}`); }
+ else if (a === 'theme' || a === 'motion') { p[a] = b.dataset.v; put(p); m?.rerender?.(); }
  else if (a === 'vib') { p.vib = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.vib) navigator.vibrate?.(30); }
  else if (a === 'son') { p.son = b.dataset.v === '1'; put(p); m?.rerender?.(); if (p.son) window.FB?.go('set'); }
  else if (a === 'rap') { const k = b.dataset.k, inp = document.getElementById('rg-' + k); p.rap[k] = p.rap[k] ? '' : (inp?.value || b.dataset.d); put(p); reminders(p); m?.rerender?.(); m?.toast?.(p.rap[k] ? `Rappel activé à ${p.rap[k].replace(':', ' h ')}` : 'Rappel désactivé'); }
