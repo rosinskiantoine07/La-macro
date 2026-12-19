@@ -38,9 +38,9 @@ let PICK = null;
 function butCard() {
  if (!me() || buts() || !window.MX?.hasTargets?.()) return '';
  PICK = PICK || ['cuis'];
- return `<div class="card ux-but"><h3>Tu viens pour quoi ?</h3><p class="mut">Coche tout ce qui te concerne : l’app met en avant ce qui t’est utile. Tu pourras changer dans Réglages.</p>
- <div class="ux-bl">${BUTS.map(([k, t, d, i]) => `<button class="ux-bo ${PICK.includes(k) ? 'on' : ''}" data-ux="but" data-v="${k}" aria-pressed="${PICK.includes(k)}"><span class="oi">${svg(i)}</span><span class="grow"><b>${t}</b><small>${d}</small></span><span class="ux-ck">${PICK.includes(k) ? svg(IC.check, 18) : ''}</span></button>`).join('')}</div>
- <button class="p big" data-ux="butok" ${PICK.length ? '' : 'disabled'}>Enregistrer mes choix</button></div>`;
+ return `<div class="card ux-but"><h3>Personnalise ton app</h3><p class="mut">Coche ce qui te concerne, l’app met en avant ce qui t’est utile.</p>
+ <div class="ux-bc">${BUTS.map(([k, , , i]) => `<button class="ux-chip ${PICK.includes(k) ? 'on' : ''}" data-ux="but" data-v="${k}" aria-pressed="${PICK.includes(k)}">${svg(PICK.includes(k) ? IC.check : i, 18)}${({ cuis: 'Je cuisine', muscu: 'Je fais de la muscu', course: 'Je cours' })[k]}</button>`).join('')}</div>
+ <button class="p" data-ux="butok" ${PICK.length ? '' : 'disabled'}>C’est bon</button></div>`;
 }
 const butsHTML = () => `<div class="ux-bl">${BUTS.map(([k, t, , i]) => { const on = (buts() || ['cuis', 'muscu']).includes(k); return `<button class="ux-bo sm ${on ? 'on' : ''}" data-ux="butset" data-v="${k}" aria-pressed="${on}"><span class="oi">${svg(i, 20)}</span><span class="grow"><b>${t}</b></span><span class="ux-ck">${on ? svg(IC.check, 18) : ''}</span></button>`; }).join('')}</div>`;
 
@@ -80,7 +80,7 @@ function nextCard() {
  return '';
 }
 const hero = (ic, t, d, btn, act) => `<div class="card tf-today ux-next"><span class="oi">${svg(ic, 24)}</span><div class="grow"><small>À faire maintenant</small><b>${t}</b><span>${d}</span></div><button class="p" data-ux="${act}">${btn}</button></div>`;
-function jour() { return butCard() + nextCard(); }
+function jour() { return nextCard(); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="uxm" role="dialog" aria-modal="true" aria-labelledby="uxt"><div class="sheet" id="uxs"></div></div>');
@@ -230,5 +230,5 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
 
-window.UX = { jour, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { jour, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();

@@ -191,6 +191,7 @@ function stravaScreen() {
  const r = STRAVA_RET, ok = r.t && /^p[a-z0-9]+$/i.test(r.p || '');
  if (ok && !stDone) { stDone = true; store.setMany({ [`mxst.${r.p}`]: { t: r.t, n: r.n, at: new Date().toISOString(), bad: false } }); }
  const why = { refus: 'Tu as refusé l’accès sur Strava.', scope: 'Coche « Voir les données de tes activités » sur la page Strava.', limite: 'L’appli Strava du foyer n’accepte qu’un compte : augmente sa limite dans les réglages API de Strava.', echange: 'Strava n’a pas validé la connexion : vérifie la clé secrète et l’identifiant dans Cloudflare.' }[r.err] || 'Connexion interrompue, réessaie.';
+ if (render.last !== tab) { const a = $('#app'); a.classList.remove('tf-in'); void a.offsetWidth; a.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => a.classList.remove('tf-in'), 700); render.last = tab; }
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo" style="color:${ok ? 'var(--pri)' : '#B4372C'}">${svg(ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M6 6l12 12M18 6 6 18"/>', 48)}</div>
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
@@ -249,7 +250,7 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
+  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); const bc = UX.butCard?.() || ''; if (bc) v = v.includes('<section class="mx-jn"') ? v.replace('<section class="mx-jn"', bc + '<section class="mx-jn"') : v + bc; }
   if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  // iPad : Aujourd'hui sur 2 colonnes (calories, journal et eau à gauche ; le reste à droite)

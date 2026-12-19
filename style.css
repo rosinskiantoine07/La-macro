@@ -1154,3 +1154,56 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .tf-vsel select{flex:1;min-width:0;min-height:44px;border-radius:12px;font:inherit;font-size:var(--t-s);font-weight:600;color:var(--pri)}
 .tf-vsel.tf-vfr{margin:10px 0 0}
 .tf-vsel.fiche{flex-direction:column;align-items:stretch;gap:6px;margin:12px 0 4px}.tf-vsel.fiche select{font-size:var(--t-b,1rem)}
+
+/* ===== Design 2026-12-19 : une seule police, vrai verre, visuels de plats, animations douces ===== */
+:root{--fd:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header h1{font-weight:700;letter-spacing:-.025em;font-size:min(calc(32*var(--u)),44px)}
+h3,.tf-empty h3,.ux-but h3,body .mx-mh h3{letter-spacing:-.015em}
+body .mx-big,body .mx-rt b{letter-spacing:-.03em}
+/* Barre d'onglets : verre clair, on voit le contenu flouté derrière */
+:root{--bar:rgba(255,255,255,.52)}
+@media (prefers-color-scheme:dark){html:not(.th-light){--bar:rgba(30,40,35,.55)}}html.th-dark{--bar:rgba(30,40,35,.55)}
+nav .tf-tabs{-webkit-backdrop-filter:saturate(200%) blur(26px);backdrop-filter:saturate(200%) blur(26px);box-shadow:0 12px 32px rgba(23,40,31,.16),inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(255,255,255,.2)}
+nav .tf-tabs button{transition:background-color .25s ease,color .25s ease}
+nav .tf-tabs button.on{background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(23,40,31,.10)}
+html.th-dark nav .tf-tabs button.on{background:rgba(255,255,255,.12);box-shadow:none}
+@media (prefers-color-scheme:dark){html:not(.th-light) nav .tf-tabs button.on{background:rgba(255,255,255,.12);box-shadow:none}}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(110px + env(safe-area-inset-bottom));pointer-events:none;z-index:5;background:linear-gradient(to top,var(--bg) 18%,transparent)}
+#app{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-transparency:reduce){:root{--bar:var(--card)}}
+/* Sélecteur de semaine plus léger : une ligne par semaine */
+.tf-wsel button{min-height:40px;min-width:0;padding:7px 14px;border-radius:999px;flex-direction:row;align-items:baseline;gap:6px}
+.tf-wsel button b{padding-right:0}.tf-wsel .tf-wn{position:static;margin-left:2px}
+/* Sous-onglets Muscu : discrets */
+.mu-sub{background:none;border:0;padding:0;gap:6px;margin:-4px 0 12px;justify-content:flex-start}
+.mu-sub button{flex:0 0 auto;border-radius:999px;padding:6px 14px;min-height:36px;background:var(--fill);font-size:var(--t-s)}
+.mu-sub button.on{background:var(--pri2);color:var(--pri)}
+/* Choix "Personnalise ton app" en puces */
+.ux-bc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.ux-chip{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:8px 14px;min-height:40px;background:var(--fill);border:1.5px solid transparent;font-weight:600;color:inherit}
+.ux-chip.on{background:var(--pri2);border-color:var(--pri);color:var(--pri)}
+.ux-but .p{width:auto;padding:10px 22px}
+.tf-acts{gap:10px}.tf-acts .big{margin-bottom:12px}
+/* Visuels de plats : couleur selon ce qu'il y a dedans, dessin simple */
+.tf-viz{--a:#E7F0EA;--b:#CFE3D6;--c:#2F6B4F}
+.tf-viz[data-viz=viande]{--a:#F8E6DE;--b:#EFC9B8;--c:#9A4A2C}
+.tf-viz[data-viz=poisson]{--a:#E1EEF6;--b:#C3DCEC;--c:#2D6487}
+.tf-viz[data-viz=fromage]{--a:#FBF0D6;--b:#F3DCA2;--c:#8A6414}
+.tf-viz[data-viz=sucre]{--a:#F7E4EC;--b:#EDC6D6;--c:#8E3D5E}
+.tf-viz[data-viz=feculent]{--a:#F5EEDF;--b:#E7D6B4;--c:#7A5B22}
+.tf-th.tf-viz{background:linear-gradient(140deg,var(--a),var(--b));color:var(--c);box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+.tf-lib .tf-th{width:44px;height:44px;margin-right:2px}
+.tf-vzb{display:grid;place-items:center;width:calc(100% + 24px);height:78px;margin:-12px -12px 4px;border-radius:17px 17px 0 0;background:radial-gradient(80% 90% at 30% 20%,rgba(255,255,255,.55),transparent 60%),linear-gradient(140deg,var(--a),var(--b));color:var(--c)}
+html.th-dark .tf-viz{--a:color-mix(in srgb,var(--c) 30%,#1F2823);--b:color-mix(in srgb,var(--c) 18%,#1F2823);color:color-mix(in srgb,var(--c) 40%,#fff)}
+@media (prefers-color-scheme:dark){html:not(.th-light) .tf-viz{--a:color-mix(in srgb,var(--c) 30%,#1F2823);--b:color-mix(in srgb,var(--c) 18%,#1F2823);color:color-mix(in srgb,var(--c) 40%,#fff)}}
+html.th-dark .tf-th.tf-viz,html.th-dark .tf-vzb{color:color-mix(in srgb,var(--c) 35%,#fff)}
+@media (prefers-color-scheme:dark){html:not(.th-light) .tf-th.tf-viz,html:not(.th-light) .tf-vzb{color:color-mix(in srgb,var(--c) 35%,#fff)}}
+/* Animations : l'écran arrive en douceur quand on change d'onglet, les boutons s'enfoncent au toucher */
+.tf-in>*:not(header){animation:tfin .42s cubic-bezier(.2,.8,.2,1) both}
+.tf-in>*:nth-child(2){animation-delay:.03s}.tf-in>*:nth-child(3){animation-delay:.06s}.tf-in>*:nth-child(4){animation-delay:.09s}.tf-in>*:nth-child(5){animation-delay:.12s}.tf-in>*:nth-child(n+6){animation-delay:.15s}
+@keyframes tfin{from{opacity:0;transform:translateY(14px)}}
+button:not(:disabled){transition:transform .18s cubic-bezier(.2,.8,.2,1),background-color .2s,color .2s,box-shadow .2s}
+button:not(:disabled):active{transform:scale(.97)}
+nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tfpop{40%{transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.tf-in>*,nav .tf-tabs button.on b{animation:none}button:not(:disabled):active{transform:none}}
