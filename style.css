@@ -1148,15 +1148,9 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .tf-tsel button{min-width:170px}
 /* Viande au choix (repas.js vChips) */
 .tf-lib li.tf-vli{flex-wrap:wrap;min-width:0}.tf-lib li.tf-vli>button[data-rp=tog]{flex:1 1 0}
-.tf-vch{flex-basis:100%;min-width:0;max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:2px 4px 4px}
-.tf-vch .tf-vlab{flex:none;font-size:var(--t-s);font-weight:600;color:var(--mut)}
-.tf-vch .chips{margin:0;flex:1;min-width:0}
-.tf-lib .tf-vch button,.tf-vch button{width:auto;flex:none;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:7px 13px;border:1px solid var(--bd);background:var(--glass);font-size:var(--t-s);min-height:36px}
-.tf-lib .tf-vch button.on,.tf-vch button.on{background:var(--pri);border-color:var(--pri);color:var(--onp)}
-.tf-vch button.no:not(.on){opacity:.55;text-decoration:line-through}
-.tf-vch.fiche{flex-direction:column;align-items:stretch;gap:6px;margin:12px 0 4px;padding:0}
-.tf-vch.fiche button{flex-direction:column;align-items:flex-start;gap:0;border-radius:14px;padding:8px 12px}
-.tf-vch.fiche button small{font-size:min(var(--t-s),13px);opacity:.8;font-weight:400}
 .tf-vhint{display:flex;align-items:center;gap:4px;color:var(--pri)}
-.tf-vch.fiche .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}.tf-vch.fiche button{width:100%;min-width:0}
-.tf-vfr{display:flex;align-items:center;gap:8px;margin-top:10px}.tf-vfr .tf-vlab{flex:none;font-size:var(--t-s);font-weight:600;color:var(--mut)}.tf-vfr .chips{margin:0;flex:1;min-width:0}.tf-vfr .chips button.on{background:var(--pri);color:var(--onp)}
+.tf-vsel{display:flex;align-items:center;gap:10px;flex-basis:100%;min-width:0;margin:2px 2px 4px}
+.tf-vsel>span{flex:none;font-size:var(--t-s);font-weight:600;color:var(--mut)}
+.tf-vsel select{flex:1;min-width:0;min-height:44px;border-radius:12px;font:inherit;font-size:var(--t-s);font-weight:600;color:var(--pri)}
+.tf-vsel.tf-vfr{margin:10px 0 0}
+.tf-vsel.fiche{flex-direction:column;align-items:stretch;gap:6px;margin:12px 0 4px}.tf-vsel.fiche select{font-size:var(--t-b,1rem)}

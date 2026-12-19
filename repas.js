@@ -769,8 +769,9 @@ function vMeat(d, m) {
 }
 /* Choix de la viande : une rangée de pastilles sous le plat (feuille de choix) ou en haut de la fiche recette */
 function vChips(d, who, fiche) {
- return `<div class="tf-vch${fiche ? ' fiche' : ''}" role="radiogroup" aria-label="Viande pour ${esc(d.tpl.replace(/\s*\{(V|au|de)\}\s*/g, ' ').trim())}"><span class="tf-vlab">${fiche ? 'Choisis ta viande' : 'Ta viande'}</span><div class="chips">${d.vopts.map(o => { const v = variante(d, o), on = d.v === o, no = refus(v, who).length;
-  return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}${no ? ' no' : ''}" data-rp="vset" data-id="${d.base}" data-v="${o}"${no ? ` aria-description="ne plaît pas à quelqu’un"` : ''}>${on ? svg(IC.check, 14) + ' ' : ''}${esc(VOPT[d.vf][o].c)}${fiche ? `<small>${v.kcal} kcal · ${v.p} g</small>` : ''}</button>`; }).join('')}</div></div>`;
+ const nom = esc(d.tpl.replace(/\s*\{(V|au|de)\}\s*/g, ' ').trim());
+ return `<label class="tf-vsel${fiche ? ' fiche' : ''}"><span>${fiche ? 'Choisis ta viande' : 'Ta viande'}</span><select data-rpc="vset" data-id="${d.base}" aria-label="Viande pour ${nom}">${d.vopts.map(o => { const v = variante(d, o), no = refus(v, who).length;
+  return `<option value="${o}"${d.v === o ? ' selected' : ''}>${esc(VOPT[d.vf][o].c)}${fiche ? ` · ${v.kcal} kcal · ${v.p} g de protéines` : ''}${no ? ' (ne convient pas)' : ''}</option>`; }).join('')}</select></label>`;
 }
 function sheet() {
  const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
@@ -779,7 +780,7 @@ function sheet() {
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
-  <div class="tf-vfr" role="group" aria-label="Choisir par viande"><span class="tf-vlab">Par viande</span><div class="chips">${VFS.map(([k, l]) => `<button data-rp="vf" data-v="${k}" class="${VF === k ? 'on' : ''}" aria-pressed="${VF === k}">${l}</button>`).join('')}</div></div>
+  <label class="tf-vsel tf-vfr"><span>Par viande</span><select data-rpc="vf" aria-label="Montrer les plats avec une viande">${[['', 'Toutes les viandes'], ...VFS].map(([k, l]) => `<option value="${k}"${VF === k ? ' selected' : ''}>${l}${k ? ` (${allPlats().flatMap(d => vMeat(d, k)).length} plats)` : ''}</option>`).join('')}</select></label>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
   <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
@@ -1014,7 +1015,6 @@ document.addEventListener('click', async e => {
  else if (a === 'crsok') { const v = { j: CRS.j, n: CRS.n, a: CRS.a }, avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': v.j, 'mxcrs.n': v.n, 'mxcrs.a': v.a }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.(`Courses ${rythme(crs())}`, { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); window.RG?.reminders?.(); m?.rerender?.(); } }); }
  else if (a === 'crsdel') { const avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': undefined, 'mxcrs.n': undefined, 'mxcrs.a': undefined }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.('Une liste par semaine, comme avant', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); m?.rerender?.(); } }); }
  else if (a === 'f') { F = b.dataset.v; sheet(); }
- else if (a === 'vf') { VF = VF === b.dataset.v ? '' : b.dataset.v; sheet(); $(`#rpm [data-rp=vf][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
@@ -1031,13 +1031,6 @@ document.addEventListener('click', async e => {
  else if (a === 'savenew') { const ing = ingNew(true);
   const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); NEW = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
- else if (a === 'vset') { const d = byId(b.dataset.id), v = variante(d, b.dataset.v); if (!v) return;
-  if (REC) { const old = REC.id; REC.id = v.id;
-   if (SEL) SEL = SEL.map(x => x === old ? v.id : x);
-   else { const pl = plan(); if (pl.d.includes(old)) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); }
-   recette(); }
-  else { SEL = SEL.map(x => baseOf(x) === d.id ? v.id : x); sheet(); }
-  $(`#rpm [data-rp=vset][data-v="${v.v}"]`)?.focus(); }
  else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
@@ -1096,6 +1089,15 @@ document.addEventListener('click', async e => {
  else if (a === 'drive') { const d = drives()[+b.dataset.i]; if (!d) return; const [n, u] = d, pr = copy(texte(liste().items)); window.open(u, '_blank', 'noopener'); const ok = await pr; m?.toast?.(ok ? `Liste copiée, ouverture de ${n}` : `Ouverture de ${n}`); }
 });
 document.addEventListener('change', async e => {
+ const rc = e.target.dataset?.rpc;
+ if (rc === 'vf') { VF = e.target.value; sheet(); $('#rpm [data-rpc=vf]')?.focus(); return; }
+ if (rc === 'vset') { const d = byId(e.target.dataset.id), v = variante(d, e.target.value); if (!v) return;
+  if (REC) { const old = REC.id; REC.id = v.id;
+   if (SEL) SEL = SEL.map(x => x === old ? v.id : x);
+   else { const pl = plan(); if (pl.d.includes(old)) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); }
+   recette(); }
+  else { SEL = SEL.map(x => baseOf(x) === d.id ? v.id : x); sheet(); }
+  $(`#rpm [data-rpc=vset][data-id="${d.id}"]`)?.focus(); return; }
  if (e.target.id === 'rpocr' && IMP) {
   const files = [...e.target.files || []]; if (!files.length) return;
   IMP.url = ($('#rpurl')?.value || '').trim(); IMP.txt = ($('#rptxt')?.value || '').trim(); IMP.msg = '';

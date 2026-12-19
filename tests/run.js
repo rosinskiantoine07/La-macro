@@ -71,7 +71,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('la liste de courses suit la viande choisie', r.listePorc && !r.listePoulet);
   const f = await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="rpm"><div class="sheet"></div></div>'); MM.S.mxmp = {};
    document.querySelector('#app').innerHTML = RP.view(); document.querySelector('[data-rp=pick]')?.click();
-   const q = s => [...document.querySelectorAll(s)]; q('#rpm [data-rp=vf][data-v=boeuf]')[0].click();
+   const q = s => [...document.querySelectorAll(s)]; const sl = q('#rpm [data-rpc=vf]')[0]; sl.value = 'boeuf'; sl.dispatchEvent(new Event('change', { bubbles: true }));
    const noms = q('#rpm [data-rp=tog] b').map(x => x.textContent), ids = q('#rpm [data-rp=tog]').map(x => x.dataset.id);
    q('#rpm [data-rp=tog][data-id="curry~boeuf"]')[0].click(); q('#rpm [data-rp=ok]')[0].click();
    const pas = ids.filter(id => !Object.keys(RP.byId(id).ing).some(n => /bœuf/i.test(n))); return { pas, n: noms.length, tous: !pas.length, curry: ids.includes('curry~boeuf'), plan: RP.plan().d.join(',') }; });
