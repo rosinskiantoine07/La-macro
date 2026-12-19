@@ -44,6 +44,34 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('pas d’erreur JS (semaines)', !errs.length, errs.join(' | '));
   await p.close(); }
 
+ console.log('Viande au choix');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   localStorage.removeItem('tf_wksel'); const o = {};
+   MM.S.mxp = { a: { name: 'Antoine', part: 1 }, c: { name: 'Coraline', part: 0.8, nogo: ['halal'] } };
+   const cu = RP.byId('curry'), bf = RP.byId('curry~boeuf');
+   o.opts = cu.vopts.join(','); o.nomB = bf.nom; o.ingB = Object.keys(bf.ing).includes('Bœuf émincé') && !Object.keys(bf.ing).includes('Blanc de poulet');
+   o.kcalDiff = bf.kcal !== cu.kcal; o.tofuVege = RP.byId('curry~tofu').tags.includes('vege') && !RP.byId('curry~tofu').tags.includes('viande');
+   o.fajitas = RP.byId('fajitas').nom + ' / ' + RP.byId('fajitas~dinde').nom;
+   o.bolo = RP.byId('bolo').vopts.join(',') + ' / ' + RP.byId('bolo~vege').nom;
+   o.etapes = RP.etapes('curry~boeuf'); o.etPoulet = o.etapes.some(e => /poulet/i.test(e));
+   o.pasCrev = !RP.byId('hachis').vopts.includes('crevettes'); o.faux = RP.byId('curry~truc') === null || RP.byId('curry~truc') === undefined;
+   o.steak = !RP.byId('fritessteak').vf;
+   const c = RP.curWeek(); MM.S.mxmp = { [c]: { d: ['curry~porc', 'bolo'], c: 'midi', k: [] } };
+   const L = RP.courses(); o.listePorc = /Filet mignon de porc/.test(L); o.listePoulet = /Blanc de poulet/.test(L);
+   o.view = /Curry coco et riz|Porc curry/.test(RP.view());
+   return o; });
+  check('le curry propose poulet, dinde, bœuf, porc, crevettes, tofu', r.opts === 'poulet,dinde,boeuf,porc,crevettes,tofu', r.opts);
+  check('version bœuf : nom, ingrédient et calories changent', r.nomB === 'Bœuf curry coco et riz' && r.ingB && r.kcalDiff, r.nomB);
+  check('version tofu rangée en végétarien', r.tofuVege);
+  check('nouveau plat à modèle de nom', r.fajitas === 'Fajitas au poulet, poivrons et oignons / Fajitas à la dinde, poivrons et oignons', r.fajitas);
+  check('plat au haché : bœuf, poulet, porc, végé', r.bolo === 'boeuf,poulet,porc,vege / Pâtes bolognaise légère végé', r.bolo);
+  check('étapes réécrites avec la viande choisie et un conseil', !r.etPoulet && /bœuf/.test(r.etapes[0]), JSON.stringify(r.etapes.slice(0, 2)));
+  check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue refusée', r.pasCrev && r.steak && r.faux);
+  check('la liste de courses suit la viande choisie', r.listePorc && !r.listePoulet);
+  check('aucune erreur JS', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Repas et courses');
  { const { p, errs } = await fresh();
   const r = await p.evaluate(() => {
