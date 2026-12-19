@@ -1,0 +1,156 @@
+/* Toque & Forme — Vérifier la liste avec le ticket du drive
+   Une photo (ou capture) du bon de commande du drive : l'app lit le texte sur le téléphone,
+   coche dans la liste ce qui a été commandé et montre ce qui manque (oublié, indisponible ou non livré).
+   Rien n'est coché tant qu'on n'a pas validé, et « Annuler » remet la liste comme avant. */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MM = () => window.MM, RP = () => window.RP;
+const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+ tk: '<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>',
+ cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
+ check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>', chev: '<path d="m9 6 6 6-6 6"/>'
+};
+
+/* ---------- Lecture du ticket ---------- */
+const N = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// produit marqué absent sur la ligne même, ou titre d'une partie « produits indisponibles / non livrés / manquants »
+const ABS = /indisponible|non disponible|plus disponible|rupture|non livr|pas livr|non fourni|manquant|non servi|non pr[ée]par/;
+const ABS_HEAD = /^(produits?|articles?)?\s*(indisponibles?|non (disponibles?|livr[ée]s?|fournis?|servis?)|manquants?|en rupture)\b/;
+const HEAD_END = /^(produits?|articles?)\s+(livr|command|pr[ée]par|disponib|retir)|^(total|sous.?total|montant|r[ée]capitulatif|votre commande|ma commande)/;
+const SUBST = /remplac|substitu/;
+function lignes(txt) {
+ const out = []; let abs = false;
+ String(txt || '').split(/\n/).forEach(raw => {
+  const l = raw.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!l) return; const n = N(l);
+  const nn = n.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (ABS_HEAD.test(nn)) {
+   // « Produits indisponibles : » ouvre une partie ; « Indisponible » seul sous un produit ne concerne que ce produit
+   if (/produit|article/.test(nn) || /:\s*$/.test(l) || nn.split(' ').length >= 3) abs = true; else if (out.length) out[out.length - 1].abs = true;
+   return;
+  }
+  if (HEAD_END.test(n)) abs = false;
+  const marque = ABS.test(n), sub = SUBST.test(n);
+  // le mot « indisponible » est retiré avant de repérer le produit (sinon la ligne serait écartée comme une mention du drive)
+  const propre = l.replace(/\(?\s*(produit\s+)?(indisponible|non disponible|plus disponible|en rupture( de stock)?|rupture|non livr[ée]e?s?|pas livr[ée]e?s?|non fourni|manquant|remplac[ée]e?s? par.*|substitu[ée]e?s? par.*)\s*\)?/gi, ' ');
+  const ps = window.DR?.parseOrder ? window.DR.parseOrder(propre) : [propre];
+  ps.forEach(t => out.push({ t, abs: abs || marque, sub }));
+ });
+ // un nom coupé sur deux lignes : la 2e ligne en minuscules est recollée par parseOrder seulement dans un même bloc, on le refait ici
+ return out.filter((x, i, a) => a.findIndex(y => y.t === x.t) === i);
+}
+
+/* ---------- Correspondance liste ↔ ticket ---------- */
+const STATE = /^(cuit|cuite|cru|crue|egoutte|seche|sec|frais|fraiche|halal)$/;
+// mots qui précisent sans dire le produit : comptent moitié (« blanc » de poulet = « filet » de poulet)
+const DOUX = /^(blanc|filet|escalope|morceau|tranche|nature|entier|demi|ecreme|moyen|gros|petit|grand|long|rouge|vert|jaune|noir|doux|fort|fine|fin|extra|surgele|concasse|pele|coupe|emince|rape|hache|moulu|poudre|liquide|epais|semi)$/;
+const sing = w => w.length > 3 ? w.replace(/eaux$/, 'eau').replace(/aux$/, 'al').replace(/[sx]$/, '') : w;
+const lev1 = (a, b) => { if (Math.abs(a.length - b.length) > 1) return false; let i = 0, j = 0, e = 0;
+ while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+ return e + (a.length - i) + (b.length - j) <= 1; };
+const near = (q, c) => q === c || (c.length >= 4 && q.length >= 4 && (q.startsWith(c) || c.startsWith(q)) && Math.min(q.length, c.length) >= Math.max(q.length, c.length) * 0.6) || (q.length >= 5 && c.length >= 5 && lev1(q, c));
+const mots = t => { const M = window.MATCH; const w = M ? M.clean(t) : N(t).split(/[^a-z0-9]+/).filter(x => x.length > 1 && !/^\d/.test(x)); return [...new Set(w.map(sing).filter(x => x.length > 1))]; };
+/* Note de 0 à 1 : part du nom de l'article retrouvée dans la ligne du ticket (au moins un mot « fort » obligatoire) */
+function note(item, ligne) {
+ const a = item.filter(w => !STATE.test(w)); if (!a.length) return 0;
+ let tot = 0, got = 0, fort = false;
+ a.forEach(w => { const p = DOUX.test(w) ? 0.5 : 1, hit = ligne.some(c => near(w, c)); tot += p; if (hit) { got += p; if (p === 1) fort = true; } });
+ return fort ? got / tot : 0;
+}
+/* Pour chaque article encore à acheter : la ligne du ticket qui lui ressemble le plus */
+function comparer(items, L) {
+ const lw = L.map(x => ({ ...x, w: mots(x.t), pris: 0 }));
+ const res = items.map(it => {
+  const w = mots(it.n.replace(/ halal$/, '')); let best = null, bs = 0;
+  lw.forEach((l, i) => { const s = note(w, l.w); if (s > bs + 1e-9 || (Math.abs(s - bs) < 1e-9 && best != null && lw[best].abs && !l.abs)) { bs = s; best = i; } });
+  const l = bs >= 0.6 ? lw[best] : null; if (l) l.pris++;
+  const etat = !l ? 'manque' : l.abs ? 'indispo' : 'ok';
+  return { k: it.k, n: it.n, q: it.q, etat, sur: bs >= 0.99, ligne: l?.t || '', on: etat === 'ok' };
+ });
+ const plus = lw.filter(l => !l.pris && !l.abs).map(l => l.t);
+ return { res, plus };
+}
+
+/* ---------- Feuille ---------- */
+let TK = null, lastFocus = null;
+const aAcheter = () => (RP()?.liste?.().items || []).filter(x => !x.ok);
+function ouvrir() {
+ if (!aAcheter().length) return MM()?.toast?.('Ta liste est vide : rien à vérifier');
+ TK = { step: 'photo', msg: '' }; lastFocus = document.activeElement;
+ document.body.insertAdjacentHTML('beforeend', `<div id="tkm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tk" role="dialog" aria-modal="true" aria-labelledby="tkmt"></div></div>`);
+ dessiner(); $('#tkm [data-tk=close]')?.focus();
+}
+function fermer() { TK = null; $('#tkm')?.remove(); lastFocus?.focus?.(); }
+const haut = t => `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="tkmt" style="margin:0">${t}</h3><button class="s" data-tk="close">Fermer</button></div>`;
+function dessiner() {
+ const s = $('#tkm .sheet'); if (!s || !TK) return; const y = s.scrollTop;
+ if (TK.step === 'photo' || TK.step === 'lecture') {
+  const n = aAcheter().length;
+  s.innerHTML = haut('Vérifier avec le ticket') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo le bon de commande de ton drive, ou fais une capture d’écran de la commande. L’app coche ce que tu as reçu parmi tes ${n} article${n > 1 ? 's' : ''} et te dit ce qui manque.</p>
+  <ol class="tf-tkhow"><li>Photo bien à plat, tout le texte visible</li><li>Plusieurs photos si le ticket est long</li><li>Tu vérifies avant que rien ne soit coché</li></ol>
+  ${TK.step === 'lecture' ? `<div class="tf-tkread" role="status">${esc(TK.msg || 'Lecture…')}</div>`
+   : `<label class="p big tf-tkfile">${svg(IC.cam)} Prendre ou choisir les photos<input type="file" id="tkimg" accept="image/*" multiple></label>
+  ${TK.msg ? `<p class="tf-tkerr" role="alert">${esc(TK.msg)}</p>` : ''}
+  <details class="tf-tkpaste"><summary>Ou coller le texte de la commande</summary><textarea id="tktxt" rows="6" placeholder="Filet de poulet Le Gaulois 720g&#10;Riz basmati 1 kg&#10;…"></textarea><button class="big" data-tk="txt">Vérifier ce texte</button></details>`}
+  <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">La photo est lue sur ton téléphone : elle n’est envoyée nulle part et n’est pas gardée.</p>`;
+ } else {
+  const R = TK.res, ok = R.filter(x => x.on), man = R.filter(x => x.etat !== 'ok'), trouv = R.filter(x => x.etat === 'ok');
+  const ligne = (x, i) => `<li class="tf-tkr ${x.on ? 'on' : ''}"><button data-tk="t" data-i="${i}" aria-pressed="${x.on}"><span class="tf-tkc">${x.on ? svg(IC.check, 16) : ''}</span><span class="grow"><b>${esc(x.n)}</b>${x.q ? ` <small class="mut">${esc(x.q)}</small>` : ''}<small class="tf-tkl">${x.etat === 'ok' ? `${x.sur ? 'Sur le ticket' : 'Proche sur le ticket'} : ${esc(x.ligne)}` : x.etat === 'indispo' ? `Indisponible sur le ticket : ${esc(x.ligne)}` : 'Pas trouvé sur le ticket'}${x.on && x.etat !== 'ok' ? ' · coché quand même' : ''}</small></span></button></li>`;
+  s.innerHTML = haut('Ta commande') + `<div class="tf-tksum"><b>${trouv.length} sur ${R.length}</b><span>${man.length ? `de ta liste dans la commande · ${man.length} manquant${man.length > 1 ? 's' : ''}` : 'de ta liste dans la commande : rien ne manque'}</span><div class="mx-bar"><i class="mx-f" style="width:${R.length ? trouv.length / R.length * 100 : 0}%"></i></div></div>
+  ${man.length ? `<section class="tf-tksec tf-tkman"><h4>Il manque</h4><p class="mut">Ils restent sur ta liste. Touche un article si tu l’as quand même.</p><ul class="tf-list">${R.map((x, i) => x.etat !== 'ok' ? ligne(x, i) : '').join('')}</ul>
+   <button class="tf-implnk" data-tk="share">${svg(IC.share, 16)} Envoyer les manquants</button></section>` : ''}
+  ${trouv.length ? `<details class="tf-tksec"${trouv.length <= 8 || !man.length ? ' open' : ''}><summary><h4>Dans ta commande · ${trouv.length}</h4></summary><p class="mut">Touche un article pour ne pas le cocher (s’il a été mal reconnu).</p><ul class="tf-list">${R.map((x, i) => x.etat === 'ok' ? ligne(x, i) : '').join('')}</ul></details>` : ''}
+  ${TK.plus.length ? `<details class="tf-tksec"><summary><h4>En plus sur le ticket · ${TK.plus.length}</h4></summary><p class="mut">Pas sur ta liste : rien à faire, c’est pour info.</p><ul class="tf-tkplus">${TK.plus.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+  <div class="tf-trib"><button class="p big" data-tk="ok"${ok.length ? '' : ' disabled'}>${svg(IC.check)} ${ok.length ? `Cocher ${ok.length} article${ok.length > 1 ? 's' : ''} reçu${ok.length > 1 ? 's' : ''}` : 'Rien à cocher'}</button><button class="tf-implnk" data-tk="again">Reprendre une photo</button></div>`;
+ }
+ s.scrollTop = y;
+}
+function analyser(txt) {
+ const L = lignes(txt), items = aAcheter();
+ if (!L.length) { TK.step = 'photo'; TK.msg = 'Aucun produit lu sur cette photo. Essaie plus près, bien à plat et sans reflet, ou colle le texte.'; return dessiner(); }
+ const { res, plus } = comparer(items, L);
+ TK.step = 'res'; TK.res = res; TK.plus = plus; TK.lu = L.length; dessiner(); $('#tkm .sheet').scrollTop = 0;
+ window.FB?.go?.('scan');
+}
+async function lire(files) {
+ TK.step = 'lecture'; TK.msg = 'Préparation du lecteur (la 1re fois peut prendre 20 s)…'; dessiner();
+ const step = t => { if (!TK) return; TK.msg = t; const e = $('#tkm .tf-tkread'); if (e) e.textContent = t; };
+ try { const t = await window.RI.ocr(files, step); if (!TK) return; analyser(t || ''); }
+ catch (er) { console.error(er); if (!TK) return; TK.step = 'photo'; TK.msg = 'Lecture impossible pour le moment. Vérifie ta connexion (la 1re fois seulement) ou colle le texte.'; dessiner(); }
+}
+function valider() {
+ const lc = RP()?.liste?.(); if (!lc) return; const key = lc.pr.key, o = {}, avant = {};
+ TK.res.filter(x => x.on).forEach(x => { o[`mxlc.${key}.${x.k}`] = 1; avant[`mxlc.${key}.${x.k}`] = undefined; });
+ const n = Object.keys(o).length, m = TK.res.filter(x => !x.on).length;
+ MM()?.setMany?.(o); fermer(); MM()?.rerender?.();
+ MM()?.toast?.(`${n} coché${n > 1 ? 's' : ''}${m ? ` · ${m} reste${m > 1 ? 'nt' : ''} à acheter` : ' · tout est là'}`, { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } });
+ window.FB?.go?.('done');
+}
+async function partager() {
+ const L = TK.res.filter(x => !x.on), t = `Manquant${L.length > 1 ? 's' : ''} dans la commande du drive :\n${L.map(x => `- ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}`;
+ try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e?.name === 'AbortError') return; }
+ try { await navigator.clipboard.writeText(t); MM()?.toast?.('Liste des manquants copiée'); } catch (e) { MM()?.toast?.('Copie impossible'); }
+}
+
+/* Bouton sous la liste de courses */
+const bouton = () => `<button class="tf-crsb tf-tkb" data-tk="open">${svg(IC.tk, 20)}<span class="grow"><b>Commande drive reçue ?</b><small>Photo du ticket : on coche tout et on te dit ce qui manque</small></span>${svg(IC.chev, 16)}</button>`;
+
+document.addEventListener('click', e => {
+ if (e.target.id === 'tkm') return fermer();
+ const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
+ if (a === 'open') ouvrir();
+ else if (!TK) return;
+ else if (a === 'close') fermer();
+ else if (a === 't') { const x = TK.res[+b.dataset.i]; x.on = !x.on; dessiner(); $(`#tkm [data-tk=t][data-i="${b.dataset.i}"]`)?.focus(); window.FB?.go?.('set'); }
+ else if (a === 'ok') valider();
+ else if (a === 'again') { TK.step = 'photo'; TK.msg = ''; dessiner(); }
+ else if (a === 'txt') { const t = $('#tktxt')?.value || ''; if (t.trim()) analyser(t); }
+ else if (a === 'share') partager();
+});
+document.addEventListener('change', e => { if (e.target.id === 'tkimg' && e.target.files?.length && TK) { const fs = [...e.target.files]; e.target.value = ''; lire(fs); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && TK) fermer(); });
+
+window.TK = { bouton, ouvrir, lignes, comparer, analyser };
+})();
