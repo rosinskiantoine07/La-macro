@@ -757,21 +757,31 @@ function triAdd(txt) {
 const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
-let F = 'tout', SEL = null;
+let F = 'tout', SEL = null, VF = '';
+/* Filtre « Par viande » : chaque plat à viande au choix est montré dans cette viande, plus les plats qui l'ont déjà */
+const VFS = [['poulet', 'Poulet'], ['boeuf', 'Bœuf'], ['porc', 'Porc'], ['dinde', 'Dinde'], ['poisson', 'Poisson, crevettes'], ['vege', 'Végé']];
+const VFRE = { poulet: /poulet/, boeuf: /boeuf/, porc: /porc|jambon|bacon|lardon|chorizo|rosette/, dinde: /dinde/ };
+function vMeat(d, m) {
+ if (d.vf) { const o = m === 'poisson' ? 'crevettes' : m === 'vege' ? (d.vf === 'h' ? 'vege' : 'tofu') : m, v = variante(d, o); return v ? [v] : []; }
+ if (m === 'poisson') return d.tags.includes('poisson') ? [d] : [];
+ if (m === 'vege') return d.tags.includes('vege') && !d.tags.includes('viande') && !d.tags.includes('poisson') ? [d] : [];
+ return Object.keys(d.ing).some(n => VFRE[m].test(nrm(n))) ? [d] : [];
+}
 /* Choix de la viande : une rangée de pastilles sous le plat (feuille de choix) ou en haut de la fiche recette */
 function vChips(d, who, fiche) {
  return `<div class="tf-vch${fiche ? ' fiche' : ''}" role="radiogroup" aria-label="Viande pour ${esc(d.tpl.replace(/\s*\{(V|au|de)\}\s*/g, ' ').trim())}"><span class="tf-vlab">${fiche ? 'Choisis ta viande' : 'Ta viande'}</span><div class="chips">${d.vopts.map(o => { const v = variante(d, o), on = d.v === o, no = refus(v, who).length;
   return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}${no ? ' no' : ''}" data-rp="vset" data-id="${d.base}" data-v="${o}"${no ? ` aria-description="ne plaît pas à quelqu’un"` : ''}>${on ? svg(IC.check, 14) + ' ' : ''}${esc(VOPT[d.vf][o].c)}${fiche ? `<small>${v.kcal} kcal · ${v.p} g</small>` : ''}</button>`; }).join('')}</div></div>`;
 }
 function sheet() {
- const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
  const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
+  <div class="tf-vfr" role="group" aria-label="Choisir par viande"><span class="tf-vlab">Par viande</span><div class="chips">${VFS.map(([k, l]) => `<button data-rp="vf" data-v="${k}" class="${VF === k ? 'on' : ''}" aria-pressed="${VF === k}">${l}</button>`).join('')}</div></div>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div></div>
-  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === d0.id), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
+  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${d.tags.includes('leger') ? ' · léger' : ''}</small>${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne plaît pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
@@ -983,7 +993,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+function closePick() { ADD = null; VF = ''; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -1004,6 +1014,7 @@ document.addEventListener('click', async e => {
  else if (a === 'crsok') { const v = { j: CRS.j, n: CRS.n, a: CRS.a }, avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': v.j, 'mxcrs.n': v.n, 'mxcrs.a': v.a }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.(`Courses ${rythme(crs())}`, { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); window.RG?.reminders?.(); m?.rerender?.(); } }); }
  else if (a === 'crsdel') { const avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': undefined, 'mxcrs.n': undefined, 'mxcrs.a': undefined }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.('Une liste par semaine, comme avant', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); m?.rerender?.(); } }); }
  else if (a === 'f') { F = b.dataset.v; sheet(); }
+ else if (a === 'vf') { VF = VF === b.dataset.v ? '' : b.dataset.v; sheet(); $(`#rpm [data-rp=vf][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
@@ -1027,7 +1038,7 @@ document.addEventListener('click', async e => {
    recette(); }
   else { SEL = SEL.map(x => baseOf(x) === d.id ? v.id : x); sheet(); }
   $(`#rpm [data-rp=vset][data-v="${v.v}"]`)?.focus(); }
- else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (byId(bs)?.vf && !SEL.includes(id)) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
+ else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
