@@ -1230,3 +1230,16 @@ html.bl-open{overflow:hidden}
 .tf-crsr{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pri) 10%,transparent);font-size:var(--t-s);line-height:1.4}.tf-crsr small{display:block;margin-top:4px;color:var(--mut)}
 .tf-fz{display:block;color:#2C6E9B;font-size:var(--t-s)}html.th-dark .tf-fz{color:#8CC3E8}@media (prefers-color-scheme:dark){html:not(.th-light) .tf-fz{color:#8CC3E8}}
 .tf-tsel button{min-width:170px}
+/* Viande au choix (repas.js vChips) */
+.tf-lib li.tf-vli{flex-wrap:wrap;min-width:0}.tf-lib li.tf-vli>button[data-rp=tog]{flex:1 1 0}
+.tf-vch{flex-basis:100%;min-width:0;max-width:100%;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:2px 4px 4px}
+.tf-vch .tf-vlab{flex:none;font-size:var(--t-s);font-weight:600;color:var(--mut)}
+.tf-vch .chips{margin:0;flex:1;min-width:0}
+.tf-lib .tf-vch button,.tf-vch button{width:auto;flex:none;display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:7px 13px;border:1px solid var(--bd);background:var(--glass);font-size:var(--t-s);min-height:36px}
+.tf-lib .tf-vch button.on,.tf-vch button.on{background:var(--pri);border-color:var(--pri);color:var(--onp)}
+.tf-vch button.no:not(.on){opacity:.55;text-decoration:line-through}
+.tf-vch.fiche{flex-direction:column;align-items:stretch;gap:6px;margin:12px 0 4px;padding:0}
+.tf-vch.fiche button{flex-direction:column;align-items:flex-start;gap:0;border-radius:14px;padding:8px 12px}
+.tf-vch.fiche button small{font-size:min(var(--t-s),13px);opacity:.8;font-weight:400}
+.tf-vhint{display:flex;align-items:center;gap:4px;color:var(--pri)}
+.tf-vch.fiche .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}.tf-vch.fiche button{width:100%;min-width:0}

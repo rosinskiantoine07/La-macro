@@ -37,6 +37,7 @@ const ING = {
  'Moutarde': [150, 7, 'Épicerie'], 'Maïs (conserve)': [80, 2.5, 'Épicerie'], 'Pain de mie complet': [250, 9, 'Épicerie'],
  'Bacon 3 %': [115, 22, 'Frais'], 'Allumettes de jambon': [115, 20, 'Frais'], 'Blanc de dinde (tranches)': [105, 22, 'Frais'],
  'Crème légère 7 %': [85, 3, 'Frais'], 'Pain de campagne': [250, 9, 'Épicerie'],
+ 'Bœuf émincé': [130, 22, 'Boucherie'], 'Haché de poulet': [140, 20, 'Boucherie'], 'Haché de porc': [215, 18, 'Boucherie'], 'Haché végétal (soja)': [190, 18, 'Frais'],
  'Tofu ferme': [145, 14, 'Frais'], 'Lentilles vertes': [330, 24, 'Épicerie'], 'Champignons de Paris': [22, 3, 'Fruits et légumes'], 'Aubergines': [24, 1, 'Fruits et légumes'],
  'Feuilles de lasagne': [355, 12.5, 'Épicerie'], 'Ricotta': [150, 8, 'Frais'], 'Haut de cuisse de poulet': [160, 19, 'Boucherie'], 'Tomates': [20, 0.9, 'Fruits et légumes'],
  'Concombre': [13, 0.6, 'Fruits et légumes'], 'Edamame (surgelés)': [120, 11, 'Frais'], 'Lait demi-écrémé': [46, 3.3, 'Frais'],
@@ -75,6 +76,7 @@ const MAC = {
  'Moutarde': [5, 11, 10, '1 c. à c.'], 'Maïs (conserve)': [15, 1.2, 70, ''], 'Pain de mie complet': [42, 4, 50, '2 tranches'],
  'Bacon 3 %': [1, 3, 30, '2 tranches'], 'Allumettes de jambon': [1, 3.5, 50, ''], 'Blanc de dinde (tranches)': [1, 1.5, 40, '1 tranche'],
  'Crème légère 7 %': [4, 7, 30, '2 c. à s.'], 'Pain de campagne': [48, 1.5, 60, '2 tranches'],
+ 'Bœuf émincé': [0, 4.5, 150, ''], 'Haché de poulet': [0, 6.5, 125, ''], 'Haché de porc': [0, 16, 125, ''], 'Haché végétal (soja)': [6, 9, 125, ''],
  'Tofu ferme': [2, 8.5, 125, ''], 'Lentilles vertes': [48, 1.5, 70, ''], 'Champignons de Paris': [1, 0.3, 100, ''], 'Aubergines': [3, 0.2, 150, '½ aubergine'],
  'Feuilles de lasagne': [70, 1.5, 70, '3 feuilles'], 'Ricotta': [3, 10, 50, ''], 'Haut de cuisse de poulet': [0, 8, 150, '2 hauts'], 'Tomates': [3, 0.2, 120, '1 tomate'],
  'Concombre': [2, 0.1, 100, '⅓ concombre'], 'Edamame (surgelés)': [9, 5, 80, ''], 'Lait demi-écrémé': [4.8, 1.6, 200, '1 verre'], 'Cottage cheese': [3, 4, 100, ''],
@@ -205,7 +207,20 @@ const PLATS = [
  ['dindeboulg', 'Dinde aux légumes du soleil et boulgour', ['viande'], 30, { 'Escalope de dinde': 150, 'Boulgour': 50, 'Courgettes': 150, 'Poivrons': 80, 'Tomates concassées': 100, 'Huile d’olive': 5 }],
  ['cabichouf', 'Cabillaud, purée de chou-fleur et brocoli', ['poisson', 'soir'], 25, { 'Dos de cabillaud': 180, 'Chou-fleur': 250, 'Brocoli': 120, 'Huile d’olive': 5 }],
  ['boeufcomplet', 'Bœuf sauté aux légumes et riz complet', ['viande'], 25, { 'Bœuf haché 5 %': 130, 'Riz complet': 45, 'Haricots verts': 150, 'Carottes': 80, 'Sauce soja': 10 }],
- ['tikkachouf', 'Poulet tikka et riz de chou-fleur', ['viande'], 25, { 'Blanc de poulet': 170, 'Chou-fleur': 250, 'Yaourt grec 0 %': 80, 'Tomates concassées': 100, 'Lait de coco léger': 60, 'Oignons': 30, 'Huile d’olive': 5 }]
+ ['tikkachouf', 'Poulet tikka et riz de chou-fleur', ['viande'], 25, { 'Blanc de poulet': 170, 'Chou-fleur': 250, 'Yaourt grec 0 %': 80, 'Tomates concassées': 100, 'Lait de coco léger': 60, 'Oignons': 30, 'Huile d’olive': 5 }],
+ /* Viande au choix (poulet, bœuf, porc, dinde…) : {V} {au} {de} sont remplacés par la viande choisie */
+ ['fajitas', 'Fajitas {au}, poivrons et oignons', ['viande', 'tendance'], 20, { 'Blanc de poulet': 140, 'Tortillas de blé': 120, 'Poivrons': 120, 'Oignons': 50, 'Yaourt grec 0 %': 40, 'Huile d’olive': 5 }],
+ ['teriyaki', '{V} teriyaki, riz et brocoli', ['viande', 'tendance'], 20, { 'Blanc de poulet': 150, 'Riz basmati': 70, 'Brocoli': 120, 'Sauce soja': 15, 'Miel': 8 }],
+ ['currythai', 'Curry vert {au}, haricots verts et riz', ['viande'], 25, { 'Blanc de poulet': 150, 'Riz basmati': 70, 'Lait de coco léger': 80, 'Haricots verts': 80, 'Courgettes': 80 }],
+ ['kebab', 'Assiette kebab {au}, frites au four et sauce blanche', ['viande', 'tendance'], 30, { 'Blanc de poulet': 140, 'Pommes de terre': 220, 'Yaourt grec 0 %': 50, 'Tomates': 60, 'Laitue': 30, 'Oignons': 20, 'Huile d’olive': 5 }],
+ ['stroganoff', 'Émincé {de} façon stroganoff, champignons et pâtes', ['viande', 'pates'], 25, { 'Bœuf émincé': 150, 'Champignons de Paris': 120, 'Crème légère 7 %': 50, 'Oignons': 40, 'Pâtes': 70 }],
+ ['brochettes', 'Brochettes {de}, semoule et légumes grillés', ['viande'], 30, { 'Blanc de poulet': 150, 'Semoule': 70, 'Courgettes': 120, 'Poivrons': 80, 'Yaourt grec 0 %': 40, 'Huile d’olive': 5 }],
+ ['boulettes', 'Boulettes {de} sauce tomate et pâtes', ['viande', 'pates'], 35, { 'Bœuf haché 5 %': 130, 'Pâtes': 80, 'Tomates concassées': 150, 'Oignons': 30, 'Parmesan': 10 }],
+ ['mafe', 'Mafé {de} et riz', ['viande'], 40, { 'Blanc de poulet': 150, 'Riz basmati': 60, 'Beurre de cacahuète': 15, 'Tomates concassées': 100, 'Carottes': 80, 'Oignons': 30 }],
+ ['nouilles', 'Nouilles sautées {au}, légumes croquants', ['viande', 'pates'], 20, { 'Bœuf émincé': 140, 'Pâtes': 70, 'Carottes': 60, 'Poivrons': 60, 'Sauce soja': 15, 'Huile d’olive': 5 }],
+ ['tacos', 'Tacos {au}, tomates et maïs', ['viande', 'tendance'], 20, { 'Tortillas de blé': 120, 'Bœuf haché 5 %': 120, 'Maïs (conserve)': 40, 'Tomates': 80, 'Fromage râpé': 15, 'Yaourt grec 0 %': 30 }],
+ ['blanquette', 'Blanquette légère {de}, riz', ['viande'], 45, { 'Escalope de dinde': 160, 'Carottes': 100, 'Champignons de Paris': 80, 'Crème légère 7 %': 40, 'Riz basmati': 60 }],
+ ['sautethai', 'Sauté {de} au basilic et riz', ['viande'], 15, { 'Haché de porc': 130, 'Riz basmati': 70, 'Haricots verts': 100, 'Sauce soja': 15, 'Œufs': 60 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing, lim = 50) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
@@ -222,6 +237,18 @@ const autoTags = ing => { const n = Object.keys(ing), t = [];
  if (!t.length) t.push('vege'); if (n.includes('Pâtes')) t.push('pates'); return t; };
 /* Étapes des plats prêts (cuisson pour plusieurs portions, à garder 4 jours au frigo) */
 const ETAPES = {
+ fajitas: ['Coupe le poulet en lanières, les poivrons et les oignons en fines tranches.', 'Saisis le poulet 6 minutes à feu vif avec 1 c. à c. de paprika et de cumin, retire-le.', 'Dans la même poêle, fais revenir poivrons et oignons 8 minutes, remets le poulet.', 'Mélange le yaourt avec sel, poivre et un peu de citron. Garnis les tortillas au dernier moment.'],
+ teriyaki: ['Cuis le riz.', 'Mélange la sauce soja, le miel, 1 gousse d’ail râpée et 3 c. à s. d’eau : c’est la sauce teriyaki.', 'Coupe le poulet en dés, saisis-le 6 minutes, verse la sauce et laisse épaissir 2 minutes.', 'Cuis le brocoli 6 minutes à la vapeur, répartis riz, brocoli et poulet laqué.'],
+ currythai: ['Cuis le riz.', 'Fais revenir 1 c. à s. de pâte de curry vert 1 minute, verse le lait de coco.', 'Ajoute le poulet en dés, les haricots verts coupés et les courgettes en demi-rondelles, mijote 10 minutes.', 'Goûte, ajoute un peu de sauce soja si besoin, et répartis avec le riz.'],
+ kebab: ['Préchauffe le four à 200 °C. Coupe les pommes de terre en frites, huile et sel, 25 minutes au four.', 'Coupe le poulet en fines lanières, mélange avec cumin, paprika, ail, sel, et saisis 6 à 8 minutes à feu vif.', 'Sauce blanche : yaourt, ail râpé, sel, poivre, un peu de menthe ou de persil.', 'Répartis frites, poulet, tomates, salade et oignon émincé, la sauce à part.'],
+ stroganoff: ['Cuis les pâtes.', 'Saisis le bœuf en lanières 2 minutes à feu très vif, retire-le.', 'Fais revenir l’oignon et les champignons émincés 6 minutes avec 1 c. à c. de paprika.', 'Ajoute la crème et 1 c. à c. de moutarde, remets le bœuf 1 minute et mélange avec les pâtes.'],
+ brochettes: ['Coupe le poulet en cubes, mélange avec l’huile, paprika, ail, sel, et pique sur des brochettes avec les poivrons.', 'Coupe les courgettes en rondelles. Cuis brochettes et courgettes 12 minutes au four à 220 °C (ou à la poêle-grill).', 'Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes et égraine.', 'Mélange le yaourt avec citron, sel et herbes, et répartis.'],
+ boulettes: ['Mélange le bœuf haché avec l’oignon râpé, le parmesan, sel et poivre, forme des boulettes.', 'Dore-les 5 minutes dans une poêle.', 'Verse les tomates concassées, un peu d’origan, couvre et mijote 15 minutes.', 'Cuis les pâtes et répartis avec les boulettes et la sauce.'],
+ mafe: ['Fais dorer le poulet en morceaux dans une cocotte, retire-le.', 'Fais revenir l’oignon, ajoute les tomates, les carottes en rondelles et le beurre de cacahuète délayé dans un verre d’eau chaude.', 'Remets le poulet, couvre et mijote 25 minutes en remuant de temps en temps.', 'Cuis le riz et répartis.'],
+ nouilles: ['Cuis les nouilles (ou des spaghetti), égoutte et passe sous l’eau froide.', 'Saisis le bœuf en lanières 2 minutes à feu très vif dans l’huile, retire-le.', 'Fais sauter carottes et poivrons en bâtonnets 4 minutes, ils doivent rester croquants.', 'Ajoute nouilles, bœuf et sauce soja, mélange 1 minute à feu vif.'],
+ tacos: ['Fais dorer le bœuf haché en l’émiettant avec 1 c. à c. de cumin et de paprika, sel.', 'Coupe les tomates en petits dés, égoutte le maïs.', 'Chauffe les tortillas 30 secondes à la poêle sèche.', 'Garnis au dernier moment : viande, tomates, maïs, fromage, une cuillère de yaourt.'],
+ blanquette: ['Coupe la dinde en cubes, les carottes en rondelles.', 'Mets-les dans une cocotte avec 50 cl d’eau et un bouillon, mijote 25 minutes.', 'Ajoute les champignons émincés 10 minutes. Cuis le riz à côté.', 'Hors du feu, ajoute la crème et un peu de citron, mélange et répartis avec le riz.'],
+ sautethai: ['Cuis le riz.', 'Fais dorer le porc haché à feu vif avec 2 gousses d’ail et un peu de piment.', 'Ajoute les haricots verts coupés en tronçons et la sauce soja, 5 minutes. Ajoute une poignée de basilic à la fin.', 'Cuis un œuf au plat par portion et pose-le sur le riz et le sauté.'],
  curry: ['Lance le riz dans une grande casserole d’eau salée.', 'Dans une sauteuse, fais revenir l’oignon émincé dans l’huile, puis le poulet en dés 5 minutes.', 'Ajoute les poivrons en lanières et 1 c. à c. de curry, remue 2 minutes.', 'Verse le lait de coco, laisse mijoter 10 minutes à feu doux.', 'Répartis riz et curry dans les boîtes.'],
  bolo: ['Fais revenir l’oignon et la carotte râpée 5 minutes.', 'Ajoute le bœuf haché, fais-le dorer en l’émiettant.', 'Verse les tomates concassées, sale, poivre, laisse mijoter 15 minutes.', 'Cuis les pâtes al dente, égoutte.', 'Mélange pâtes et sauce, parsème de fromage dans chaque boîte.'],
  chili: ['Fais revenir l’oignon et les poivrons en dés.', 'Ajoute le bœuf, fais dorer, puis 1 c. à c. de cumin et un peu de piment.', 'Verse tomates et haricots rouges rincés, mijote 20 minutes.', 'Pendant ce temps, cuis le riz.', 'Répartis riz et chili dans les boîtes.'],
@@ -306,8 +333,82 @@ const ETAPES = {
 };
 const mesPlats = () => Object.entries(S().mxpl || {}).filter(([, x]) => x?.nom && x.ing).map(([id, x]) => { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; return [id, x]; }).map(([id, x]) => ({ ...mkPlat('u' + id, x.nom, autoTags(x.ing), +x.min || 0, x.ing), mine: id }));
 const allPlats = () => [...mesPlats(), ...PLATS];
-const byId = id => allPlats().find(x => x.id === id);
-const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+/* ---------- Viande au choix ----------
+   Un plat avec une viande (poulet, dinde, bœuf, porc…) se décline : l'id « curry~boeuf » = le plat « curry » avec du bœuf
+   à la place, même poids. Le nom, les étapes, les calories, les tags et la liste de courses suivent la viande choisie.
+   L'id décliné est rangé tel quel dans la semaine (mxmp.<lundi>.d), le journal et le partage : aucune donnée en plus. */
+const VOPT = {
+ m: { /* en morceaux */
+  poulet: { ing: 'Blanc de poulet', V: 'Poulet', au: 'au poulet', de: 'de poulet', le: 'le poulet', c: 'Poulet' },
+  dinde: { ing: 'Escalope de dinde', V: 'Dinde', au: 'à la dinde', de: 'de dinde', le: 'la dinde', c: 'Dinde' },
+  boeuf: { ing: 'Bœuf émincé', V: 'Bœuf', au: 'au bœuf', de: 'de bœuf', le: 'le bœuf', c: 'Bœuf', tip: 'Avec du bœuf : saisis-le à feu très vif, 2 à 3 minutes seulement, pour qu’il reste tendre.' },
+  porc: { ing: 'Filet mignon de porc', V: 'Porc', au: 'au porc', de: 'de porc', le: 'le porc', c: 'Porc', tip: 'Avec du porc : coupe le filet mignon en lanières et cuis-le bien, 8 minutes environ, sans rose au centre.' },
+  crevettes: { ing: 'Crevettes décortiquées', V: 'Crevettes', au: 'aux crevettes', de: 'de crevettes', le: 'les crevettes', c: 'Crevettes', tip: 'Avec des crevettes : elles cuisent vite, 3 à 4 minutes, ajoute-les à la fin.' },
+  tofu: { ing: 'Tofu ferme', V: 'Tofu', au: 'au tofu', de: 'de tofu', le: 'le tofu', c: 'Tofu (végé)', tip: 'Avec du tofu : coupe-le en cubes, sèche-le dans un torchon et dore-le 8 minutes avant de suivre la recette.' } },
+ h: { /* haché */
+  boeuf: { ing: 'Bœuf haché 5 %', V: 'Bœuf', au: 'au bœuf', de: 'de bœuf', le: 'le bœuf haché', c: 'Bœuf' },
+  poulet: { ing: 'Haché de poulet', V: 'Poulet', au: 'au poulet', de: 'de poulet', le: 'le poulet haché', c: 'Poulet' },
+  porc: { ing: 'Haché de porc', V: 'Porc', au: 'au porc', de: 'de porc', le: 'le porc haché', c: 'Porc' },
+  vege: { ing: 'Haché végétal (soja)', V: 'Végé', au: 'végé', de: 'végé', le: 'le haché végétal', c: 'Végé (soja)', tip: 'Avec du haché végétal : il cuit en 5 minutes, ajoute un peu plus d’épices, il est moins goûteux que la viande.' } }
+};
+/* ingrédient de départ -> [famille, option] (les hauts de cuisse restent « poulet ») */
+const VING = { 'Haut de cuisse de poulet': ['m', 'poulet'] };
+for (const f in VOPT) for (const o in VOPT[f]) VING[VOPT[f][o].ing] = VING[VOPT[f][o].ing] || [f, o];
+/* plats où la viande ne se change pas (steak haché, tofu déjà végé) ; plats où les crevettes vont bien */
+const VNON = new Set(['fritessteak', 'tofuwok']);
+const VCREV = new Set(['curry', 'wok', 'rizsaute', 'pesto', 'mielail', 'currythai', 'teriyaki', 'nouilles', 'fajitas', 'burrito', 'gnocchis', 'champpoulet', 'wraps', 'quesa', 'butterchick', 'sautethai']);
+const VMOT = /\b(poulet|dinde|bœuf haché|bœuf|porc|filet mignon)\b/i;
+function vInit(d) {
+ if (VNON.has(d.id)) return;
+ const k = Object.keys(d.ing).find(n => VING[n]); if (!k) return;
+ const [f, o] = VING[k], opts = Object.keys(VOPT[f]).filter(x => x !== 'crevettes' || VCREV.has(d.id) || o === 'crevettes');
+ Object.assign(d, { vf: f, v0: o, v: o, vk: k, vopts: opts, tpl: d.nom, base: d.id });
+ if (/\{(V|au|de)\}/.test(d.nom)) d.nom = vNom(d, o);
+}
+/* nom du plat pour une viande : modèle {au}/{de}/{V}, sinon on remplace le mot de la viande dans le nom */
+function vNom(d, o) {
+ const x = VOPT[d.vf][o], t = d.tpl;
+ if (/\{(V|au|de)\}/.test(t)) return t.replace('{V}', x.V).replace('{au}', x.au).replace('{de}', x.de);
+ if (o === d.v0) return t;
+ if (d.base === 'butterchick') return `Curry façon butter chicken ${x.au}`;
+ if (d.base === 'chili' && o === 'vege') return 'Chili sin carne (haché végétal)';
+ const r = t.replace(/\b(au|à la|aux|du|de la|de|d’)\s*(poulet|dinde|bœuf haché|bœuf|porc)\b/i, (_, p) => /^(de|du|de la|d’)$/i.test(p) ? x.de : x.au);
+ if (r !== t) return r;
+ if (VMOT.test(t)) return t.replace(VMOT, m => m[0] === m[0].toUpperCase() ? x.V : x.V.toLowerCase());
+ return `${t} ${x.au}`;
+}
+const VPLAT = new Map();
+function variante(d, o) {
+ if (d?.base && d.base !== d.id) d = PLATS.find(x => x.id === d.base);
+ if (!d?.vf || !VOPT[d.vf][o] || !d.vopts.includes(o)) return null; if (o === d.v0) return d;
+ const id = `${d.id}~${o}`; if (VPLAT.has(id)) return VPLAT.get(id);
+ const x = VOPT[d.vf][o], ing = {}; for (const n in d.ing) ing[n === d.vk ? x.ing : n] = d.ing[n];
+ const t = d.tags.filter(g => !['viande', 'poisson', 'vege', 'vegan', 'diab', 'leger', 'prot', 'rapide'].includes(g)); t.unshift(o === 'crevettes' ? 'poisson' : o === 'tofu' || o === 'vege' ? 'vege' : 'viande');
+ if (o !== 'crevettes' && d.tags.includes('poisson') && Object.keys(ing).some(n => ING[n]?.[2] === 'Poissonnerie' || n === 'Thon au naturel')) t.push('poisson');
+ const v = { ...mkPlat(id, vNom(d, o), t, d.min, ing), vf: d.vf, v0: d.v0, v: o, vk: x.ing, vopts: d.vopts, tpl: d.tpl, base: d.id };
+ VPLAT.set(id, v); return v;
+}
+const byId = id => { if (typeof id !== 'string') return undefined; const i = id.indexOf('~'); if (i < 0) return allPlats().find(x => x.id === id); return variante(PLATS.find(x => x.id === id.slice(0, i)), id.slice(i + 1)); };
+PLATS.forEach(vInit);
+const baseOf = id => String(id || '').split('~')[0];
+/* étapes : on remplace la viande du plat de départ par celle choisie, avec un conseil de cuisson en premier */
+function etapesOf(d) {
+ if (!d) return []; if (d.mine) return S().mxpl?.[d.mine]?.et || [];
+ const L = ETAPES[d.base || d.id] || []; if (!d.vf || d.v === d.v0) return L;
+ const x = VOPT[d.vf][d.v], le = x.le, bare = x.le.replace(/^(le|la|les)\s/, ''), fem = /^(la|les)\s/.exec(le)?.[1];
+ const art = a => !a ? bare : /^(du|de la)$/i.test(a) ? `${fem === 'les' ? 'des' : fem === 'la' ? 'de la' : 'du'} ${bare}` : le;
+ const out = L.map(e => { let hit = false; const r = e.replace(/\b(?:(le|la|du|de la|les)\s+)?(poulet|dinde|bœuf|porc|filet mignon|hauts de cuisse)(\s+hach[ée]e?)?(?![a-zàâçéèêëîïôûùüÿœ])/gi, (_, a) => { hit = true; return art(a); });
+  return hit && fem ? r.replace(/(\w)-le\b/g, `$1-${fem}`) : r; });
+ const tip = d.v === 'boeuf' && d.min > 25 ? 'Avec du bœuf : laisse mijoter 10 minutes de plus, il sera plus fondant.' : x.tip;
+ return tip ? [tip, ...out] : out;
+}
+/* viande proposée par défaut : celle du plat, sauf si quelqu'un de la semaine ne la mange pas */
+function vDefaut(d, who) {
+ if (!d?.vf) return d;
+ for (const o of [d.v0, ...d.vopts.filter(x => x !== d.v0)]) { const v = variante(d, o); if (v && !refus(v, who).length) return v; }
+ return d;
+}
+const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -508,7 +609,7 @@ const IC = {
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
- chev: '<path d="m9 6 6 6-6 6"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
+ chev: '<path d="m9 6 6 6-6 6"/>', swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>', search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>', bowl: '<path d="M4 11h16a8 8 0 0 1-16 0z"/><path d="M10 4.5c0 1-1 1.5-1 2.5M14 4.5c0 1-1 1.5-1 2.5"/>',
  scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 9h8M8 12h8M8 15h5"/>', box: '<path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="M4 8.5 12 13l8-4.5M12 13v7"/>', cart: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>', leaf: '<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'
 };
 const DRIVES = [['Leclerc', 'https://www.e.leclerc/'], ['Carrefour', 'https://www.carrefour.fr/'], ['Auchan', 'https://www.auchan.fr/'], ['Intermarché', 'https://www.intermarche.com/']];
@@ -724,16 +825,21 @@ const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); 
 
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null;
+/* Choix de la viande : une rangée de pastilles sous le plat (feuille de choix) ou en haut de la fiche recette */
+function vChips(d, who, fiche) {
+ return `<div class="tf-vch${fiche ? ' fiche' : ''}" role="radiogroup" aria-label="Viande pour ${esc(d.tpl.replace(/\s*\{(V|au|de)\}\s*/g, ' ').trim())}"><span class="tf-vlab">${fiche ? 'Choisis ta viande' : 'Ta viande'}</span><div class="chips">${d.vopts.map(o => { const v = variante(d, o), on = d.v === o, no = refus(v, who).length;
+  return `<button role="radio" aria-checked="${on}" class="${on ? 'on' : ''}${no ? ' no' : ''}" data-rp="vset" data-id="${d.base}" data-v="${o}"${no ? ` aria-description="ne plaît pas à quelqu’un"` : ''}>${on ? svg(IC.check, 14) + ' ' : ''}${esc(VOPT[d.vf][o].c)}${fiche ? `<small>${v.kcal} kcal · ${v.p} g</small>` : ''}</button>`; }).join('')}</div></div>`;
+}
 function sheet() {
- const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const who = plan().who, L = allPlats().filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
  const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
   <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div>${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}</div>
-  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d => { const on = SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}</li>`; }).join('')}</ul>
+  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === d0.id), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span><span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
@@ -751,9 +857,10 @@ function besoinPlat(d) {
 }
 function recette() {
  const s = $('#rpm .sheet'), d = byId(REC?.id); if (!s || !d) return;
- const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[d.id] || [], on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
+ const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p></div>
+  ${d.vf ? vChips(d, who, 1) : ''}
   <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
   ${parts(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
@@ -986,7 +1093,14 @@ document.addEventListener('click', async e => {
  else if (a === 'savenew') { const ing = ingNew(true);
   const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
- else if (a === 'tog') { const id = b.dataset.id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
+ else if (a === 'vset') { const d = byId(b.dataset.id), v = variante(d, b.dataset.v); if (!v) return;
+  if (REC) { const old = REC.id; REC.id = v.id;
+   if (SEL) SEL = SEL.map(x => x === old ? v.id : x);
+   else { const pl = plan(); if (pl.d.includes(old)) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); }
+   recette(); }
+  else { SEL = SEL.map(x => baseOf(x) === d.id ? v.id : x); sheet(); }
+  $(`#rpm [data-rp=vset][data-v="${v.v}"]`)?.focus(); }
+ else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (byId(bs)?.vf && !SEL.includes(id)) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
@@ -1026,10 +1140,10 @@ document.addEventListener('click', async e => {
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
- else if (a === 'rand') { if (window.AB && !AB.gate('plats', SEL.length + 1)) return; const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.includes(d.id) && !refus(d, who).length);
+ else if (a === 'rand') { if (window.AB && !AB.gate('plats', SEL.length + 1)) return; const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.some(x => baseOf(x) === d.id)).map(d => vDefaut(d, who)).filter(d => !refus(d, who).length);
   if (!L.length) return m?.toast?.(b.dataset.v === 'mine' ? 'Tous tes plats sont déjà choisis' : 'Plus aucun plat qui plaise à tout le monde');
   const pool = L.flatMap(d => fans(d, who).length ? [d, d, d] : [d]), d = pool[Math.floor(Math.random() * pool.length)];
-  SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
+  SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}${d.vf ? ' (viande au choix)' : ''}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
  else if (a === 'cookplan') { if (window.AB && !AB.gate('cuisson')) return; const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
@@ -1486,5 +1600,5 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
