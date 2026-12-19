@@ -1,0 +1,467 @@
+/* Toque & Forme — Mode coach
+   Un coach écrit ses programmes (exercices de l'app ou les siens, séances « Seul » ou « Accompagné »),
+   les envoie à un élève avec un code, suit ses séances presque en direct, les note et lui répond,
+   fixe ses objectifs repas, et peut noter lui-même une séance faite ensemble en salle.
+   Tout passe par le serveur (fonctions tf_coach_* dans server/supabase/schema.sql) :
+   le coach peut changer le programme (l'élève a la nouvelle version) ou retirer l'accès (il disparaît chez l'élève).
+   Protection d'un programme : filigrane au prénom de l'élève et au code, pas de copie ni de partage,
+   écran flouté quand l'app passe en arrière-plan. Une capture d'écran ne peut pas être bloquée sur le web ni sur iPhone :
+   on ne le promet jamais (« programme protégé »).
+   Gardé sur le téléphone de l'élève pour la salle sans réseau : localStorage tf_coach_m (effacé si l'accès est retiré). */
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const num = v => { const n = parseFloat(String(v ?? '').replace(/\s/g, '').replace(',', '.')); return isFinite(n) && n >= 0 ? n : 0; };
+const kg = n => String(Math.round((+n || 0) * 100) / 100).replace('.', ',');
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+const today = () => ymd(new Date());
+const hm = () => { const d = new Date(); return `${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+const uid = () => Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+const MM = () => window.MM;
+const toast = m => MM()?.toast?.(m);
+const me = () => window.MX?.me?.() || '';
+const who = () => window.MX?.who?.() || '';
+const api = (f, b) => { const t = MM()?.tf?.coach; if (!t) return Promise.reject(new Error('Le mode coach demande un compte Toque & Forme')); return t(f, b || {}); };
+const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => localStorage.removeItem(k) };
+const svg = (p, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', ok: '<path d="M5 12l5 5L20 7"/>', play: '<path d="M7 4l13 8-13 8z"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', del: '<path d="M6 6l12 12M18 6 6 18"/>' };
+const dfr = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
+const fmtCode = c => String(c || '').replace(/^(.{4})(.+)$/, '$1-$2');
+const RESS = { facile: 'Facile', bien: 'Juste bien', dur: 'Très dur' };
+const ZONES = ['Épaule', 'Genou', 'Dos', 'Coude', 'Poignet', 'Hanche', 'Autre'];
+const PHRASES = { bien: ['Bravo !', '+2,5 kg la prochaine fois', 'Garde la charge', 'Belle régularité'], revoir: ['Baisse un peu la charge', 'Prends plus de repos', 'Soigne la technique', 'On en parle à la prochaine séance'] };
+const NIV = { leger: ['Léger', 'Bilan du lundi seulement'], normal: ['Normal', 'Chaque séance terminée ou manquée'], pousse: ['Poussé', 'Chaque série en direct et le début de séance'] };
+const NIVDEF = { leger: { debut: false, serie: false, fin: false, manquee: false, repas: false }, normal: { debut: false, serie: false, fin: true, manquee: true, repas: false }, pousse: { debut: true, serie: true, fin: true, manquee: true, repas: true } };
+const ALERTES = [['debut', 'Il commence une séance'], ['serie', 'Chaque série en direct'], ['fin', 'Séance terminée'], ['manquee', 'Séance manquée'], ['repas', 'Repas hors objectif']];
+const suiviOf = l => { const s = l?.suivi || {}, n = NIV[s.niveau] ? s.niveau : 'normal'; return { niveau: n, ...NIVDEF[n], ...Object.fromEntries(ALERTES.map(([k]) => [k, k in s ? !!s[k] : NIVDEF[n][k]])) }; };
+
+/* ---------- Exercices (liste de l'app + ceux du coach) ---------- */
+const exAll = () => window.MU?.exAll?.() || ['Développé couché', 'Squat', 'Soulevé de terre', 'Développé militaire', 'Rowing barre', 'Tractions', 'Dips'];
+const exSearch = q => { const n = norm(q); if (!n) return exAll().slice(0, 30); const mus = window.MU?.musOf?.(q); const L = exAll(); return L.filter(x => norm(x).includes(n) || (mus && mus[2].test(norm(x)))).slice(0, 40); };
+const e1rm = (k, r) => !k || !r ? 0 : r <= 1 ? k : Math.round(k * (1 + r / 30) * 2) / 2;
+const rnd = x => Math.round(x / 2.5) * 2.5;
+/* Charge proposée à l'élève : % de son max estimé si le coach l'a demandé, sinon sa dernière perf sur l'exercice */
+function kgPour(x) {
+ const b = window.MU?.best?.(x.ex) || 0, l = window.MU?.lastOf?.(x.ex);
+ if (x.pct && b) return rnd(b * x.pct / 100);
+ return l?.kg || '';
+}
+
+/* ---------- Données ---------- */
+let T = null, TT = 0;                 // tableau du coach (programmes, élèves, événements)
+let M = LS.get('tf_coach_m') || [];   // élève : mes coachs (gardé pour la salle sans réseau)
+const isCoach = () => !!LS.get('tf_coach_on');
+async function loadT(force) {
+ if (!force && T && Date.now() - TT < 20000) return T;
+ T = await api('tableau', { p_since: null }); TT = Date.now(); LS.set('tf_coach_on', 1); return T;
+}
+async function loadM() {
+ try { const r = await api('mes_coachs'); const avant = new Set(M.map(l => l.id)); M = r || []; LS.set('tf_coach_m', M); importSalle(); if ([...avant].some(i => !M.some(l => l.id === i))) toast('Un coach a retiré ton accès : son programme a été enlevé'); MM()?.rerender?.(); } catch (e) {}
+ return M;
+}
+const progOf = id => T?.progs?.find(p => p.id === id);
+const evOf = lien => (T?.events || []).filter(e => e.lien === lien);
+const lienOf = id => T?.liens?.find(l => l.id === id);
+const coachNom = () => LS.get('tf_coach_nom') || who() || 'Ton coach';
+
+/* Séances notées par le coach en salle : elles arrivent dans l'historique de l'élève (une seule fois) */
+function importSalle() {
+ const p = me(); if (!p || !MM()?.setMany) return; const ml = MM().S?.mxml?.[p] || {}, ops = {};
+ M.forEach(l => (l.events || []).filter(e => e.kind === 'seance' && e.role === 'coach').forEach(e => {
+  if (Object.keys(ml).some(k => k.startsWith('c' + e.id + 'x'))) return;
+  const d = e.data || {}; (d.ex || []).forEach((x, i) => { const S2 = (x.sets || []).filter(s => s.r); if (!S2.length) return; const b = S2.reduce((m, s) => e1rm(s.kg, s.r) > e1rm(m.kg, m.r) ? s : m, S2[0]);
+   ops[`mxml.${p}.c${e.id}x${i}`] = { d: d.d || e.created_at.slice(0, 10), t: d.t || '12:00', ex: x.ex, kg: b.kg || 0, reps: b.r, rs: S2.map(s => s.r), ks: S2.map(s => s.kg || 0), sets: S2.length, day: d.jour || 'Séance avec ton coach', nom: d.jour || '', sid: 'c' + e.id, o: i, coach: l.coach, ...(x.note ? { note: String(x.note).slice(0, 300) } : {}) }; });
+ }));
+ if (Object.keys(ops).length) { MM().setMany(ops); toast('Séance notée par ton coach ajoutée à ton historique'); }
+}
+
+/* ---------- Fenêtre plein écran ---------- */
+let NAV = [], ST = {}, POLL = null;
+function shell(html, prot) {
+ let o = $('#co'); if (!o) { document.body.insertAdjacentHTML('beforeend', '<div id="co" class="co-ov" role="dialog" aria-modal="true" aria-label="Coach"><div class="co-p"></div></div>'); o = $('#co'); }
+ o.classList.toggle('co-prot', !!prot); o.querySelector('.co-p').innerHTML = html + (prot ? filigrane(prot) : '');
+ document.body.style.overflow = 'hidden';
+ if (prot) window.NATIVE?.secure?.(true);
+}
+const filigrane = t => `<div class="co-wm" aria-hidden="true">${Array.from({ length: 9 }, () => `<span>${esc(t)} · ${esc(t)} · ${esc(t)}</span>`).join('')}</div>`;
+function go(scr, o = {}) { NAV.push({ scr, o }); draw(); }
+function back() { NAV.pop(); if (!NAV.length) return fermer(); draw(); }
+function fermer() { NAV = []; clearInterval(POLL); POLL = null; $('#co')?.remove(); document.body.style.overflow = ''; window.NATIVE?.secure?.(false); MM()?.rerender?.(); }
+const head = (t, sub) => `<div class="co-hd"><button class="co-ic" data-co="back" aria-label="${NAV.length > 1 ? 'Retour' : 'Fermer'}">${svg(NAV.length > 1 ? IC.back : IC.x)}</button><div class="grow"><h2>${esc(t)}</h2>${sub ? `<p class="mut">${esc(sub)}</p>` : ''}</div></div>`;
+const tg = (on, k, lab, sub) => `<button class="pt-row" data-co="tg" data-k="${esc(k)}" role="switch" aria-checked="${!!on}"><span class="grow">${esc(lab)}${sub ? `<small class="mut">${esc(sub)}</small>` : ''}</span><span class="pt-tg${on ? ' on' : ''}" aria-hidden="true"></span></button>`;
+const busy = t => `<p class="mut co-busy" role="status">${esc(t || 'Chargement…')}</p>`;
+const oops = e => `<div class="card"><p>${esc(/réseau|fetch|Failed/i.test(e?.message || '') ? 'Pas de réseau : réessaie dans un instant.' : e?.message || 'Erreur')}</p><button class="big" data-co="retry">Réessayer</button></div>`;
+
+async function draw() {
+ const cur = NAV.at(-1); if (!cur) return; const { scr, o } = cur;
+ clearInterval(POLL); POLL = null;
+ try { await (SCR[scr] || SCR.home)(o); } catch (e) { shell(head('Coach') + oops(e)); }
+ setTimeout(() => $('#co .co-p input:not([type=hidden]), #co .co-p button')?.focus?.({ preventScroll: true }), 30);
+}
+
+/* ================= Coach ================= */
+const SCR = {};
+SCR.home = async () => {
+ shell(head('Mode coach') + busy());
+ const t = await loadT(true); const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
+ const bil = L.map(bilan);
+ shell(`${head('Mode coach', 'Tes élèves, tes programmes')}
+ <div class="co-sec"><h3>Bilan de la semaine</h3>${L.length ? `<div class="card co-bil">${bil.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow"><b>${esc(b.l.nom || 'Élève')}</b><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / Math.max(1, b.prev)))}%"></i></span><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small></span><span class="co-n${b.n < b.prev ? ' co-warn' : ''}">${b.n} / ${b.prev}</span></button>`).join('')}
+  ${bil.some(b => b.todo) ? `<div class="co-todo"><b>À faire en priorité</b><span>${bil.filter(b => b.todo).map(b => esc(b.todo)).join(' · ')}</span></div>` : ''}</div>` : '<p class="mut">Pas encore d’élève. Crée un programme puis envoie son code.</p>'}</div>
+ <div class="co-sec"><h3>Mes élèves</h3>${L.map(l => { const lv = live(l.id); return `<button class="card co-el" data-co="eleve" data-id="${l.id}"><span class="row"><b class="grow">${esc(l.nom || 'Élève')}</b>${lv ? '<span class="co-live">En séance</span>' : ''}</span><small class="mut">${esc(progOf(l.prog)?.data?.nom || 'Sans programme')} · ${esc(derniere(l.id))}</small></button>`; }).join('') || '<p class="mut">Aucun élève pour l’instant.</p>'}
+  ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
+ <div class="co-sec"><h3>Mes programmes</h3>${t.progs.map(p => `<button class="card co-el" data-co="prog" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''} · ${L.filter(l => l.prog === p.id).length} élève${L.filter(l => l.prog === p.id).length > 1 ? 's' : ''}</small></button>`).join('')}
+  <button class="p big" data-co="newprog">${svg(IC.plus, 18)} Nouveau programme</button></div>
+ <div class="co-sec"><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
+ <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les vraies notifications sur l’écran verrouillé viendront avec la version App Store.</p></div>`);
+};
+
+/* Bilan d'un élève sur 7 jours : séances faites / prévues, progrès, stagnation, douleur, décrochage */
+function bilan(l) {
+ const E = evOf(l.id), wk = Date.now() - 7 * 864e5, S7 = E.filter(e => e.kind === 'seance' && new Date(e.created_at) > wk), prev = Math.max(1, +(progOf(l.prog)?.data?.parSem) || (progOf(l.prog)?.data?.jours || []).length || 3);
+ const all = E.filter(e => e.kind === 'seance'), last = all.at(-1), jours = last ? Math.floor((Date.now() - new Date(last.created_at)) / 864e5) : null;
+ const dl = E.filter(e => e.kind === 'douleur' && new Date(e.created_at) > wk).at(-1);
+ // progrès et stagnation par exercice (meilleure série de chaque séance)
+ const per = {}; all.forEach(e => (e.data?.ex || []).forEach(x => { const b = Math.max(0, ...(x.sets || []).map(s => num(s.kg))); if (b) (per[x.ex] = per[x.ex] || []).push({ b, t: e.created_at }); }));
+ let up = '', stall = '';
+ Object.entries(per).forEach(([ex, a]) => { const r = a.filter(z => new Date(z.t) > wk), o = a.filter(z => new Date(z.t) <= wk); if (r.length && o.length) { const d = Math.max(...r.map(z => z.b)) - Math.max(...o.map(z => z.b)); if (d > 0 && !up) up = `${ex} +${kg(d)} kg`; }
+  const l3 = a.slice(-3); if (!stall && l3.length === 3 && l3.every(z => z.b === l3[0].b)) stall = `${ex} bloqué à ${kg(l3[0].b)} kg depuis 3 séances`; });
+ const parts = [], nom = l.nom || 'l’élève'; let todo = '', alerte = false;
+ if (dl) { parts.push(`Douleur ${String(dl.data?.zone || '').toLowerCase()} ${dfr(dl.created_at)}`); todo = `Voir la douleur de ${nom}`; alerte = true; }
+ if (up) parts.push('↑ ' + up);
+ if (stall) { parts.push(stall); todo = todo || `Varier l’exercice de ${nom}`; }
+ if (!S7.length) { parts.push(jours == null ? 'Aucune séance encore' : `Aucune séance depuis ${jours} jour${jours > 1 ? 's' : ''}`); todo = todo || `Relancer ${nom}`; alerte = true; }
+ return { l, n: S7.length, prev, txt: parts.join(' · ') || 'Tout va bien', todo, alerte };
+}
+const live = id => { const E = evOf(id), d = [...E].reverse().find(e => ['debut', 'serie', 'seance'].includes(e.kind)); return d && d.kind !== 'seance' && Date.now() - new Date(d.created_at) < 20 * 60000 ? d : null; };
+const derniere = id => { const s = evOf(id).filter(e => e.kind === 'seance').at(-1); return s ? `séance ${ago(s.created_at)}` : 'pas encore de séance'; };
+
+/* ----- Programme : écrire, partager, copier ----- */
+const newProg = () => ({ nom: '', parSem: 3, jours: [{ l: 'Jour A', avec: false, ex: [] }] });
+SCR.prog = async o => {
+ if (!ST.p || ST.pid !== (o.id || null)) { ST.p = o.id ? structuredClone(progOf(o.id)?.data || newProg()) : (o.copie ? structuredClone(o.copie) : newProg()); ST.pid = o.id || null; ST.j = 0; ST.dirty = !o.id; }
+ const p = ST.p, j = p.jours[ST.j] || p.jours[0], nE = o.id ? T.liens.filter(l => l.eleve && l.prog === o.id).length : 0;
+ shell(`${head(o.id ? 'Programme' : 'Nouveau programme', nE ? `${nE} élève${nE > 1 ? 's' : ''} le suivent : ils auront tes modifications` : '')}
+ <label class="co-f">Nom<input data-cf="pnom" value="${esc(p.nom)}" placeholder="Prise de masse 8 semaines" maxlength="80"></label>
+ <label class="co-f co-f-sm">Séances par semaine<input data-cf="parSem" inputmode="numeric" value="${esc(p.parSem || '')}" placeholder="3"></label>
+ <div class="chips co-days" role="tablist" aria-label="Séances du programme">${p.jours.map((d, k) => `<button role="tab" aria-selected="${k === ST.j}" class="${k === ST.j ? 'on' : ''}" data-co="jour" data-k="${k}">${esc(d.l || 'Séance ' + (k + 1))}${d.avec ? ' · avec toi' : ''}</button>`).join('')}<button data-co="addjour" aria-label="Ajouter une séance">${svg(IC.plus, 16)}</button></div>
+ <div class="card co-jour">
+  <label class="co-f">Nom de la séance<input data-cf="jl" value="${esc(j.l)}" maxlength="40"></label>
+  <p class="co-lab">Cette séance se fait</p>
+  <div class="seg" role="radiogroup" aria-label="Seul ou accompagné"><button role="radio" aria-checked="${!j.avec}" class="${!j.avec ? 'on' : ''}" data-co="avec" data-v="0">Seul</button><button role="radio" aria-checked="${!!j.avec}" class="${j.avec ? 'on' : ''}" data-co="avec" data-v="1">Accompagné</button></div>
+  ${j.avec ? `<p class="co-hint">L’élève verra « Séance avec ${esc(coachNom())} » ce jour-là. Tu la noteras depuis ton téléphone.</p>` : ''}
+  ${j.ex.map((x, k) => `<div class="co-ex${x.own ? ' co-own' : ''}">
+   <div class="row"><b class="grow">${esc(x.ex)}</b>${k ? `<button class="co-ic sm" data-co="exup" data-k="${k}" aria-label="Monter ${esc(x.ex)}">${svg(IC.up, 16)}</button>` : ''}<button class="co-ic sm" data-co="exdel" data-k="${k}" aria-label="Retirer ${esc(x.ex)}">${svg(IC.del, 16)}</button></div>
+   ${x.own ? '<small class="co-mine">Exercice créé par toi</small>' : ''}
+   <div class="co-4"><label>Séries<input inputmode="numeric" data-cx="s" data-k="${k}" value="${esc(x.s)}"></label><label>Reps<input data-cx="r" data-k="${k}" value="${esc(x.r)}" placeholder="8 ou 8-12"></label><label>Repos (s)<input inputmode="numeric" data-cx="rest" data-k="${k}" value="${esc(x.rest)}"></label><label>% du max<input inputmode="numeric" data-cx="pct" data-k="${k}" value="${esc(x.pct || '')}" placeholder="—"></label></div>
+   <label class="co-f">Consigne<input data-cx="note" data-k="${k}" value="${esc(x.note || '')}" placeholder="Descente lente, 3 s" maxlength="200"></label>
+   ${x.own ? `<label class="co-f">Lien de ta vidéo de démo<input data-cx="vid" data-k="${k}" value="${esc(x.vid || '')}" placeholder="https://…" inputmode="url" maxlength="300"></label>` : ''}
+  </div>`).join('')}
+  <button class="big" data-co="addex">${svg(IC.plus, 16)} Ajouter un exercice (liste de l’app ou le tien)</button>
+  ${p.jours.length > 1 ? '<button class="co-link co-red" data-co="deljour">Retirer cette séance</button>' : ''}
+ </div>
+ <button class="p big" data-co="saveprog">${o.id ? 'Enregistrer' : 'Créer le programme'}</button>
+ ${o.id ? `<button class="big" data-co="share" data-id="${o.id}">${svg(IC.share, 18)} ${nE ? 'Envoyer à un autre élève' : 'Partager à un élève'}</button><button class="big" data-co="copyprog">Copier pour l’adapter</button><button class="co-link co-red" data-co="archprog">Ranger ce programme</button>` : ''}`);
+};
+SCR.pick = async () => {
+ const q = ST.q || '', L = exSearch(q), exists = L.some(x => norm(x) === norm(q));
+ shell(`${head('Ajouter un exercice')}<label class="co-f">Cherche un exercice ou un muscle<input id="coq" data-cf="q" value="${esc(q)}" placeholder="pecs, squat, rowing…" autocomplete="off" enterkeyhint="search"></label>
+ <div id="copl">${pickList(q, L, exists)}</div>`);
+};
+const pickList = (q, L, exists) => `${q.trim() && !exists ? `<button class="card co-el co-own" data-co="pickown"><b>Ajouter « ${esc(q.trim())} »</b><small class="mut">Ton exercice à toi, avec consigne et vidéo</small></button>` : ''}${L.map(x => `<button class="pt-li co-pk" data-co="pickex" data-v="${esc(x)}">${esc(x)}</button>`).join('') || '<p class="mut">Rien trouvé : écris le nom de ton exercice.</p>'}`;
+
+SCR.share = async o => {
+ ST.sh = ST.sh?.id === o.id ? ST.sh : { id: o.id, un: true, protege: true, voir: true, repartage: false, code: null };
+ const s = ST.sh, p = progOf(o.id)?.data || {};
+ if (s.code) return shell(`${head('Code prêt')}<div class="pt-code"><small>Code à donner à ton élève</small><b>${fmtCode(s.code)}</b><small>${s.un ? 'Pour un seul élève' : 'Pour plusieurs élèves'} · valable tant que tu ne le retires pas</small></div>
+  <p>Ton élève l’entre dans Toque & Forme : Muscu › « J’ai un code coach ».</p>
+  <div class="bar"><button class="p" data-co="sendcode">${svg(IC.share, 18)} Envoyer le code</button><button data-co="home">Terminé</button></div>`);
+ shell(`${head('Partager à un élève', p.nom)}
+ <div class="pt-box">${tg(s.un, 'un', 'Un seul élève', 'Le code se bloque après la 1re personne')}${tg(s.protege, 'protege', 'Programme protégé', 'Filigrane au nom de l’élève, flou hors de l’app')}${tg(s.voir, 'voir', 'Voir ses séances en direct', 'Charges et ressenti, jamais son poids ni ses repas')}${tg(s.repartage, 'repartage', 'Il peut le repartager')}</div>
+ <p class="mut pt-fine">Aucune app ne peut empêcher une photo de l’écran : le filigrane montre de qui elle vient. Tu peux retirer l’accès à tout moment.</p>
+ <button class="p big" data-co="mkcode"${s.busy ? ' disabled' : ''}>${s.busy ? 'Préparation…' : 'Créer le code'}</button>`);
+};
+
+/* ----- Fiche élève ----- */
+SCR.eleve = async o => {
+ const l = lienOf(o.id); if (!l) return back();
+ const tab = ST.ft || 'muscu', E = evOf(l.id), lv = live(l.id), su = suiviOf(l), p = progOf(l.prog)?.data;
+ const S = E.filter(e => e.kind === 'seance').reverse();
+ const lvTxt = lv ? (() => { const D = E.filter(e => e.id >= (([...E].reverse().find(z => z.kind === 'debut') || lv).id)), last = D.filter(e => e.kind === 'serie').at(-1); return `<div class="card co-livec" aria-live="polite"><div class="row"><span class="co-dot" aria-hidden="true"></span><b class="grow">En séance maintenant</b><small>${ago(D[0]?.created_at || lv.created_at)}</small></div><span>${esc(lv.data?.jour || '')}</span>${last ? `<span>${esc(last.data.ex)} : ${kg(last.data.kg)} kg × ${last.data.r} (série ${last.data.n || ''})</span>` : ''}</div>`; })() : '';
+ let body = '';
+ if (tab === 'muscu') body = `<button class="p big" data-co="salle" data-id="${l.id}">Coacher en salle (je note pour ${esc(l.nom || 'lui')})</button>
+  ${S.map(e => { const r = E.find(z => z.kind === 'retour' && z.data?.seance === e.id); return `<button class="card co-el" data-co="seance" data-e="${e.id}" data-id="${l.id}"><span class="row"><b class="grow">${esc(e.data?.jour || 'Séance')}</b>${r ? `<small class="co-ok">${r.data.note === 'revoir' ? 'À revoir' : 'Bien'}</small>` : '<small class="co-new">À noter</small>'}</span><small class="mut">${dfr(e.created_at)}${e.role === 'coach' ? ' · notée par toi' : ''}${e.data?.ressenti ? ' · ' + RESS[e.data.ressenti] : ''}${e.data?.douleur ? ' · douleur ' + esc(e.data.douleur.toLowerCase()) : ''}</small></button>`; }).join('') || '<p class="mut">Pas encore de séance.</p>'}
+  <label class="co-f">Programme suivi<select data-cf="lprog">${T.progs.map(x => `<option value="${x.id}"${x.id === l.prog ? ' selected' : ''}>${esc(x.data?.nom || 'Programme')}</option>`).join('')}</select></label>`;
+ else if (tab === 'repas') { const n = l.nutri || {}, R = E.filter(e => e.kind === 'repas').at(-1);
+  body = `<div class="card"><b>Objectifs par jour</b><div class="co-2"><label class="co-f">Calories<input inputmode="numeric" data-cf="nk" value="${esc(n.kcal || '')}" placeholder="2900"></label><label class="co-f">Protéines (g)<input inputmode="numeric" data-cf="np" value="${esc(n.p || '')}" placeholder="160"></label></div><p class="mut pt-fine">${esc(l.nom || 'Ton élève')} les verra « fixés par ${esc(coachNom())} » dans son journal.</p><button class="p big" data-co="savenutri" data-id="${l.id}">Enregistrer</button></div>
+  <button class="big" data-co="semaine">Lui envoyer une semaine de plats</button>
+  <div class="card"><div class="row"><span class="grow">${esc(l.nom || 'Ton élève')} partage son suivi repas</span><b>${l.repas_ok ? 'Oui' : 'Non'}</b></div><p class="mut pt-fine">${l.repas_ok ? (R ? `Sur 7 jours : ${R.data.kcal} kcal et ${R.data.p} g de protéines en moyenne (${ago(R.created_at)}).` : 'La première moyenne arrive à sa prochaine ouverture de l’app.') : 'C’est l’élève qui choisit de partager ou non, dans « Mon coach ».'}</p></div>`; }
+ else if (tab === 'notes') { const N = E.filter(e => ['retour', 'reponse', 'douleur'].includes(e.kind)).reverse();
+  body = `<label class="co-f">Un mot pour ${esc(l.nom || 'ton élève')}<textarea data-cf="mot" rows="3" maxlength="600"></textarea></label><button class="p big" data-co="mot" data-id="${l.id}">Envoyer</button>${N.map(fil).join('') || '<p class="mut">Pas encore d’échange.</p>'}`; }
+ else body = `<div class="card"><b>Suivi de ${esc(l.nom || 'l’élève')}</b><div class="seg co-niv" role="radiogroup" aria-label="Niveau de suivi">${Object.entries(NIV).map(([k, [lab]]) => `<button role="radio" aria-checked="${su.niveau === k}" class="${su.niveau === k ? 'on' : ''}" data-co="niv" data-v="${k}" data-id="${l.id}">${lab}</button>`).join('')}</div><p class="mut pt-fine">${esc(NIV[su.niveau][1])}</p>
+  <div class="pt-box">${ALERTES.map(([k, lab]) => tg(su[k], 'al:' + k, lab)).join('')}</div><p class="mut pt-fine">Une douleur signalée te prévient toujours.</p></div>
+  <button class="co-link co-red" data-co="revoq" data-id="${l.id}" data-el="1">Retirer l’accès à ${esc(l.nom || 'cet élève')}</button>`;
+ shell(`${head(l.nom || 'Élève', p ? p.nom : '')}${lvTxt}
+ <div class="seg co-tabs" role="tablist">${[['muscu', 'Muscu'], ['repas', 'Alimentation'], ['notes', 'Notes'], ['suivi', 'Alertes']].map(([k, lab]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-co="ft" data-v="${k}">${lab}</button>`).join('')}</div>${body}`);
+ // presque en direct : on regarde toutes les 10 s tant que la fiche est ouverte
+ POLL = setInterval(async () => { if (NAV.at(-1)?.scr !== 'eleve' || document.querySelector('#co :focus:is(input,textarea,select)')) return; const n = await api('events_get', { p_lien: l.id, p_after: Math.max(0, ...E.map(e => e.id)) }).catch(() => null); if (n?.length) { n.forEach(e => T.events.push({ ...e, lien: l.id })); draw(); } }, 10000);
+};
+const fil = e => `<div class="co-msg co-${e.role}"><small>${e.role === 'coach' ? 'Toi' : 'Élève'} · ${dfr(e.created_at)}</small>${e.kind === 'douleur' ? `<p><b>Douleur : ${esc(e.data?.zone || '')}</b>${e.data?.txt ? ' · ' + esc(e.data.txt) : ''}</p>` : `${e.data?.note ? `<b>${e.data.note === 'revoir' ? 'À revoir' : 'Bien'}</b>` : ''}<p>${esc(e.data?.txt || '')}</p>`}</div>`;
+const setsTxt = x => (x.sets || []).filter(s => s.r).map(s => `${s.kg ? kg(s.kg) : 'PDC'} × ${s.r}`).join(' · ');
+SCR.seance = async o => {
+ const l = lienOf(o.id), E = evOf(o.id), e = E.find(z => z.id === +o.e); if (!e) return back();
+ const d = e.data || {}, R = E.filter(z => ['retour', 'reponse'].includes(z.kind) && z.data?.seance === e.id);
+ ST.rt = ST.rt?.e === e.id ? ST.rt : { e: e.id, note: 'bien', txt: '' };
+ shell(`${head(d.jour || 'Séance', `${l?.nom || ''} · ${dfr(e.created_at)}${d.dur ? ' · ' + d.dur + ' min' : ''}`)}
+ ${d.douleur ? `<div class="card co-pain"><b>Douleur ${esc(d.douleur.toLowerCase())} signalée</b>${d.note ? `<p>« ${esc(d.note)} »</p>` : ''}</div>` : ''}
+ <div class="card">${(d.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><b>${esc(setsTxt(x))}</b></div>`).join('')}
+  ${d.ressenti ? `<div class="pt-li"><span class="grow">Ressenti</span><b>${RESS[d.ressenti]}</b></div>` : ''}${!d.douleur && d.note ? `<p>« ${esc(d.note)} »</p>` : ''}</div>
+ ${R.map(fil).join('')}
+ <div class="seg" role="radiogroup" aria-label="Ta note"><button role="radio" aria-checked="${ST.rt.note === 'bien'}" class="${ST.rt.note === 'bien' ? 'on' : ''}" data-co="rnote" data-v="bien">${svg(IC.ok, 16)} Bien</button><button role="radio" aria-checked="${ST.rt.note === 'revoir'}" class="${ST.rt.note === 'revoir' ? 'on' : ''}" data-co="rnote" data-v="revoir">À revoir</button></div>
+ <div class="chips">${PHRASES[ST.rt.note].map(t => `<button data-co="phr" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+ <label class="co-f">Ton commentaire<textarea data-cf="rtxt" rows="3" maxlength="600">${esc(ST.rt.txt)}</textarea></label>
+ <button class="p big" data-co="sendrt" data-id="${o.id}">Envoyer à ${esc(l?.nom || 'l’élève')}</button>`);
+};
+
+/* ================= Séance (élève, ou coach en salle) ================= */
+/* R = { lien, role, jour, ex:[{ex,s,r,rest,pct,note,vid,sets:[{kg,r}],kg,rr}], i, t0, prot, nom } */
+let R = LS.get('tf_coach_run');
+const saveR = () => LS.set('tf_coach_run', R);
+function startRun(l, k, role) {
+ const p = l.prog || {}, j = p.jours?.[k]; if (!j) return toast('Séance introuvable');
+ R = { lien: l.id, role, jour: j.l, k, t0: Date.now(), i: 0, prot: role === 'eleve' && l.opts?.protege !== false ? `${l.moi || who()} · ${fmtCode(l.code)}` : '', coach: l.coach,
+  ex: j.ex.map(x => ({ ...x, sets: [], kg: role === 'eleve' ? kgPour(x) : '', rr: String(x.r || '').match(/\d+/)?.[0] || '' })) };
+ saveR(); NAV = [{ scr: 'run', o: {} }]; draw();
+ if (role === 'eleve') api('event', { p_lien: l.id, p_kind: 'debut', p_data: { jour: j.l } }).catch(() => {});
+}
+SCR.run = async () => {
+ if (!R) return fermer(); const x = R.ex[R.i]; if (!x) return go('fin');
+ const tot = R.ex.length;
+ shell(`<div class="co-run">${head(R.jour, R.role === 'coach' ? `Coacher en salle · ${R.nomEl || ''}` : (R.prot ? `Programme de ${R.coach} · protégé` : `Programme de ${R.coach}`))}
+ <p class="mut">Exercice ${R.i + 1} sur ${tot}</p>
+ <div class="card co-cur"><h3>${esc(x.ex)}</h3><p class="mut">Série ${Math.min(x.sets.length + 1, +x.s || 99)} sur ${x.s || '?'} · objectif ${esc(x.r || '?')} reps${x.rest ? ` · repos ${Math.floor(x.rest / 60)}:${p2(x.rest % 60)}` : ''}</p>
+  ${x.note ? `<p class="co-note">${R.role === 'coach' ? 'Consigne' : esc(R.coach)} : « ${esc(x.note)} »</p>` : ''}${x.vid && /^https:\/\//.test(x.vid) ? `<a class="co-vid" href="${esc(x.vid)}" target="_blank" rel="noopener">${svg(IC.play, 16)} Vidéo de démo</a>` : ''}
+  <div class="co-2"><label class="co-f">Kilos<input data-cr="kg" inputmode="decimal" value="${esc(x.kg)}" placeholder="0 = poids du corps"></label><label class="co-f">Reps<input data-cr="rr" inputmode="numeric" value="${esc(x.rr)}"></label></div>
+  ${R.role === 'coach' ? `<label class="co-f">Note sur la série<input data-cr="sn" value="" maxlength="120" placeholder="Dos rond sur la dernière rep"></label>` : ''}
+  <button class="p big" data-co="valset">Valider la série${x.rest ? ` · repos ${Math.floor(x.rest / 60)}:${p2(x.rest % 60)}` : ''}</button>
+  ${x.sets.length ? `<p class="mut">Faites : ${esc(setsTxt(x))}</p><button class="co-link" data-co="undoset">Annuler la dernière série</button>` : ''}</div>
+ <div class="bar">${R.i ? '<button data-co="prevex">Exercice précédent</button>' : ''}<button data-co="nextex">${R.i + 1 < tot ? 'Exercice suivant' : 'Terminer la séance'}</button></div>
+ ${R.ex.slice(R.i + 1, R.i + 2).map(n => `<p class="mut">Ensuite : ${esc(n.ex)} · ${esc(n.s)} × ${esc(n.r)}</p>`).join('')}
+ ${R.role === 'eleve' ? '<p class="mut pt-fine co-nocopy">Pas de partage ni de copie sur ce programme.</p>' : ''}
+ <button class="co-link co-red" data-co="quitrun">Arrêter sans enregistrer</button></div>`, R.prot);
+};
+SCR.fin = async () => {
+ if (!R) return fermer(); ST.f = ST.f || { ress: 'bien', zone: '', note: '' };
+ const f = ST.f, coach = R.role === 'coach';
+ shell(`${head(coach ? 'Fin de la séance' : 'Comment c’était ?')}
+ ${coach ? '' : `<div class="seg" role="radiogroup" aria-label="Ressenti">${Object.entries(RESS).map(([k, lab]) => `<button role="radio" aria-checked="${f.ress === k}" class="${f.ress === k ? 'on' : ''}" data-co="ress" data-v="${k}">${lab}</button>`).join('')}</div>
+ <div class="card"><b>J’ai eu une douleur</b><p class="mut pt-fine">${esc(R.coach)} sera prévenu tout de suite</p><div class="chips co-wrap">${ZONES.map(z => `<button class="${f.zone === z ? 'on' : ''}" aria-pressed="${f.zone === z}" data-co="zone" data-v="${z}">${z}</button>`).join('')}</div></div>`}
+ <label class="co-f">${coach ? `Le mot pour ${esc(R.nomEl || 'ton élève')}` : `Un mot pour ${esc(R.coach)} (facultatif)`}<textarea data-cf="fnote" rows="3" maxlength="600">${esc(f.note)}</textarea></label>
+ <button class="p big" data-co="endrun">${coach ? `Enregistrer pour ${esc(R.nomEl || 'l’élève')}` : `Envoyer à ${esc(R.coach)}`}</button>`, R.prot);
+};
+async function endRun() {
+ const f = ST.f || {}, d = today(), t = hm(), dur = Math.max(1, Math.round((Date.now() - R.t0) / 60000));
+ const ex = R.ex.filter(x => x.sets.length).map(x => ({ ex: x.ex, sets: x.sets, ...(x.notes?.length ? { note: x.notes.join(' · ') } : {}) }));
+ if (!ex.length) return toast('Note au moins une série');
+ const data = { jour: R.jour, ex, dur, d, t, ...(R.role === 'eleve' ? { ressenti: f.ress, ...(f.zone ? { douleur: f.zone } : {}) } : {}), ...(f.note?.trim() ? { note: f.note.trim() } : {}) };
+ if (R.role === 'eleve') {   // dans l'historique de l'élève, comme une séance libre
+  const p = me(), sid = uid(), ops = {};
+  ex.forEach((x, i) => { const b = x.sets.reduce((m, s) => e1rm(s.kg, s.r) > e1rm(m.kg, m.r) ? s : m, x.sets[0]); ops[`mxml.${p}.${uid()}`] = { d, t, ex: x.ex, kg: b.kg || 0, reps: b.r, rs: x.sets.map(s => s.r), ks: x.sets.map(s => s.kg || 0), sets: x.sets.length, day: R.jour, nom: R.jour, sid, o: i, dur, coach: R.coach }; });
+  if (p) MM()?.setMany?.(ops);
+  const l = M.find(z => z.id === R.lien); if (l) { const k = (LS.get('tf_coach_i') || {}); k[R.lien] = ((R.k || 0) + 1) % Math.max(1, l.prog?.jours?.length || 1); LS.set('tf_coach_i', k); }
+ }
+ const lien = R.lien, role = R.role; R = null; LS.del('tf_coach_run'); ST.f = null; window.FB?.go?.('done');
+ try { await api('event', { p_lien: lien, p_kind: 'seance', p_data: data }); if (data.douleur) await api('event', { p_lien: lien, p_kind: 'douleur', p_data: { zone: data.douleur, txt: data.note || '' } }); toast(role === 'coach' ? 'Séance enregistrée : ton élève la retrouve dans son historique' : 'Séance envoyée à ton coach'); }
+ catch (e) { LS.set('tf_coach_q', [...(LS.get('tf_coach_q') || []), { lien, data }]); toast('Séance gardée : elle partira au retour du réseau'); }
+ if (role === 'coach') { TT = 0; NAV = [{ scr: 'home', o: {} }, { scr: 'eleve', o: { id: lien } }]; await loadT(true); draw(); } else fermer();
+}
+// séances gardées sans réseau
+async function flush() { const q = LS.get('tf_coach_q') || []; if (!q.length) return; const rest = []; for (const x of q) { try { await api('event', { p_lien: x.lien, p_kind: 'seance', p_data: x.data }); if (x.data.douleur) await api('event', { p_lien: x.lien, p_kind: 'douleur', p_data: { zone: x.data.douleur, txt: x.data.note || '' } }); } catch (e) { rest.push(x); } } LS.set('tf_coach_q', rest); }
+
+/* ================= Élève ================= */
+SCR.join = async o => {
+ ST.jn = ST.jn || { code: o.code || '', pk: null };
+ const j = ST.jn;
+ if (j.pk) return shell(`${head('Programme de coach')}<div class="card co-pre"><div class="row"><span class="co-av" aria-hidden="true">${esc((j.pk.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(j.pk.coach || 'Ton coach')}</b><small class="mut">te propose un programme</small></span></div>
+  <h3>${esc(j.pk.nom || 'Programme')}</h3><p class="mut">${j.pk.jours} séance${j.pk.jours > 1 ? 's' : ''}</p>
+  <p class="mut">${j.pk.opts?.voir !== false ? `${esc(j.pk.coach || 'Ton coach')} verra tes séances faites (charges, ressenti). ` : ''}Ton poids, tes repas et tes photos restent privés.</p>${j.pk.opts?.protege !== false ? '<p class="mut">Programme protégé : il ne peut pas être copié ni repartagé.</p>' : ''}</div>
+  <button class="p big" data-co="dojoin">Commencer ce programme</button><button class="big" data-co="back">Pas maintenant</button>`);
+ shell(`${head('J’ai un code coach')}<label class="co-f">Code<input id="cocode" data-cf="code" value="${esc(j.code)}" autocapitalize="characters" autocomplete="off" placeholder="K7QP-2M" maxlength="9" enterkeyhint="go"></label>
+ <button class="p big" data-co="peek">Continuer</button><p class="mut pt-fine">Ton coach te donne ce code. Il faut être connecté à ton compte Toque & Forme.</p>`);
+};
+SCR.mon = async o => {
+ const l = M.find(z => z.id === o.id); if (!l) return back();
+ const p = l.prog || {}, prot = l.opts?.protege !== false ? `${l.moi || who()} · ${fmtCode(l.code)}` : '', nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, (p.jours || []).length);
+ const N = (l.events || []).filter(e => ['retour', 'reponse'].includes(e.kind)).reverse().slice(0, 12);
+ shell(`${head(p.nom || 'Mon programme', `Programme de ${l.coach}${prot ? ' · protégé' : ''}`)}
+ ${(p.jours || []).map((j, k) => `<div class="card co-jv${k === nx ? ' co-next' : ''}"><div class="row"><b class="grow">${esc(j.l)}</b>${j.avec ? `<small class="co-avec">Avec ${esc(l.coach)}</small>` : ''}${k === nx ? '<small class="co-ok">Prochaine</small>' : ''}</div>
+  ${(j.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${esc(x.s)} × ${esc(x.r)}</span></div>`).join('')}
+  <button class="${k === nx ? 'p ' : ''}big" data-co="startj" data-id="${l.id}" data-k="${k}">${j.avec ? 'Je la note moi-même' : 'Commencer'}</button></div>`).join('')}
+ ${l.nutri?.kcal ? `<div class="card"><b>Objectifs repas de ${esc(l.coach)}</b><p>${l.nutri.kcal} kcal${l.nutri.p ? ` · ${l.nutri.p} g de protéines` : ''} par jour, déjà dans ton journal.</p></div>` : ''}
+ <div class="card"><b>Échanges avec ${esc(l.coach)}</b>${N.map(e => `<div class="co-msg co-${e.role}"><small>${e.role === 'coach' ? esc(l.coach) : 'Toi'} · ${dfr(e.created_at)}</small>${e.data?.note ? `<b>${e.data.note === 'revoir' ? 'À revoir' : 'Bien'}</b>` : ''}<p>${esc(e.data?.txt || '')}</p></div>`).join('') || '<p class="mut">Rien pour l’instant.</p>'}
+  <label class="co-f">Répondre<input data-cf="rep" maxlength="300" placeholder="Merci !"></label><button class="big" data-co="rep" data-id="${l.id}">Envoyer</button></div>
+ <div class="pt-box">${tg(l.repas_ok, 'repas_ok:' + l.id, `${l.coach} voit ma moyenne repas`, 'Calories et protéines sur 7 jours, rien d’autre')}</div>
+ <button class="co-link co-red" data-co="quitter" data-id="${l.id}">Ne plus suivre ce coach</button>`, prot);
+};
+
+/* ---------- Cartes dans l'app ---------- */
+// Muscu › Séance : le programme du coach en premier
+function carte() {
+ if (!M.length) return '';
+ return M.map(l => { const p = l.prog || {}, J = p.jours || [], nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, J.length), j = J[nx], r = (l.events || []).filter(e => e.kind === 'retour').at(-1);
+  return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}${l.opts?.protege !== false ? ' · protégé' : ''}</small><h3>${esc(j?.l || p.nom || 'Programme')}</h3>
+  ${j ? `<p class="mut">${esc(p.nom || '')} · ${(j.ex || []).length} exercice${(j.ex || []).length > 1 ? 's' : ''}${j.avec ? ` · séance avec ${esc(l.coach)}` : ''}</p>` : ''}
+  ${r ? `<p class="co-rt"><b>${esc(l.coach)} : ${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b> « ${esc(r.data?.txt || '')} »</p>` : ''}
+  <div class="bar">${j ? `<button class="p" data-co="startj" data-id="${l.id}" data-k="${nx}">${j.avec ? `Séance avec ${esc(l.coach)}` : 'Commencer'}</button>` : ''}<button data-co="mon" data-id="${l.id}">Voir le programme</button></div></div>`; }).join('');
+}
+// Aujourd'hui : le dernier retour du coach pas encore vu
+function jourCard() {
+ const vu = LS.get('tf_coach_vu') || {};
+ return M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
+  return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
+}
+const liens = () => `<button data-co="open">Mode coach</button><button data-co="joinopen">J’ai un code coach</button>`;
+// objectifs repas fixés par le coach (le plus récent l'emporte)
+const obj = () => { const l = [...M].reverse().find(z => z.nutri?.kcal); return l ? { kcal: +l.nutri.kcal, p: +l.nutri.p || 0, coach: l.coach } : null; };
+
+/* Moyenne repas sur 7 jours, une fois par jour, seulement si l'élève l'a accepté */
+async function repasMoy() {
+ const k = 'tf_coach_rp', d = today(); if (LS.get(k) === d) return;
+ const L = M.filter(l => l.repas_ok); if (!L.length) return; const m = window.MX?.moyenne?.(7); if (!m || !m.jours) return;
+ LS.set(k, d); for (const l of L) await api('event', { p_lien: l.id, p_kind: 'repas', p_data: { kcal: m.kcal, p: m.p, jours: m.jours } }).catch(() => {});
+}
+
+/* Alertes du coach quand l'app est ouverte (selon le niveau choisi pour chaque élève) */
+let lastSeen = LS.get('tf_coach_ls') || 0;
+async function veille() {
+ if (!isCoach() || document.hidden || $('#co')) return;
+ try { await loadT(true); } catch (e) { return; }
+ const nouveaux = T.events.filter(e => e.id > lastSeen && e.role === 'eleve'); if (!nouveaux.length) return;
+ lastSeen = Math.max(...T.events.map(e => e.id)); LS.set('tf_coach_ls', lastSeen);
+ const msgs = nouveaux.map(e => { const l = lienOf(e.lien), s = suiviOf(l), n = l?.nom || 'Un élève';
+  if (e.kind === 'douleur') return `${n} signale une douleur : ${e.data?.zone || ''}`;
+  if (e.kind === 'debut' && s.debut) return `${n} commence sa séance`;
+  if (e.kind === 'serie' && s.serie) return `${n} : ${e.data?.ex} ${kg(e.data?.kg)} kg × ${e.data?.r}`;
+  if (e.kind === 'seance' && s.fin) return `${n} a terminé ${e.data?.jour || 'sa séance'}`;
+  if (e.kind === 'reponse') return `${n} t’a répondu`;
+  if (e.kind === 'repas' && s.repas && l?.nutri?.kcal && Math.abs(e.data.kcal - l.nutri.kcal) > l.nutri.kcal * .15) return `${n} : ${e.data.kcal} kcal en moyenne (objectif ${l.nutri.kcal})`;
+  return ''; }).filter(Boolean);
+ if (msgs.length) { toast(msgs.slice(-2).join(' · ')); window.FB?.go?.('set'); }
+}
+
+/* ---------- Actions ---------- */
+document.addEventListener('click', async ev => {
+ const b = ev.target.closest('[data-co]'); if (!b) return; const a = b.dataset.co, cur = NAV.at(-1);
+ try {
+ if (a === 'open') { NAV = []; ST = {}; return go('home'); }
+ if (a === 'joinopen') { NAV = []; ST = {}; return go('join'); }
+ if (a === 'back') { if (cur?.scr === 'run' && R) return toast('Termine ou arrête la séance d’abord'); if (cur?.scr === 'prog' && ST.dirty && !confirm('Quitter sans enregistrer le programme ?')) return; if (cur?.scr === 'prog') ST.p = null; if (cur?.scr === 'join') ST.jn = null; return back(); }
+ if (a === 'retry') return draw();
+ if (a === 'home') { NAV = [{ scr: 'home', o: {} }]; ST.sh = null; return draw(); }
+ if (a === 'newprog') { ST.p = null; return go('prog', {}); }
+ if (a === 'prog') { ST.p = null; return go('prog', { id: b.dataset.id }); }
+ if (a === 'jour') { ST.j = +b.dataset.k; return draw(); }
+ if (a === 'addjour') { const n = ST.p.jours.length; ST.p.jours.push({ l: 'Jour ' + String.fromCharCode(65 + n % 26), avec: false, ex: [] }); ST.j = n; ST.dirty = true; return draw(); }
+ if (a === 'deljour') { if (!confirm('Retirer cette séance du programme ?')) return; ST.p.jours.splice(ST.j, 1); ST.j = 0; ST.dirty = true; return draw(); }
+ if (a === 'avec') { ST.p.jours[ST.j].avec = b.dataset.v === '1'; ST.dirty = true; return draw(); }
+ if (a === 'addex') { ST.q = ''; return go('pick'); }
+ if (a === 'pickex' || a === 'pickown') { const own = a === 'pickown', n = own ? ST.q.trim() : b.dataset.v; ST.p.jours[ST.j].ex.push({ ex: n, s: 3, r: '10', rest: 90, ...(own ? { own: 1 } : {}) }); ST.dirty = true; return back(); }
+ if (a === 'exdel') { ST.p.jours[ST.j].ex.splice(+b.dataset.k, 1); ST.dirty = true; return draw(); }
+ if (a === 'exup') { const E = ST.p.jours[ST.j].ex, k = +b.dataset.k; [E[k - 1], E[k]] = [E[k], E[k - 1]]; ST.dirty = true; return draw(); }
+ if (a === 'saveprog') {
+  const p = ST.p; if (!p.nom.trim()) return toast('Donne un nom au programme'); if (!p.jours.some(j => j.ex.length)) return toast('Ajoute au moins un exercice');
+  p.jours.forEach(j => j.ex.forEach(x => { x.s = Math.max(1, Math.round(num(x.s)) || 3); x.rest = Math.round(num(x.rest)) || 0; x.pct = Math.min(100, Math.round(num(x.pct))) || 0; if (!x.pct) delete x.pct; if (x.vid && !/^https:\/\//.test(x.vid)) delete x.vid; }));
+  b.disabled = true; const id = await api('prog_save', { p_id: ST.pid, p_data: p }); ST.dirty = false; toast(ST.pid ? 'Programme enregistré : tes élèves ont la nouvelle version' : 'Programme créé');
+  await loadT(true); ST.p = null; NAV[NAV.length - 1] = { scr: 'prog', o: { id } }; return draw(); }
+ if (a === 'copyprog') { const c = structuredClone(ST.p); c.nom = `${c.nom} (copie)`; ST.p = null; NAV[NAV.length - 1] = { scr: 'prog', o: { copie: c } }; draw(); return toast('Copie prête : adapte-la puis crée-la'); }
+ if (a === 'archprog') { if (!confirm('Ranger ce programme ? Tes élèves qui le suivent le gardent.')) return; await api('prog_archive', { p_id: cur.o.id }); ST.p = null; await loadT(true); return back(); }
+ if (a === 'share') { ST.sh = null; return go('share', { id: b.dataset.id || cur.o.id }); }
+ if (a === 'tg' && cur?.scr === 'share') { const k = b.dataset.k; ST.sh[k] = !ST.sh[k]; return draw(); }
+ if (a === 'mkcode') { const s = ST.sh; s.busy = true; draw(); try { s.code = await api('code', { p_prog: s.id, p_opts: { un: s.un, protege: s.protege, voir: s.voir, repartage: s.repartage }, p_coach_nom: coachNom() }); } finally { s.busy = false; } TT = 0; return draw(); }
+ if (a === 'sendcode') { const c = fmtCode(ST.sh.code), t = `${coachNom()} t’envoie un programme sur Toque & Forme. Dans l’app : Muscu › « J’ai un code coach », puis entre le code ${c}.`, url = `${location.origin}${location.pathname}#coach=${ST.sh.code}`;
+  if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + c)); }
+ if (a === 'revoq') { const l = lienOf(b.dataset.id); if (!confirm(b.dataset.el ? `Retirer l’accès à ${l?.nom || 'cet élève'} ? Le programme disparaîtra de son téléphone.` : 'Retirer ce code ? Il ne marchera plus.')) return; await api('lien_set', { p_lien: b.dataset.id, p_patch: { revoque: true } }); toast(b.dataset.el ? 'Accès retiré' : 'Code retiré'); await loadT(true); if (b.dataset.el) { NAV = [{ scr: 'home', o: {} }]; } return draw(); }
+ if (a === 'eleve') { ST.ft = 'muscu'; return go('eleve', { id: b.dataset.id }); }
+ if (a === 'ft') { ST.ft = b.dataset.v; return draw(); }
+ if (a === 'niv') { const l = lienOf(b.dataset.id); l.suivi = { niveau: b.dataset.v }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
+ if (a === 'tg' && cur?.scr === 'eleve' && b.dataset.k.startsWith('al:')) { const l = lienOf(cur.o.id), k = b.dataset.k.slice(3), s = suiviOf(l); l.suivi = { ...(l.suivi || {}), niveau: s.niveau, [k]: !s[k] }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
+ if (a === 'savenutri') { const l = lienOf(b.dataset.id), n = { kcal: Math.round(num($('[data-cf=nk]')?.value)) || 0, p: Math.round(num($('[data-cf=np]')?.value)) || 0 }; await api('lien_set', { p_lien: l.id, p_patch: { nutri: n } }); l.nutri = n; toast(n.kcal ? 'Objectifs envoyés' : 'Objectifs retirés'); return draw(); }
+ if (a === 'semaine') { if (window.RP?.shareWeek) { fermer(); return RP.shareWeek(); } return toast('Choisis d’abord tes plats dans Repas'); }
+ if (a === 'mot') { const t = $('[data-cf=mot]')?.value.trim(); if (!t) return; await api('event', { p_lien: b.dataset.id, p_kind: 'retour', p_data: { txt: t } }); toast('Envoyé'); await loadT(true); return draw(); }
+ if (a === 'seance') { return go('seance', { id: b.dataset.id, e: b.dataset.e }); }
+ if (a === 'rnote') { ST.rt.note = b.dataset.v; return draw(); }
+ if (a === 'phr') { const ta = $('[data-cf=rtxt]'); ST.rt.txt = ((ta?.value || '').trim() + ' ' + b.dataset.v).trim(); return draw(); }
+ if (a === 'sendrt') { ST.rt.txt = $('[data-cf=rtxt]')?.value.trim() || ''; await api('event', { p_lien: b.dataset.id, p_kind: 'retour', p_data: { seance: ST.rt.e, note: ST.rt.note, txt: ST.rt.txt } }); toast('Retour envoyé'); ST.rt = null; await loadT(true); return back(); }
+ if (a === 'salle') { const l = lienOf(b.dataset.id), p = progOf(l.prog)?.data; if (!p) return toast('Donne-lui d’abord un programme'); ST.sal = { l, p }; return go('salle', { id: l.id }); }
+ if (a === 'salj') { const { l, p } = ST.sal, k = +b.dataset.k; startRun({ id: l.id, prog: p, opts: {}, coach: coachNom() }, k, 'coach'); R.nomEl = l.nom; saveR(); return draw(); }
+ // séance
+ if (a === 'valset') { const x = R.ex[R.i], k = num($('[data-cr=kg]')?.value), r = Math.round(num($('[data-cr=rr]')?.value)); if (!r) return toast('Indique les reps faites'); x.sets.push({ kg: k, r }); x.kg = k; x.rr = String(r); const sn = $('[data-cr=sn]')?.value.trim(); if (sn) (x.notes = x.notes || []).push(sn); saveR(); window.FB?.go?.('set');
+  if (R.role === 'eleve') api('event', { p_lien: R.lien, p_kind: 'serie', p_data: { jour: R.jour, ex: x.ex, kg: k, r, n: x.sets.length } }).catch(() => {});
+  if (x.rest) window.MU?.rest?.(x.rest);
+  if (x.sets.length >= (+x.s || 99) && R.i + 1 < R.ex.length) { R.i++; saveR(); } return draw(); }
+ if (a === 'undoset') { R.ex[R.i].sets.pop(); saveR(); return draw(); }
+ if (a === 'prevex') { R.i = Math.max(0, R.i - 1); saveR(); return draw(); }
+ if (a === 'nextex') { if (R.i + 1 < R.ex.length) { R.i++; saveR(); return draw(); } ST.f = null; return go('fin'); }
+ if (a === 'quitrun') { if (!confirm('Arrêter la séance sans l’enregistrer ?')) return; R = null; LS.del('tf_coach_run'); return NAV.length > 1 && NAV[0].scr === 'home' ? (NAV = [{ scr: 'home', o: {} }], draw()) : fermer(); }
+ if (a === 'ress') { ST.f.ress = b.dataset.v; return draw(); }
+ if (a === 'zone') { ST.f.zone = ST.f.zone === b.dataset.v ? '' : b.dataset.v; return draw(); }
+ if (a === 'endrun') { ST.f.note = $('[data-cf=fnote]')?.value || ''; b.disabled = true; return endRun(); }
+ // élève
+ if (a === 'peek') { const c = ($('#cocode')?.value || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (c.length < 5) return toast('Entre le code donné par ton coach'); ST.jn.code = c; b.disabled = true;
+  try { const pk = await api('peek', { p_code: c }); if (pk.moi) return toast('C’est ton propre code : envoie-le à ton élève'); ST.jn.pk = pk; } catch (e) { b.disabled = false; return toast(/inconnu/.test(e.message) ? 'Code inconnu : vérifie-le avec ton coach' : /utilis/.test(e.message) ? 'Ce code a déjà été utilisé par un autre élève' : e.message); } return draw(); }
+ if (a === 'dojoin') { b.disabled = true; const id = await api('join', { p_code: ST.jn.code, p_nom: who() }); ST.jn = null; await loadM(); toast('Programme ajouté'); NAV = []; return go('mon', { id }); }
+ if (a === 'mon') { const vu = LS.get('tf_coach_vu') || {}, l = M.find(z => z.id === b.dataset.id), r = (l?.events || []).filter(e => e.kind === 'retour').at(-1); if (r) { vu[l.id] = r.id; LS.set('tf_coach_vu', vu); } if (!$('#co')) NAV = []; return go('mon', { id: b.dataset.id }); }
+ if (a === 'startj') { const l = M.find(z => z.id === b.dataset.id); if (!l) return; if (R && !confirm('Une séance est déjà commencée. La remplacer ?')) return; return startRun(l, +b.dataset.k, 'eleve'); }
+ if (a === 'rep') { const t = $('[data-cf=rep]')?.value.trim(); if (!t) return; const l = M.find(z => z.id === b.dataset.id), r = (l.events || []).filter(e => e.kind === 'retour').at(-1); await api('event', { p_lien: l.id, p_kind: 'reponse', p_data: { txt: t, seance: r?.data?.seance } }); toast('Envoyé'); await loadM(); return draw(); }
+ if (a === 'vu') { const vu = LS.get('tf_coach_vu') || {}; vu[b.dataset.id] = +b.dataset.e; LS.set('tf_coach_vu', vu); api('event', { p_lien: b.dataset.id, p_kind: 'reponse', p_data: { txt: 'Merci !' } }).catch(() => {}); return MM()?.rerender?.(); }
+ if (a === 'tg' && b.dataset.k.startsWith('repas_ok:')) { const id = b.dataset.k.split(':')[1], l = M.find(z => z.id === id); l.repas_ok = !l.repas_ok; LS.set('tf_coach_m', M); draw(); await api('eleve_set', { p_lien: id, p_patch: { repas_ok: l.repas_ok } }); LS.del('tf_coach_rp'); return repasMoy(); }
+ if (a === 'quitter') { if (!confirm('Ne plus suivre ce coach ? Son programme sera retiré de ton téléphone.')) return; await api('eleve_set', { p_lien: b.dataset.id, p_patch: { quitter: true } }); await loadM(); return fermer(); }
+ } catch (e) { b.disabled = false; toast(/réseau|fetch|Failed/i.test(e.message) ? 'Pas de réseau : réessaie dans un instant' : e.message); }
+});
+SCR.salle = async o => {
+ const { l, p } = ST.sal || {}; if (!l) return back();
+ shell(`${head('Coacher en salle', `${l.nom || 'Élève'} · ${p.nom}`)}<p>Choisis la séance. Tu notes les charges et les reps, ${esc(l.nom || 'ton élève')} la retrouve dans son historique à la fin.</p>
+ ${p.jours.map((j, k) => `<button class="card co-el" data-co="salj" data-k="${k}"><b>${esc(j.l)}</b><small class="mut">${j.ex.length} exercice${j.ex.length > 1 ? 's' : ''}${j.avec ? ' · prévue avec toi' : ''}</small></button>`).join('')}`);
+};
+document.addEventListener('input', e => {
+ const t = e.target, cur = NAV.at(-1); if (!t.closest?.('#co')) return;
+ if (t.dataset.cf === 'pnom') { ST.p.nom = t.value; ST.dirty = true; }
+ else if (t.dataset.cf === 'parSem') { ST.p.parSem = Math.round(num(t.value)) || ''; ST.dirty = true; }
+ else if (t.dataset.cf === 'jl') { ST.p.jours[ST.j].l = t.value; ST.dirty = true; }
+ else if (t.dataset.cx) { ST.p.jours[ST.j].ex[+t.dataset.k][t.dataset.cx] = t.value; ST.dirty = true; }
+ else if (t.dataset.cf === 'q') { ST.q = t.value; const L = exSearch(t.value); $('#copl').innerHTML = pickList(t.value, L, L.some(x => norm(x) === norm(t.value))); }
+ else if (t.dataset.cf === 'nom') LS.set('tf_coach_nom', t.value.trim().slice(0, 40));
+ else if (t.dataset.cr && R) { R.ex[R.i][t.dataset.cr] = t.value; saveR(); }
+ else if (t.dataset.cf === 'code' && ST.jn) ST.jn.code = t.value;
+ else if (t.dataset.cf === 'rtxt' && ST.rt) ST.rt.txt = t.value;
+ else if (t.dataset.cf === 'fnote' && ST.f) ST.f.note = t.value;
+});
+document.addEventListener('change', async e => {
+ const t = e.target; if (t.dataset?.cf !== 'lprog') return; const cur = NAV.at(-1), l = lienOf(cur.o.id);
+ try { await api('lien_set', { p_lien: l.id, p_patch: { prog: t.value } }); l.prog = t.value; toast(`${l.nom || 'L’élève'} a maintenant ce programme`); } catch (er) { toast(er.message); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cocode') $('[data-co=peek]')?.click(); if (e.key === 'Escape' && $('#co') && !R) $('#co [data-co=back]')?.click(); });
+
+/* ---------- Protection : flou hors de l'app, pas de copie ---------- */
+const flou = on => $('#co.co-prot')?.classList.toggle('co-hid', on);
+document.addEventListener('visibilitychange', () => { flou(document.hidden); if (!document.hidden) { flush(); if (M.length || LS.get('tf_coach_m')) loadM(); } });
+window.addEventListener('blur', () => flou(true)); window.addEventListener('focus', () => flou(false));
+['copy', 'cut', 'contextmenu', 'dragstart'].forEach(k => document.addEventListener(k, e => { if (e.target.closest?.('#co.co-prot')) e.preventDefault(); }));
+// version App Store : l'app native signale une capture d'écran (iPhone) ; le coach est prévenu
+window.addEventListener('tf-capture', () => { if (!$('#co.co-prot') || !R) return; api('event', { p_lien: R.lien, p_kind: 'capture', p_data: { jour: R.jour } }).catch(() => {}); toast('Capture d’écran repérée : ton coach en sera informé'); });
+
+/* ---------- Démarrage ---------- */
+function boot() {
+ const m = location.hash.match(/^#coach=([A-Za-z0-9-]+)/); if (m) { LS.set('tf_coach_code', m[1]); history.replaceState(null, '', location.pathname); }
+ const t = setInterval(() => { if (!MM()?.tf || !window.MX?.ready?.()) return; clearInterval(t);
+  loadM().then(() => { flush(); repasMoy(); const c = LS.get('tf_coach_code'); if (c) { LS.del('tf_coach_code'); NAV = []; ST = { jn: { code: c, pk: null } }; go('join'); } else if (R) { NAV = [{ scr: 'run', o: {} }]; draw(); } });
+  setInterval(veille, 60000); veille(); }, 800);
+}
+boot();
+window.CO = { carte, jourCard, liens, obj, open: () => { NAV = []; ST = {}; go('home'); }, join: c => { NAV = []; ST = { jn: { code: c || '', pk: null } }; go('join'); }, get M() { return M; }, _bilan: bilan, _set: (t, m) => { if (t) { T = t; TT = Date.now(); } if (m) { M = m; } } };
+})();

@@ -161,7 +161,7 @@ let tab = LS.get('lm_tab') || 'jour';
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
- tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
+ tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), coach: (f, b) => trpc('tf_coach_' + f, b || {}), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
@@ -249,7 +249,7 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
+  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = (window.CO?.jourCard?.() || '') + UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
   if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  // iPad : Aujourd'hui sur 2 colonnes (calories, journal et eau à gauche ; le reste à droite)
