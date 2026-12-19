@@ -80,7 +80,7 @@ window.FB = {
 new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
 
 const seg = (k, v, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([x, l]) => `<button data-rg="${k}" data-v="${x}" class="${v === x ? 'on' : ''}" aria-pressed="${v === x}">${l}</button>`).join('')}</div>`;
-const RAP = [['repas', 'Le soir, si ma journée n’est pas complète', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste (la veille de la cuisine)', '10:00'], ['cuisine', 'Jour de cuisine', '10:00']];
+const RAP = [['repas', 'Le soir, si ma journée n’est pas complète', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste (la veille des courses)', '10:00'], ['cuisine', 'Jour de cuisine', '10:00']];
 
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
@@ -104,7 +104,8 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">+1,25 kg si ta salle a des disques de 0,625 kg : utile pour le développé couché et le développé militaire.</p></div>`;
  h += `<h2>${svg(IC.cart, 18)} Courses</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Jour où je cuisine</p>${seg('prep', p.prep === 'sam' ? 'sam' : 'dim', [['sam', 'Samedi'], ['dim', 'Dimanche']], 'Jour de préparation des repas')}
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les rappels « liste » et « cuisine » suivent ce jour.  Les plats sont répartis du lundi au vendredi. Les soirs légers et les personnes de la semaine se règlent dans Repas.</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le rappel « cuisine » suit ce jour. Les plats sont répartis du lundi au vendredi. Les soirs légers et les personnes de la semaine se règlent dans Repas.</p>
+  <p class="tf-lab">Jour et rythme des courses</p>${(c => `<button class="tf-crsb" data-rp="crs"><span class="grow">${c?.set ? `<b>Courses ${esc(window.RP.rythme(c))}</b><small>Modifier</small>` : '<b>Pas de jour choisi</b><small>Une liste par semaine. Choisir mon jour et mon rythme</small>'}</span>›</button>`)(window.RP?.crs?.())}</div>`;
  const RPx = window.RP, moi = RPx?.profils?.().find(x => x.id === me);
  if (moi && RPx.GOUTS) h += `<h2>${svg(IC.heart, 18)} Mon alimentation</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Régime de ${esc(moi.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Mon régime">${RPx.GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(moi.id)}" data-v="${t}" class="${moi.nogo.includes(t) ? 'on' : ''}" aria-pressed="${moi.nogo.includes(t)}">${l}</button>`).join('')}</div>
@@ -180,9 +181,12 @@ function remList(p = get(), now = new Date()) {
     if (j < 6 && cuitTout) continue;
     body = 'C’est le jour de cuisiner : ton plan de cuisson pas à pas t’attend.';
    } else if (k === 'courses') {
-    if (wd !== (p.prep === 'sam' ? 5 : 6)) continue;
-    if (j < 6 && pl?.d.length && !restants) continue;
-    body = pl?.d.length && restants ? `Courses demain : ${restants} article${restants > 1 ? 's' : ''} sur ta liste.` : 'Prépare ta semaine : choisis tes plats, la liste se fait toute seule.';
+    /* la veille des courses : jour choisi par le foyer (toutes les 2 à 4 semaines, seulement la veille d'un jour de courses), sinon la veille de la cuisine */
+    const c = RP?.crs?.(), dm = new Date(d); dm.setDate(dm.getDate() + 1); const dmy = ymd(dm);
+    if (c?.set ? wd !== (c.j + 6) % 7 || (c.n > 1 && RP.tripOf(dmy) !== dmy) : wd !== (p.prep === 'sam' ? 5 : 6)) continue;
+    let n = restants; if (c?.set) { const mon = new Date(dm); do mon.setDate(mon.getDate() + 1); while (mon.getDay() !== 1); n = RP.restants(ymd(mon)) || 0; }
+    if (j < 6 && pl?.d.length && !n) continue;
+    body = pl?.d.length && n ? `Courses demain : ${n} article${n > 1 ? 's' : ''} sur ta liste.` : 'Prépare tes prochains plats : la liste se fait toute seule.';
    }
    L.push({ id: 7200 + ki * 10 + j, at: d.getTime(), body });
   } });
@@ -224,5 +228,5 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => ap
 // revenir sur la liste des réglages quand on change d'onglet
 document.addEventListener('click', e => { if (e.target.closest('[data-lm=tab],[data-ux=mreg]')) SEC = null; }, true);
 
-window.RG = { view, apply, get, remList };
+window.RG = { view, apply, get, remList, reminders };
 })();

@@ -1224,3 +1224,9 @@ html.bl-open{overflow:hidden}
 .tf-regb{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
 .tf-regb i{font-style:normal;font-size:var(--t-xs);font-weight:600;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
 .tf-reginfo{margin:8px 2px 0;font-size:var(--t-s);color:var(--mut);line-height:1.35}
+/* Jour et rythme des courses */
+.tf-crsb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:10px 14px;margin:0 0 12px;min-height:52px;color:var(--txt);border:1px solid var(--glass-bd)}.tf-crsb svg{color:var(--pri);flex:none}.tf-crsb b{font-weight:600;font-size:var(--t-s)}.tf-crsb small{display:block;color:var(--mut);font-size:var(--t-xs);font-weight:400}
+.tf-crsj{gap:8px}.tf-crsj button{min-width:52px;min-height:44px;justify-content:center}.tf-crsn button{font-size:var(--t-s)}
+.tf-crsr{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--pri) 10%,transparent);font-size:var(--t-s);line-height:1.4}.tf-crsr small{display:block;margin-top:4px;color:var(--mut)}
+.tf-fz{display:block;color:#2C6E9B;font-size:var(--t-s)}html.th-dark .tf-fz{color:#8CC3E8}@media (prefers-color-scheme:dark){html:not(.th-light) .tf-fz{color:#8CC3E8}}
+.tf-tsel button{min-width:170px}
