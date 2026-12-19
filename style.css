@@ -1243,3 +1243,4 @@ html.bl-open{overflow:hidden}
 .tf-vch.fiche button small{font-size:min(var(--t-s),13px);opacity:.8;font-weight:400}
 .tf-vhint{display:flex;align-items:center;gap:4px;color:var(--pri)}
 .tf-vch.fiche .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;overflow:visible}.tf-vch.fiche button{width:100%;min-width:0}
+.tf-vfr{display:flex;align-items:center;gap:8px;margin-top:10px}.tf-vfr .tf-vlab{flex:none;font-size:var(--t-s);font-weight:600;color:var(--mut)}.tf-vfr .chips{margin:0;flex:1;min-width:0}.tf-vfr .chips button.on{background:var(--pri);color:var(--onp)}

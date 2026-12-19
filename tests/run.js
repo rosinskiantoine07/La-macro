@@ -69,6 +69,14 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('étapes réécrites avec la viande choisie et un conseil', !r.etPoulet && /bœuf/.test(r.etapes[0]), JSON.stringify(r.etapes.slice(0, 2)));
   check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue refusée', r.pasCrev && r.steak && r.faux);
   check('la liste de courses suit la viande choisie', r.listePorc && !r.listePoulet);
+  const f = await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="rpm"><div class="sheet"></div></div>'); MM.S.mxmp = {};
+   document.querySelector('#app').innerHTML = RP.view(); document.querySelector('[data-rp=pick]')?.click();
+   const q = s => [...document.querySelectorAll(s)]; q('#rpm [data-rp=vf][data-v=boeuf]')[0].click();
+   const noms = q('#rpm [data-rp=tog] b').map(x => x.textContent), ids = q('#rpm [data-rp=tog]').map(x => x.dataset.id);
+   q('#rpm [data-rp=tog][data-id="curry~boeuf"]')[0].click(); q('#rpm [data-rp=ok]')[0].click();
+   const pas = ids.filter(id => !Object.keys(RP.byId(id).ing).some(n => /bœuf/i.test(n))); return { pas, n: noms.length, tous: !pas.length, curry: ids.includes('curry~boeuf'), plan: RP.plan().d.join(',') }; });
+  check('filtre Bœuf : tous les plats montrés sont au bœuf', f.n > 20 && f.tous, JSON.stringify(f).slice(0, 300));
+  check('choisir un plat dans ce filtre le met au bœuf dans la semaine', f.curry && f.plan === 'curry~boeuf', f.plan);
   check('aucune erreur JS', !errs.length, errs.join(' | '));
   await p.close(); }
 
