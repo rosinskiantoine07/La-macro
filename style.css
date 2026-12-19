@@ -1356,3 +1356,6 @@ nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
 .tf-addli{padding:10px 12px}.tf-addli .tf-addtip:empty{display:none}
 /* Ta journée : la pastille « x / 4 jours » suffit, la rangée de jours va dans Progrès plus tard */
 .tf-jr .tf-jw,.tf-jr .tf-jwt{display:none}
+
+/* Mes habituels (courses) */
+.tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
