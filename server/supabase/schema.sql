@@ -254,7 +254,7 @@ alter table public.tf_coach_liens enable row level security;
 alter table public.tf_coach_events enable row level security;
 revoke all on public.tf_coach_progs, public.tf_coach_liens, public.tf_coach_events from anon, authenticated;
 
-create or replace function public.tf_coach_clean(p_code text) returns text language sql immutable as $$
+create or replace function public.tf_coach_clean(p_code text) returns text language sql immutable set search_path = public as $$
   select upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
 $$;
 
