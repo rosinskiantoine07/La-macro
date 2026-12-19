@@ -636,6 +636,44 @@ function liste(w) {
 }
 const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r}\n${L.map(x => `- ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
+/* Prix moyens en supermarché (France, fin 2026), en € par kg (ou par litre) : [bas (premier prix, promo), haut (bio, grandes marques) : la fourchette prend 70 % de l’écart], et taille du plus petit paquet courant en g */
+const PRIX = {
+ 'Blanc de poulet': [9, 16, 400], 'Escalope de dinde': [10, 17, 400], 'Bœuf haché 5 %': [12, 19, 350], 'Pavé de saumon': [17, 30, 250], 'Dos de cabillaud': [16, 28, 250], 'Thon au naturel': [9, 16, 140],
+ 'Œufs': [4, 8, 360], 'Yaourt grec 0 %': [2.5, 5, 500], 'Crème légère 15 %': [3, 5.5, 200], 'Fromage râpé': [8, 14, 150], 'Feta': [10, 17, 200],
+ 'Riz basmati': [2, 4.5, 500], 'Pâtes': [1, 3, 500], 'Quinoa': [5, 10, 400], 'Lentilles corail': [3, 6, 500], 'Pois chiches (conserve)': [1.8, 3.5, 265], 'Haricots rouges (conserve)': [1.8, 3.5, 250], 'Tomates concassées': [1.5, 3.5, 400],
+ 'Lait de coco léger': [3.5, 7, 400], 'Sauce soja': [5, 10, 150], 'Huile d’olive': [8, 14, 500], 'Tortillas de blé': [4.5, 8, 320],
+ 'Pommes de terre': [1, 2.5, 2500], 'Patates douces': [2.5, 4.5, 1000], 'Brocoli': [2.5, 5, 400], 'Courgettes': [2, 4, 500], 'Poivrons': [3, 5.5, 500], 'Oignons': [1.3, 3, 1000], 'Carottes': [1.2, 2.5, 1000],
+ 'Haricots verts': [3, 7, 500], 'Épinards': [3, 7, 400], 'Filet mignon de porc': [11, 18, 500], 'Crevettes décortiquées': [18, 32, 200], 'Jambon blanc': [11, 20, 160], 'Mozzarella light': [8, 13, 125], 'Fromage blanc 0 %': [2, 3.5, 500],
+ 'Semoule': [1.5, 3.5, 500], 'Pesto': [11, 20, 190], 'Moutarde': [4, 8, 200], 'Maïs (conserve)': [3, 5.5, 140], 'Pain de mie complet': [3, 6, 500], 'Bacon 3 %': [14, 24, 120], 'Allumettes de jambon': [11, 18, 150], 'Blanc de dinde (tranches)': [12, 22, 160],
+ 'Crème légère 7 %': [3, 5.5, 200], 'Pain de campagne': [4, 8, 400], 'Bœuf émincé': [16, 26, 300], 'Haché de poulet': [10, 16, 350], 'Haché de porc': [8, 13, 350], 'Haché végétal (soja)': [12, 20, 250], 'Tofu ferme': [8, 14, 200],
+ 'Lentilles vertes': [3, 6, 500], 'Champignons de Paris': [4, 7, 250], 'Aubergines': [2.5, 5, 500], 'Feuilles de lasagne': [3, 6, 500], 'Ricotta': [8, 13, 250], 'Haut de cuisse de poulet': [6, 11, 500], 'Tomates': [2.5, 5, 500], 'Concombre': [2, 4, 300],
+ 'Edamame (surgelés)': [7, 12, 400], 'Lait demi-écrémé': [0.9, 1.5, 1000], 'Cottage cheese': [6, 10, 200], 'Flocons d’avoine': [2, 4.5, 500], 'Banane': [1.6, 2.8, 1000], 'Gnocchis': [3.5, 7, 500], 'Miel': [10, 20, 250], 'Cornichons': [5, 9, 200],
+ 'Skyr': [3, 6, 450], 'Granola': [7, 13, 375], 'Fruits rouges (surgelés)': [6, 11, 500], 'Pomme': [2, 3.5, 1000], 'Amandes': [12, 22, 200], 'Beurre de cacahuète': [7, 13, 350], 'Compote sans sucres ajoutés': [2.5, 5, 400], 'Avocat': [5, 9, 300],
+ 'Fromage frais léger': [8, 13, 150], 'Pain complet': [4, 8, 400], 'Galettes de riz': [8, 14, 130], 'Houmous': [10, 16, 200], 'Whey (protéine de lait)': [25, 45, 500], 'Emmental': [8, 14, 200], 'Boisson végétale avoine': [1.3, 2.5, 1000], 'Saumon fumé': [30, 50, 120],
+ 'Chocolat noir 70 %': [9, 18, 100], 'Noix': [14, 25, 200], 'Dattes': [6, 12, 250], 'Barre protéinée': [20, 35, 60], 'Clémentines': [2.5, 4.5, 1000], 'Fromage à raclette': [11, 20, 400], 'Fromage à fondue (comté, beaufort)': [18, 30, 400], 'Reblochon': [14, 22, 450],
+ 'Jambon cru': [22, 40, 100], 'Rosette': [15, 25, 150], 'Lardons': [9, 15, 200], 'Chorizo': [12, 22, 100], 'Bœuf haché 15 %': [10, 16, 350], 'Cheddar': [10, 16, 150], 'Mozzarella': [7, 13, 125], 'Parmesan': [18, 30, 100],
+ 'Crème fraîche épaisse': [4, 7, 200], 'Beurre': [8, 14, 250], 'Rouleau de pâte à pizza': [4.5, 8, 260], 'Frites surgelées au four': [2.5, 4.5, 1000], 'Pain à burger': [4.5, 8, 300], 'Pain pita': [4.5, 8, 280], 'Baguette': [3.5, 6, 250], 'Pain de mie': [2.5, 5, 500], 'Farine': [0.9, 2, 1000],
+ 'Sauce burger': [7, 12, 250], 'Mayonnaise': [5, 10, 235], 'Chips tortilla (nachos)': [7, 12, 200], 'Laitue': [3, 6, 300], 'Vin blanc': [5, 10, 750],
+ 'Tofu fumé': [10, 16, 200], 'Tempeh': [15, 24, 200], 'Protéines de soja texturées': [10, 18, 250], 'Haricots blancs (conserve)': [2, 4, 265], 'Pois cassés': [3, 5, 500], 'Riz complet': [2.5, 5, 500], 'Spaghetti complets': [2, 4, 500], 'Boulgour': [3, 6, 500],
+ 'Chou-fleur': [2.5, 5, 800], 'Poireaux': [2.5, 4.5, 500], 'Petits pois (surgelés)': [2.5, 5, 1000], 'Lait de soja sans sucre': [1.6, 3, 1000], 'Yaourt au soja nature': [4, 7, 500], 'Graines de chia': [10, 20, 200]
+};
+/* Par rayon, quand l'ingrédient n'est pas dans la table (ingrédients de « Créer mon plat ») */
+const PRAY = { 'Fruits et légumes': [2, 5, 500], 'Boucherie': [10, 20, 400], 'Poissonnerie': [15, 30, 250], 'Frais': [5, 12, 200], 'Épicerie': [3, 9, 300], 'Boissons': [1, 4, 1000] };
+/* Articles ajoutés à la main (pas de quantité) : prix d'un article courant, par mot-clé, sinon 1,50 à 4 € */
+const PMOT = [[/\b(cafe|capsules?|dosettes?)\b/, 3, 7], [/\b(lessive|adoucissant)/, 5, 12], [/\b(papier toilette|essuie|sopalin)/, 3, 7], [/\b(couches?)\b/, 9, 16], [/\b(shampo|gel douche|dentifrice|deodorant)/, 2, 5],
+ [/\b(eau|eaux)\b/, 1.5, 4], [/\b(bieres?)\b/, 4, 9], [/\b(vins?|champagne|whisky|rhum|vodka)\b/, 5, 15], [/\b(jus|soda|cola|coca)/, 1.5, 3.5], [/\b(chips|biscuits?|gateaux?|cereales?)\b/, 1.5, 3.5],
+ [/\b(viande|steaks?|poulet|boeuf|porc|saumon|poisson)\b/, 5, 12], [/\b(fromages?|yaourts?)\b/, 2, 5], [/\b(pain|baguette)\b/, 1, 2.5], [/\b(lait)\b/, 1, 2], [/\b(beurre)\b/, 2, 3.5]];
+const prixAuto = x => { const n = x.n.replace(/ halal$/, ''), p = PRIX[n] || PRAY[x.r] || PRAY['Épicerie'], kg = Math.max(x.g, p[2]) / 1000; return [kg * p[0], kg * (p[0] + (p[1] - p[0]) * 0.7)]; };
+const prixMain = x => { const m = PMOT.find(([re]) => re.test(nrm(x.n))); return m ? [m[1], m[2]] : [1.5, 4]; };
+/* Fourchette pour une liste : [bas, haut, articles estimés au mot] */
+function budget(items) {
+ let lo = 0, hi = 0, man = 0; const ray = {};
+ items.forEach(x => { const [a, b] = x.id ? (man++, prixMain(x)) : prixAuto(x); lo += a; hi += b; const r = ray[x.r] = ray[x.r] || [0, 0]; r[0] += a; r[1] += b; });
+ return { lo, hi, man, ray };
+}
+const pas = v => v < 20 ? 1 : v < 100 ? 5 : 10;
+const fourchette = (lo, hi) => { const a = Math.floor(lo / pas(lo)) * pas(lo), b = Math.max(a + 1, Math.ceil(hi / pas(hi)) * pas(hi)); return `${a} – ${b} €`; };
+
 /* ---------- Icônes (traits, pas d'emoji) ---------- */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -762,7 +800,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.cl
 
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
-const SHUT = new Set(), ZOPEN = new Set(); let ZEDIT = null;
+const SHUT = new Set(['_bud']), ZOPEN = new Set(); let ZEDIT = null;
 document.addEventListener('toggle', e => { const d = e.target, r = d?.dataset?.ray, z = d?.dataset?.zo; if (r) d.open ? SHUT.delete(r) : SHUT.add(r); if (z) d.open ? ZOPEN.add(z) : ZOPEN.delete(z); }, true);
 /* Une fois par appareil : remet à sa place ce que l'ancien tri avait mal rangé (ex. « Frites allumettes » dans Hygiène) */
 function fixZones() {
@@ -780,6 +818,10 @@ function courses() {
  h += (pr.t ? tripSel() : weekSel('courses')) + `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`
   + `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
  h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café, chips…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : ''}</p></div>`;
+ { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
+  h += `<details class="card tf-det tf-bud" ${SHUT.has('_bud') ? '' : 'open'} data-ray="_bud"><summary><span class="grow"><b>Budget estimé : ${fourchette(b.lo, b.hi)}</b><small>${R.length} article${R.length > 1 ? 's' : ''} à acheter · voir le détail</small></span></summary>`
+   + `<ul class="tf-budl">${RAYONS.filter(r => b.ray[r]).map(r => `<li><span>${r}</span><span>${fourchette(...b.ray[r])}</span></li>`).join('')}${bc ? `<li class="mut"><span>Déjà dans le chariot</span><span>${fourchette(bc.lo, bc.hi)}</span></li>` : ''}</ul>`
+   + `<p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Prix moyens en supermarché : le bas pour les premiers prix et les promos, le haut pour les grandes marques (le bio coûte souvent plus). Ce que tu as déjà au placard n’est pas compté${b.man ? `, et ${b.man > 1 ? `les ${b.man} articles ajoutés à la main sont estimés` : 'l’article ajouté à la main est estimé'} à l’unité` : ''}.</p></details>`; } }
  h += habCarte(pr);
  if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;

@@ -1359,3 +1359,9 @@ nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
 
 /* Mes habituels (courses) */
 .tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
+
+/* Budget estimé de la liste de courses */
+.tf-bud summary small { display: block; color: var(--mut); font-size: var(--t-s); font-weight: 400; margin-top: 2px; }
+.tf-budl { list-style: none; margin: 10px 0 0; padding: 0; }
+.tf-budl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); font-size: var(--t-s); }
+.tf-budl li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
