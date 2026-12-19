@@ -1365,3 +1365,21 @@ nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
 .tf-budl { list-style: none; margin: 10px 0 0; padding: 0; }
 .tf-budl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); font-size: var(--t-s); }
 .tf-budl li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Vérifier la liste avec le ticket du drive (ticket.js) */
+#tkm>.sheet{animation:tfsheet .34s cubic-bezier(.2,.9,.25,1);max-height:calc(var(--vvh,100vh) - 24px)}#tkm{animation:tffade .25s ease-out}
+@media (prefers-reduced-motion:reduce){#tkm>.sheet,#tkm{animation:none}}
+.tf-tkb{margin-top:2px}
+.tf-tkhow{margin:0 0 16px;padding-left:20px;font-size:var(--t-s);color:var(--txt)}.tf-tkhow li{margin:3px 0}
+.tf-tkfile{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;position:relative}.tf-tkfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.tf-tkread{padding:14px;border-radius:14px;background:var(--bg);text-align:center;font-weight:600;font-size:var(--t-s)}
+.tf-tkerr{color:var(--warn,#B4462E);font-size:var(--t-s);margin:10px 0 0}
+.tf-tkpaste{margin-top:14px}.tf-tkpaste summary{color:var(--pri);font-size:var(--t-s);cursor:pointer;min-height:44px;display:flex;align-items:center}.tf-tkpaste textarea{width:100%;margin:6px 0 8px}
+.tf-tksum{display:grid;gap:2px;margin:12px 0 6px}.tf-tksum b{font-family:var(--fd);font-size:var(--t-xl,28px);line-height:1.1}.tf-tksum span{color:var(--mut);font-size:var(--t-s)}.tf-tksum .mx-bar{margin-top:8px}
+.tf-tksec{margin-top:14px}.tf-tksec h4{margin:0;display:inline}.tf-tksec>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}.tf-tksec>p,.tf-tksec>h4+p{margin:4px 0 2px;font-size:var(--t-xs)}
+.tf-tkman h4{color:var(--warn,#B4462E)}
+.tf-tkr{padding:0!important}.tf-tkr>button{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 0;color:var(--txt);min-height:44px;font:inherit}
+.tf-tkc{flex:none;width:24px;height:24px;border-radius:50%;border:1.8px solid var(--bd);display:grid;place-items:center;margin-top:1px}.tf-tkr.on .tf-tkc{background:var(--pri);border-color:var(--pri);color:var(--onp,#fff)}
+.tf-tkr b{font-weight:600}.tf-tkl{display:block;color:var(--mut);font-size:var(--t-xs);margin-top:2px;overflow-wrap:anywhere}
+.tf-tkplus{margin:4px 0 0;padding-left:18px;font-size:var(--t-xs);color:var(--mut)}
+label.tf-tkfile{background:var(--pri);color:var(--onp);font-weight:600;border-radius:14px;padding:15px;min-height:52px;width:100%}
+.tf-tk .tf-trib{background:linear-gradient(transparent,var(--bar,var(--card)) 28%);display:grid;gap:2px}.tf-tk .tf-trib .tf-implnk{margin:0}
