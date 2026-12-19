@@ -11,6 +11,9 @@
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
      Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
+   Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
+     (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 19,99 / 179,99 € (jusqu'à 10 élèves),
+     tf_coach30_{mois,an} 39,99 / 359,99 € (11 à 30), tf_coachx_{mois,an} 69,99 / 629,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
    RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
    Après l'essai, gratuit (Antoine, 14/12 puis 16/12/2026) : 1 profil, journal des calories AVEC scan, « Ta journée » simple,
    3 plats par semaine (jours fixes), liste de courses simple avec dictée (sans commande drive), muscu libre + programme débutant 2 jours
@@ -30,6 +33,9 @@ const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" 
 const CK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>', XX = '<path d="M6 6l12 12M18 6 6 18"/>';
 
 const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu’à 6 personnes, un seul paiement']];
+const COACHS = [['coach10', 'Coach', 'Jusqu’à 10 élèves'], ['coach30', 'Coach 30', 'De 11 à 30 élèves'], ['coachx', 'Coach illimité', 'Plus de 30 élèves']];
+const COACH_AV = ['Tout Toque & Forme+ pour toi', 'Tes programmes envoyés par code à chaque élève', 'Ton retour sur chaque séance, ses ressentis et ses douleurs', 'Le bilan de la semaine de chaque élève', 'Ses calories, ses protéines ou une semaine de plats réglés par toi', 'Tes élèves ne paient rien'];
+const isCoach = () => ST.plan.startsWith('coach');
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
 const LIMITS = { plats: 3 };
 const ESSAI_J = 14;
@@ -101,14 +107,15 @@ function sheet() {
  const lc = lance(pr), per = ST.per === 'an' ? 'an' : 'mois', j = RC_KEY && !ST.premium ? essaiJours() : 0;
  const tab = `<h4 class="tf-cmp-t">Gratuit ou Plus ?</h4><table class="tf-cmp"><thead><tr><th scope="col"><span class="sr">Fonction</span></th><th scope="col">Gratuit</th><th scope="col">Plus</th></tr></thead><tbody>${TABLE.map(([f, g, p]) => `<tr><th scope="row">${f}</th><td>${g === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : g || '<span aria-hidden="true">–</span><span class="sr">Non</span>'}</td><td>${p === '✓' ? svg(CK, 18) + '<span class="sr">Oui</span>' : p}</td></tr>`).join('')}</tbody></table><p class="tf-note">* Avec la formule Famille et le Partage familial d’Apple.</p>`;
  s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
-  <p class="tf-sub">Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.</p>
+  <div class="seg tf-qui" role="radiogroup" aria-label="Pour qui"><button data-ab="qui" data-v="moi" class="${isCoach() ? '' : 'on'}" role="radio" aria-checked="${!isCoach()}">Pour moi ou ma famille</button><button data-ab="qui" data-v="coach" class="${isCoach() ? 'on' : ''}" role="radio" aria-checked="${isCoach()}">Je suis coach</button></div>
+  <p class="tf-sub">${isCoach() ? 'Suis tes élèves en salle et à la maison : programmes, retours, alimentation. Eux ne paient rien.' : 'Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.'}</p>
   ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : RC_KEY && !ST.premium ? `<p class="ban" style="margin:6px 0 10px">${j ? `Ton essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app, sans carte bancaire.` : `Tes ${ESSAI_J} jours d’essai sont finis. Le journal, la liste de courses et la muscu libre restent gratuits.`}</p>` : ''}
   ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
-   <div class="tf-abpls" role="radiogroup" aria-label="Formule">${PLANS.map(p => planCard(...p)).join('')}</div>
+   <div class="tf-abpls" role="radiogroup" aria-label="Formule">${(isCoach() ? COACHS : PLANS).map(p => planCard(...p)).join('')}</div>
    <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${lc ? `S’abonner à −${lc.pct} %` : 'S’abonner'}</button>
    <p class="tf-then">${lc ? `${esc(lc.prix)} ${lc.duree}, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
    <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub</li></ul>
-   ${tab}
+   ${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}
    <p class="tf-legal">Abonnement à renouvellement automatique : ${lc ? `${esc(lc.prix)} ${lc.duree}, puis ` : ''}${esc(pr.priceString)} par ${per}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>
    <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
     <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
@@ -130,6 +137,7 @@ document.addEventListener('click', async e => {
  if (a === 'open') open();
  else if (a === 'close') close();
  else if (a === 'plan') { ST.plan = b.dataset.v; sheet(); }
+ else if (a === 'qui') { ST.plan = b.dataset.v === 'coach' ? 'coach10' : 'solo'; sheet(); }
  else if (a === 'per') { ST.per = b.dataset.v; sheet(); }
  else if (a === 'manage') n?.store?.manage();
  else if (a === 'redeem') n?.store?.redeem();
