@@ -203,3 +203,224 @@ end $$;
 revoke all on function public.tf_share(text, text, text, integer, jsonb), public.tf_share_get(text), public.tf_share_peek(text) from public, anon;
 grant execute on function public.tf_share(text, text, text, integer, jsonb), public.tf_share_get(text) to authenticated;
 grant execute on function public.tf_share_peek(text) to anon, authenticated;
+
+-- ---------- Mode coach : un coach crée des programmes et les partage à ses élèves avec un code ----------
+-- tf_coach_progs : programmes écrits par un coach (contenu : jours, exercices, séries, consignes).
+-- tf_coach_liens : un élève relié à un coach (ou un code pas encore utilisé quand eleve est vide).
+--   Le coach peut retirer l'accès (revoque) : l'élève ne reçoit plus le programme.
+-- tf_coach_events : ce qui se passe entre eux (début de séance, séries en direct, séance finie, douleur,
+--   retour du coach, réponse de l'élève, capture d'écran repérée, moyenne repas si l'élève l'accepte).
+-- Rien n'est jamais effacé par ces fonctions : on marque (archive, revoque).
+create table if not exists public.tf_coach_progs (
+  id uuid primary key default gen_random_uuid(),
+  coach uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null,
+  archive boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists tf_coach_progs_coach on public.tf_coach_progs(coach);
+create table if not exists public.tf_coach_liens (
+  id uuid primary key default gen_random_uuid(),
+  code text not null,
+  coach uuid not null references auth.users(id) on delete cascade,
+  coach_nom text not null default '',
+  prog uuid references public.tf_coach_progs(id) on delete set null,
+  eleve uuid references auth.users(id) on delete cascade,
+  eleve_nom text not null default '',
+  opts jsonb not null default '{}'::jsonb,       -- { un: true (un seul élève), protege: true, voir: true, repartage: false }
+  suivi jsonb not null default '{}'::jsonb,      -- { niveau: leger|normal|pousse, debut, serie, fin, manquee, repas }
+  nutri jsonb not null default '{}'::jsonb,      -- { kcal, p } fixés par le coach
+  repas_ok boolean not null default false,       -- l'élève accepte que le coach voie sa moyenne repas
+  revoque boolean not null default false,
+  created_at timestamptz not null default now(),
+  joined_at timestamptz
+);
+create index if not exists tf_coach_liens_code on public.tf_coach_liens(code);
+create index if not exists tf_coach_liens_coach on public.tf_coach_liens(coach);
+create index if not exists tf_coach_liens_eleve on public.tf_coach_liens(eleve);
+create table if not exists public.tf_coach_events (
+  id bigserial primary key,
+  lien uuid not null references public.tf_coach_liens(id) on delete cascade,
+  par uuid references auth.users(id) on delete set null,
+  role text not null check (role in ('coach', 'eleve')),
+  kind text not null check (kind in ('debut', 'serie', 'seance', 'douleur', 'retour', 'reponse', 'capture', 'repas')),
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists tf_coach_events_lien on public.tf_coach_events(lien, id);
+alter table public.tf_coach_progs enable row level security;
+alter table public.tf_coach_liens enable row level security;
+alter table public.tf_coach_events enable row level security;
+revoke all on public.tf_coach_progs, public.tf_coach_liens, public.tf_coach_events from anon, authenticated;
+
+create or replace function public.tf_coach_clean(p_code text) returns text language sql immutable as $$
+  select upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+$$;
+
+-- Coach : créer ou modifier un programme (p_id vide = nouveau). Renvoie son id.
+create or replace function public.tf_coach_prog_save(p_id uuid, p_data jsonb) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare i uuid;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if octet_length(coalesce(p_data, 'null')::text) > 200000 then raise exception 'programme trop gros'; end if;
+  if p_id is null then
+    if (select count(*) from tf_coach_progs where coach = auth.uid() and not archive) >= 200 then raise exception 'trop de programmes'; end if;
+    insert into tf_coach_progs(coach, data) values (auth.uid(), p_data) returning id into i; return i;
+  end if;
+  update tf_coach_progs set data = p_data, updated_at = now() where id = p_id and coach = auth.uid() returning id into i;
+  if i is null then raise exception 'programme introuvable'; end if;
+  return i;
+end $$;
+
+create or replace function public.tf_coach_prog_archive(p_id uuid) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  update tf_coach_progs set archive = true, updated_at = now() where id = p_id and coach = auth.uid();
+end $$;
+
+-- Coach : créer un code pour un programme. Renvoie le code (7 caractères).
+create or replace function public.tf_coach_code(p_prog uuid, p_opts jsonb, p_coach_nom text) returns text
+language plpgsql security definer set search_path = public as $$
+declare c text; alpha text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; i int; rb bytea; tries int := 0;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if not exists (select 1 from tf_coach_progs where id = p_prog and coach = auth.uid() and not archive) then raise exception 'programme introuvable'; end if;
+  if (select count(*) from tf_coach_liens where coach = auth.uid() and created_at > now() - interval '1 day') >= 60 then raise exception 'trop de codes aujourd''hui'; end if;
+  loop
+    rb := decode(replace(gen_random_uuid()::text, '-', ''), 'hex'); c := '';
+    for i in 1..7 loop c := c || substr(alpha, 1 + (get_byte(rb, i) % length(alpha)), 1); end loop;
+    exit when not exists (select 1 from tf_coach_liens where code = c) or tries > 5; tries := tries + 1;
+  end loop;
+  insert into tf_coach_liens(code, coach, coach_nom, prog, opts, suivi)
+  values (c, auth.uid(), left(coalesce(p_coach_nom, ''), 40), p_prog,
+          jsonb_build_object('un', coalesce((p_opts->>'un')::boolean, true), 'protege', coalesce((p_opts->>'protege')::boolean, true),
+                             'voir', coalesce((p_opts->>'voir')::boolean, true), 'repartage', coalesce((p_opts->>'repartage')::boolean, false)),
+          '{"niveau":"normal"}'::jsonb);
+  return c;
+end $$;
+
+-- Élève : aperçu d'un code avant d'accepter (coach, programme, ce que le coach verra)
+create or replace function public.tf_coach_peek(p_code text) returns json
+language plpgsql security definer set search_path = public as $$
+declare l record; d jsonb;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  select * into l from tf_coach_liens where code = tf_coach_clean(p_code) and not revoque order by (eleve is null) desc limit 1;
+  if l is null then raise exception 'code inconnu'; end if;
+  if l.eleve is not null and l.eleve <> auth.uid() and coalesce((l.opts->>'un')::boolean, true) then raise exception 'code déjà utilisé'; end if;
+  select data into d from tf_coach_progs where id = l.prog;
+  return json_build_object('coach', l.coach_nom, 'moi', l.coach = auth.uid(), 'opts', l.opts, 'nom', d->>'nom',
+    'jours', coalesce(jsonb_array_length(d->'jours'), 0), 'deja', l.eleve = auth.uid());
+end $$;
+
+-- Élève : rejoindre avec un code. Un code « un seul élève » se bloque sur le premier ; sinon chaque élève a son propre lien.
+create or replace function public.tf_coach_join(p_code text, p_nom text) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare l record; i uuid;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  select * into l from tf_coach_liens where code = tf_coach_clean(p_code) and not revoque and eleve = auth.uid() limit 1;
+  if l is not null then return l.id; end if;
+  select * into l from tf_coach_liens where code = tf_coach_clean(p_code) and not revoque and eleve is null limit 1;
+  if l is null then raise exception 'code inconnu ou déjà utilisé'; end if;
+  if l.coach = auth.uid() then raise exception 'c''est ton propre code'; end if;
+  if coalesce((l.opts->>'un')::boolean, true) then
+    update tf_coach_liens set eleve = auth.uid(), eleve_nom = left(coalesce(p_nom, ''), 40), joined_at = now() where id = l.id and eleve is null returning id into i;
+    if i is null then raise exception 'code déjà utilisé'; end if;
+    return i;
+  end if;
+  insert into tf_coach_liens(code, coach, coach_nom, prog, eleve, eleve_nom, opts, suivi, nutri, joined_at)
+  values (l.code, l.coach, l.coach_nom, l.prog, auth.uid(), left(coalesce(p_nom, ''), 40), l.opts, l.suivi, l.nutri, now()) returning id into i;
+  return i;
+end $$;
+
+-- Élève : mes coachs, leurs programmes (toujours la dernière version) et les derniers échanges
+create or replace function public.tf_coach_mes_coachs() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', l.id, 'code', l.code, 'coach', l.coach_nom, 'opts', l.opts, 'nutri', l.nutri, 'repas_ok', l.repas_ok,
+    'moi', l.eleve_nom, 'prog', p.data,
+    'events', (select coalesce(json_agg(e order by e.id), '[]'::json) from (select id, role, kind, data, created_at from tf_coach_events
+               where lien = l.id and kind in ('retour', 'reponse', 'seance', 'douleur') and created_at > now() - interval '60 days' order by id desc limit 80) e)
+  ) order by l.joined_at), '[]'::json)
+  from tf_coach_liens l left join tf_coach_progs p on p.id = l.prog
+  where l.eleve = auth.uid() and not l.revoque;
+$$;
+
+-- Coach : mes programmes, mes élèves et ce qui s'est passé depuis p_since (événements)
+create or replace function public.tf_coach_tableau(p_since timestamptz) returns json
+language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'progs', (select coalesce(json_agg(json_build_object('id', id, 'data', data, 'maj', updated_at) order by created_at), '[]'::json) from tf_coach_progs where coach = auth.uid() and not archive),
+    'liens', (select coalesce(json_agg(json_build_object('id', l.id, 'code', l.code, 'prog', l.prog, 'eleve', l.eleve is not null, 'nom', l.eleve_nom, 'opts', l.opts,
+              'suivi', l.suivi, 'nutri', l.nutri, 'repas_ok', l.repas_ok, 'cree', l.created_at, 'rejoint', l.joined_at) order by l.created_at), '[]'::json)
+              from tf_coach_liens l where l.coach = auth.uid() and not l.revoque),
+    'events', (select coalesce(json_agg(e order by e.id), '[]'::json) from (select e.id, e.lien, e.role, e.kind, e.data, e.created_at from tf_coach_events e
+              join tf_coach_liens l on l.id = e.lien where l.coach = auth.uid() and not l.revoque and e.created_at > greatest(coalesce(p_since, now() - interval '35 days'), now() - interval '35 days')
+              order by e.id desc limit 1500) e)
+  ) where auth.uid() is not null;
+$$;
+
+-- Coach : régler un lien (suivi, objectifs repas, programme, retirer l'accès)
+create or replace function public.tf_coach_lien_set(p_lien uuid, p_patch jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  if not exists (select 1 from tf_coach_liens where id = p_lien and coach = auth.uid()) then raise exception 'élève introuvable'; end if;
+  if p_patch ? 'prog' and not exists (select 1 from tf_coach_progs where id = (p_patch->>'prog')::uuid and coach = auth.uid()) then raise exception 'programme introuvable'; end if;
+  update tf_coach_liens set
+    suivi = case when p_patch ? 'suivi' then p_patch->'suivi' else suivi end,
+    nutri = case when p_patch ? 'nutri' then p_patch->'nutri' else nutri end,
+    prog = case when p_patch ? 'prog' then (p_patch->>'prog')::uuid else prog end,
+    revoque = case when p_patch ? 'revoque' then (p_patch->>'revoque')::boolean else revoque end
+  where id = p_lien and coach = auth.uid();
+end $$;
+
+-- Élève : accepter ou non que le coach voie sa moyenne repas ; quitter son coach
+create or replace function public.tf_coach_eleve_set(p_lien uuid, p_patch jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  update tf_coach_liens set
+    repas_ok = case when p_patch ? 'repas_ok' then (p_patch->>'repas_ok')::boolean else repas_ok end,
+    revoque = case when coalesce((p_patch->>'quitter')::boolean, false) then true else revoque end
+  where id = p_lien and eleve = auth.uid();
+end $$;
+
+-- Écrire un événement : l'élève (séances, ressenti, douleur, réponse) ou le coach (retour, séance notée en salle)
+create or replace function public.tf_coach_event(p_lien uuid, p_kind text, p_data jsonb) returns bigint
+language plpgsql security definer set search_path = public as $$
+declare l record; r text; i bigint;
+begin
+  if auth.uid() is null then raise exception 'non connecté'; end if;
+  select * into l from tf_coach_liens where id = p_lien and not revoque;
+  if l is null then raise exception 'accès retiré'; end if;
+  if l.coach = auth.uid() then r := 'coach'; elsif l.eleve = auth.uid() then r := 'eleve'; else raise exception 'pas autorisé'; end if;
+  if r = 'coach' and p_kind not in ('retour', 'seance') then raise exception 'pas autorisé'; end if;
+  if r = 'eleve' and p_kind = 'retour' then raise exception 'pas autorisé'; end if;
+  if p_kind = 'repas' and not l.repas_ok then raise exception 'repas non partagés'; end if;
+  if r = 'eleve' and not coalesce((l.opts->>'voir')::boolean, true) and p_kind in ('debut', 'serie') then return 0; end if;
+  if octet_length(coalesce(p_data, 'null')::text) > 50000 then raise exception 'trop gros'; end if;
+  if (select count(*) from tf_coach_events where lien = p_lien and created_at > now() - interval '1 day') >= 600 then raise exception 'trop d''envois aujourd''hui'; end if;
+  insert into tf_coach_events(lien, par, role, kind, data) values (p_lien, auth.uid(), r, p_kind, coalesce(p_data, '{}'::jsonb)) returning id into i;
+  return i;
+end $$;
+
+-- Lire les événements d'un lien depuis un numéro (séance en direct, échanges)
+create or replace function public.tf_coach_events_get(p_lien uuid, p_after bigint) returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(e order by e.id), '[]'::json) from (
+    select e.id, e.role, e.kind, e.data, e.created_at from tf_coach_events e join tf_coach_liens l on l.id = e.lien
+    where e.lien = p_lien and e.id > coalesce(p_after, 0) and not l.revoque and (l.coach = auth.uid() or l.eleve = auth.uid())
+    order by e.id desc limit 300) e;
+$$;
+
+revoke all on function public.tf_coach_clean(text) from public, anon, authenticated;
+revoke all on function public.tf_coach_prog_save(uuid, jsonb), public.tf_coach_prog_archive(uuid), public.tf_coach_code(uuid, jsonb, text), public.tf_coach_peek(text),
+  public.tf_coach_join(text, text), public.tf_coach_mes_coachs(), public.tf_coach_tableau(timestamptz), public.tf_coach_lien_set(uuid, jsonb),
+  public.tf_coach_eleve_set(uuid, jsonb), public.tf_coach_event(uuid, text, jsonb), public.tf_coach_events_get(uuid, bigint) from public, anon;
+grant execute on function public.tf_coach_prog_save(uuid, jsonb), public.tf_coach_prog_archive(uuid), public.tf_coach_code(uuid, jsonb, text), public.tf_coach_peek(text),
+  public.tf_coach_join(text, text), public.tf_coach_mes_coachs(), public.tf_coach_tableau(timestamptz), public.tf_coach_lien_set(uuid, jsonb),
+  public.tf_coach_eleve_set(uuid, jsonb), public.tf_coach_event(uuid, text, jsonb), public.tf_coach_events_get(uuid, bigint) to authenticated;

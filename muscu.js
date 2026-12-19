@@ -900,14 +900,14 @@ function view() {
  const ps = progs(), L = logs();
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
- const has = !!(r || ps.length), tab = MV || (LIB() ? 'libre' : has ? 'seance' : 'progs');
+ const co = window.CO?.carte?.() || '', has = !!(r || ps.length || co), tab = MV || (LIB() ? 'libre' : has ? 'seance' : 'progs');
  const T = [['seance', 'Séance'], ['libre', 'Libre'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
  const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
  // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
- const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button></div>`;
- if (tab === 'seance') h = vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
+ const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button>${window.CO?.liens?.() || ''}</div>`;
+ if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -1297,7 +1297,7 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+window.MU = { exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Raccourci de l'accueil : séance du jour du programme suivi */
  card: () => { try { if (!me()) return ''; const LL = LIB(); if (LL) return `<div class="card tf-today"><div class="grow"><small>Séance libre en cours</small><b>${LL.ex.length} exercice${LL.ex.length > 1 ? 's' : ''}</b><span>${LL.ex.reduce((s, x) => s + x.sets.length, 0)} séries notées</span></div><button class="p" data-mu="golibre">Reprendre</button></div>`; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };

@@ -517,7 +517,7 @@ function vJour() {
  if (!P().targets) h += `<div class="ban" style="cursor:pointer" data-mx="sub" data-v="obj"><b>Commence par tes objectifs →</b><br>Calories et macros calculées selon ton âge, ta taille, ton poids et ton activité.</div>`;
  h += `<div class="card mx-hero"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}"/></svg>
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
-  <div class="mx-eq"><div><span>Objectif</span><b>${fmt(T.kcal)}</b></div><div><span>Mangé</span><b>${fmt(t.kcal)}</b></div><div style="border-top:.5px solid var(--bd);padding-top:4px"><span>${rem < 0 ? 'Dépassé' : 'Reste'}</span><b>${fmt(Math.abs(rem))} kcal</b></div></div></div>${bars(t, T)}</div>`;
+  <div class="mx-eq"><div><span>${T.coach ? `Objectif de ${esc(T.coach)}` : 'Objectif'}</span><b>${fmt(T.kcal)}</b></div><div><span>Mangé</span><b>${fmt(t.kcal)}</b></div><div style="border-top:.5px solid var(--bd);padding-top:4px"><span>${rem < 0 ? 'Dépassé' : 'Reste'}</span><b>${fmt(Math.abs(rem))} kcal</b></div></div></div>${bars(t, T)}</div>`;
  { const a = actOf(day), st = Math.round(num(a?.steps)), G = +(window.RG?.get?.().pas) || 8000;
   const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
@@ -650,7 +650,7 @@ function isSport(d) {
 }
 /* Jour de course (UX) : glucides en plus, +250 kcal sortie courte, +500 kcal sortie longue */
 function targetsFor(d) {
- const t = targetsBase(d), k = window.UX?.runBonus?.(d) || 0;
+ const o = window.CO?.obj?.(), b = targetsBase(d), t = o ? { ...b, kcal: o.kcal, p: o.p || b.p, coach: o.coach } : b, k = window.UX?.runBonus?.(d) || 0;
  return k ? { ...t, kcal: t.kcal + k, c: t.c + Math.round(k / 4), run: k } : t;
 }
 function targetsBase(d) {
@@ -1673,6 +1673,8 @@ window.MX = {
  /* Ajout en un geste depuis la journée type ou une idée (petit-déjeuner, collation) */
  quick: o => { const dd = dayOf(today()); undo = { d: today(), e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries.push({ id: uid(), meal: o.meal, name: o.name, grams: 100, per100: { kcal: o.kcal, p: o.p, c: o.c, f: o.f }, quick: true, src: o.src }); save(); rerender(); undoToast(`${o.name} noté · ${MN[o.meal]}`); window.FB?.go?.('set'); },
  has: src => peek(today()).entries.some(e => e.src === src),
+ /* Moyenne des n derniers jours notés (pour le coach, seulement si l'élève l'accepte) */
+ moyenne: n => { const D = Object.keys(X?.days || {}).filter(d => d < today() && (X.days[d].entries || []).length).sort().slice(-n); if (!D.length) return null; const s = D.reduce((a, d) => { const t = totals(X.days[d].entries); a.kcal += t.kcal; a.p += t.p; return a; }, { kcal: 0, p: 0 }); return { kcal: Math.round(s.kcal / D.length), p: Math.round(s.p / D.length), jours: D.length }; },
  /* Loi de Hick : les repas favoris du moment, en tête de la fiche « Ajouter » (bouton +) */
  habituels: () => { const k = mealNow(); return { k, nom: MN[k], L: sortMeals(Object.entries(X.meals || {}), k).slice(0, 3).map(([id, m]) => ({ id, name: m.name, kcal: fmt(totals(m.items).kcal) })) }; },
  useFav: id => { day = today(); useMeal(id, mealNow()); window.FB?.go?.('set'); },
