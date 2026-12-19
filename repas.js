@@ -251,9 +251,9 @@ const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['mine', 'Mes plats
 function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
 /* Semaine affichée dans Repas et Courses : celle en cours ou une des 3 suivantes, pour préparer à l'avance.
    Gardée sur l'appareil (tf_wksel) ; une semaine passée est oubliée toute seule. */
-const NWK = 4;
+const nwk = () => Math.max(4, crs().n * 2); // courses toutes les 3 ou 4 semaines : on peut choisir ses plats plus loin
 const addWk = (wk, n) => { const d = new Date(wk + 'T12:00'); d.setDate(d.getDate() + 7 * n); return ymd(d); };
-function weekKey() { const c = curWeek(); let v = ''; try { v = localStorage.getItem('tf_wksel') || ''; } catch {} return /^\d{4}-\d\d-\d\d$/.test(v) && v > c && v <= addWk(c, NWK - 1) ? v : c; }
+function weekKey() { const c = curWeek(); let v = ''; try { v = localStorage.getItem('tf_wksel') || ''; } catch {} return /^\d{4}-\d\d-\d\d$/.test(v) && v > c && v <= addWk(c, nwk() - 1) ? v : c; }
 function setWeek(wk) { try { wk && wk !== curWeek() ? localStorage.setItem('tf_wksel', wk) : localStorage.removeItem('tf_wksel'); } catch {} }
 const wkOff = wk => Math.round((new Date(wk + 'T12:00') - new Date(curWeek() + 'T12:00')) / 6048e5);
 /* « Cette semaine » = la semaine du jour (le week-end, on est déjà sur la suivante) */
@@ -261,8 +261,65 @@ function wkNom(wk) { const t = new Date(), w = t.getDay(); t.setDate(t.getDate()
 function wkDates(wk) { const a = new Date(wk + 'T12:00'), b = new Date(a); b.setDate(b.getDate() + 4); const m = x => x.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`; }
 function weekSel(where) {
  const c = curWeek(), sel = weekKey();
- return `<div class="tf-wsel" role="group" aria-label="Choisir la semaine${where === 'courses' ? ' de la liste' : ''}" data-noelastic>${Array.from({ length: NWK }, (_, i) => { const wk = addWk(c, i), on = wk === sel, n = (S().mxmp?.[wk]?.d || []).filter(byId).length, nom = wkNom(wk);
+ return `<div class="tf-wsel" role="group" aria-label="Choisir la semaine${where === 'courses' ? ' de la liste' : ''}" data-noelastic>${Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i), on = wk === sel, n = (S().mxmp?.[wk]?.d || []).filter(byId).length, nom = wkNom(wk);
   return `<button data-rp="wk" data-v="${wk}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${nom}, du ${wkDates(wk)}${n ? `, ${n} plat${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}` : ''}"><b>${nom}</b><small>${wkDates(wk)}</small>${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</button>`; }).join('')}</div>`;
+}
+/* ---------- Jour et rythme des courses ----------
+   mxcrs = { j: jour (0 dimanche … 6 samedi), n: 1 à 4 semaines, a: date d'un jour de courses (ymd, fixe le rythme) } — réglage du foyer.
+   Sans réglage ou chaque semaine : une liste par semaine, comme avant. Toutes les 2 à 4 semaines : une seule liste pour toutes les
+   semaines dont le jour de cuisine tombe entre deux courses. Les coches et retraits sont rangés sous le premier lundi de la période. */
+const JS7 = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const dnum = v => Math.round(new Date(v + 'T12:00') / 864e5);
+const addD = (v, n) => { const d = new Date(v + 'T12:00'); d.setDate(d.getDate() + n); return ymd(d); };
+function crs() { const c = S().mxcrs || {}, j = +c.j, n = +c.n; const ok = Number.isInteger(j) && j >= 0 && j <= 6 && c.j !== undefined && c.j !== null && c.j !== '';
+ return { set: ok, j: ok ? j : null, n: [1, 2, 3, 4].includes(n) ? n : 1, a: /^\d{4}-\d\d-\d\d$/.test(c.a || '') ? c.a : null }; }
+const prepJ = () => window.RG?.get?.().prep === 'sam' ? 6 : 0;
+const cookDay = wk => addD(wk, prepJ() === 6 ? -2 : -1);
+// date des courses qui servent à cuisiner ce jour-là (la dernière avant, ou le jour même)
+function tripOf(day) { const c = crs(); if (!c.set || c.n < 2) return null; const a = c.a || ancre(c.j); const L = 7 * c.n, k = Math.floor((dnum(day) - dnum(a)) / L); return addD(a, k * L); }
+// prochain jour j à partir d'aujourd'hui (aujourd'hui compris)
+function ancre(j) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + ((j - d.getDay() + 7) % 7)); return ymd(d); }
+/* Période de courses d'une semaine : { key: 1er lundi, weeks: [lundis], t: date des courses } */
+function periode(wk) {
+ const T = tripOf(cookDay(wk)); if (!T) return { key: wk, weeks: [wk], t: null };
+ const weeks = []; for (let i = -4; i <= 4; i++) { const w = addWk(wk, i); if (tripOf(cookDay(w)) === T) weeks.push(w); }
+ return { key: weeks[0], weeks, t: T };
+}
+const jourCourt = v => new Date(v + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(/^./, c => c.toUpperCase());
+const er = t => t.replace(/(^|\s)1 (?=[a-zé])/g, '$11er '); // « 1er janvier »
+const jourLong = v => er(new Date(v + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
+const rythme = c => c.n === 1 ? `chaque ${JS7[c.j]}` : `le ${JS7[c.j]}, toutes les ${c.n} semaines`;
+function perDates(pr) { const a = new Date(pr.weeks[0] + 'T12:00'), b = new Date(addD(pr.weeks[pr.weeks.length - 1], 4) + 'T12:00'), m = x => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); return er(`du ${m(a)} au ${m(b)}`); }
+/* Sélecteur des courses quand on les fait toutes les 2 à 4 semaines : la période en cours et la suivante */
+function tripSel() {
+ const p0 = periode(curWeek()), p1 = periode(addWk(p0.weeks[p0.weeks.length - 1], 1)), sel = periode(weekKey()).key;
+ return `<div class="tf-wsel tf-tsel" role="group" aria-label="Choisir les courses" data-noelastic>${[p0, p1].map((pr, i) => { const on = pr.key === sel, n = pr.weeks.reduce((a, w) => a + (S().mxmp?.[w]?.d || []).filter(byId).length, 0), nom = i ? 'Les suivantes' : dnum(pr.t) < dnum(ymd(new Date())) ? 'En cours' : 'Prochaines';
+  return `<button data-rp="wk" data-v="${i ? pr.key : curWeek()}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="Courses ${nom.toLowerCase()} : ${jourLong(pr.t)}, plats ${perDates(pr)}${n ? `, ${n} plat${n > 1 ? 's' : ''}` : ''}"><b>${nom} · ${jourCourt(pr.t)}</b><small>Plats ${perDates(pr)}</small>${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</button>`; }).join('')}</div>`;
+}
+/* Feuille de réglage : jour, rythme, et (toutes les 2+ semaines) la date des prochaines courses */
+let CRS = null;
+function openCrs() {
+ const c = crs(), td = ymd(new Date()), j = c.set ? c.j : 6; let a = ancre(j);
+ if (c.set && c.n > 1) { const t = tripOf(td); a = t === td ? t : addD(t, 7 * c.n); }
+ CRS = { j, n: c.n, a };
+ lastFocus = document.activeElement;
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-crs" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
+ crsSheet(); $('#rpm [data-rp=close]')?.focus();
+}
+function crsSheet() {
+ const s = $('#rpm .sheet'); if (!s || !CRS) return;
+ const { j, n } = CRS, prochs = Array.from({ length: n }, (_, i) => addD(ancre(j), 7 * i));
+ if (!prochs.includes(CRS.a)) CRS.a = prochs[0];
+ const fin = addD(CRS.a, 7 * n - 1);
+ s.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="rpmt" style="margin:0">Mes courses</h3><button class="s" data-rp="close">Fermer</button></div>
+ <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ta liste suit ton rythme : elle contient tout ce qu’il faut jusqu’aux courses suivantes.</p>
+ <p class="tf-lab">Je fais mes courses le</p>
+ <div class="chips tf-crsj" style="flex-wrap:wrap" role="group" aria-label="Jour des courses">${[1, 2, 3, 4, 5, 6, 0].map(d => `<button data-rp="crsj" data-v="${d}" class="${j === d ? 'on' : ''}" aria-pressed="${j === d}" aria-label="${JS7[d]}">${JS7[d].slice(0, 3).replace(/^./, c => c.toUpperCase())}</button>`).join('')}</div>
+ <p class="tf-lab">À quel rythme ?</p>
+ <div class="seg tf-crsn" role="group" aria-label="Rythme des courses">${[[1, 'Chaque semaine'], [2, '2 sem.'], [3, '3 sem.'], [4, '4 sem.']].map(([v, l]) => `<button data-rp="crsn" data-v="${v}" class="${n === v ? 'on' : ''}" aria-pressed="${n === v}"${v > 1 ? ` aria-label="Toutes les ${v} semaines"` : ''}>${l}</button>`).join('')}</div>
+ ${n > 1 ? `<p class="tf-lab">Prochaines courses</p><div class="chips" style="flex-wrap:wrap" role="group" aria-label="Date des prochaines courses">${prochs.map(d => `<button data-rp="crsa" data-v="${d}" class="${CRS.a === d ? 'on' : ''}" aria-pressed="${CRS.a === d}">${jourCourt(d)}</button>`).join('')}</div>` : ''}
+ <div class="tf-crsr" role="status">${n > 1 ? `Une seule liste pour ${n} semaines de plats : tes courses du ${jourLong(CRS.a)} couvrent tout jusqu’au ${jourLong(fin)}.` : `Une liste par semaine, à faire chaque ${JS7[j]}.`}${n > 1 ? `<small>La viande et le poisson des semaines suivantes sont signalés « à congeler ».</small>` : ''}</div>
+ <div class="tf-trib"><button class="p big" data-rp="crsok">Enregistrer</button>${crs().set ? `<button class="tf-implnk" data-rp="crsdel">Ne plus suivre de jour</button>` : ''}</div>`;
 }
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : [];
@@ -342,10 +399,16 @@ function besoinPetits(pl) {
  return tot;
 }
 /* À acheter = besoin − ce qui est déjà au placard */
-function needs(pl) {
+function needs(pl, tot = besoin(pl)) {
  const st = stock();
- return Object.entries(besoin(pl)).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([, g]) => g > 0.5)
+ return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([, g]) => g > 0.5)
   .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
+}
+/* Besoin de toute une période de courses (plusieurs semaines), et ce qui sert après la 1re semaine (viande et poisson à congeler) */
+function besoinPer(pr) {
+ const tot = {}, apres = {};
+ pr.weeks.forEach((w, i) => { for (const [n, g] of Object.entries(besoin(plan(w)))) { tot[n] = (tot[n] || 0) + g; if (i) apres[n] = (apres[n] || 0) + g; } });
+ return { tot, apres };
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
@@ -363,11 +426,12 @@ function qty(n, g) {
  return (g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} kg` : `${Math.ceil(g / 10) * 10} g`) + piece(n, g);
 }
 function liste(w) {
- const pl = plan(w), chk = S().mxlc?.[pl.wk] || {};
- const nope = S().mxlx?.[pl.wk] || {}; // articles des plats retirés de la liste cette semaine (glisser ou croix)
- const auto = needs(pl).filter(x => !nope[x.k]).map(x => ({ ...x, ok: !!chk[x.k] }));
+ const pr = periode(w || weekKey()), pl = plan(pr.key), chk = S().mxlc?.[pr.key] || {};
+ const nope = S().mxlx?.[pr.key] || {}; // articles des plats retirés de la liste cette semaine (glisser ou croix)
+ const bp = pr.weeks.length > 1 ? besoinPer(pr) : null, FZ = /Boucherie|Poissonnerie/;
+ const auto = needs(pl, bp?.tot).filter(x => !nope[x.k]).map(x => { const n = x.n.replace(/ halal$/, ''), ap = bp && FZ.test(x.r) ? Math.min(x.g, bp.apres[n] || 0) : 0; return { ...x, ok: !!chk[x.k], ...(ap > 0.5 ? { fz: ap >= x.g - 0.5 ? 'Pour les semaines suivantes : à congeler en rentrant' : `Dont ${qty(n, ap)} pour les semaines suivantes : à congeler` } : {}) }; });
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
- return { pl, chk, items: [...auto, ...man] };
+ return { pl, pr, chk, items: [...auto, ...man] };
 }
 const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r}\n${L.map(x => `- ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
@@ -375,7 +439,7 @@ const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r &
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
  cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
- plus: '<path d="M12 5v14M5 12h14"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+ plus: '<path d="M12 5v14M5 12h14"/>', cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
  dice: '<rect x="4" y="4" width="16" height="16" rx="3.5"/><circle cx="9" cy="9" r="1.1" fill="currentColor"/><circle cx="15" cy="15" r="1.1" fill="currentColor"/><circle cx="15" cy="9" r="1.1" fill="currentColor"/><circle cx="9" cy="15" r="1.1" fill="currentColor"/>',
  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/>', share: '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
@@ -414,7 +478,7 @@ function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
  const d0 = new Date(pl.wk + 'T12:00'), fin = new Date(d0); fin.setDate(fin.getDate() + 4);
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
- let h = `${weekSel('repas')}<h2>${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${etapes(pl)}`;
+ let h = `${weekSel('repas')}<h2>${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${(pr => pr.t ? `<p class="mut tf-wfor">Dans tes courses du ${jourLong(pr.t)}, prévues pour ${pr.weeks.length} semaine${pr.weeks.length > 1 ? 's' : ''}</p>` : '')(periode(pl.wk))}${etapes(pl)}`;
  if (!pl.d.length) {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
   <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button></div>${addCard()}`;
@@ -509,12 +573,14 @@ function courses() {
  let h = `<div class="seg tf-cv" role="tablist" aria-label="Courses"><button role="tab" data-rp="cv" data-v="liste" class="${CV === 'liste' ? 'on' : ''}" aria-selected="${CV === 'liste'}">${svg(IC.cart, 17)} Liste${rest ? ` · ${rest}` : ''}</button><button role="tab" data-rp="cv" data-v="placard" class="${CV === 'placard' ? 'on' : ''}" aria-selected="${CV === 'placard'}">${svg(IC.box, 17)} Placard${nst ? ` · ${nst}` : ''}</button><button role="tab" data-rp="cv" data-v="drive" class="${CV === 'drive' ? 'on' : ''}" aria-selected="${CV === 'drive'}">${svg(IC.scan, 17)} Mon drive</button></div>`;
  if (CV === 'placard') return h + placard();
  if (CV === 'drive') return h + (window.DR?.view?.() || '');
- h += weekSel('courses') + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`;
+ const c = crs(), pr = periode(weekKey());
+ h += (pr.t ? tripSel() : weekSel('courses')) + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`
+  + `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
  if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
+ else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
   h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
@@ -810,7 +876,7 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+function closePick() { ADD = null; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, who: pl.who, ...ch }); }
@@ -824,6 +890,12 @@ document.addEventListener('click', async e => {
  else if (a === 'addx') { if (ADD === 'pick') { ADD = null; sheet(); $('#rpm [data-rp=addplat]')?.focus(); } else closePick(); }
  else if (a === 'etape') { const v = +b.dataset.v, pl = plan(); if (!v || !pl.d.length) { openPick(); return; } if (v === 3 && pl.d.every(id => pl.k.includes(id))) return; m?.setMany?.({ [`mxet.${pl.wk}`]: v }); }
  else if (a === 'close') closePick();
+ else if (a === 'crs') openCrs();
+ else if (a === 'crsj') { CRS.j = +b.dataset.v; CRS.a = ancre(CRS.j); crsSheet(); $(`#rpm [data-rp=crsj][data-v="${CRS.j}"]`)?.focus(); }
+ else if (a === 'crsn') { CRS.n = +b.dataset.v; crsSheet(); $(`#rpm [data-rp=crsn][data-v="${CRS.n}"]`)?.focus(); }
+ else if (a === 'crsa') { CRS.a = b.dataset.v; crsSheet(); $(`#rpm [data-rp=crsa][data-v="${CRS.a}"]`)?.focus(); }
+ else if (a === 'crsok') { const v = { j: CRS.j, n: CRS.n, a: CRS.a }, avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': v.j, 'mxcrs.n': v.n, 'mxcrs.a': v.a }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.(`Courses ${rythme(crs())}`, { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); window.RG?.reminders?.(); m?.rerender?.(); } }); }
+ else if (a === 'crsdel') { const avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': undefined, 'mxcrs.n': undefined, 'mxcrs.a': undefined }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.('Une liste par semaine, comme avant', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); m?.rerender?.(); } }); }
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
@@ -891,7 +963,7 @@ document.addEventListener('click', async e => {
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
  else if (a === 'mic') micro(b.dataset.t);
- else if (a === 'delauto') { const k = b.dataset.k, wk = plan().wk; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
+ else if (a === 'delauto') { const k = b.dataset.k, wk = periode(weekKey()).key; m?.setMany?.({ [`mxlx.${wk}.${k}`]: 1 }); m?.toast?.(`Retiré de la liste : ${b.dataset.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxlx.${wk}.${k}`]: undefined }) }); }
  else if (a === 'del') { const id = b.dataset.id, was = S().mxl?.[id]; m?.setMany?.({ [`mxl.${id}`]: undefined }); if (was) m?.toast?.(`Retiré de la liste : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxl.${id}`]: was }) }); }
  else if (a === 'unadd') { m?.setMany?.({ [`mxl.${b.dataset.id}`]: undefined }); document.getElementById('tfhave')?.remove(); m?.toast?.('Retiré de la liste'); }
  else if (a === 'share') { const t = 'Liste de courses\n\n' + (texte(liste().items) || 'Rien à acheter pour l’instant.'); if (navigator.share) { try { await navigator.share({ title: 'Liste de courses', text: t }); } catch (e) { if (e?.name !== 'AbortError') shareSheet(t); } } else shareSheet(t); }
@@ -909,7 +981,7 @@ document.addEventListener('change', async e => {
   catch (er) { if (!IMP) return; IMP.ocr = ''; IMP.msg = 'Lecture de la photo impossible pour le moment. Vérifie ta connexion et réessaie.'; console.error(er); return sheetImp(); }
  }
  const b = e.target.closest('[data-rp=chk]'); if (!b) return;
- MM()?.setMany?.({ [`mxlc.${plan().wk}.${b.dataset.k}`]: b.checked ? 1 : undefined });
+ MM()?.setMany?.({ [`mxlc.${periode(weekKey()).key}.${b.dataset.k}`]: b.checked ? 1 : undefined });
 });
 document.addEventListener('keydown', e => {
  if (e.target.id === 'rpis') { if (e.key === 'Enter') { e.preventDefault(); if (ISUG.length && NEW?.q?.trim()) iPick(0); return; } if (e.key === 'ArrowDown') { e.preventDefault(); $('#rpis-0')?.focus(); return; } if (e.key === 'Escape' && NEW?.q) { e.preventDefault(); e.stopPropagation(); NEW.q = ''; e.target.value = ''; $('#rpisl').innerHTML = ''; return; } }
@@ -936,7 +1008,7 @@ function ranger() {
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
- o[`mxlc.${pl.wk}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
+ o[`mxlc.${periode(weekKey()).key}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
 }
 /* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
 function cuisiner(id) {
@@ -1320,5 +1392,5 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { importSemaine, shareWeek, decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { crs, periode, tripOf, openCrs, rythme, importSemaine, shareWeek, decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => { const d = byId(id); return d?.mine ? (S().mxpl?.[d.mine]?.et || []) : ETAPES[id] || []; }, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
