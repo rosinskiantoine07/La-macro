@@ -168,12 +168,31 @@ function quick() {
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
- openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">${esc(n)}</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">
+ const pid = me(), mz = window.MASC && pid ? `<div class="ux-mme">${MASC.img(pid, 76)}<button class="s" data-ux="masc">Changer de mascotte</button></div>` : '';
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">${esc(n)}</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${mz}<div class="ux-list">
  ${row(IC.prog, 'Progrès', 'Poids, calories, mensurations', 'mprog')}
  ${row(IC.obj, 'Objectifs et portions', 'Calories, protéines, jours de sport', 'mobj')}
  ${row(IC.reg, 'Réglages', 'Thème, rappels, accessibilité, données', 'mreg')}
  ${row(IC.user, 'Changer de profil', 'Chaque personne du foyer a le sien', 'mwho')}</div>`);
 }
+
+/* ---------- Ma mascotte : mascotte, couleur, accessoire (mxp.<id>.masc) ---------- */
+let MS = null;
+function mascHTML() {
+ const A = window.MASC, o = { m: MS.m, fond: MS.fond, acc: MS.acc }, F = Object.entries(A.FONDS);
+ const NF = { menthe: 'Menthe', peche: 'Pêche', ciel: 'Ciel', soleil: 'Soleil', lilas: 'Lilas', sable: 'Sable' };
+ const accOf = m => MS.acc === undefined ? (A.M[m].acc || 'non') : MS.acc;
+ const items = MS.tab === 'm' ? A.IDS.map(m => [m, A.M[m].nom, { ...o, m }, MS.m === m])
+  : MS.tab === 'f' ? F.map(([k, c]) => [c, NF[k], { ...o, fond: c }, MS.fond === c])
+  : A.ACCS.map(([k, l]) => [k, l, { ...o, acc: k }, accOf(MS.m) === k]);
+ return `<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ma mascotte</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+ <div class="ux-mprev">${A.icon(o, 132)}<p class="sr" aria-live="polite">${esc(A.M[MS.m].nom)}</p><button class="s" data-ux="mhas">Au hasard</button></div>
+ <div class="seg" role="group" aria-label="Réglage">${[['m', 'Mascotte'], ['f', 'Couleur'], ['a', 'Accessoire']].map(([k, l]) => `<button data-ux="mtab" data-v="${k}" class="${MS.tab === k ? 'on' : ''}" aria-pressed="${MS.tab === k}">${l}</button>`).join('')}</div>
+ <div class="ux-mgrid">${items.map(([v, l, oo, on]) => `<button class="ux-mi${on ? ' on' : ''}" data-ux="mset" data-v="${esc(v)}" aria-pressed="${on}">${A.icon(oo, 64)}<span>${esc(l)}</span></button>`).join('')}</div>
+ <button class="p big" data-ux="mok">C’est ma mascotte</button>`;
+}
+function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; $('#uxs').innerHTML = mascHTML(); }
+const mascDraw = () => { $('#uxs').innerHTML = mascHTML(); };
 
 /* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */
 let CK = null, WL = null, TM = null;
@@ -290,6 +309,11 @@ document.addEventListener('click', e => {
   case 'mobj': closeSheet(); MM()?.go?.('obj'); break;
   case 'mreg': closeSheet(); MM()?.go?.('reglages'); break;
   case 'mwho': closeSheet(); window.MX?.switchProfile?.(); break;
+  case 'masc': masc(); $('#uxs [data-ux="mok"]')?.focus?.(); break;
+  case 'mtab': if (MS) { MS.tab = b.dataset.v; mascDraw(); $(`#uxs [data-ux="mtab"][data-v="${MS.tab}"]`)?.focus?.(); } break;
+  case 'mset': if (MS) { const v = b.dataset.v; if (MS.tab === 'm') MS.m = v; else if (MS.tab === 'f') MS.fond = v; else MS.acc = v; mascDraw(); $(`#uxs [data-ux="mset"][data-v="${CSS.escape(v)}"]`)?.focus?.(); } break;
+  case 'mhas': if (MS) { const A = window.MASC, pk = l => l[Math.floor(Math.random() * l.length)]; MS.m = pk(A.IDS); MS.fond = pk(Object.values(A.FONDS)); MS.acc = undefined; mascDraw(); $('#uxs [data-ux="mhas"]')?.focus?.(); } break;
+  case 'mok': if (MS && id) { const v = { m: MS.m, fond: MS.fond }; if (MS.acc !== undefined) v.acc = MS.acc; MM()?.setMany?.({ [`mxp.${id}.masc`]: v }); MS = null; closeSheet(); MM()?.toast?.('C’est ta mascotte'); MM()?.rerender?.(); window.FB?.go?.('done'); } break;
   case 'kclose': closeCook(); break;
   case 'kdone': { const ids = CK?.plan ? CK.ids : null; closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
   case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;

@@ -1523,3 +1523,17 @@ input[type=checkbox].mx-sw:checked{background:#34C759;border-color:#34C759}input
 .tf-nosb.on{border-color:#D2475F;color:#B5354C}.tf-nosb.on svg{fill:currentColor}
 html.th-dark .tf-nosb.on,html:not(.th-light) .tf-nosb.on{color:#F07D92}
 @media (max-width:360px){.tf-gday,.tf-plan .tf-ghead{grid-template-columns:36px 1fr 1fr}}
+/* Mascottes : photo de profil (mascottes.js) */
+.tf-masc{display:block;flex-shrink:0;border-radius:50%}
+.lm-who:has(.tf-masc)::before{display:none}
+.lm-who:has(.tf-masc){padding-left:4px}
+.oi.tf-mo{background:none;width:auto;height:auto;padding:0}
+.tf-mck{color:var(--pri);display:inline-flex;align-self:center}
+.ux-mme{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.ux-mprev{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 14px}
+.ux-mprev .tf-masc{box-shadow:0 10px 28px rgba(23,33,28,.14)}
+.ux-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.ux-mi{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 0;min-height:44px;font-size:var(--t-s,.85rem);font-weight:600;color:var(--txt)}
+.ux-mi .tf-masc{outline:3px solid transparent;outline-offset:2px}
+.ux-mi.on .tf-masc{outline-color:var(--pri)}
+@media (prefers-reduced-motion:no-preference){html:not(.no-motion) .ux-mi:active .tf-masc{transform:scale(.94);transition:transform .12s}}
