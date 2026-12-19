@@ -5,7 +5,7 @@
    - « Restaurer mes achats », gestion de l'abonnement, codes d'offre Apple (cadeaux, influenceurs).
    - Tant que RC_KEY est vide, rien n'est bloqué : l'app reste entièrement gratuite.
    Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
-     tf_solo_mois 7,49 €, tf_solo_an 62,99 €, tf_famille_mois 10,99 €, tf_famille_an 91,99 € (Partage familial sur Famille),
+     tf_solo_mois 9,99 €, tf_solo_an 62,99 €, tf_famille_mois 13,99 €, tf_famille_an 91,99 € (mois relevé par Antoine le 19/12/2026) (Partage familial sur Famille),
      année ≈ −30 % (proposé le 14/12/2026 pour garder de la marge : −20 % au lancement, codes influenceurs plus forts).
      Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
@@ -14,7 +14,12 @@
    Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
      (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 19,99 / 179,99 € (jusqu'à 10 élèves),
      tf_coach30_{mois,an} 39,99 / 359,99 € (11 à 30), tf_coachx_{mois,an} 69,99 / 629,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
-   RevenueCat : droit d'accès « plus », offre « default » avec ces 4 produits.
+   Prix fidélité au mois (idée d'Antoine, 18/12/2026) : tf_solo_mois_f6 8,49 € et tf_solo_mois_f12 6,99 €,
+     tf_famille_mois_f6 11,99 € et tf_famille_mois_f12 9,99 €, au même niveau d'abonnement plus bas dans le groupe.
+     Apple ne baisse pas le prix tout seul selon l'ancienneté : après 6 mois puis 1 an d'abonnement continu, l'app propose
+     « Passer à mon prix fidélité » (un geste + Face ID) ; c'est un passage à une formule moins chère, appliqué au prochain renouvellement.
+     Ces produits ne sont jamais montrés aux nouveaux abonnés.
+   RevenueCat : droit d'accès « plus », offre « default » avec ces produits.
    Après l'essai, gratuit (Antoine, 14/12 puis 16/12/2026) : 1 profil, journal des calories AVEC scan, « Ta journée » simple,
    3 plats par semaine (jours fixes), liste de courses simple avec dictée (sans commande drive), muscu libre + programme débutant 2 jours
    (créé avec deb:1, sa séance guidée reste ouverte), 1 routine d'étirements,
@@ -41,7 +46,9 @@ const LIMITS = { plats: 3 };
 const ESSAI_J = 14;
 const WHY = { plats: 'En gratuit, tu choisis 3 plats par semaine.', coach: 'Le coach complet (bilan du dimanche, objectifs ajustés chaque semaine) fait partie de Toque & Forme+.', muscle: 'La séance par muscle fait partie de Toque & Forme+. La muscu libre reste gratuite.', etir: 'Tous les étirements guidés font partie de Toque & Forme+. La routine « Tout le corps » reste gratuite.', platjour: 'Choisir ton plat préparé le jour même fait partie de Toque & Forme+. En gratuit, les plats suivent des jours fixes.', plaisir: 'Les repas plaisir du week-end font partie de Toque & Forme+.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Ce programme fait partie de Toque & Forme+. Le programme débutant 2 jours et la muscu libre restent gratuits.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
 
-let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '' };
+let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '', ent: null };
+/* Prix fidélité : [mois d'abonnement continu, suffixe du produit] */
+const FID = [[6, 'f6'], [12, 'f12']];
 
 async function init() {
  const n = N(); if (!n?.store || !RC_KEY) return;
@@ -49,8 +56,17 @@ async function init() {
  if (!(await n.store.configure(RC_KEY, null))) return;
  ST.off = await n.store.offering(); refresh(await n.store.info());
 }
-function refresh(info) { ST.premium = !!info?.entitlements?.active?.plus; MM()?.rerender?.(); }
+function refresh(info) { ST.ent = info?.entitlements?.active?.plus || null; ST.premium = !!ST.ent; MM()?.rerender?.(); }
 const pkgOf = (plan, per) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_${per === 'an' ? 'an' : 'mois'}`);
+const fidPkg = (plan, suf) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_mois_${suf}`);
+/* Abonné au mois depuis assez longtemps pour un prix fidélité plus bas que le sien : { pk, mois } ou null */
+function fidDue() {
+ const e = ST.ent; if (!e?.productIdentifier || !e.originalPurchaseDate) return null;
+ const m = /^tf_(solo|famille)_mois(?:_(f\d+))?$/.exec(e.productIdentifier); if (!m) return null;
+ const mois = (Date.now() - new Date(e.originalPurchaseDate)) / (30.44 * 864e5), cur = FID.findIndex(f => f[1] === m[2]);
+ let best = null; FID.forEach(([n, suf], i) => { if (i > cur && mois >= n) { const pk = fidPkg(m[1], suf); if (pk) best = { pk, mois: n }; } });
+ return best;
+}
 const enabled = () => !!(RC_KEY && N()?.store?.ready && ST.off);
 /* Essai de 14 jours dans l'app, sans carte : démarre au premier lancement une fois l'abonnement branché, date gardée dans le foyer */
 function essaiJours() {
@@ -68,6 +84,8 @@ function histo(pts) { const c = since(); if (!c) return pts; const f = pts.filte
 
 /* Carte d'accès depuis Objectifs */
 function card() {
+ const fd = fidDue();
+ if (fd) return `<div class="card tf-plus-c tf-fid"><b>Ton prix fidélité est prêt</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci d’être là depuis ${fd.mois === 12 ? '1 an' : fd.mois + ' mois'} ! Passe à ${esc(fd.pk.product.priceString)} par mois. Le nouveau prix s’applique à ton prochain renouvellement.</p><button class="p big" data-ab="fid">Passer à ${esc(fd.pk.product.priceString)} par mois</button></div>`;
  if (ST.premium) return `<div class="card tf-plus-c"><b>Toque & Forme+ actif</b><p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Merci ! Tu peux gérer ou résilier ton abonnement à tout moment dans les réglages de ton compte Apple.</p><button class="big" data-ab="manage">Gérer mon abonnement</button></div>`;
  const j = RC_KEY ? essaiJours() : 0;
  return `<button class="card tf-plus-c tf-plus-btn" data-ab="open"><b>Toque & Forme+</b><span class="mut">${j ? `Essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app.` : 'Scan, plats illimités, plan de cuisson, tous les programmes.'}</span></button>`;
@@ -91,6 +109,10 @@ function lance(pr) {
  const duree = u === 'an' ? (n === 1 ? 'la 1re année' : `les ${n} premières années`) : u === 'mois' ? (n === 1 ? 'le 1er mois' : `les ${n} premiers mois`) : `${n} ${u}${n > 1 ? 's' : ''}`;
  return { pct: Math.floor((1 - ip.price / pr.price) * 100), prix: ip.priceString, duree };
 }
+function fidLine(k) {
+ const L = FID.map(([n, suf]) => [n, fidPkg(k, suf)?.product]).filter(x => x[1]); if (!L.length) return '';
+ return `<span class="tf-abpl-f">Plus tu restes, moins tu paies : ${L.map(([n, p]) => `${esc(p.priceString)} après ${n === 12 ? '1 an' : n + ' mois'}`).join(', ')}</span>`;
+}
 function planCard(k, l, d) {
  const c = calc(k); if (!c) return '';
  const on = ST.plan === k, an = ST.per === 'an', pr = an ? c.a : c.m;
@@ -99,7 +121,7 @@ function planCard(k, l, d) {
   <span class="tf-abpl-n">${l}</span><span class="tf-abpl-d">${d}</span>
   <span class="tf-abpl-p">${an ? `<s aria-label="au lieu de ${esc(money(c.m.price, c.cur))} au mois">${esc(money(c.m.price, c.cur))}</s> ` : ''}<b>${esc(money(an ? c.an12 : c.m.price, c.cur))}</b><small> /mois</small></span>
   ${an ? `<span class="tf-abpl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-abpl-e tf-abpl-e2">Sans engagement, arrête quand tu veux</span>`}
-  ${lance(pr) ? `<span class="tf-abpl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
+  ${!an ? fidLine(k) : ''}${lance(pr) ? `<span class="tf-abpl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
 }
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
@@ -140,6 +162,7 @@ document.addEventListener('click', async e => {
  else if (a === 'qui') { ST.plan = b.dataset.v === 'coach' ? 'coach10' : 'solo'; sheet(); }
  else if (a === 'per') { ST.per = b.dataset.v; sheet(); }
  else if (a === 'manage') n?.store?.manage();
+ else if (a === 'fid') { const fd = fidDue(); if (!fd || ST.busy) return; ST.busy = true; try { const i = await n.store.buy(fd.pk); refresh(i); m?.toast?.('C’est fait : ton prix fidélité s’applique au prochain renouvellement'); } catch (er) { if (!er?.userCancelled && !/cancel/i.test(er?.message || '')) m?.toast?.('Changement non abouti : rien n’a changé'); } ST.busy = false; }
  else if (a === 'redeem') n?.store?.redeem();
  else if (a === 'restore') { try { const i = await n.store.restore(); refresh(i); m?.toast?.(ST.premium ? 'Abonnement restauré' : 'Aucun abonnement trouvé pour ce compte Apple'); if (ST.premium) close(); } catch (er) { m?.toast?.('Restauration impossible pour le moment'); } }
  else if (a === 'buy') {
