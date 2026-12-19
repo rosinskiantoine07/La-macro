@@ -1220,3 +1220,7 @@ html.bl-open{overflow:hidden}
 .pt-ol{padding-left:20px;margin:0 0 10px}.pt-ol li{margin:4px 0}
 .mu-lobj{display:block;color:var(--acc,#2F6B4F);font-size:var(--t-s);margin-top:2px}
 .tf-shwk{margin:-4px 0 12px}
+/* Régimes : vegan, glucides maîtrisés (diabète) */
+.tf-regb{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.tf-regb i{font-style:normal;font-size:var(--t-xs);font-weight:600;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
+.tf-reginfo{margin:8px 2px 0;font-size:var(--t-s);color:var(--mut);line-height:1.35}

@@ -214,7 +214,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('idée de collation pour le journal', r.idee?.meal === 's' && r.idee.kcal > 0, JSON.stringify(r.idee));
   check('choisis pour la semaine : ingrédients dans la liste', r.liste0 === 0 && r.liste.some(x => /Skyr/.test(x)) && r.liste.some(x => /Houmous/.test(x)), r.liste.join(' | ') + JSON.stringify(r.dbg));
   check('choisis pour la semaine : cochés dans Repas (onglet petit-déj)', r.card === 2, r.card);
-  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt|cottage/i.test(r.julie || 'x'), r.julie);
+  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt(?!s? au soja)|cottage/i.test(r.julie || 'x'), r.julie);
   check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
@@ -888,6 +888,36 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('code inconnu : message clair', s2.introuvable);
   check('partage : aucune erreur côté réception', B.errs.length === 0, B.errs.join(' | '));
   await B.p.close(); }
+
+ console.log('Régimes : végétarien, vegan, diabète');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const o = {}, P = RP.PLATS, by = id => P.find(x => x.id === id), lis = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+   o.inconnu = P.flatMap(x => Object.keys(x.ing).filter(n => !RP.ING[n]).map(n => x.id + ':' + n));
+   o.sansEtapes = P.filter(x => !RP.etapes(x.id).length).map(x => x.id);
+   o.nb = ['vege', 'vegan', 'diab'].map(t => P.filter(x => x.tags.includes(t)).length);
+   o.veganAnimal = P.filter(x => x.tags.includes('vegan') && Object.keys(x.ing).some(n => /œuf|lait demi|fromage|feta|yaourt grec|poulet|saumon|miel/i.test(n))).map(x => x.id);
+   o.diabTrop = [...P, ...RP.PETITS].filter(x => x.tags.includes('diab') && (x.g == null || x.g > 50)).map(x => x.id);
+   o.dahl = by('dahl').tags.includes('vegan'); o.bowlFeta = by('bowl').tags.includes('vegan'); o.miel = by('mielail').tags.includes('diab'); o.frites = by('fritesbacon').tags.includes('diab');
+   o.soja = RP.PETITS.find(x => x.id === 'xchiapud').tags.join(',');
+   MM.S.mxp = { a: { name: 'Antoine', part: 1 }, b: { name: 'Léa', part: 1, nogo: ['vegan'] }, c: { name: 'Marc', part: 1, nogo: ['diabete'] } };
+   const pf = id => RP.profils().find(x => x.id === id);
+   o.gouts = RP.GOUTS.map(g => g[0]).join(',');
+   const B = (id, d) => RP.bloque(pf(id), by(d) || RP.PETITS.find(x => x.id === d) || RP.PLAISIR.find(x => x.id === d));
+   o.lea = [B('b', 'curry'), B('b', 'shakshuka'), B('b', 'chilisin'), B('b', 'xporrveg')]; o.marc = [B('c', 'chili'), B('c', 'saumonlent'), B('c', 'xporridge'), B('c', RP.PLAISIR[0].id)];
+   return o; });
+  check('chaque ingrédient des plats a ses valeurs', !r.inconnu.length, r.inconnu.join(', '));
+  check('chaque plat prêt a ses étapes', !r.sansEtapes.length, r.sansEtapes.join(', '));
+  check('au moins 20 végétariens, 10 vegan et 20 « glucides maîtrisés »', r.nb[0] >= 20 && r.nb[1] >= 10 && r.nb[2] >= 20, r.nb.join('/'));
+  check('vegan : aucun produit animal', !r.veganAnimal.length, r.veganAnimal.join(', '));
+  check('diabète : glucides connus et 50 g max', !r.diabTrop.length, r.diabTrop.join(', '));
+  check('vegan et diabète devinés depuis les ingrédients (dahl vegan, feta non, miel et frites non)', r.dahl && !r.bowlFeta && !r.miel && !r.frites);
+  check('« lait de soja sans sucre » : vegan et glucides maîtrisés', /vegan/.test(r.soja) && /diab/.test(r.soja), r.soja);
+  check('Vegan et Diabète dans les régimes de chacun', /vegan/.test(r.gouts) && /diabete/.test(r.gouts), r.gouts);
+  check('profil vegan : plats avec viande, œufs ou fromage écartés, plats végétaux proposés', r.lea.join() === 'true,true,false,false', r.lea.join());
+  check('profil diabète : plats riches en glucides écartés, repas plaisir laissé au choix', r.marc.join() === 'true,false,true,false', r.marc.join());
+  check('pas d’erreur JavaScript', !errs.length, errs.join(' | '));
+  await p.close(); }
 
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
