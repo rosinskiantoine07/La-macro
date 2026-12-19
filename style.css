@@ -25,8 +25,8 @@
  --jx:#8A3D63;        /* extra : apéro, soirée */
  --wa:#3A8DB5;        /* eau */
  --r:18px;
- --fu:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
- --fd:"Barlow Condensed",Barlow,-apple-system,sans-serif;
+ --fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ --fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
  /* Échelle de texte : 5 tailles pour le texte courant, en rem pour suivre le réglage
     « Taille du texte » de l'iPhone (Dynamic Type). --u vaut 1 px à la taille par défaut.
     Les gros chiffres grandissent aussi, mais au plus de 35 % pour ne pas casser les cartes. */
@@ -1236,3 +1236,64 @@ html.no-motion .co-dot{animation:none}
 .tf-nosb.on{border-color:#D2475F;color:#B5354C}.tf-nosb.on svg{fill:currentColor}
 html.th-dark .tf-nosb.on,html:not(.th-light) .tf-nosb.on{color:#F07D92}
 @media (max-width:360px){.tf-gday,.tf-plan .tf-ghead{grid-template-columns:36px 1fr 1fr}}
+/* Mascottes : photo de profil (mascottes.js) */
+.tf-masc{display:block;flex-shrink:0;border-radius:50%}
+.lm-who:has(.tf-masc)::before{display:none}
+.lm-who:has(.tf-masc){padding-left:4px}
+.oi.tf-mo{background:none;width:auto;height:auto;padding:0}
+.tf-mck{color:var(--pri);display:inline-flex;align-self:center}
+.ux-mme{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.ux-mprev{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 14px}
+.ux-mprev .tf-masc{box-shadow:0 10px 28px rgba(23,33,28,.14)}
+.ux-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.ux-mi{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 0;min-height:44px;font-size:var(--t-s,.85rem);font-weight:600;color:var(--txt)}
+.ux-mi .tf-masc{outline:3px solid transparent;outline-offset:2px}
+.ux-mi.on .tf-masc{outline-color:var(--pri)}
+@media (prefers-reduced-motion:no-preference){html:not(.no-motion) .ux-mi:active .tf-masc{transform:scale(.94);transition:transform .12s}}
+/* Partage de la liste : bouton visible + grille d'apps */
+.tf-shq{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:var(--fill);color:var(--pri);font-weight:600;font-size:var(--t-s)}
+.tf-shg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}.tf-shg .tf-shb{gap:8px;min-height:54px}.tf-shg .tf-shb svg{color:var(--pri)}
+/* Onglets du placard (Frigo, Congélo, Placard…) : fond plein bien visible, onglet choisi en couleur */
+.tf-zf{gap:8px}.tf-zf button{background:var(--card);color:var(--txt);font-weight:600;min-height:42px;padding:8px 15px;border:1.5px solid color-mix(in srgb,var(--pri) 35%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tf-zf button.on{background:var(--pri);color:var(--onp);border-color:var(--pri);box-shadow:0 3px 10px color-mix(in srgb,var(--pri) 35%,transparent)}
+/* Mode coach : ce qu'on peut faire */
+.co-can{margin:0 0 18px}.co-can summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px}.co-can summary::after{content:"▾";margin-left:auto;color:var(--mut)}.co-can[open] summary::after{content:"▴"}
+.co-steps{margin:8px 0 4px;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}.co-steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:10px}.co-steps li::before{content:counter(s);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s)}.co-steps small{color:var(--mut);font-size:var(--t-s)}
+
+/* Polices au choix (Réglages > Apparence) : chargées seulement si utilisées */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:500;font-display:swap;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:600;font-display:swap;src:url(fonts/dm-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:400;font-display:swap;src:url(fonts/outfit-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:500;font-display:swap;src:url(fonts/outfit-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:600;font-display:swap;src:url(fonts/outfit-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:700;font-display:swap;src:url(fonts/outfit-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+html.fo-systeme{--fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-inter{--fu:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-nunito{--fu:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-dmsans{--fu:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-outfit{--fu:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-jakarta{--fu:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.fp-barlow{font-family:Barlow,sans-serif}.fp-systeme{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.fp-inter{font-family:"Inter",sans-serif}.fp-nunito{font-family:"Nunito",sans-serif}.fp-dmsans{font-family:"DM Sans",sans-serif}.fp-outfit{font-family:"Outfit",sans-serif}.fp-jakarta{font-family:"Plus Jakarta Sans",sans-serif}
+.tf-fonts{display:grid;gap:8px}.tf-font{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:14px;background:var(--fill);border:2px solid transparent;color:var(--txt)}.tf-font.on{border-color:var(--pri);background:var(--pri2)}.tf-font b{display:block;font-size:var(--t-b)}.tf-font small{color:var(--mut);font-size:var(--t-s)}.tf-fa{font-size:26px;font-weight:700;width:44px;text-align:center;color:var(--pri)}
+/* Repas : « Changer mes plats » et « Ajouter un plat » bien visibles */
+.tf-wkh{display:flex;align-items:center;gap:10px;margin:0 0 10px}.tf-wkh h3{flex:1;margin:0;font-size:var(--t-l)}.tf-wkh h3 span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--pri2);color:var(--pri);font-size:var(--t-s);vertical-align:2px}
+.tf-chg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);font-weight:700;font-size:var(--t-s);flex:none}
+.tf-gadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:14px;border-radius:20px;border:2px dashed color-mix(in srgb,var(--pri) 55%,transparent);background:color-mix(in srgb,var(--pri2) 70%,transparent);color:var(--pri);text-align:center}.tf-gadd b{font-size:var(--t-b)}.tf-gadd small{color:var(--mut);font-size:var(--t-s);font-weight:400}
+.tf-gadd-r{min-height:0;width:100%;flex-direction:row;flex-wrap:wrap;gap:4px 8px;margin:10px 0 0;padding:12px}.tf-gadd-r small{flex-basis:100%}
+
+/* Police par défaut = celle de l’iPhone (choix d’Antoine) ; Barlow reste au choix dans Réglages */
+html.fo-barlow{--fu:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}

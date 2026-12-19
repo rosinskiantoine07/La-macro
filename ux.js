@@ -93,11 +93,11 @@ function quick() {
  const H = window.MX?.habituels?.() || { L: [] };
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
  const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
- if (has('muscu') || !buts()) plus.push(row(IC.muscu, 'Démarrer ma séance', '', 'qsport'));
+ const sport = has('muscu') || !buts() ? `<button class="big" data-ux="qsport">${svg(IC.muscu)} Démarrer ma séance</button>` : '', ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
  plus.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight'));
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
- <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>
- <details class="ux-more tf-det"><summary>Plus : courses, séance, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
+ <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>${ia || sport ? `<div class="ux-main" style="margin-top:8px">${ia}${sport}</div>` : ''}
+ <details class="ux-more tf-det"><summary>Plus : courses, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
