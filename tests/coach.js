@@ -182,7 +182,7 @@ async function fakeSupa(route) {
  const jr = (await L.textContent('#app')).replace(/\s+/g, ' ');
  await shot(L, '10-aujourdhui');
  check('Aujourd’hui : « Julie a vu ta séance » avec le mot', /Julie a vu ta séance/.test(jr) && /Bravo/.test(jr));
- check('objectif calories de Julie dans le journal', /Objectif de Julie/.test(jr) && /2 ?900/.test(jr), jr.slice(0, 300));
+ check('objectif calories de Julie dans le journal', /objectif de Julie/i.test(jr) && /2 ?900/.test(jr), jr.slice(0, 300));
  await click(L, '.co-jr [data-co=vu]'); await L.waitForTimeout(200);
  check('« Merci ! » répond au coach et range la carte', DB.events.some(e => e.kind === 'reponse') && !await L.$('.co-jr'));
 

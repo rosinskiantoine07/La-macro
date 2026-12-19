@@ -16,7 +16,7 @@
   { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Choisis <b>tes plats</b> de la semaine, autant que tu veux. Tu cuisines le dimanche, l’app répartit les repas et calcule la portion de chacun.' },
   { t: 'courses', sel: 'nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon. Coche, puis « Courses terminées » : tout part au placard.' },
   { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Réponds à <b>4 questions</b> : ton programme est prêt. Note tes charges, l’app les augmente quand tu progresses.' },
-  { t: 'jour', sel: 'header .lm-scan', h: 'Le scanner', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres, en haut de chaque écran. Le bouton rond <b>+</b> en bas ajoute un repas, un article, ton poids ou lance ta séance. Ton <b>prénom</b> en haut ouvre progrès, objectifs et réglages.', btn: 'Choisir mes plats' }
+  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment avec le bouton rond <b>+</b>. Il ajoute aussi un repas, un article, ton poids ou lance ta séance. Ton <b>prénom</b> en haut ouvre progrès, objectifs et réglages.', btn: 'Choisir mes plats' }
  ];
  const KEY = () => 'tf_tuto.' + (window.MX?.me?.() || '');
  const seen = () => { try { return !!localStorage.getItem(KEY()); } catch (e) { return true; } };

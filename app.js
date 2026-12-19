@@ -191,6 +191,7 @@ function stravaScreen() {
  const r = STRAVA_RET, ok = r.t && /^p[a-z0-9]+$/i.test(r.p || '');
  if (ok && !stDone) { stDone = true; store.setMany({ [`mxst.${r.p}`]: { t: r.t, n: r.n, at: new Date().toISOString(), bad: false } }); }
  const why = { refus: 'Tu as refusé l’accès sur Strava.', scope: 'Coche « Voir les données de tes activités » sur la page Strava.', limite: 'L’appli Strava du foyer n’accepte qu’un compte : augmente sa limite dans les réglages API de Strava.', echange: 'Strava n’a pas validé la connexion : vérifie la clé secrète et l’identifiant dans Cloudflare.' }[r.err] || 'Connexion interrompue, réessaie.';
+ if (render.last !== tab) { const a = $('#app'); a.classList.remove('tf-in'); void a.offsetWidth; a.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => a.classList.remove('tf-in'), 700); render.last = tab; }
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo" style="color:${ok ? 'var(--pri)' : '#B4372C'}">${svg(ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M6 6l12 12M18 6 6 18"/>', 48)}</div>
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
@@ -249,8 +250,13 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = (window.CO?.jourCard?.() || '') + UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); }
-  if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
+  if (tab === 'jour' && window.MX?.ready?.()) {
+   /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
+   const haut = (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
+   v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
+   const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP ? RP.journee() : '');
+   if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
+  } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  // iPad : Aujourd'hui sur 2 colonnes (calories, journal et eau à gauche ; le reste à droite)
  if (tab === 'jour' && WIDE.matches && window.MX?.ready?.()) v = deuxCol(v);
@@ -258,7 +264,7 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}${who ? `<button class="lm-gear lm-scan" data-lm="tab" data-t="scan" aria-label="Scanner un produit">${svg(IC.scan, 22)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
