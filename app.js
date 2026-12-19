@@ -250,8 +250,13 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
-  if (tab === 'jour' && window.UX && window.MX?.ready?.()) { const u = (window.CO?.jourCard?.() || '') + UX.jour(); v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + u); const bc = UX.butCard?.() || ''; if (bc) v = v.includes('<section class="mx-jn"') ? v.replace('<section class="mx-jn"', bc + '<section class="mx-jn"') : v + bc; }
-  if (tab === 'jour' && window.RP) { const c = (window.UX ? UX.run() : (window.MU?.card?.() || '')) + RP.journee(); if (c) v = v.includes('<div class="mx-qa">') ? v.replace('<div class="mx-qa">', c + '<div class="mx-qa">') : c + v; } }
+  if (tab === 'jour' && window.MX?.ready?.()) {
+   /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
+   const haut = (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
+   v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
+   const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP ? RP.journee() : '');
+   if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
+  } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
  // iPad : Aujourd'hui sur 2 colonnes (calories, journal et eau à gauche ; le reste à droite)
  if (tab === 'jour' && WIDE.matches && window.MX?.ready?.()) v = deuxCol(v);

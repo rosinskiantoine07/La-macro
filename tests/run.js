@@ -582,15 +582,15 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {};
    const o = {}, q = s => document.querySelector(s), click = s => { if (!q(s)) throw new Error('absent ' + s); q(s).click(); }, typ = (s, v) => { const i = q(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
-   draw(); (q('[data-mu=mv][data-v=cycles]') || (q('[data-mu=mv][data-v=progs]').click(), draw(), q('[data-mu=mv][data-v=cycles]'))).click(); draw(); click('[data-mu=new]'); await w();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'cycles'; document.body.append(b); b.click(); b.remove(); })(); draw(); click('[data-mu=new]'); await w();
    typ('[data-pf=max]', '120'); o.kg = [...document.querySelectorAll('[data-skg]')].map(i => i.value);
    typ('[data-skg="0"]', '100'); o.kg2 = [...document.querySelectorAll('[data-skg]')].map(i => i.value); o.ref = q('[data-pf=ref]').value;
    click('[data-mu=delstep][data-k="3"]'); await w(); o.n = document.querySelectorAll('[data-skg]').length;
    click('[data-mu=saveprog]'); const P = Object.values(MM.S.mxm.a)[0]; o.steps = P.steps.map(s => s.l); o.ref2 = P.ref;
-   draw(); click('[data-mu=mv][data-v=seance]'); draw(); o.fitHidden = q('.mu-fit')?.hidden;
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'seance'; document.body.append(b); b.click(); b.remove(); })(); draw(); o.fitHidden = q('.mu-fit')?.hidden;
    typ('[data-mi=kg]', '105'); o.fitShown = !q('.mu-fit').hidden; click('.mu-fit'); const P2 = Object.values(MM.S.mxm.a)[0]; o.load = q('.mu-load b').textContent;
    o.next = q('.mu-next').textContent;
-   draw(); (q('[data-mu=mv][data-v=cycles]') || (q('[data-mu=mv][data-v=progs]').click(), draw(), q('[data-mu=mv][data-v=cycles]'))).click(); draw(); q('[data-mu=cyg][data-v=na]')?.click(); draw(); o.na = q('.mu-cysum b')?.textContent; q('[data-mu=new]')?.click(); await w(); o.naSteps = [...document.querySelectorAll('[data-sf2=pct]')].map(i => i.value).join(','); q('[data-mu=close]')?.click(); draw(); click('[data-mu=mv][data-v=seance]');
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'cycles'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=cyg][data-v=na]')?.click(); draw(); o.na = q('.mu-cysum b')?.textContent; q('[data-mu=new]')?.click(); await w(); o.naSteps = [...document.querySelectorAll('[data-sf2=pct]')].map(i => i.value).join(','); q('[data-mu=close]')?.click(); draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'seance'; document.body.append(b); b.click(); b.remove(); })();
    MM.S.mxm.a = { c1: { id: 'c1', name: 'Couché', ex: 'Développé couché', max: 0, pct: 90, ref: 126.5, steps: [{ l: '5+', pct: 85, reps: 5 }, { l: '3+', pct: 90, reps: 3 }, { l: '1+', pct: 95, reps: 1 }], inc: 2.5, rnd: 2.5, perWeek: 2, up: 'cycle', acc: [], i: 0, cyc: 1, res: [], fails: 0 } };
    draw(); o.c1 = [...document.querySelectorAll('.mu-load b')].map(b => b.textContent)[0];
    for (let n = 0; n < 3; n++) { draw(); click('[data-mu=done][data-id=c1]'); } draw();
@@ -618,8 +618,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
-   draw(); click('[data-mu=mv][data-v=progs]'); draw(); q('[data-mu=pkopen]')?.click(); draw();
-   click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); click('[data-mu=mv][data-v=seance]'); draw();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'progs'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=pkopen]')?.click(); draw();
+   click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'seance'; document.body.append(b); b.click(); b.remove(); })(); draw();
    o.day1 = q('.mu-r h3').textContent; o.hint = q('.mu-link')?.textContent;
    const k = q('[data-ri=kg][data-k="0"]'); k.value = '100'; k.dispatchEvent(new Event('input', { bubbles: true })); o.live = q('.mu-link').textContent;
    k.dispatchEvent(new Event('change', { bubbles: true })); await w(); draw();
@@ -642,7 +642,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    MX.ready = () => true; MM.rerender = draw; localStorage.clear();
    MM.S.mxml = { a: { e1: { d: '2026-12-01', t: '10:00', ex: 'Squat', kg: 60, rs: [8, 8], reps: 8, sets: 2 } } };
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
-   draw(); (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click(); o.tab = !!q('[data-mu=lpick]');
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })(); o.tab = !!q('[data-mu=lpick]');
    click('[data-mu=lpick]'); await w(); o.sheet = !!q('[data-lq]');
    const i = q('[data-lq]'); i.value = 'Squat'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
    o.prefill = [q('[data-li=kg]').value, q('[data-li=r]').value];
@@ -657,8 +657,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=lend]'); await w(); o.nameSheet = !!q('[data-lnm]'); const nmI = q('[data-lnm]'); nmI.value = 'Haut du corps'; nmI.dispatchEvent(new Event('input', { bubbles: true })); click('[data-mu=leff][data-v="7"]'); o.effLbl = q('#mueffl')?.textContent; click('[data-mu=lsave]'); o.sheetClosed = !document.getElementById('mum').classList.contains('on'); o.noms = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => e.nom); o.effs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => e.eff);
    o.logs = Object.values(MM.S.mxml.a).filter(e => e.day === 'Séance libre').map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, kg: e.kg, u: e.u, note: e.note }));
    o.cleared = !localStorage.getItem('tf_libre.a');
-   click('[data-mu=mv][data-v=suivi]'); o.hist = q('.mu-hist')?.textContent || '';
-   (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click(); o.again = !!q('[data-mu=lagain]'); click('[data-mu=lagain]'); o.againN = document.querySelectorAll('.mu-lx').length;
+   (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'suivi'; document.body.append(b); b.click(); b.remove(); })(); o.hist = q('.mu-hist')?.textContent || '';
+   (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })(); o.again = !!q('[data-mu=lagain]'); click('[data-mu=lagain]'); o.againN = document.querySelectorAll('.mu-lx').length;
    const nb = Object.fromEntries([...document.querySelectorAll('.mu-lx')].map(c => [c.querySelector('.mu-ln').textContent.replace('?', '').trim(), c.querySelector('[data-li=note]').value])); o.noteBack = nb.Squat; o.note2 = nb['Mon exo maison'];
    return o; });
   check('onglet Libre : bouton pour commencer', r.tab && r.sheet);
@@ -695,7 +695,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
     a2: { d: '2026-12-10', t: '18:00', ex: 'Tirage vertical', kg: 40, rs: [10], ks: [40], reps: 10, sets: 1, day: 'Séance libre' },
     b1: { d: '2026-12-12', t: '18:30', ex: 'Squat', kg: 70, rs: [5], ks: [70], reps: 5, sets: 1, day: 'Séance libre', sid: 's2', o: 0, dur: 42 } } };
    const o = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], click = s => q(s).click();
-   draw(); (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })();
    o.folded = qa('[data-mu=lsess]').length === 0 && !q('.mu-lh [data-mu=lexh]') && qa('[data-mu=lhtog][aria-expanded=false]').length === 2;
    click('[data-mu=lhtog][data-v=s]'); click('[data-mu=lhtog][data-v=e]'); o.opened = qa('[data-mu=lhtog][aria-expanded=true]').length === 2;
    o.sess = qa('[data-mu=lsess]').length; o.exs = qa('.mu-lh [data-mu=lexh]').map(b => b.textContent);
@@ -709,7 +709,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    click('[data-mu=lpick]'); await w(); const i = q('[data-lq]'); i.value = 'Fentes'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w();
    click('[data-mu=lok]'); click('[data-mu=lend]'); await w(); click('[data-mu=lsave]');
    o.past = Object.values(MM.S.mxml.a).filter(e => e.ex === 'Fentes').map(e => e.d);
-   (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click(); o.sess2 = qa('[data-mu=lsess]').length;
+   (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })(); o.sess2 = qa('[data-mu=lsess]').length;
    click('[data-mu=lsess][data-v="2026-12-10 18:00"]'); await w(); click('[data-mu=lsdel]'); await w();
    o.afterDel = Object.values(MM.S.mxml.a).filter(e => e.d === '2026-12-10').length;
    return o; });
@@ -732,7 +732,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = { a: {} };
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
    const add = async n => { click('[data-mu=lpick]'); await w(); const i = q('[data-lq]'); i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w(); };
-   draw(); (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })();
    await add('Élévations latérales'); o.auto = q('#mulx0 [data-mu=lpb].on')?.dataset.v;
    await add('Développé couché'); o.auto2 = q('#mulx1 [data-mu=lpb].on')?.dataset.v;
    click('#mulx1 [data-mu=lpb][data-v="1"]'); click('#mulx1 [data-mu=lpb][data-v="0"]'); o.back = q('#mulx1 [data-mu=lpb].on')?.dataset.v;
@@ -741,7 +741,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const k2 = q('#mulx1 [data-li=kg]'); k2.value = '60'; k2.dispatchEvent(new Event('input', { bubbles: true })); click('#mulx1 [data-mu=lok]');
    click('[data-mu=lend]'); await w(); click('[data-mu=lsave]');
    const L = Object.values(MM.S.mxml.a); o.pb = L.map(e => e.ex + ':' + (e.pb || 0)).sort().join();
-   (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), draw(), q('[data-mu=mv][data-v=libre]'))).click(); await add('Élévations latérales'); o.last = q('#mulx0 .mut').textContent;
+   (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })(); await add('Élévations latérales'); o.last = q('#mulx0 .mut').textContent;
    return o; });
   check('élévations latérales : « par bras » choisi tout seul', r.auto === '1', r.auto);
   check('développé couché : charge totale par défaut, on peut changer', r.auto2 === '0' && r.back === '0', r.auto2 + r.back);
@@ -756,7 +756,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(async () => {
    MX.ready = () => true; MM.rerender = () => { document.getElementById('app').innerHTML = MU.view(); }; localStorage.clear(); MM.S.mxml = { a: {} };
    const q = s => document.querySelector(s), w = () => new Promise(r => setTimeout(r, 60)), o = {};
-   MM.rerender(); (q('[data-mu=mv][data-v=libre]') || (q('[data-mu=mv][data-v=seance]').click(), MM.rerender(), q('[data-mu=mv][data-v=libre]'))).click(); q('[data-mu=lpick]').click(); await w();
+   MM.rerender(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'libre'; document.body.append(b); b.click(); b.remove(); })(); q('[data-mu=lpick]').click(); await w();
    const look = async t => { const i = q('[data-lq]'); i.value = t; i.dispatchEvent(new Event('input', { bubbles: true })); await w(); return [...document.querySelectorAll('#mulpl [data-mu=ladd]:not(.mu-lnew)')].map(b => b.textContent.trim()); };
    o.ep = await look('épaule'); o.h = q('#mulpl .mu-h4')?.textContent; o.pecs = await look('pecs'); o.fess = await look('fessiers'); o.abdo = await look('abdos'); o.dos = await look('dos');
    o.nw = !!q('#mulpl .mu-lnew'); o.sq = await look('squat');

@@ -44,7 +44,7 @@ async function fakeSupa(route) {
  await ctx.route(/supabase\.co/, fakeSupa);
  await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
  await ctx.routeWebSocket?.(/supabase\.co/, () => {});
- await ctx.addInitScript(() => {
+ await ctx.addInitScript(() => { localStorage.setItem('tf_crsm', '1');
   if (localStorage.getItem('tf_sess')) return;
   localStorage.setItem('tf_sess', JSON.stringify({ at: 'x', rt: 'y', exp: Date.now() + 864e5, email: 'test@exemple.fr' }));
   localStorage.setItem('tf_foyer', 'f1'); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour');
