@@ -535,7 +535,7 @@ function vJour() {
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
   <div class="mx-side">${bars(t, T)}</div></div><p class="mx-eat">${fmt(t.kcal)} mangées sur ${fmt(T.kcal)}${T.coach ? ` · objectif de ${esc(T.coach)}` : ''}</p></div>`;
  if (P().targets) { const nm = day === today() ? mealNow() : 'l', lab = { b: 'mon petit-déjeuner', l: 'mon déjeuner', d: 'mon dîner', s: 'une collation', x: 'un extra' }[nm] || 'un repas';
-  h += `<button class="p big mx-go" data-mx="add" data-m="${nm}">${ico(I.plus)} Noter ${lab}</button>`; }
+  h += `<button class="p big mx-go" data-mx="add" data-m="${nm}">${ico(I.plus)} Noter ${lab}</button>`; if (day === today()) h += window.UX?.boire?.(Math.round(T.kcal - t.kcal)) || ''; }
  { const a = actOf(day), st = Math.round(num(a?.steps)), G = +(window.RG?.get?.().pas) || 8000;
   const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
@@ -634,7 +634,7 @@ function coachData() {
 const G0 = () => ({ sex: 'h', age: 30, height: 175, weight: 75, act: 1.55, goal: 'keep', split: 'auto', cp: 0, cc: 0, cf: 0 });
 function coachPlan(cd) {
  const p = { ...G0(), ...P() }, cur = P().targets?.kcal || DEF.kcal, g = GOALS.find(x => x[0] === p.goal) || GOALS[2];
- const want = Math.round(cd.tdee * (1 + g[1]) / 10) * 10, floor = p.sex === 'f' ? 1200 : 1500;
+ const want = Math.round(cd.tdee * (1 + gPct(p, g)) / 10) * 10, floor = p.sex === 'f' ? 1200 : 1500;
  let kcal = Math.round(Math.max(floor, Math.min(cur + 200, Math.max(cur - 200, want))) / 10) * 10;
  if (Math.abs(kcal - cur) < 50) kcal = cur;
  const lw = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1];
@@ -944,16 +944,18 @@ function sheetCmp() {
 
 /* ---------- Objectifs ---------- */
 const ACT = [[1.2, 'Peu actif (bureau, peu de marche)'], [1.375, 'Un peu de sport (1 à 3 fois par semaine)'], [1.55, 'Sport régulier (3 à 5 fois par semaine)'], [1.725, 'Sport presque tous les jours'], [1.9, 'Métier physique et sport']];
-const GOALS = [['cut', -0.2, 'Perdre du poids'], ['slow', -0.1, 'Perdre du poids en douceur'], ['keep', 0, 'Garder mon poids'], ['bulk', 0.1, 'Prendre du muscle ou du poids']];
+const GOALS = [['cut', -0.2, 'Perdre du poids'], ['slow', -0.1, 'Perdre du poids en douceur'], ['keep', 0, 'Garder mon poids'], ['bulk', 0.1, 'Prendre du muscle'], ['gain', 0.1, 'Prendre du poids']];
+/* Prendre du poids : rythme doux (+10 %, environ +250 g par semaine) ou normal (+15 %, environ +500 g) */
+const gPct = (p, g) => p.goal === 'gain' && p.gr === 'normal' ? 0.15 : g[1];
 const SPLITS = [['auto', 'Conseillé (le plus simple)'], ['bal', 'Équilibré'], ['hp', 'Plus de protéines'], ['low', 'Moins de féculents et de sucre'], ['custom', 'Je choisis mes grammes']];
 function compute(p, fixed) {
  const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'h' ? 5 : -161), tdee = bmr * p.act;
  const g = GOALS.find(x => x[0] === p.goal) || GOALS[2], floor = p.sex === 'h' ? 1500 : 1200;
- let kcal = fixed || Math.round(tdee * (1 + g[1]) / 10) * 10, floored = false; if (!fixed && kcal < floor) { kcal = floor; floored = true; }
+ let kcal = fixed || Math.round(tdee * (1 + gPct(p, g)) / 10) * 10, floored = false; if (!fixed && kcal < floor) { kcal = floor; floored = true; }
  let P, C, F;
  if (p.split === 'custom' && fixed) { P = p.cp; F = p.cf; C = Math.max(0, (kcal - P * 4 - F * 9) / 4); }
  else if (p.split === 'custom') { P = p.cp; C = p.cc; F = p.cf; kcal = Math.round(P * 4 + C * 4 + F * 9); floored = false; }
- else if (p.split === 'auto') { P = p.weight * ({ cut: 2, slow: 1.8, keep: 1.6, bulk: 1.8 }[p.goal] || 1.6); F = kcal * .3 / 9; C = Math.max(0, (kcal - P * 4 - F * 9) / 4); }
+ else if (p.split === 'auto') { P = p.weight * ({ cut: 2, slow: 1.8, keep: 1.6, bulk: 1.8, gain: 1.6 }[p.goal] || 1.6); F = kcal * .3 / 9; C = Math.max(0, (kcal - P * 4 - F * 9) / 4); }
  else { const pc = { bal: [25, 45, 30], hp: [35, 35, 30], low: [30, 20, 50] }[p.split]; P = kcal * pc[0] / 400; C = kcal * pc[1] / 400; F = kcal * pc[2] / 900; }
  return { bmr, tdee, kcal, p: Math.round(P), c: Math.round(C), f: Math.round(F), floored };
 }
@@ -974,6 +976,8 @@ function vObj() {
  <label>Poids (kg)<input data-g="weight" inputmode="decimal" value="${G.weight}"></label><label>Eau (litres / jour)<input data-g="waterL" inputmode="decimal" value="${String(G.waterL).replace('.', ',')}"></label>
  <label class="w" style="grid-column:1/-1">Activité<select data-g="act">${opt(ACT, G.act)}</select></label>
  <label style="grid-column:1/-1">Objectif<select data-g="goal">${opt(GOALS.map(g => [g[0], g[2]]), G.goal)}</select></label>
+ <div id="mxgr" style="grid-column:1/-1" ${G.goal === 'gain' ? '' : 'hidden'}><span class="mx-h4" style="margin:2px 0 4px;display:block">Rythme</span><div class="seg" role="group" aria-label="Rythme pour prendre du poids">${[['doux', 'Doucement', '+250 g / semaine'], ['normal', 'Normal', '+500 g / semaine']].map(([k, l, s]) => `<button data-mx="gr" data-v="${k}" class="${(G.gr || 'doux') === k ? 'on' : ''}" aria-pressed="${(G.gr || 'doux') === k}">${l}<small style="display:block;font-weight:500;opacity:.8">${s}</small></button>`).join('')}</div></div>
+ <label class="mx-app" style="grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;color:var(--txt)"><span><b style="display:block">J’ai peu d’appétit</b><small class="mut">Plus d’énergie dans de plus petites assiettes, et des collations à boire.</small></span><input type="checkbox" class="mx-sw" data-mx-app ${G.app ? 'checked' : ''}></label>
  <label style="grid-column:1/-1">Protéines, glucides, lipides<select data-g="split">${opt(SPLITS, G.split)}</select></label></div>
  <div class="mx-g" id="mxcu" style="margin-top:8px" ${G.split === 'custom' ? '' : 'hidden'}><label>Protéines (g)<input data-g="cp" inputmode="numeric" value="${G.cp}"></label><label>Glucides (g)<input data-g="cc" inputmode="numeric" value="${G.cc}"></label><label>Lipides (g)<input data-g="cf" inputmode="numeric" value="${G.cf}"></label></div></div>
  <div class="card mx-res" id="mxres"></div>
@@ -1034,7 +1038,7 @@ function readGoals() {
 function updGoals() {
  const box = $('#mxres'); if (!box || !G) return;
  const ok = G.age >= 14 && G.age <= 100 && G.height >= 120 && G.height <= 230 && G.weight >= 30 && G.weight <= 300;
- $('#mxcu')?.toggleAttribute('hidden', G.split !== 'custom');
+ $('#mxcu')?.toggleAttribute('hidden', G.split !== 'custom'); $('#mxgr')?.toggleAttribute('hidden', G.goal !== 'gain');
  const btn = document.querySelector('[data-mx="apply"]'); if (btn) btn.disabled = !ok;
  if (!ok) { box.innerHTML = `<p class="mut" style="margin:0">Vérifie l’âge, la taille et le poids.</p>`; return; }
  const r = compute(G), pc = k => r.kcal ? Math.round(r[k] * (k === 'f' ? 9 : 4) / r.kcal * 100) : 0;
@@ -1761,6 +1765,7 @@ document.addEventListener('click', e => {
    if (delArm !== 'p' + SH.d) { delArm = 'p' + SH.d; setTimeout(() => { delArm = null; }, 3000); return toast('Appuie encore pour supprimer cette photo'); }
    delArm = null; delPhoto(SH.d).then(() => { closeSheet(); rerender(); toast('Photo supprimée'); }); break; }
   case 'weight': { const v = num($('#mxw')?.value); if (v < 30 || v > 300) return toast('Poids entre 30 et 300 kg'); X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); rerender(); toast('Poids noté'); break; }
+  case 'gr': G.gr = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); updGoals(); break;
   case 'sex': G.sex = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); updGoals(); break;
   case 'apply': { readGoals(); const r = compute(G); const { _id, ...g } = G; setProfile(me, JSON.parse(JSON.stringify({ ...g, name: (g.name || '').trim() || P().name, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (!Object.keys(X.weights).length) X.weights[today()] = G.weight; G = null; save(); sub = 'jour'; rerender(); scrollTo(0, 0); toast('Objectifs enregistrés'); break; }
   case 'export': { const blob = new Blob([JSON.stringify({ app: 'menu-maison-macros', v: 1, at: new Date().toISOString(), data: X }, null, 1)], { type: 'application/json' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = `macros-${today()}.json`; document.body.appendChild(a2); a2.click(); setTimeout(() => { URL.revokeObjectURL(a2.href); a2.remove(); }, 1000); break; }
@@ -1782,6 +1787,7 @@ document.addEventListener('input', e => {
  else if (t.dataset.pi != null && SH?.mode === 'dish') { SH.parts[+t.dataset.pi].g = Math.round(num(t.value)); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); }
  else if (t.dataset.st) { readGoals(); clearTimeout(stT); stT = setTimeout(savePortions, 500); }
  else if (t.dataset.g) { readGoals(); updGoals(); }
+ else if (t.matches?.('[data-mx-app]') && G) { G.app = t.checked ? 1 : 0; }
  else if (t.form?.id === 'mxqf') { const fd = new FormData(t.form), calc = num(fd.get('p')) * 4 + num(fd.get('c')) * 4 + num(fd.get('f')) * 9; $('#mxqk').textContent = calc && !num(fd.get('kcal')) ? `Calculé depuis les macros : ${fmt(calc)} kcal` : ''; }
  else if (t.form?.id === 'mxf' && ['kcal', 'p', 'c', 'f'].includes(t.name)) {
   const fd = new FormData(t.form), calc = num(fd.get('p')) * 4 + num(fd.get('c')) * 4 + num(fd.get('f')) * 9, k = num(fd.get('kcal'));
@@ -1827,7 +1833,7 @@ function jourStat(d) {
  const eau = waterOf(dd) >= waterGoal() - 1e-9;
  /* Manger selon le but : perdre = rester sous l'objectif ; prendre = manger assez ; garder = à ±10 %.
     Protéines : 90 % pour qui fait de la muscu ou veut prendre du muscle, 75 % sinon. */
- const goal = { cut: 'perdre', slow: 'perdre', bulk: 'prendre' }[P()?.goal] || 'garder', mus = goal === 'prendre' || (window.UX?.has?.('muscu') ?? true);
+ const goal = { cut: 'perdre', slow: 'perdre', bulk: 'prendre', gain: 'prendre' }[P()?.goal] || 'garder', mus = goal === 'prendre' || (window.UX?.has?.('muscu') ?? true);
  const protOk = t.p >= T.p * (mus ? 0.9 : 0.75), kOk = goal === 'perdre' ? t.kcal <= T.kcal * 1.05 : goal === 'prendre' ? t.kcal >= T.kcal * 0.9 : Math.abs(t.kcal - T.kcal) <= T.kcal * 0.1;
  const manger = meals >= 2 && protOk && kOk;
  return { manger, goal, protOk, kOk, mus, bouger: sport || pas || repos, eau, seance, sport, pas, repos, meals, t, T, steps: a?.steps !== undefined ? num(a.steps) : null, G, w: waterOf(dd), wg: waterGoal() };
@@ -1852,6 +1858,7 @@ window.MX = {
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, etiq, offToFood, codeVars, found, get data() { return X; },
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
  catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE, ...(XT?.c || [])],
+ appetit: () => !!P()?.app,
  who: () => P()?.name || '', ready: () => !!P(), hasTargets: () => !!P()?.targets, me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' }),

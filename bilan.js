@@ -59,7 +59,7 @@ function screens(D) {
  const bars = D.st.map(x => Math.min(1.15, x.s.T.p ? x.s.t.p / x.s.T.p : 0));
  const diff = D.avgK - D.avgT;
  const kTxt = !D.noted ? '' : D.goal === 'cut' || D.goal === 'slow' ? (diff <= 0 ? `En moyenne ${fmt(-diff)} kcal sous ton objectif : c’est exactement ce qu’il faut pour perdre.` : `En moyenne ${fmt(diff)} kcal au-dessus de ton objectif. Un plat de la semaine en portion un peu plus petite suffit à corriger.`)
-  : D.goal === 'bulk' ? (diff >= -100 ? 'Tu as mangé assez pour prendre : continue comme ça.' : `Il t’a manqué ${fmt(-diff)} kcal par jour en moyenne. Pour prendre, ajoute une collation chaque jour.`)
+  : D.goal === 'bulk' || D.goal === 'gain' ? (diff >= -100 ? 'Tu as mangé assez pour prendre : continue comme ça.' : `Il t’a manqué ${fmt(-diff)} kcal par jour en moyenne. Pour prendre, ajoute une collation chaque jour.`)
   : Math.abs(diff) <= D.avgT * 0.1 ? 'Tu es resté proche de ton objectif : parfait pour garder ton poids.' : `En moyenne ${fmt(Math.abs(diff))} kcal ${diff > 0 ? 'au-dessus' : 'en dessous'} de ton objectif.`;
  const s2 = `<small>Ton assiette</small><div class="bl-big">${fmt(D.avgK)} <span>kcal / jour</span></div><p>${D.noted < 7 ? `Sur ${D.noted} jour${D.noted > 1 ? 's' : ''} noté${D.noted > 1 ? 's' : ''}. ` : ''}${kTxt}</p>
   <p><b>Protéines atteintes ${D.pr} jour${D.pr > 1 ? 's' : ''} sur 7.</b></p>

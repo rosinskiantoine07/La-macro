@@ -95,6 +95,11 @@ function soin() {
  }
  return null;
 }
+/* Petit appétit et objectif « prendre » : collations à boire (valeurs Ciqual, arrondies) */
+const BOIRE = [
+ { nom: 'Smoothie banane, beurre de cacahuète et flocons d’avoine (25 cl de lait)', court: 'smoothie banane et cacahuète', kcal: 425, p: 17, c: 55, f: 14 },
+ { nom: 'Lait chocolaté maison (25 cl de lait, cacao, 1 c. à soupe de miel) et une poignée d’amandes', court: 'lait chocolaté et amandes', kcal: 400, p: 16, c: 40, f: 19 }
+];
 function journee() {
  const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return '';
  const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU;
@@ -119,9 +124,10 @@ function journee() {
  const r3 = so ? { ...so, ok: !!so.ok } : { ic: IC.water, ok: st.eau, l: st.eau ? 'Eau : objectif atteint' : 'Boire de l’eau', s: `${fr(st.w)} L sur ${fr(st.wg)} L`, b: '+ 0,5 L', a: 'jwater' };
  /* Phrase du coach */
  const nom = X.prenom?.() || '', left = X.left?.(), sg = h >= 15 && !st.protOk ? X.sug?.() : null;
- let say;
+ let say, drink = null;
  if (n === 3) say = `<b>Journée réussie${nom ? ', ' + esc(nom) : ''}.</b> Tout est coché, profite de ta soirée.`;
  else if (st.goal === 'perdre' && over > 80 && h >= 14) say = `<b>${fmt(over)} kcal au-dessus aujourd’hui.</b> Pas grave : c’est la moyenne de la semaine qui compte. Garde le dîner léger.`;
+ else if (st.goal === 'prendre' && X.appetit?.() && h >= 15 && kT - kM > 300) { const b = BOIRE[new Date().getDate() % BOIRE.length]; say = `<b>Il te manque ${fmt(kT - kM)} kcal.</b> Petit appétit : c’est plus facile à boire. ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.`; drink = b; }
  else if (st.goal === 'prendre' && h >= 17 && kT - kM > 300) say = `<b>Il te manque ${fmt(kT - kM)} kcal.</b> Pour prendre, il faut manger assez : ajoute une collation${sg ? ` (${esc(sg.q)} de ${esc(sg.name)})` : ', par exemple fromage blanc, flocons d’avoine et banane'}.`;
  else if (sg) say = `<b>Il te reste ${Math.round(left.p)} g de protéines.</b> Idée : ${esc(sg.q)} de ${esc(sg.name)}, +${sg.p} g.`;
  else if (!st.meals && h < 11) say = `<b>Bonjour${nom ? ' ' + esc(nom) : ''}.</b> ${n ? 'Bien commencé.' : 'Coche 2 cases sur 3 et c’est une journée réussie.'}`;
@@ -134,7 +140,8 @@ function journee() {
  return `<section class="card tf-jr" aria-label="Ta journée">
  <div class="tf-jrh"><svg class="tf-jring" viewBox="0 0 62 62" role="img" aria-label="${n} case${n > 1 ? 's' : ''} sur 3"><circle class="t" cx="31" cy="31" r="26"/><circle class="v" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / 3)}"/><text x="31" y="36">${n}/3</text></svg>
  <div class="grow"><small>Ta journée<span class="tf-jpill">${pill}</span></small><p>${say}</p></div></div>
- ${sg ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
+ ${drink ? `<button class="tf-jsug" data-ux="jboire" data-i="${BOIRE.indexOf(drink)}">Noter : ${esc(drink.court)}</button>` : ''}
+ ${sg && !drink ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
  <ul class="tf-jl">${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><i class="tf-jck" aria-hidden="true">${r.ok ? svg(IC.check, 14) : ''}</i><span class="grow"><b>${esc(r.l)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span>${!r.ok && r.b ? `<button class="s" data-ux="${r.a}">${esc(r.b)}</button>` : r.ok ? '<span class="sr">fait</span>' : ''}</li>`).join('')}</ul>
  <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
  <small class="tf-jwt">${wtxt}</small></section>`;
@@ -268,6 +275,7 @@ document.addEventListener('click', e => {
   case 'jmuscu': MM()?.go?.('muscu'); break;
   case 'jsport': MM()?.go?.('muscu'); setTimeout(() => $('[data-mu=vid]')?.click(), 120); break;
   case 'jwater': window.MX?.water?.(0.5); break;
+  case 'jboire': { const x = BOIRE[+b.dataset.i]; if (x) window.MX?.quick?.({ meal: 's', name: x.nom, kcal: x.kcal, p: x.p, c: x.c, f: x.f, src: 'boire' }); break; }
   case 'cookplan': { window.RP.setWeek?.(window.RP.curWeek?.()); const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
   case 'gorepas': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
   case 'gocourses': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('courses'); break;
@@ -297,5 +305,11 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
 
 document.addEventListener('change', e => { if (e.target.id === 'mxia' && e.target.files?.length && document.querySelector('#uxt')) closeSheet(); }, true);
-window.UX = { jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+/* Sous le bouton principal d'Aujourd'hui : boisson proposée (petit appétit, but « prendre », après 15 h, ≥ 300 kcal à manger) */
+function boire(rem) {
+ const X = window.MX; if (!X?.appetit?.() || !['gain', 'bulk'].includes(X.goal?.()) || new Date().getHours() < 15 || rem < 300) return '';
+ const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
+ return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
+}
+window.UX = { boire, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();

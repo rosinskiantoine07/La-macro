@@ -116,6 +116,9 @@ const FOOD = /\b(frites?|pommes? de terre|potatoes|chips|chocolat\w*|pizzas?|qui
 const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const famille = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); if (/\b(eau de javel|javel)\b/.test(t)) return 'Hygiène et entretien'; if (FOOD.test(t) && !/\b(jus|nectar|smoothie|boisson|sirop|lait (d.avoine|d.amande|de soja|de riz)|capsules?|dosettes?|cafe (moulu|en grains?|soluble))\b/.test(t)) return null; return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
+/* Plats que les enfants mangent volontiers (doux, simples) et plats relevés (pimentés ou très épicés) */
+const KIDS = new Set(['bolo', 'gratin', 'cabillaud', 'hachis', 'pesto', 'rizsaute', 'thonexpress', 'quesa', 'mignon', 'omejambon', 'croque', 'saumonpates', 'fritesbacon', 'fritessteak', 'pizzawrap', 'pizzapoulet', 'croqtort', 'omedinde', 'burgerbowl', 'cottagepates', 'mielail', 'gnocchis', 'lasagneveg', 'lasagnebol', 'couscous', 'boulettes', 'nouilles', 'tacos', 'smashtacos', 'eggbites']);
+const EPICE = new Set(['chili', 'chilisin', 'currythai', 'coreen', 'butterchick', 'tikkachouf', 'shakshuka', 'mafe']);
 /* Plats prêts : grammes crus pour UNE portion standard */
 const PLATS = [
  ['curry', 'Poulet curry coco et riz', ['viande'], 35, { 'Blanc de poulet': 150, 'Riz basmati': 70, 'Lait de coco léger': 80, 'Oignons': 40, 'Poivrons': 60, 'Huile d’olive': 5 }],
@@ -243,7 +246,7 @@ const PLATS = [
 function mkPlat(id, nom, tags, min, ing, lim = 50) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
  kcal = Math.round(kcal); p = Math.round(p);
- const t = [...tags]; if (kcal < 500) t.push('leger'); if (p >= 40) t.push('prot'); if (min && min <= 20) t.push('rapide');
+ const t = [...tags]; if (KIDS.has(id)) t.push('enfants'); if (EPICE.has(id)) t.push('epice'); if (kcal < 500) t.push('leger'); if (p >= 40) t.push('prot'); if (min && min <= 20) t.push('rapide');
  const ns = Object.keys(ing).map(nrmR), g = gluOf(ing);
  if (ns.length && !t.includes('viande') && !t.includes('poisson') && !ns.some(x => ANIMAL.test(x))) { if (!t.includes('vege')) t.push('vege'); t.push('vegan'); }
  if (ns.length && g != null && g <= lim && ![nrmR(nom), ...ns].some(x => SUCRE.test(x) || IGHAUT.test(x))) t.push('diab');
@@ -443,7 +446,7 @@ function vDefaut(d, who) {
  for (const o of [d.v0, ...d.vopts.filter(x => x !== d.v0)]) { const v = variante(d, o); if (v && !refus(v, who).length) return v; }
  return d;
 }
-const FILTRES = [['tout', 'Tous'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+const FILTRES = [['tout', 'Tous'], ['enfants', 'Les enfants aiment'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -521,10 +524,18 @@ function crsSheet() {
 }
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 const arr = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x) : [];
-const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', auto: p?.part === 'auto' && +p?.targets?.kcal > 0, kcal: +p?.targets?.kcal || 0, part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) })).filter(p => p.name);
+const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name: p?.name || 'Profil', auto: p?.part === 'auto' && +p?.targets?.kcal > 0, kcal: +p?.targets?.kcal || 0, part: +p?.part || 1, nogo: arr(p?.nogo), non: arr(p?.non), aime: arr(p?.aime) }))
+ .concat(enfants()).filter(p => p.name);
+/* Enfants du foyer : mxk.<id> = { name, an (année de naissance), part (choisie, sinon selon l'âge), nogo, non, aime }.
+   Pas de compte, pas de journal, aucun chiffre : seulement leur part dans les plats et dans la liste. */
+const kidAge = an => Math.max(0, new Date().getFullYear() - (+an || new Date().getFullYear()));
+const kidPart = age => age <= 5 ? 0.5 : age <= 10 ? 0.7 : age <= 14 ? 0.9 : 1;
+const KPARTS = [[0, 'Selon l’âge'], [0.5, '½'], [0.7, '70 %'], [0.9, '90 %'], [1, '1 part']];
+const enfants = () => Object.entries(S().mxk || {}).filter(([, k]) => k?.name).map(([id, k]) => { const age = kidAge(k.an); return { id, kid: true, age, an: +k.an, pchoix: +k.part || 0, name: k.name, auto: false, kcal: 0, part: +k.part || kidPart(age), nogo: arr(k.nogo), non: arr(k.non), aime: arr(k.aime) }; });
+const pkey = p => (p.kid ? 'mxk.' : 'mxp.') + p.id;
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
-const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['diabete', 'Diabète'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose']];
+const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['diabete', 'Diabète'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose'], ['epice', 'Pas épicé']];
 const LAIT = /yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|whey|lait(?! de (coco|soja))|beurre(?! de cacahuete)/;
 const PORC = /porc|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
@@ -567,7 +578,7 @@ function assiette(g, long) {
  if (!e) return f === 0.5 ? 'une demi-assiette' : f === 0.25 ? 'un quart d’assiette' : 'trois quarts d’assiette';
  return `${N[e] || e} assiette${e > 1 ? 's' : ''}${f ? (f === 0.75 ? ' trois quarts' : ' ' + fr[f]) : ''}`;
 }
-const portions = (id, pl = plan()) => { const d = byId(id); if (!d) return []; return profils().filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d), g = Math.round(poidsCuit(d) * x / 10) * 10; return { name: p.name, g, court: assiette(g), long: assiette(g, true), k: Math.round(d.kcal * x), p: Math.round(d.p * x) }; }); };
+const portions = (id, pl = plan()) => { const d = byId(id); if (!d) return []; return profils().filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d), g = Math.round(poidsCuit(d) * x / 10) * 10; return { name: p.name, kid: !!p.kid, g, court: assiette(g), long: assiette(g, true), k: Math.round(d.kcal * x), p: Math.round(d.p * x) }; }); };
 /* Poids par personne et par repas, ingrédient par ingrédient (cuit quand la cuisson change le poids), et quantités crues à cuire pour la semaine */
 const gTxt = g => g >= 1000 ? `${(Math.round(g / 50) / 20).toLocaleString('fr-FR')}\u00a0kg` : `${Math.max(5, Math.round(g / 5) * 5)}\u00a0g`;
 const uTxt = (n, g) => { const u = ING[n]?.[3]; if (!u) return ''; const k = Math.max(0.5, Math.round(g / u * 2) / 2); return String(k).replace('.', ','); };
@@ -587,6 +598,8 @@ const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a
 function besoin(pl, seul) {
  const tot = {}, cuit = pl.k || [];
  slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; const d = byId(id), f = factor(pl, d), k = pl.c === 'both' && i % 2 ? soirF(pl, d) : 1; for (const n in d.ing) tot[n] = (tot[n] || 0) + d.ing[n] * f * k; });
+ const bo = S().mxbo?.[pl.wk] || {};
+ slots(pl).forEach((id, i) => { if (seul ? id !== seul : cuit.includes(id)) return; pl.who.forEach(pid => boostsOf(pid, id, pl.wk).forEach(k => { const b = BOOST.find(x => x[0] === k); tot[b[2]] = (tot[b[2]] || 0) + b[3]; })); });
  if (!seul) for (const [n, g] of Object.entries(besoinPetits(pl))) tot[n] = (tot[n] || 0) + g;
  if (!seul && pl.wk === curWeek()) for (const [n, g] of Object.entries(plzBesoin())) tot[n] = (tot[n] || 0) + g;
  return tot;
@@ -750,11 +763,12 @@ function view() {
   ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
   <p class="tf-lab">Quel plat chaque jour ?</p><div class="seg" role="group" aria-label="Quel plat chaque jour"><button data-rp="jfix" data-v="choix" class="${pl.j === 'choix' ? 'on' : ''}" aria-pressed="${pl.j === 'choix'}">Au choix, le jour même</button><button data-rp="jfix" data-v="fixe" class="${pl.j === 'fixe' ? 'on' : ''}" aria-pressed="${pl.j === 'fixe'}">Jours fixes</button></div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${pl.j === 'choix' ? 'Dans le journal, tu touches le plat que tu as envie de manger : la portion restante se met à jour.' : 'Chaque plat a ses jours, il arrive tout seul dans le journal.'}</p>
-  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
-  ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); const g = Math.round(poidsCuit(d) * x / 10) * 10; return `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal · ≈ ${g} g, ${assiette(g, true)}`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
+  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.kid ? ` · ${p.age} ans` : p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
+  <div class="tf-lnks tf-lrow">${ps.filter(p => p.kid).map(p => `<button data-rp="kidedit" data-id="${esc(p.id)}">Modifier ${esc(p.name)}</button>`).join('')}<button data-rp="kidnew">${svg(IC.plus, 16)} Ajouter un enfant</button></div>
+  ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); const g = Math.round(poidsCuit(d) * x / 10) * 10; return p.kid ? `${esc(p.name)} ≈ ${g} g, ${assiette(g, true)}` : `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal · ≈ ${g} g, ${assiette(g, true)}`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
  </details>`;
- if (ps.length) h += `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}</h3>
+ if (ps.length) h += `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}${p.kid ? ` <small class="mut">${p.age} ans</small>` : ''}</h3>
   <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
   ${[['non', 'N’aime pas', 'Ex. champignons, courgettes'], ['aime', 'Adore', 'Ex. poulet, patate douce']].map(([k, l, ph]) => `<p class="tf-lab">${l}</p>
   <div class="tf-tags">${p[k].map((m, i) => `<span class="tf-tag ${k}">${esc(m)}<button class="tf-x" data-rp="rmgout" data-id="${esc(p.id)}" data-k="${k}" data-i="${i}" aria-label="Retirer ${esc(m)}">${svg(IC.x, 14)}</button></span>`).join('')}</div>
@@ -960,6 +974,7 @@ function recette() {
   ${d.vf ? vChips(d, who, 1) : ''}
   <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
   ${parts(d)}
+  ${boostCard(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
   <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
@@ -1153,7 +1168,48 @@ function openPick() {
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
  sheet(); $('#rpm [data-rp=close]')?.focus();
 }
-function closePick() { ADD = null; VF = ''; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+/* ---------- Ajouter ou modifier un enfant ---------- */
+let KID = null;
+function openKid(id) {
+ const k = id ? enfants().find(x => x.id === id) : null, y = new Date().getFullYear();
+ KID = k ? { id, name: k.name, an: k.an, part: k.pchoix } : { id: null, name: '', an: y - 7, part: 0 };
+ lastFocus = document.activeElement; $('#rpm')?.remove();
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
+ kidSheet(); setTimeout(() => $('#rpkn')?.focus(), 60);
+}
+function kidSheet() {
+ const s = $('#rpm .sheet'); if (!s || !KID) return;
+ const y = new Date().getFullYear(), age = kidAge(KID.an), cons = kidPart(age), ans = Array.from({ length: 17 }, (_, i) => y - 1 - i);
+ s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${KID.id ? 'Modifier ' + esc(KID.name) : 'Ajouter un enfant'}</h3></div></div>
+ <label class="tf-lab" for="rpkn">Prénom</label><input id="rpkn" value="${esc(KID.name)}" maxlength="30" autocomplete="off" enterkeyhint="done">
+ <label class="tf-lab" for="rpka">Né en</label><select id="rpka">${ans.map(a => `<option value="${a}" ${a === KID.an ? 'selected' : ''}>${a} (${y - a} ans)</option>`).join('')}</select>
+ <p class="tf-lab">Sa part dans les plats</p><div class="seg tf-kpart" role="group" aria-label="Sa part dans les plats">${KPARTS.map(([v, l]) => `<button data-rp="kpart" data-v="${v}" class="${KID.part === v ? 'on' : ''}" aria-pressed="${KID.part === v}">${l}</button>`).join('')}</div>
+ <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${KID.part ? `Part choisie à la main.` : `Selon l’âge : ${cons === 1 ? 'une part adulte' : cons === 0.5 ? 'la moitié d’une part adulte' : Math.round(cons * 100) + ' % d’une part adulte'} à ${age} ans. Elle change toute seule en grandissant.`}</p>
+ <div class="card tf-kidnote"><p style="margin:0">Pas de calories, pas de poids, pas de journal : juste sa part dans les plats et les courses. Ses goûts se règlent dans « Goûts de chacun ».</p></div>
+ <button class="p big" data-rp="kidsave">${KID.id ? 'Enregistrer' : 'Ajouter'}</button>
+ ${KID.id ? `<button class="mx-dell" data-rp="kiddel">Retirer ${esc(KID.name)} du foyer</button>` : ''}`;
+}
+function kidSave() {
+ const nm = ($('#rpkn')?.value || '').trim().slice(0, 30), an = +($('#rpka')?.value) || KID.an; if (!nm) { MM()?.toast?.('Écris un prénom'); return $('#rpkn')?.focus(); }
+ const id = KID.id || 'k' + Date.now().toString(36), o = { [`mxk.${id}.name`]: nm, [`mxk.${id}.an`]: an, [`mxk.${id}.part`]: KID.part || 0 };
+ if (!KID.id) [curWeek(), weekKey()].forEach(w => { const pl = plan(w); if (S().mxmp?.[w]?.who && !pl.who.includes(id)) o[`mxmp.${w}.who`] = [...pl.who, id]; });
+ const edit = !!KID.id; MM()?.setMany?.(o); closePick(); MM()?.toast?.(edit ? 'Enregistré' : `${nm} ajouté : sa part compte dans les plats et la liste`); MM()?.rerender?.();
+}
+/* ---------- Petit appétit : ajouts caloriques cochés dans la fiche d'un plat ----------
+   mxbo.<lundi>.<profil>.<plat> = [clés] : comptés dans la part du journal et ajoutés à la liste (une fois par repas). */
+const BOOST = [['huile', '1 c. à soupe d’huile d’olive', 'Huile d’olive', 10], ['fromage', '20 g de fromage râpé', 'Fromage râpé', 20], ['amandes', '1 poignée d’amandes (30 g)', 'Amandes', 30], ['creme', '2 c. à soupe de crème fraîche', 'Crème fraîche épaisse', 30], ['avocat', '½ avocat', 'Avocat', 75]];
+const boostsOf = (pid, id, wk) => arr(S().mxbo?.[wk]?.[pid]?.[id]).filter(k => BOOST.some(b => b[0] === k));
+const boostVal = ks => ks.reduce((a, k) => { const b = BOOST.find(x => x[0] === k), I = ING[b[2]] || [0, 0]; a.kcal += I[0] * b[3] / 100; a.p += I[1] * b[3] / 100; return a; }, { kcal: 0, p: 0 });
+const boostOn = () => { const me = window.MX?.me?.(); return !!me && !!window.MX?.appetit?.() && ['gain', 'bulk', 'keep'].includes(window.MX?.goal?.()) ? me : null; };
+function boostCard(d) {
+ const me = boostOn(), pl = plan(); if (!me || !pl.who.includes(me)) return '';
+ const pf = profils().find(x => x.id === me); if (!pf) return '';
+ const ks = boostsOf(me, d.id, pl.wk), x = partOf(pf, d), base = Math.round(d.kcal * x), v = boostVal(ks);
+ return `<div class="card tf-boost"><h4 class="tf-lab" style="margin-top:0">Plus d’énergie, même assiette</h4><p class="mut" style="margin:0 0 6px;font-size:var(--t-s)">Coche ce que tu ajoutes à ta part.</p>
+ ${BOOST.map(([k, l, n, g]) => { const on = ks.includes(k), kc = Math.round((ING[n]?.[0] || 0) * g / 100); return `<button class="tf-bo ${on ? 'on' : ''}" data-rp="boost" data-k="${k}" aria-pressed="${on}"><i class="tf-bx" aria-hidden="true">${on ? svg(IC.check || '<path d="M5 12l5 5 9-10"/>', 14) : ''}</i><span class="grow">${l}</span><b>+${kc}</b></button>`; }).join('')}
+ <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ta part : ${base + Math.round(v.kcal)} kcal${ks.length ? ` avec les ajouts (+${Math.round(v.kcal)}). Ils sont dans ta liste de courses.` : '.'}</p></div>`;
+}
+function closePick() { KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(); save(pl.wk, { d: pl.d, c: pl.c, l: pl.l, k: pl.k, j: pl.j, who: pl.who, ...ch }); }
@@ -1167,6 +1223,12 @@ document.addEventListener('click', async e => {
  else if (a === 'addx') { if (ADD === 'pick') { ADD = null; sheet(); $('#rpm [data-rp=addplat]')?.focus(); } else closePick(); }
  else if (a === 'etape') { const v = +b.dataset.v, pl = plan(); if (!v || !pl.d.length) { openPick(); return; } if (v === 3 && pl.d.every(id => pl.k.includes(id))) return; m?.setMany?.({ [`mxet.${pl.wk}`]: v }); }
  else if (a === 'close') closePick();
+ else if (a === 'kidnew') openKid();
+ else if (a === 'kidedit') openKid(b.dataset.id);
+ else if (a === 'kpart') { KID.name = $('#rpkn')?.value ?? KID.name; KID.an = +($('#rpka')?.value) || KID.an; KID.part = +b.dataset.v; kidSheet(); $(`#rpm [data-rp=kpart][data-v="${b.dataset.v}"]`)?.focus(); }
+ else if (a === 'kidsave') kidSave();
+ else if (a === 'kiddel') { const k = enfants().find(x => x.id === KID?.id); if (!k) return; const raw = S().mxk?.[k.id]; MM()?.setMany?.({ [`mxk.${k.id}`]: undefined }); closePick(); MM()?.rerender?.(); MM()?.toast?.(`${k.name} retiré`, { label: 'Annuler', fn: () => MM()?.setMany?.({ [`mxk.${k.id}`]: raw }) }); }
+ else if (a === 'boost') { const me = boostOn(), id = REC?.id, pl = plan(); if (!me || !id) return; const ks = boostsOf(me, id, pl.wk), k = b.dataset.k, n = ks.includes(k) ? ks.filter(x => x !== k) : [...ks, k]; MM()?.setMany?.({ [`mxbo.${pl.wk}.${me}.${id}`]: n }); recette(); $(`#rpm [data-rp=boost][data-k="${k}"]`)?.focus(); }
  else if (a === 'crs') openCrs();
  else if (a === 'crsj') { CRS.j = +b.dataset.v; CRS.a = ancre(CRS.j); crsSheet(); $(`#rpm [data-rp=crsj][data-v="${CRS.j}"]`)?.focus(); }
  else if (a === 'crsn') { CRS.n = +b.dataset.v; crsSheet(); $(`#rpm [data-rp=crsn][data-v="${CRS.n}"]`)?.focus(); }
@@ -1232,9 +1294,9 @@ document.addEventListener('click', async e => {
  else if (a === 'unst') { const k = b.dataset.k, was = stock()[k]; m?.setMany?.({ [`mxst.${k}`]: undefined }); if (was) m?.toast?.(`Retiré : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}`]: was }) }); }
  else if (a === 'zone') { const k = b.dataset.k; ZEDIT = ZEDIT === k ? null : k; m?.rerender?.(); setTimeout(() => $(`[data-rp=${ZEDIT ? 'zset' : 'zone'}][data-k="${k}"]${ZEDIT ? '.on' : ''}`)?.focus(), 60); }
  else if (a === 'zset') { const k = b.dataset.k, x = stock()[k], z = b.dataset.v; ZEDIT = null; if (!x) return m?.rerender?.(); const was = x.z || 'placard'; if (z === was) { m?.rerender?.(); } else { m?.setMany?.({ [`mxst.${k}.z`]: z }); m?.rerender?.(); m?.toast?.(`${x.n} : rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[z]}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}.z`]: was }) }); } setTimeout(() => $(`[data-rp=zone][data-k="${k}"]`)?.focus(), 60); }
- else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`mxp.${p.id}.nogo`]: n }); }
+ else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`${pkey(p)}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
- else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`mxp.${p.id}.${b.dataset.k}`]: l }); }
+ else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`${pkey(p)}.${b.dataset.k}`]: l }); }
  else if (a === 'rand') { if (window.AB && !AB.gate('plats', SEL.length + 1)) return; const who = plan().who, L = allPlats().filter(d => (b.dataset.v !== 'mine' || d.mine) && !SEL.some(x => baseOf(x) === d.id)).map(d => vDefaut(d, who)).filter(d => !refus(d, who).length);
   if (!L.length) return m?.toast?.(b.dataset.v === 'mine' ? 'Tous tes plats sont déjà choisis' : 'Plus aucun plat qui plaise à tout le monde');
   const pool = L.flatMap(d => fans(d, who).length ? [d, d, d] : [d]), d = pool[Math.floor(Math.random() * pool.length)];
@@ -1287,7 +1349,7 @@ document.addEventListener('keydown', e => {
 function addGout(id, k) {
  const inp = document.getElementById(`rpg-${k}-${id}`), v = (inp?.value || '').trim().slice(0, 40), p = profils().find(x => x.id === id);
  if (!p || !v) return; if (p[k].some(x => nrm(x) === nrm(v))) { inp.value = ''; return; }
- MM()?.setMany?.({ [`mxp.${id}.${k}`]: [...p[k], v] }); MM()?.toast?.(k === 'non' ? `${p.name} n’aime pas : ${v}` : `${p.name} adore : ${v}`);
+ MM()?.setMany?.({ [`${pkey(p)}.${k}`]: [...p[k], v] }); MM()?.toast?.(k === 'non' ? `${p.name} n’aime pas : ${v}` : `${p.name} adore : ${v}`);
  setTimeout(() => document.getElementById(`rpg-${k}-${id}`)?.focus(), 60);
 }
 /* Courses terminées : ce qui est coché part au placard, les coches sont remises à zéro */
@@ -1614,7 +1676,7 @@ function prevus(me) {
  const pl = plan(curWeek()), wd = new Date().getDay(); if (!(wd >= 1 && wd <= 5) || !pl.who.includes(me) || !pl.d.length) return [];
  const sl = slots(pl), i = wd - 1, pf = profils().find(x => x.id === me); if (!pf) return [];
  const L = [['l', pl.c === 'both' ? sl[i * 2] : sl[i], 1]]; if (pl.c === 'both') L.push(['d', sl[i * 2 + 1], 0]);
- return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), kcal = d.kcal * x, p = d.p * x, rest = Math.max(0, kcal - p * 4);
+ return L.filter(([, id]) => id && byId(id)).map(([meal, id, mid]) => { const d = byId(id), x = partOf(pf, d) * (mid ? 1 : soirF(pl, d)), bo = boostVal(boostsOf(me, id, pl.wk)), kcal = d.kcal * x + bo.kcal, p = d.p * x + bo.p, rest = Math.max(0, kcal - p * 4);
   return { meal, id, nom: d.nom, kcal: Math.round(kcal), p: Math.round(p), c: Math.round(rest * 0.55 / 4), f: Math.round(rest * 0.45 / 9), g: Math.round(poidsCuit(d) * x / 10) * 10 }; });
 }
 
