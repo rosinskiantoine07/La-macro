@@ -220,7 +220,25 @@ const PLATS = [
  ['nouilles', 'Nouilles sautées {au}, légumes croquants', ['viande', 'pates'], 20, { 'Bœuf émincé': 140, 'Pâtes': 70, 'Carottes': 60, 'Poivrons': 60, 'Sauce soja': 15, 'Huile d’olive': 5 }],
  ['tacos', 'Tacos {au}, tomates et maïs', ['viande', 'tendance'], 20, { 'Tortillas de blé': 120, 'Bœuf haché 5 %': 120, 'Maïs (conserve)': 40, 'Tomates': 80, 'Fromage râpé': 15, 'Yaourt grec 0 %': 30 }],
  ['blanquette', 'Blanquette légère {de}, riz', ['viande'], 45, { 'Escalope de dinde': 160, 'Carottes': 100, 'Champignons de Paris': 80, 'Crème légère 7 %': 40, 'Riz basmati': 60 }],
- ['sautethai', 'Sauté {de} au basilic et riz', ['viande'], 15, { 'Haché de porc': 130, 'Riz basmati': 70, 'Haricots verts': 100, 'Sauce soja': 15, 'Œufs': 60 }]
+ ['sautethai', 'Sauté {de} au basilic et riz', ['viande'], 15, { 'Haché de porc': 130, 'Riz basmati': 70, 'Haricots verts': 100, 'Sauce soja': 15, 'Œufs': 60 }],
+ /* 2026-12-19 : encore plus de plats vegan, végétariens et glucides maîtrisés */
+ ['falafel', 'Galettes de pois chiches au four, boulgour et sauce au yaourt de soja', ['vege'], 35, { 'Pois chiches (conserve)': 200, 'Farine': 15, 'Oignons': 20, 'Boulgour': 50, 'Concombre': 100, 'Yaourt au soja nature': 100, 'Huile d’olive': 5 }],
+ ['rizchampi', 'Riz complet aux champignons, petits pois et tofu fumé', ['vege'], 35, { 'Riz complet': 60, 'Champignons de Paris': 150, 'Petits pois (surgelés)': 80, 'Tofu fumé': 100, 'Oignons': 30, 'Huile d’olive': 5 }],
+ ['soupecorail', 'Soupe de lentilles corail, carotte, coco et tofu', ['vege'], 30, { 'Lentilles corail': 80, 'Carottes': 150, 'Lait de coco léger': 80, 'Tofu ferme': 100, 'Oignons': 30 }],
+ ['ratapois', 'Ratatouille, pois chiches et tofu', ['vege'], 40, { 'Courgettes': 150, 'Aubergines': 150, 'Poivrons': 100, 'Tomates concassées': 150, 'Pois chiches (conserve)': 150, 'Tofu ferme': 100, 'Huile d’olive': 5 }],
+ ['bolocorail', 'Spaghetti complets, sauce lentilles corail et tomate', ['vege', 'pates'], 25, { 'Spaghetti complets': 70, 'Lentilles corail': 50, 'Protéines de soja texturées': 20, 'Tomates concassées': 200, 'Oignons': 30, 'Huile d’olive': 5 }],
+ ['tempehpoele', 'Tempeh sauté, haricots verts et riz complet', ['vege'], 30, { 'Tempeh': 130, 'Haricots verts': 150, 'Riz complet': 40, 'Sauce soja': 10, 'Huile d’olive': 5 }],
+ ['choufcac', 'Chou-fleur rôti, pois chiches et tofu fumé, sauce cacahuète', ['vege'], 30, { 'Chou-fleur': 200, 'Pois chiches (conserve)': 120, 'Tofu fumé': 100, 'Beurre de cacahuète': 15, 'Sauce soja': 10 }],
+ ['gratincourg', 'Gratin de courgettes, œufs et ricotta', ['vege', 'soir'], 40, { 'Courgettes': 300, 'Œufs': 120, 'Ricotta': 80, 'Fromage râpé': 20 }],
+ ['quichesans', 'Quiche sans pâte aux épinards et feta', ['vege'], 40, { 'Œufs': 180, 'Épinards': 200, 'Feta': 40, 'Lait demi-écrémé': 100, 'Fromage râpé': 15 }],
+ ['pateschampi', 'Pâtes complètes aux champignons, crème légère et œuf', ['vege', 'pates'], 20, { 'Spaghetti complets': 80, 'Champignons de Paris': 150, 'Crème légère 7 %': 50, 'Œufs': 60, 'Parmesan': 15 }],
+ ['quinoavoc', 'Salade de quinoa, œufs mollets et avocat', ['vege'], 20, { 'Quinoa': 60, 'Œufs': 120, 'Avocat': 80, 'Tomates': 120, 'Concombre': 100 }],
+ ['poulrata', 'Poulet, ratatouille et lentilles vertes', ['viande'], 40, { 'Blanc de poulet': 150, 'Courgettes': 150, 'Aubergines': 100, 'Poivrons': 80, 'Tomates concassées': 100, 'Lentilles vertes': 40, 'Huile d’olive': 5 }],
+ ['thonblancs', 'Salade de thon, haricots blancs et tomates', ['poisson'], 10, { 'Thon au naturel': 120, 'Haricots blancs (conserve)': 150, 'Tomates': 150, 'Oignons': 20, 'Huile d’olive': 10 }],
+ ['dindepoireaux', 'Dinde, poireaux à la crème légère et boulgour', ['viande'], 25, { 'Escalope de dinde': 150, 'Poireaux': 200, 'Crème légère 7 %': 40, 'Boulgour': 45 }],
+ ['saumonpatate', 'Saumon, patate douce et brocoli', ['poisson'], 30, { 'Pavé de saumon': 120, 'Patates douces': 150, 'Brocoli': 150 }],
+ ['boeufchampi', 'Bœuf aux champignons et purée de chou-fleur', ['viande', 'soir'], 25, { 'Bœuf haché 5 %': 130, 'Champignons de Paris': 150, 'Chou-fleur': 250, 'Crème légère 7 %': 30 }],
+ ['poulcorail', 'Poulet au curry, lentilles corail et épinards', ['viande'], 25, { 'Blanc de poulet': 130, 'Lentilles corail': 50, 'Épinards': 150, 'Lait de coco léger': 60, 'Oignons': 30 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing, lim = 50) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
@@ -328,6 +346,23 @@ const ETAPES = {
  dindeboulg: ['Cuis le boulgour 10 minutes à l’eau salée, égoutte.', 'Fais revenir courgettes et poivrons en dés dans l’huile 8 minutes.', 'Ajoute la dinde en lanières puis les tomates, herbes de Provence, 10 minutes.', 'Répartis avec le boulgour.'],
  cabichouf: ['Cuis le chou-fleur 15 minutes à l’eau salée, écrase-le avec l’huile, sel, poivre.', 'Cuis le brocoli 6 minutes, il doit rester croquant.', 'Cuis le cabillaud 10 minutes au four à 180 °C.', 'Répartis dans les boîtes.'],
  boeufcomplet: ['Cuis le riz complet (environ 30 minutes).', 'Cuis les haricots verts 8 minutes.', 'Fais dorer le bœuf haché, ajoute les carottes râpées et la sauce soja, 5 minutes.', 'Répartis riz, bœuf et haricots verts.'],
+ falafel: ['Préchauffe le four à 200 °C. Mixe les pois chiches égouttés avec l’oignon, la farine, du cumin, de l’ail, sel et poivre.', 'Forme des petites galettes, pose-les sur une plaque huilée, 25 minutes en les retournant à mi-cuisson.', 'Cuis le boulgour 10 minutes à l’eau salée.', 'Répartis avec le concombre en dés ; sauce : yaourt au soja, citron, ail et menthe.'],
+ rizchampi: ['Cuis le riz complet (environ 30 minutes).', 'Fais revenir l’oignon et les champignons émincés 8 minutes dans l’huile.', 'Ajoute les petits pois et le tofu fumé en dés, 5 minutes.', 'Mélange avec le riz, sel, poivre, un peu de persil.'],
+ soupecorail: ['Fais revenir l’oignon avec 1 c. à c. de curry ou de cumin.', 'Ajoute les carottes en rondelles, les lentilles rincées, le lait de coco et 1 l d’eau avec un bouillon.', 'Cuis 20 minutes, puis mixe.', 'Ajoute le tofu en dés poêlés au moment de servir.'],
+ ratapois: ['Coupe courgettes, aubergines et poivrons en dés.', 'Fais-les revenir 10 minutes dans l’huile dans une grande cocotte.', 'Ajoute les tomates, herbes de Provence, sel, poivre, couvre et cuis 25 minutes.', 'Ajoute les pois chiches rincés et le tofu en dés les 5 dernières minutes.'],
+ bolocorail: ['Réhydrate les protéines de soja 10 minutes dans de l’eau chaude, égoutte.', 'Fais revenir l’oignon dans l’huile, ajoute les lentilles rincées, le soja, les tomates et un verre d’eau.', 'Mijote 15 minutes, les lentilles fondent dans la sauce.', 'Cuis les spaghetti complets et mélange.'],
+ tempehpoele: ['Cuis le riz complet (environ 30 minutes).', 'Cuis les haricots verts 8 minutes à l’eau salée.', 'Coupe le tempeh en dés, fais-le dorer 6 minutes dans l’huile, ajoute la sauce soja.', 'Ajoute les haricots verts, mélange 2 minutes et répartis avec le riz.'],
+ choufcac: ['Préchauffe le four à 200 °C. Mets le chou-fleur en bouquets et les pois chiches égouttés sur une plaque avec du paprika.', '25 minutes au four.', 'Fais dorer le tofu fumé en dés 5 minutes.', 'Délaye le beurre de cacahuète avec la sauce soja et 3 c. à s. d’eau chaude, verse sur le tout.'],
+ gratincourg: ['Préchauffe le four à 180 °C. Coupe les courgettes en rondelles, fais-les revenir 8 minutes pour enlever l’eau.', 'Bats les œufs avec la ricotta, sel, poivre, muscade.', 'Mets les courgettes dans un plat, verse le mélange, couvre de fromage.', '25 minutes au four.'],
+ quichesans: ['Préchauffe le four à 180 °C. Fais tomber les épinards 3 minutes à la poêle, presse-les.', 'Bats les œufs avec le lait, sel, poivre, muscade.', 'Ajoute épinards et feta émiettée, verse dans un moule, parsème de fromage.', '30 minutes au four, laisse tiédir avant de couper.'],
+ pateschampi: ['Cuis les pâtes.', 'Fais revenir les champignons émincés 8 minutes avec de l’ail.', 'Hors du feu, mélange la crème, l’œuf battu et le parmesan.', 'Égoutte les pâtes, ajoute champignons et sauce, mélange vite pour que l’œuf nappe sans cuire.'],
+ quinoavoc: ['Cuis le quinoa 12 minutes, laisse refroidir.', 'Cuis les œufs 7 minutes (mollets), passe-les sous l’eau froide et écale-les.', 'Coupe tomates et concombre en dés.', 'Monte les boîtes : quinoa, légumes, œufs. Coupe l’avocat au moment de manger.'],
+ poulrata: ['Cuis les lentilles 25 minutes, sale à la fin.', 'Fais revenir courgettes, aubergines et poivrons en dés 10 minutes dans l’huile, ajoute les tomates, 15 minutes.', 'Saisis le poulet en dés 6 à 8 minutes.', 'Mélange poulet et ratatouille, sers avec les lentilles.'],
+ thonblancs: ['Rince les haricots blancs.', 'Coupe les tomates en dés et l’oignon finement.', 'Mélange avec le thon émietté, l’huile, un peu de vinaigre, sel, poivre, persil.', 'Répartis dans les boîtes, ça se mange froid.'],
+ dindepoireaux: ['Cuis le boulgour 10 minutes à l’eau salée.', 'Fais fondre les poireaux émincés 10 minutes avec un fond d’eau.', 'Ajoute la dinde en lanières, 6 minutes, puis la crème, sel, poivre, 2 minutes.', 'Répartis avec le boulgour.'],
+ saumonpatate: ['Préchauffe le four à 200 °C. Coupe les patates douces en cubes, 25 minutes au four.', 'Ajoute les pavés de saumon sur la plaque les 12 dernières minutes.', 'Cuis le brocoli 6 minutes, il doit rester croquant.', 'Répartis dans les boîtes.'],
+ boeufchampi: ['Cuis le chou-fleur 15 minutes à l’eau salée et écrase-le en purée.', 'Fais dorer le bœuf haché en l’émiettant.', 'Ajoute les champignons émincés, 8 minutes, puis la crème, sel, poivre.', 'Répartis avec la purée.'],
+ poulcorail: ['Fais revenir l’oignon avec 2 c. à c. de curry.', 'Ajoute le poulet en dés, 5 minutes.', 'Verse les lentilles rincées, le lait de coco et 2 verres d’eau, cuis 15 minutes.', 'Ajoute les épinards à la fin, laisse-les fondre.'],
  tikkachouf: ['Coupe le poulet en dés, mélange-le avec le yaourt et 2 c. à c. de garam masala (ou curry), 10 minutes.', 'Râpe ou mixe le chou-fleur en grains (« riz »), poêle-le 6 minutes.', 'Fais revenir l’oignon dans l’huile, ajoute le poulet, 6 minutes, puis les tomates et le lait de coco, 10 minutes.', 'Répartis avec le riz de chou-fleur.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.']
 };
@@ -1364,7 +1399,12 @@ const PETITS = [
  ['tofubr', 'pdj', 'sale', 'Tofu brouillé aux épinards et pain complet', { 'Tofu ferme': 150, 'Épinards': 80, 'Pain complet': 40, 'Huile d’olive': 5 }],
  ['yaosojac', 'col', 'sucre', 'Yaourt au soja et fruits rouges', { 'Yaourt au soja nature': 125, 'Fruits rouges (surgelés)': 80 }],
  ['amnoix', 'col', 'sucre', 'Une poignée d’amandes et de noix', { 'Amandes': 15, 'Noix': 10 }],
- ['tofucub', 'col', 'sale', 'Dés de tofu fumé et tomates cerises', { 'Tofu fumé': 80, 'Tomates': 100 }]
+ ['tofucub', 'col', 'sale', 'Dés de tofu fumé et tomates cerises', { 'Tofu fumé': 80, 'Tomates': 100 }],
+ ['porrsoja', 'pdj', 'sucre', 'Porridge au lait de soja, beurre de cacahuète et banane', { 'Flocons d’avoine': 50, 'Lait de soja sans sucre': 250, 'Beurre de cacahuète': 15, 'Banane': 100 }],
+ ['skyrnoix', 'pdj', 'sucre', 'Skyr, noix et fruits rouges', { 'Skyr': 200, 'Noix': 15, 'Fruits rouges (surgelés)': 100 }],
+ ['oeufsepin', 'pdj', 'sale', 'Œufs au plat, épinards et une tranche de pain complet', { 'Œufs': 120, 'Épinards': 100, 'Pain complet': 35 }],
+ ['chiacol', 'col', 'sucre', 'Petit pudding de chia au lait de soja', { 'Graines de chia': 15, 'Lait de soja sans sucre': 120 }],
+ ['houmchou', 'col', 'sale', 'Houmous et concombre', { 'Houmous': 40, 'Concombre': 150 }]
 ].map(([id, t, st, nom, ing]) => { const n = Object.keys(ing).map(nrm), tags = [];
  if (n.some(x => /jambon|dinde|poulet|boeuf|bacon|porc/.test(x))) tags.push('viande'); if (n.some(x => /thon|saumon|cabillaud|crevette/.test(x))) tags.push('poisson');
  return { ...mkPlat('x' + id, nom, tags, 0, ing, t === 'col' ? 20 : 40), t, st }; });

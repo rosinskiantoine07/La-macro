@@ -242,7 +242,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('idée de collation pour le journal', r.idee?.meal === 's' && r.idee.kcal > 0, JSON.stringify(r.idee));
   check('choisis pour la semaine : ingrédients dans la liste', r.liste0 === 0 && r.liste.some(x => /Skyr/.test(x)) && r.liste.some(x => /Houmous/.test(x)), r.liste.join(' | ') + JSON.stringify(r.dbg));
   check('choisis pour la semaine : cochés dans Repas (onglet petit-déj)', r.card === 2, r.card);
-  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt(?!s? au soja)|cottage/i.test(r.julie || 'x'), r.julie);
+  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait(?! de soja)|emmental|yaourt(?!s? au soja)|cottage/i.test(r.julie || 'x'), r.julie);
   check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
