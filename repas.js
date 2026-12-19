@@ -677,6 +677,7 @@ function courses() {
  const c = crs(), pr = periode(weekKey());
  h += (pr.t ? tripSel() : weekSel('courses')) + `<h2>Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`
   + `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
+ h += habCarte(pr);
  if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
@@ -1054,6 +1055,11 @@ document.addEventListener('click', async e => {
  else if (a === 'jadd') { const r = JROWS[+b.dataset.i]; if (r?.id) window.MX?.quick?.({ meal: r.meal, name: r.nom, ...macro(r.kcal, r.p), src: srcOf(r) }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
+ else if (a === 'habk') { const k = b.dataset.k; if (HAB) HAB.on[k] = b.checked; const y = window.scrollY; m?.rerender?.(); window.scrollTo(0, y); setTimeout(() => $(`[data-rp=habk][data-k="${k}"]`)?.focus(), 30); }
+ else if (a === 'habok') habOk();
+ else if (a === 'habpas') { const key = periode(weekKey()).key; m?.setMany?.({ [`mxhab.${key}`]: 2 }); m?.rerender?.(); m?.toast?.('D’accord, pas cette fois', { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxhab.${key}`]: undefined }); m?.rerender?.(); } }); }
+ else if (a === 'habvoir') { m?.setMany?.({ [`mxhab.${periode(weekKey()).key}`]: undefined }); m?.rerender?.(); setTimeout(() => $('.tf-hab [data-rp=habk]')?.focus(), 60); }
+ else if (a === 'habno') { const k = b.dataset.k; m?.setMany?.({ [`mxhno.${k}`]: 1 }); m?.rerender?.(); m?.toast?.(`On ne te propose plus : ${b.dataset.n}`, { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxhno.${k}`]: undefined }); m?.rerender?.(); } }); }
  else if (a === 'tri') openTri();
  else if (a === 'trilater') { m?.setMany?.({ 'mxtri.later': 1 }); m?.rerender?.(); m?.toast?.('D’accord. Un rappel reste en haut de ta liste pour le faire plus tard.'); }
  else if (a === 'trik') { const k = b.dataset.k; TRI?.has(k) ? TRI.delete(k) : TRI?.add(k); triRedraw(`#rpm [data-rp=trik][data-k="${k}"]`); }
@@ -1135,7 +1141,57 @@ function ranger() {
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
+ Object.assign(o, histoAdd(items.filter(x => x.ok && x.id).map(x => ({ n: x.n, q: x.q })), 'liste'));
  o[`mxlc.${periode(weekKey()).key}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
+}
+/* ---------- Mes habituels ----------
+   Chaque fin de courses (« Courses terminées », ou commande drive importée) garde les articles achetés en dehors des plats :
+     mxhc.<date> = { s: 'liste' | 'drive', i: { <clé>: { n, q } } }     (les 8 dernières courses, les plus vieilles sont effacées)
+   Après 2 courses, ce qui revient au moins 2 fois et dans au moins la moitié des courses est proposé en haut de la nouvelle liste,
+   avec la quantité habituelle : on coche ce qu'on remet, on peut changer la quantité, ou ne plus proposer un produit.
+     mxhab.<période> = 1 (remis) | 2 (pas cette fois)     mxhno.<clé> = 1 (ne plus proposer)
+   Les ingrédients des plats n'y sont pas : ils arrivent déjà tout seuls sur la liste. */
+const HMAX = 8;
+function histoAdd(L, src) {
+ L = (L || []).filter(x => x?.n && slug(x.n)); if (!L.length) return {};
+ const d = ymd(new Date()), H = S().mxhc || {}, o = {}, cur = H[d]?.i || {};
+ if (!H[d]) o[`mxhc.${d}.s`] = src;
+ L.forEach(x => { const k = slug(x.n), q = String(x.q || '').trim().slice(0, 20); o[`mxhc.${d}.i.${k}`] = { n: String(x.n).slice(0, 60), q: q || cur[k]?.q || '' }; });
+ Object.keys(H).filter(k => k !== d).sort().reverse().slice(HMAX - 1).forEach(k => { o[`mxhc.${k}`] = undefined; });
+ return o;
+}
+function habituels() {
+ const T = Object.entries(S().mxhc || {}).filter(([, t]) => t?.i && Object.keys(t.i).length).sort((a, b) => b[0] < a[0] ? -1 : 1).slice(0, 6);
+ if (T.length < 2) return { trips: T.length, L: [] };
+ const no = S().mxhno || {}, M = {};
+ T.forEach(([d, t], ti) => Object.entries(t.i).forEach(([k, x]) => { if (!x?.n) return; const m = M[k] ||= { k, n: x.n, c: 0, qs: [], last: ti }; m.c++; m.qs.push(String(x.q || '')); }));
+ const L = Object.values(M).filter(m => !no[m.k] && m.c >= 2 && m.c * 2 >= T.length).map(m => {
+  const f = {}; m.qs.forEach(q => f[q] = (f[q] || 0) + 1); const q = m.qs.reduce((b, q) => (f[q] > f[b] || (f[q] === f[b] && !b && q)) ? q : b, m.qs[0]);
+  return { k: m.k, n: m.n, q, c: m.c, t: T.length };
+ }).sort((a, b) => b.c - a.c || a.n.localeCompare(b.n, 'fr'));
+ return { trips: T.length, L };
+}
+document.addEventListener('input', e => { const k = e.target.dataset?.hq; if (k != null && HAB) HAB.q[k] = e.target.value; });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.hq != null) { e.preventDefault(); e.target.blur(); } });
+let HAB = null; // choix en cours dans la carte : { key, on: { clé: bool }, q: { clé: texte } }
+function habCarte(pr) {
+ const { L } = habituels(), sur = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n)));
+ const A = L.filter(x => !sur.has(x.k)); if (!A.length) return '';
+ if (S().mxhab?.[pr.key]) return `<button class="tf-trir tf-habr" data-rp="habvoir">${svg(IC.cart, 18)}<span class="grow"><b>Mes habituels · ${A.length}</b><small>Ce que tu prends presque à chaque fois</small></span>›</button>`;
+ if (HAB?.key !== pr.key) HAB = { key: pr.key, on: {}, q: {} };
+ A.forEach(x => { if (!(x.k in HAB.on)) HAB.on[x.k] = !reste(x.n) || slug(reste(x.n).n) !== x.k; if (!(x.k in HAB.q)) HAB.q[x.k] = x.q; });
+ const n = A.filter(x => HAB.on[x.k]).length;
+ return `<div class="card tf-hab"><h3 style="margin:0">Tes habituels</h3><p class="mut" style="margin:4px 0 8px;font-size:var(--t-s)">Tu les prends presque à chaque fois. On les remet sur la liste ?</p>
+ <ul class="tf-list tf-habl">${A.map(x => { const r = reste(x.n), on = HAB.on[x.k];
+  return `<li class="${on ? '' : 'off'}"><label><input type="checkbox" data-rp="habk" data-k="${esc(x.k)}" ${on ? 'checked' : ''}><span>${esc(x.n)}<small class="mut">${x.c === x.t ? 'À chaque fois' : `${x.c} courses sur ${x.t}`}</small>${r && slug(r.n) === x.k ? `<small class="tf-have">Il en reste ${esc(r.q)} ${esc(ouLabel(r.z))}</small>` : ''}</span></label><input class="tf-habq" data-hq="${esc(x.k)}" value="${esc(HAB.q[x.k])}" placeholder="Qté" aria-label="Quantité de ${esc(x.n)}" autocomplete="off" enterkeyhint="done"><button class="tf-x" data-rp="habno" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Ne plus me proposer ${esc(x.n)}">${svg(IC.x, 16)}</button></li>`; }).join('')}</ul>
+ <button class="p big" data-rp="habok" ${n ? '' : 'disabled'} style="margin:10px 0 0">${svg(IC.plus)} ${n ? `Remettre ${n} sur ma liste` : 'Rien à remettre'}</button><button class="tf-implnk" data-rp="habpas">Pas cette fois</button></div>`;
+}
+function habOk() {
+ const pr = periode(weekKey()), { L } = habituels(), sur = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n)));
+ const A = L.filter(x => !sur.has(x.k) && HAB?.on[x.k]), o = { [`mxhab.${pr.key}`]: 1 }, ids = []; let t = Date.now();
+ A.forEach(x => { const id = 'a' + (t++).toString(36); o[`mxl.${id}`] = { n: x.n, q: String(HAB.q[x.k] ?? x.q).trim().slice(0, 20) }; ids.push(id); });
+ MM()?.setMany?.(o); HAB = null; MM()?.rerender?.();
+ MM()?.toast?.(ids.length ? `${ids.length} habituel${ids.length > 1 ? 's' : ''} remis sur ta liste` : 'C’est noté', ids.length ? { label: 'Annuler', fn: () => { MM()?.setMany?.({ [`mxhab.${pr.key}`]: undefined, ...Object.fromEntries(ids.map(id => [`mxl.${id}`, undefined])) }); MM()?.rerender?.(); } } : undefined);
 }
 /* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
 function cuisiner(id) {
@@ -1519,5 +1575,5 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { crs, periode, tripOf, openCrs, rythme, importSemaine, shareWeek, decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, importSemaine, shareWeek, decoupe, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
