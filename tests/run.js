@@ -397,11 +397,18 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('tant que l’abonnement est coupé, tout est gratuit', r.every(Boolean), JSON.stringify(r));
   await p.close(); }
  { const { p } = await fresh('test');
-  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
-  check('gratuit : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
-  check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
-  const plans = await p.evaluate(() => [...document.querySelectorAll('[data-ab=plan]')].map(x => x.textContent.trim()));
-  check('deux formules : Solo et Famille', plans.join(',') === 'Solo,Famille', plans.join(','));
+  const e = await p.evaluate(() => [AB.gate('scan'), AB.gate('prog'), AB.gate('plats', 9), AB.essaiJours(), !!MM.S.tfessai, !!document.querySelector('#abm')]);
+  check('essai : 14 jours de toute l’app, sans carte', e[0] && e[1] && e[2] && e[3] === 14 && e[4] && !e[5], JSON.stringify(e));
+  await p.evaluate(() => { MM.S.tfessai = new Date(Date.now() - 15 * 864e5).toISOString(); });
+  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 3), AB.gate('plats', 4)]; o.push(!!document.querySelector('#abm')); return o; });
+  check('après l’essai : 3 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
+  check('au 4e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.can(), AB.gate('drive'), AB.gate('prog'), AB.gate('muscle'), AB.gate('coach'), AB.gate('plaisir'), AB.gate('platjour')]; });
+  check('après l’essai : drive, programmes, séance par muscle, coach, repas plaisir et plat du jour réservés à Plus', g.every(x => !x), JSON.stringify(g));
+  const h = await p.evaluate(() => { const old = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), rec = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), now = new Date().toISOString().slice(0, 10); return [AB.histo([[old, 1], [rec, 2], [now, 3]]).length, AB.histo([[old, 1], [now, 3]]).length, RP.plan().j]; });
+  check('après l’essai : courbes sur 30 jours, plats en jours fixes', h[0] === 2 && h[1] === 2, JSON.stringify(h));
+  const [cols, buy] = await p.evaluate(() => [[...document.querySelectorAll('#abm .tf-cmp thead th')].slice(1).map(x => x.textContent.trim()), !!document.querySelector('#abm [data-ab=buy]')]);
+  check('sans App Store : tableau Gratuit / Plus, aucun prix inventé', cols.join(',') === 'Gratuit,Plus' && !buy, cols.join(','));
   await p.close(); }
 
  console.log('Valeurs des produits courants');
