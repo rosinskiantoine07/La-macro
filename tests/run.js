@@ -55,7 +55,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.fajitas = RP.byId('fajitas').nom + ' / ' + RP.byId('fajitas~dinde').nom;
    o.bolo = RP.byId('bolo').vopts.join(',') + ' / ' + RP.byId('bolo~vege').nom;
    o.etapes = RP.etapes('curry~boeuf'); o.etPoulet = o.etapes.some(e => /poulet/i.test(e));
-   o.pasCrev = !RP.byId('hachis').vopts.includes('crevettes'); o.faux = RP.byId('curry~truc') === null || RP.byId('curry~truc') === undefined;
+   o.pasCrev = !RP.byId('hachis').vopts.includes('crevettes'); o.faux = RP.byId('curry~truc')?.id === 'curry' && RP.byId('bolo~poulet')?.id === 'bolo';
+   o.rizhache = RP.byId('rizhache').vopts.join(','); o.dec = RP.decoupe('des chips couches mayonnaise pommes de terre jambon blanc 6 œufs lait 2').map(x => (x.q ? x.q + ' ' : '') + x.n).join(' | ');
    o.steak = !RP.byId('fritessteak').vf;
    const c = RP.curWeek(); MM.S.mxmp = { [c]: { d: ['curry~porc', 'bolo'], c: 'midi', k: [] } };
    const L = RP.courses(); o.listePorc = /Filet mignon de porc/.test(L); o.listePoulet = /Blanc de poulet/.test(L);
@@ -65,9 +66,11 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('version bœuf : nom, ingrédient et calories changent', r.nomB === 'Bœuf curry coco et riz' && r.ingB && r.kcalDiff, r.nomB);
   check('version tofu rangée en végétarien', r.tofuVege);
   check('nouveau plat à modèle de nom', r.fajitas === 'Fajitas au poulet, poivrons et oignons / Fajitas à la dinde, poivrons et oignons', r.fajitas);
-  check('plat au haché : bœuf, poulet, porc, végé', r.bolo === 'boeuf,poulet,porc,vege / Pâtes bolognaise légère végé', r.bolo);
+  check('bolognaise : seulement bœuf ou végé (pas de poulet ni de porc)', r.bolo === 'boeuf,vege / Pâtes bolognaise légère végé', r.bolo);
+  check('riz viande hachée : toutes les viandes hachées', r.rizhache === 'boeuf,poulet,porc,vege', r.rizhache);
+  check('dictée sans virgules : un article par produit', r.dec === 'Chips | Couches | Mayonnaise | Pommes de terre | Jambon blanc | 6 Œufs | 2 Lait', r.dec);
   check('étapes réécrites avec la viande choisie et un conseil', !r.etPoulet && /bœuf/.test(r.etapes[0]), JSON.stringify(r.etapes.slice(0, 2)));
-  check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue refusée', r.pasCrev && r.steak && r.faux);
+  check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue ou retirée = plat de base', r.pasCrev && r.steak && r.faux);
   check('la liste de courses suit la viande choisie', r.listePorc && !r.listePoulet);
   const f = await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<div id="rpm"><div class="sheet"></div></div>'); MM.S.mxmp = {};
    document.querySelector('#app').innerHTML = RP.view(); document.querySelector('[data-rp=pick]')?.click();

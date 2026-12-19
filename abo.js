@@ -39,7 +39,7 @@ const CK = '<path d="m5 12.5 4.5 4.5L19 7.5"/>', XX = '<path d="M6 6l12 12M18 6 
 
 const PLANS = [['solo', 'Solo', 'Pour toi seul'], ['famille', 'Famille', 'Jusqu’à 6 personnes, un seul paiement']];
 const COACHS = [['coach10', 'Coach', 'Jusqu’à 10 élèves'], ['coach30', 'Coach 30', 'De 11 à 30 élèves'], ['coachx', 'Coach illimité', 'Plus de 30 élèves']];
-const COACH_AV = ['Tout Toque & Forme+ pour toi', 'Tes programmes envoyés par code à chaque élève', 'Ton retour sur chaque séance, ses ressentis et ses douleurs', 'Le bilan de la semaine de chaque élève', 'Ses calories, ses protéines ou une semaine de plats réglés par toi', 'Tes élèves ne paient rien'];
+const COACH_AV = ['Tout Toque & Forme+ pour toi', 'Crée tes programmes : exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max', 'Envoie-les par code : ton élève les reçoit dans son app, protégés (pas de copie)', 'Suis ses séances en direct, série par série', 'Reçois son ressenti, ses douleurs et ses notes après chaque séance', 'Le bilan de la semaine de chaque élève, avec les priorités et les alertes', 'Donne ton retour sur chaque séance (Bien, À revoir) et réponds-lui', 'Règle ses calories et ses protéines, vois sa moyenne de repas s’il l’accepte', 'Coache-le en salle : tu notes la séance, elle arrive dans son historique', 'Tes élèves ne paient rien']
 const isCoach = () => ST.plan.startsWith('coach');
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
 const LIMITS = { plats: 3 };
@@ -113,6 +113,15 @@ function fidLine(k) {
  const L = FID.map(([n, suf]) => [n, fidPkg(k, suf)?.product]).filter(x => x[1]); if (!L.length) return '';
  return `<span class="tf-abpl-f">Plus tu restes, moins tu paies : ${L.map(([n, p]) => `${esc(p.priceString)} après ${n === 12 ? '1 an' : n + ' mois'}`).join(', ')}</span>`;
 }
+/* Aperçu des formules quand l'App Store n'est pas là (web, avant le lancement) : prix prévus, rien à acheter */
+const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [19.99, 179.99], coach30: [39.99, 359.99], coachx: [69.99, 629.99] };
+function apercu() {
+ const an = ST.per === 'an', L = isCoach() ? COACHS : [['gratuit', 'Gratuit', 'Journal, scan, liste de courses, muscu libre'], ...PLANS], pct = Math.floor((1 - PREVU.solo[1] / (PREVU.solo[0] * 12)) * 100);
+ return `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${an ? '' : 'on'}" role="radio" aria-checked="${!an}">Au mois</button><button data-ab="per" data-v="an" class="${an ? 'on' : ''}" role="radio" aria-checked="${an}">À l’année <span class="tf-badge">−${pct} %</span></button></div>
+  <div class="tf-abpls" role="radiogroup" aria-label="Formule">${L.map(([k, l, d]) => { const p = PREVU[k], on = ST.plan === k || (k === 'gratuit' && ST.plan === 'gratuit');
+   return `<button class="tf-abpl${on ? ' on' : ''}" data-ab="plan" data-v="${k}" role="radio" aria-checked="${on}">${k === 'solo' ? '<span class="tf-abpl-b">Conseillé</span>' : ''}<span class="tf-abpl-r" aria-hidden="true"></span><span class="tf-abpl-n">${l}</span><span class="tf-abpl-d">${d}</span>
+   <span class="tf-abpl-p">${p ? `${an ? `<s>${money(p[0])}</s> ` : ''}<b>${money(an ? Math.ceil(p[1] / 12 * 100) / 100 : p[0])}</b><small> /mois</small>` : '<b>0 €</b><small> pour toujours</small>'}</span>${p && an ? `<span class="tf-abpl-e">${money(p[1])} par an · tu économises ${money(Math.floor(p[0] * 12 - p[1]))}</span>` : ''}</button>`; }).join('')}</div>`;
+}
 function planCard(k, l, d) {
  const c = calc(k); if (!c) return '';
  const on = ST.plan === k, an = ST.per === 'an', pr = an ? c.a : c.m;
@@ -142,7 +151,7 @@ function sheet() {
    <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
     <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
     <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div></details>`
-  : `<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'L’abonnement se prend dans l’app iPhone Toque & Forme. Ici, tout reste gratuit.'}</div>${tab}`}`;
+  : `${apercu()}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
 }
 function open() {
  if ($('#abm')) return; ST.open = true;
