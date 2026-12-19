@@ -901,18 +901,20 @@ function view() {
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
  const co = window.CO?.carte?.() || '', has = !!(r || ps.length || co), tab = MV || (LIB() ? 'libre' : has ? 'seance' : 'progs');
- const T = [['seance', 'Séance'], ['libre', 'Libre'], ['progs', 'Programmes'], ['cycles', 'Cycles'], ['suivi', 'Suivi']];
- const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>`;
+ const T = [['seance', 'Séance'], ['progs', 'Programmes'], ['suivi', 'Suivi']], grp = { libre: 'seance', cycles: 'progs' }[tab] || tab;
+ const bar = `<div class="seg tf-cv mu-cv" role="tablist" aria-label="Muscu">${T.map(([k, l]) => `<button role="tab" data-mu="mv" data-v="${k}" class="${grp === k ? 'on' : ''}" aria-selected="${grp === k}">${l}</button>`).join('')}</div>`;
+ const sous = (a, b, la, lb) => `<div class="seg mu-sub" role="group"><button data-mu="mv" data-v="${a}" class="${tab === a ? 'on' : ''}" aria-pressed="${tab === a}">${la}</button><button data-mu="mv" data-v="${b}" class="${tab === b ? 'on' : ''}" aria-pressed="${tab === b}">${lb}</button></div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
  // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
  const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button>${window.CO?.liens?.() || ''}</div>`;
- if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div><div class="tf-lnks"><button data-mu="mv" data-v="libre">Séance libre</button><button data-mu="mv" data-v="cycles">Cycles de force</button></div>` : '') + liens;
+ if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + liens;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
  else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
- return bar + (tab === 'seance' ? fab : '') + h;
+ const sb = grp === 'seance' ? sous('seance', 'libre', 'Mon programme', 'Séance libre') : grp === 'progs' ? sous('progs', 'cycles', 'Programmes', 'Cycles de force') : '';
+ return bar + sb + (tab === 'seance' ? fab : '') + h;
 }
 /* Exercices complémentaires proposés selon le mouvement du cycle */
 const ACCS = {
