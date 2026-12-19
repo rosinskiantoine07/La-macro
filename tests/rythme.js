@@ -76,6 +76,10 @@ async function fakeSupa(route) {
  check('Repas, 2e semaine : « Dans tes courses du samedi 19 décembre »', /Dans tes courses du samedi 19 décembre/.test(await p.textContent('#app')));
  await shot('6-repas-semaine-2');
  check('restants identiques pour les 2 semaines', await p.evaluate(() => RP.restants('2026-12-21') === RP.restants('2026-12-28')));
+ // Rappel « liste » : la veille d'un jour de courses seulement (rappels datés, s'ils existent)
+ const rem = await p.evaluate(() => { if (!RG.remList) return null; MM.setMany({ 'mxcrs.a': '2026-12-26' }); const L = RG.remList({ ...RG.get(), rap: { repas: '', seance: '', cuisine: '', courses: '10:00' } }); return L.map(r => new Date(r.at).getDate()); });
+ if (rem) check('rappel liste : vendredi 25 seulement (courses le 26, puis le 9 janv.)', rem.length === 1 && rem[0] === 25, JSON.stringify(rem));
+ await p.evaluate(() => MM.setMany({ 'mxcrs.a': '2026-12-19' }));
  // Réglages : la ligne apparaît dans Muscu et courses
  await p.evaluate(() => { RP.openCrs(); }); await p.click('#rpm [data-rp=crsdel]'); await p.waitForTimeout(300);
  check('« Ne plus suivre de jour » : retour à une liste par semaine', !DOC.data.mxcrs?.j && DOC.data.mxcrs?.j !== 0 && !(await p.evaluate(() => RP.periode('2026-12-28').t)));
