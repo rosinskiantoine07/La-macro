@@ -68,11 +68,10 @@ async function fakeSupa(route) {
  const g = await p.$('[data-rpi=g]'); if (g) await g.fill('300');
  const png = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
  await p.setInputFiles('#rpnph', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: png }).catch(() => {}); await p.waitForTimeout(600);
- await p.check('[data-rp=npub]').catch(() => {}); await p.waitForTimeout(200); await p.fill('#rpps', 'ChefLéa');
+ await p.check('[data-rp=npub]').catch(() => {});
  await p.click('[data-rp=savenew]').catch(() => {}); await p.waitForTimeout(800);
  const mx = Object.values(DOC.data.mxpl || {}); 
  check('plat enregistré (photo gardée si lisible)', mx.length === 1 && mx[0].nom === 'Mon gratin', JSON.stringify(mx).slice(0, 200));
- check('pseudo public envoyé à la place du prénom', PUB[0]?.p_auteur === 'ChefLéa' && Object.values(DOC.data.mxp?.a || {}).includes('ChefLéa') || DOC.data.mxp?.a?.pseudo === 'ChefLéa', JSON.stringify(PUB[0]));
  check('plat partagé : envoyé au serveur avec ses ingrédients', PUB.length === 1 && PUB[0].p_nom === 'Mon gratin' && Object.keys(PUB[0].p_data.ing || {}).length >= 1, JSON.stringify(PUB).slice(0, 200));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
  await b.close(); srv.close();

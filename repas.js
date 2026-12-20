@@ -1311,15 +1311,13 @@ function sheetNew() {
   <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', vegan: 'vegan', diab: 'glucides maîtrisés', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
   <p class="tf-lab">Photo du plat (facultatif)</p>
   <div class="tf-nph">${NEW.ph ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
-  ${MM()?.fn && (!window.AB || AB.can()) ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
-  ${NEW.pub ? `<label class="tf-lab" for="rpps">Ton pseudo public (3 à 20 caractères)</label><input id="rpps" data-rpi="pseudo" value="${esc(NEW.pseudo ?? pseudoGet())}" maxlength="20" placeholder="Ex. ChefLéa" autocomplete="off">` : ''}` : ''}
+  ${MM()?.fn && (!window.AB || AB.can()) ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux.</small></span></label>` : ''}
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
  const k = i.dataset.rpi;
  if (k === 'q') { NEW.q = i.value; offAsk(i.value); const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
- if (k === 'pseudo') { NEW.pseudo = i.value; return; }
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
  if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-ircru'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`;
@@ -1428,7 +1426,7 @@ document.addEventListener('click', async e => {
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
  else if (a === 'nphoto') $('#rpnph')?.click();
  else if (a === 'nphotox') { if (NEW) { NEW.ph = ''; sheetNew(); } }
- else if (a === 'npub') { if (NEW) { NEW.pub = b.checked; sheetNew(); } }
+ else if (a === 'npub') { if (NEW) NEW.pub = b.checked; }
  else if (a === 'comm') openComm();
  else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
  else if (a === 'cper') { COMM.per = b.dataset.v; loadComm(); }
@@ -1437,7 +1435,7 @@ document.addEventListener('click', async e => {
  else if (a === 'crepm') cReport(b.dataset.id, b.dataset.v);
  else if (a === 'cret') cRetire(b.dataset.id);
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); pubAfter(id, NEW); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
@@ -2002,9 +2000,6 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Photo d'un plat et recettes publiques (serveur : server/supabase/recettes_publiques.sql) ---------- */
-const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || ''); };
-const pseudoOk = v => String(v || '').trim().replace(/[^\p{L}\p{N}_.\- ]/gu, '').slice(0, 20).trim();
-const pseudoSave = v => { const me = window.MX?.me?.(), p = pseudoOk(v); if (me && p.length >= 3) MM()?.setMany?.({ [`mxp.${me}.pseudo`]: p }); return p.length >= 3 ? p : ''; };
 const pubRpc = async (f, b) => { const fn = MM()?.fn; if (!fn) throw new Error('hors ligne'); const r = await fetch(`${fn.url}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: fn.key, Authorization: 'Bearer ' + await fn.token(), 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 120)); const t = await r.text(); return t ? JSON.parse(t) : null; };
 /* Photo réduite (320×240, JPEG léger) : gardée dans le plat, envoyée au public seulement si la recette est partagée */
 function photoSmall(file) {
@@ -2020,7 +2015,7 @@ document.addEventListener('change', async e => {
 const pubData = x => JSON.parse(JSON.stringify({ ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min }));
 async function pubAfter(id, N) {
  if (!N?.pub || !MM()?.fn) return;
- try { const x = S().mxpl?.[id] || {}, pre = pseudoGet(), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null }; let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
+ try { const x = S().mxpl?.[id] || {}, pre = (window.MX?.prenom?.() || '').split(' ')[0].slice(0, 30), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null }; let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
   MM()?.setMany?.({ [`mxpl.${id}.pub`]: uid }); MM()?.toast?.('Recette partagée avec les autres'); }
  catch (er) { MM()?.toast?.('Plat enregistré, mais le partage n’a pas marché : ' + (/trop/.test(er.message) ? '20 recettes publiques au maximum' : 'vérifie ta connexion')); }
 }
@@ -2040,7 +2035,6 @@ function sheetComm() {
    <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Déjà ajoutée' : 'Ajouter à mes plats'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Communauté</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
-  <div class="row tf-pse"><label for="rpps2" class="mut">Mon pseudo</label><input id="rpps2" value="${esc(pseudoGet())}" maxlength="20" placeholder="Pas encore de pseudo" autocomplete="off" enterkeyhint="done"></div>
   <div class="row tf-cqr"><input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
   ${COMM.simple ? '' : `<div class="seg" role="group" aria-label="Période">${[['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Depuis toujours']].map(([k, l]) => `<button data-rp="cper" data-v="${k}" class="${COMM.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}
   ${COMM.tri === 'top' && COMM.per === 'sem' && COMM.L?.[0]?.n_per > 0 ? `<p class="tf-crown">${svg(IC.leaf, 16)} Recette de la semaine : <b>${esc(COMM.L[0].nom)}</b>${COMM.L[0].auteur_nom ? ` par ${esc(COMM.L[0].auteur_nom)}` : ''}</p>` : ''}
@@ -2048,9 +2042,7 @@ function sheetComm() {
   ${COMM.err ? `<p class="tf-tkerr" role="alert">${COMM.err}</p>` : COMM.L === null ? '<p class="mut" role="status">Chargement…</p>' : COMM.L.length ? `<div class="tf-grid">${COMM.L.map(card).join('')}</div>` : '<p class="mut">Aucune recette partagée pour le moment. Sois le premier : crée un plat et coche « Partager cette recette ».</p>'}
   <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">Recettes partagées par des utilisateurs : si l’une te semble choquante ou fausse, touche « Signaler » (3 signalements la masquent). Une question : toqueforme@gmail.com.</p>`;
 }
-document.addEventListener('change', e => { if (e.target.id === 'rpps2') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); } });
-document.addEventListener('keydown', e => { if (e.target.id === 'rpps2' && e.key === 'Enter') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); }
- if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
 async function cAdd(id) {
  try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id), nid = Date.now().toString(36);
   MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
