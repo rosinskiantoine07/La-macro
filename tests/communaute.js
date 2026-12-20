@@ -49,6 +49,12 @@ async function fakeSupa(route) {
  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
  await p.clock.setSystemTime(new Date('2026-12-15T12:30:00'));
  await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800);
+ await p.evaluate(() => document.querySelector('[data-rp=pick]')?.click()); await p.waitForTimeout(500);
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/choix-plats.png' });
+ check('choix des plats épuré : recherche, 4 boutons, filtres repliés', !!(await p.$('#rpq')) && (await p.$$('.tf-mom button')).length === 4 && !(await p.$eval('.tf-flt', d => d.open)) && (await p.$$('#rpm .chips button')).length <= 20);
+ const n0 = (await p.$$('.tf-lib li')).length; await p.fill('#rpq', 'saumon'); await p.waitForTimeout(300);
+ check('recherche par nom filtre la liste', (await p.$$('.tf-lib li')).length < n0 && /Saumon/i.test(await p.textContent('.tf-lib')));
+ await p.fill('#rpq', ''); await p.click('[data-rp=close]').catch(() => {}); await p.waitForTimeout(300);
  check('dessins de plats : une illustration par plat, pas une icône', (await p.$$('.tf-gv svg.tf-da')).length >= 1);
  await p.click('[data-rp=pick], [data-rp=choose], .tf-lnks button >> nth=0').catch(() => {});
  await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400);
