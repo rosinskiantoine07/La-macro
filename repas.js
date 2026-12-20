@@ -2176,18 +2176,32 @@ function decList() {
 }
 const sBadge = (c, i) => `<div class="tf-au"><span class="tf-ava" aria-hidden="true">${avaOf(c.pseudo || '?')}</span><button class="tf-who" data-rp="pfview" data-u="${esc(c.auteur)}"><b>${esc(c.pseudo || 'Anonyme')}</b></button><button class="tf-fo${DEC?.sui?.[c.auteur] ? ' on' : ''}" data-rp="dsui" data-u="${esc(c.auteur)}">${DEC?.sui?.[c.auteur] || c.suit ? 'Abonné ✓' : 'Suivre'}</button></div>`;
 function postSeance(c, i) {
- const es = (c.data?.es || []), ser = es.reduce((n, e) => n + (e.rs?.length || 0), 0), mus = [...new Set(es.map(e => (window.MU?.musLabel?.(e.ex) || '').replace(/^(les?|la|l’) ?/, '')).filter(Boolean))].slice(0, 4), fmt = e => { const r = e.rs || []; return r.length ? (r.every(v => v === r[0]) ? `${r.length} × ${r[0]}${e.u === 's' ? ' s' : ''}` : r.join('/')) : ''; };
- return `<article class="tf-post">${sBadge(c, i)}<h3 class="tf-pt">${esc(c.nom)}</h3>${mus.length ? `<div class="tf-pm">${mus.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+ const es = (c.data?.es || []), ser = es.reduce((n, e) => n + (e.rs?.length || 0), 0), mus = [...new Set(es.map(e => (window.MU?.musLabel?.(e.ex) || '').replace(/^(les?|la|l’) ?/, '')).filter(Boolean))].slice(0, 3), fmt = e => { const r = e.rs || []; return r.length ? (r.every(v => v === r[0]) ? `${r.length} × ${r[0]}${e.u === 's' ? ' s' : ''}` : r.join('/')) : ''; };
+ return `<article class="tf-post tf-sp"><div class="tf-sph"><span class="tf-sphb">Séance</span><span class="tf-sphi">${DUMB}</span><h3>${esc(c.nom)}</h3>${mus.length ? `<div class="tf-spc">${mus.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}</div>
+  ${sBadge(c, i)}
   <div class="tf-kp"><div><b>${es.length || '·'}</b><span>exercices</span></div><div><b>${ser || '·'}</b><span>séries</span></div><div><b>${c.n ?? 0}</b><span>copies</span></div></div>
   ${es.slice(0, 5).map(e => `<div class="tf-ex"><span>${esc(e.ex)}</span><b>${esc(fmt(e))}</b></div>`).join('')}${es.length > 5 ? `<div class="tf-ex mut"><span>et ${es.length - 5} autre${es.length - 5 > 1 ? 's' : ''}</span></div>` : ''}
   <button class="p big tf-cta" data-rp="scopy" data-id="${c.id}" data-p="${esc(c.pseudo || '')}">Copier dans mes séances</button></article>`;
 }
-function postRecette(c, i) {
+function recVis(c) {
  const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
  const img = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<img class="tf-pimg" src="${c.photo}" alt="">` : (window.DA ? DA.svg({ id: c.id, nom: c.nom, ing: x.ing || {} }) : '');
- return `<article class="tf-post">${sBadge(c, i)}<div class="tf-pim" style="background:${FOND[hsh(c.id, 13, 5) % FOND.length]}">${img}<span class="tf-ptg">${d.p} g prot. · ${d.kcal} kcal${+x.min ? ` · ${+x.min} min` : ''}</span></div>
-  <div class="tf-pac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter à mes plats</button><span class="mut">${c.n} ajout${c.n > 1 ? 's' : ''}</span><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 18)}</button></div>
-  <h3 class="tf-pt">${esc(c.nom)}</h3></article>`;
+ return { x, d, img, bg: FOND[hsh(c.id, 13, 5) % FOND.length] };
+}
+function postFeat(c, i) {
+ const { x, d, img, bg } = recVis(c);
+ return `<article class="tf-post tf-feat" style="background:${bg}"><div class="tf-fimg">${img}</div><div class="tf-fsh"></div><span class="tf-fbd">À la une</span>
+  <div class="tf-finf"><h3>${esc(c.nom)}</h3><div class="tf-fch"><span>${d.p} g prot.</span>${+x.min ? `<span>${+x.min} min</span>` : ''}<span>${c.n} ajout${c.n > 1 ? 's' : ''}</span></div>
+  <div class="tf-fau"><span class="tf-ava" aria-hidden="true">${avaOf(c.pseudo || '?')}</span><button class="tf-who" data-rp="pfview" data-u="${esc(c.auteur)}"><b>${esc(c.pseudo || 'Anonyme')}</b></button><button class="tf-fadd" data-rp="cadd" data-id="${c.id}">Ajouter</button></div></div></article>`;
+}
+function postMini(c, i) {
+ const { d, img, bg } = recVis(c);
+ return `<article class="tf-mini"><div class="tf-mim" style="background:${bg}">${img}</div><div class="tf-min"><b>${esc(c.nom)}</b><small>${c.pseudo ? '@' + esc(c.pseudo) + ' · ' : ''}${d.p} g prot.</small><div class="tf-mac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter</button><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 16)}</button></div></div></article>`;
+}
+function feedHtml(L) {
+ let out = '', minis = '', feat = false; const flush = () => { if (minis) { out += `<div class="tf-duo">${minis}</div>`; minis = ''; } };
+ L.forEach((c, i) => { if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
+ flush(); return out;
 }
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
@@ -2201,7 +2215,7 @@ function sheetDec() {
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${L.map((c, i) => c.kind === 'seance' ? postSeance(c, i) : postRecette(c, i)).join('')}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
   <button class="tf-implnk" data-rp="comm">Voir le classement de la Communauté</button>`;
 }
 async function decSui(u) {
