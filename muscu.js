@@ -781,13 +781,13 @@ function libAdd(ex) {
    Les exercices proposés tournent d'une fois à l'autre (compteur par muscle) pour varier. */
 const MPOOL = {
  pecs: ['Pecs', [['Développé couché', 's'], ['Développé incliné haltères', 's'], ['Développé incliné barre', 's'], ['Développé couché haltères', 's'], ['Développé assis machine', 's'], ['Dips', 's'], ['Développé couché haltères au sol', 'h'], ['Pompes', 'hp'], ['Pompes pieds surélevés', 'p']],
-  [['Écarté poulie', 's'], ['Pec deck (butterfly)', 's'], ['Écarté haltères', 's'], ['Développé incliné haltères', 's'], ['Pompes larges', 'hp'], ['Pompes diamant', 'hp'], ['Pompes sur les genoux', 'p']]],
+  [['Écarté poulie', 's'], ['Pec deck (butterfly)', 's'], ['Écarté haltères', 's'], ['Pompes larges', 'hp'], ['Pompes diamant', 'hp'], ['Pompes sur les genoux', 'p']]],
  dos: ['Dos', [['Tirage vertical', 's'], ['Rowing barre', 's'], ['Tractions assistées', 's'], ['Tractions', 's'], ['Rowing haltère', 'sh'], ['Rowing deux haltères buste penché', 'sh'], ['Rowing inversé sous une table', 'p'], ['Tirage élastique', 'h']],
-  [['Rowing assis poulie', 's'], ['Tirage vertical prise serrée', 's'], ['Pull-over poulie', 's'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Tirage élastique', 'h'], ['Superman', 'hp'], ['Y-T-W au sol', 'hp']]],
+  [['Rowing assis poulie', 's'], ['Tirage vertical prise serrée', 's'], ['Pull-over poulie', 's'], ['Tirage élastique', 'h'], ['Superman', 'hp']]],
  epaules: ['Épaules', [['Développé militaire haltères', 'sh'], ['Développé militaire barre', 's'], ['Développé Arnold', 'sh'], ['Développé épaules machine', 's'], ['Pompes piquées (pike)', 'p']],
-  [['Élévations latérales', 'sh'], ['Élévations latérales poulie', 's'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Élévations frontales', 'sh'], ['Y-T-W au sol', 'p'], ['Gainage épaules touchées', 'p']]],
+  [['Élévations latérales', 'sh'], ['Élévations latérales poulie', 's'], ['Face pull', 's'], ['Oiseau haltères', 'sh'], ['Élévations frontales', 'sh'], ['Y-T-W au sol', 'p']]],
  biceps: ['Biceps', [['Curl barre', 's'], ['Curl biceps haltères', 'sh'], ['Curl pupitre', 's'], ['Curl serviette (isométrique)', 'p']],
-  [['Curl marteau', 'sh'], ['Curl poulie', 's'], ['Curl incliné haltères', 's'], ['Tirage élastique', 'h'], ['Rowing inversé sous une table', 'p']]],
+  [['Curl marteau', 'sh'], ['Curl poulie', 's'], ['Curl incliné haltères', 's']]],
  triceps: ['Triceps', [['Barre au front', 's'], ['Développé couché prise serrée', 's'], ['Dips', 's'], ['Extension triceps haltère', 'h'], ['Dips sur chaise', 'hp'], ['Pompes diamant', 'p']],
   [['Extension triceps corde', 's'], ['Extension triceps barre poulie', 's'], ['Extension triceps haltère', 's'], ['Pompes diamant', 'h'], ['Pompes sur les genoux', 'p']]],
  jambes: ['Jambes', [['Squat', 's'], ['Presse à cuisses', 's'], ['Hack squat', 's'], ['Squat gobelet', 'sh'], ['Fentes bulgares', 'sh'], ['Soulevé de terre roumain', 's'], ['Squat', 'p'], ['Fentes bulgares (chaise)', 'p'], ['Soulevé de terre roumain haltères', 'h']],
@@ -799,12 +799,19 @@ const MPOOL = {
 const MEQ = { salle: ['s', 'Salle'], H: ['h', 'Haltères'], P: ['p', 'Sans matériel'] };
 const MROT = () => { try { return JSON.parse(localStorage.getItem(`tf_mrot.${me()}`) || '{}'); } catch (e) { return {}; } };
 /* Exercices proposés pour les muscles choisis. SH.sw = exercices changés à la main (position -> nom) */
+/* Pas deux exercices presque identiques dans une même séance (ex. écarté poulie + pec deck) : une famille = un seul exercice (ou 2 pour le dos) */
+const FAMS = [[/écarté|pec deck|butterfly/i, 'fly', 1], [/développé incliné/i, 'incl', 1], [/pompes/i, 'push', 3], [/^dips/i, 'dips', 1], [/élévations latérales/i, 'lat', 1], [/oiseau|face pull|y-t-w/i, 'rear', 1],
+ [/tirage vertical|tractions|pull-over/i, 'pull', 2], [/rowing|tirage élastique/i, 'row', 2], [/curl (biceps|marteau|barre|pupitre|poulie|incliné)/i, 'curl', 2], [/extension triceps|barre au front/i, 'tri', 2],
+ [/^squat|presse à cuisses|hack|chaise contre/i, 'quad', 1], [/fentes|step-up|bulgares/i, 'lunge', 1], [/soulevé de terre roumain/i, 'hinge', 1], [/leg curl/i, 'ham', 1], [/mollets/i, 'calf', 1],
+ [/hip thrust|pont fessier/i, 'bridge', 1], [/kickback|donkey/i, 'kick', 1], [/abduction|clamshell|hydrant/i, 'abd', 1], [/gainage/i, 'plank', 2], [/crunch|relevé de jambes/i, 'abs', 2]];
+const famOf = x => FAMS.find(f => f[0].test(x));
 function mPlan(ms, eq, rot) {
  const t = MEQ[eq][0], out = [], used = new Set(), one = ms.length === 1;
  ms.forEach(m => { const [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
-  const take = (L, n, o) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length]; if (!used.has(x)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
+  const take = (L, n, o, rx = 0) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length], f = famOf(x); if (!used.has(x) && !(f && out.filter(y => famOf(y.ex) === f).length >= f[2] + rx)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
   const nA = a.length ? (one ? 2 : 1) : 0, gotA = take(a, nA, r), nB = (one ? 5 : 3) - gotA;
-  if (take(b, nB, r * 2) < nB) take(a, nB, r + nA); });
+  if (take(b, nB, r * 2) < nB) take(a, nB, r + nA);
+  const mine = () => out.filter(y => y.m === m).length, want = one ? 3 : 2; if (mine() < want) take([...a, ...b], want - mine(), r, 1); });
  return out;
 }
 function mExs() { const P = mPlan(SH.ms, SH.eq, SH.rot); return P.map((x, k) => SH.sw[k] ? { ...x, ex: SH.sw[k] } : x); }
