@@ -1590,3 +1590,5 @@ html.fo-barlow{--fu:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sa
 nav [data-lm=tab]{-webkit-touch-callout:none;user-select:none}
 body.tf-slide nav{transform:scale(1.04);transition:transform .15s}
 nav,nav *{touch-action:none}
+
+.fig line.hl{stroke:#E03131;opacity:.5}.mug-fig .fig line.hl{stroke:#FF6B6B;opacity:.55}

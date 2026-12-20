@@ -76,6 +76,7 @@ function draw(p, J, props) {
  line('P2', 'K2', 5.6, bk); line('K2', 'A2', 4.8, bk); line('A2', 'T2', 3.4, bk);
  line('S2', 'E2', 4.4, bk); line('E2', 'W2', 3.8, bk);
  (props.back || []).forEach(fn => fn(J, out));
+ (props.hl || []).forEach(k => { const h = HLS[k](J); out.push({ t: 'l', a: h[0], b: h[1], w: h[2], c: 'hl' }); });
  // tronc et tête
  if (f) { line('P1', 'P2', 7, 'tr'); line('S', 'S2', 7, 'tr'); line([(J.S[0] + J.S2[0]) / 2, (J.S[1] + J.S2[1]) / 2], [(J.P1[0] + J.P2[0]) / 2, (J.P1[1] + J.P2[1]) / 2], 10, 'tr'); }
  else line('H', 'N', 8, 'tr');
@@ -87,6 +88,13 @@ function draw(p, J, props) {
  (props.front || []).forEach(fn => fn(J, out));
  return out;
 }
+/* ---------- Muscle qui travaille : surligné en rouge sous le personnage ---------- */
+const pm = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const HLS = { chest: J => [J.N, pm(J.N, J.H, .42), 12], back: J => [J.N, pm(J.N, J.H, .75), 12], delt: J => [J.S, pm(J.S, J.E, .25), 10], arm: J => [J.S, J.E, 8], quad: J => [J.P1, J.K, 10], glute: J => [pm(J.H, J.P1, .2), pm(J.P1, J.K, .5), 11], calf: J => [J.K, J.A, 8], abs: J => [pm(J.N, J.H, .35), J.H, 10] };
+const HLR = [[/^(dips|pompes(?! piquées)|développé couché|développé assis|écarté|pec deck|développé incliné)/i, ['chest']], [/triceps|barre au front|prise serrée|dips|pompes diamant/i, ['arm']], [/curl/i, ['arm']],
+ [/militaire|arnold|élévations|oiseau|face pull|pompes piquées|épaules machine|rowing menton|shrug|y-t-w/i, ['delt']], [/tirage|rowing|tractions|pull-over|superman|soulevé de terre$|^kettlebell/i, ['back']],
+ [/squat|presse|hack|leg extension|fentes|step-up|chaise contre/i, ['quad']], [/roumain|leg curl|hip thrust|pont fessier|kickback|donkey|hydrant|abduction|clamshell|bulgares/i, ['glute']], [/mollets/i, ['calf']], [/crunch|gainage|relevé|mountain/i, ['abs']]];
+const hlOf = name => [...new Set(HLR.filter(r => r[0].test(name)).flatMap(r => r[1]))];
 /* ---------- Accessoires ---------- */
 const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const P = {
@@ -239,7 +247,7 @@ const N = 10, ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
 const r1 = x => Math.round(x * 10) / 10;
 function frames(name, anim) {
  const m = MAP[name]; if (!m) return null;
- const [A, B] = X[m[0]], props = merge({}, ...m[1]);
+ const [A, B] = X[m[0]], props = merge({}, ...m[1]); props.hl = hlOf(name);
  const ts = anim ? [...Array(N + 1).keys()].map(i => ease(i / N)) : [0];
  const seq = anim ? [...ts, ...ts.slice(1, -1).reverse()] : ts;
  return { A, seq: seq.map(t => { const p = mix(A, B, t); return draw(p, joints(p), props); }) };
