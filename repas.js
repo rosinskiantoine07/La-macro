@@ -169,6 +169,17 @@ const PLATS = [
  ['omedinde', 'Omelette dinde et fromage, tartine', ['viande', 'soir'], 10, { 'Œufs': 120, 'Blanc de dinde (tranches)': 40, 'Fromage râpé': 10, 'Pain de campagne': 40 }],
  ['patfarcie', 'Patate douce farcie au poulet', ['viande', 'soir'], 20, { 'Patates douces': 200, 'Blanc de poulet': 100, 'Fromage blanc 0 %': 50 }],
  ['cocotte', 'Œufs cocotte à la crème et pain grillé', ['vege', 'soir'], 15, { 'Œufs': 120, 'Crème légère 7 %': 30, 'Fromage râpé': 10, 'Pain de campagne': 50 }],
+ /* Soirs rapides et tendance : 5 à 15 min, sans four ni plan de cuisson */
+ ['wrapcrisp', 'Wrap croustillant poulet-fromage, à la poêle', ['viande', 'soir', 'tendance'], 10, { 'Tortillas de blé': 60, 'Blanc de poulet': 80, 'Mozzarella light': 30, 'Fromage blanc 0 %': 20 }],
+ ['cottagetoast', 'Toast cottage cheese, tomate et œuf', ['vege', 'soir', 'tendance'], 10, { 'Pain complet': 60, 'Cottage cheese': 100, 'Œufs': 60, 'Tomates': 80 }],
+ ['girldinner', 'Assiette saumon fumé, houmous et concombre', ['poisson', 'soir', 'tendance'], 5, { 'Saumon fumé': 60, 'Houmous': 50, 'Concombre': 100, 'Galettes de riz': 30 }],
+ ['saumonriz', 'Saumon laqué soja-miel, riz et concombre', ['poisson', 'soir', 'tendance'], 15, { 'Pavé de saumon': 120, 'Riz basmati': 50, 'Sauce soja': 10, 'Miel': 5, 'Concombre': 60 }],
+ ['rizcrevettes', 'Riz sauté crevettes, œuf et edamame', ['poisson', 'soir', 'tendance'], 15, { 'Crevettes décortiquées': 100, 'Riz basmati': 50, 'Œufs': 60, 'Edamame (surgelés)': 50, 'Sauce soja': 10 }],
+ ['eggrollbowl', 'Bol façon nem : porc, carottes et œuf', ['viande', 'soir', 'tendance'], 15, { 'Haché de porc': 100, 'Carottes': 80, 'Oignons': 30, 'Œufs': 60, 'Sauce soja': 10, 'Huile d’olive': 3 }],
+ ['omeletteroulee', 'Omelette roulée épinards et feta', ['vege', 'soir'], 10, { 'Œufs': 150, 'Épinards': 80, 'Feta': 30, 'Pain complet': 40 }],
+ ['avothon', 'Toast avocat, thon et tomate', ['poisson', 'soir', 'tendance'], 5, { 'Pain complet': 60, 'Avocat': 60, 'Thon au naturel': 60, 'Tomates': 50 }],
+ ['quesadilla', 'Quesadilla dinde, poivrons et fromage', ['viande', 'soir', 'tendance'], 12, { 'Tortillas de blé': 60, 'Blanc de dinde (tranches)': 60, 'Poivrons': 60, 'Mozzarella light': 40 }],
+ ['crevail', 'Crevettes sautées à l’ail, courgettes et pain', ['poisson', 'soir'], 15, { 'Crevettes décortiquées': 120, 'Courgettes': 200, 'Huile d’olive': 5, 'Pain complet': 40 }],
  /* Tendance réseaux : nos versions des formats protéinés qui cartonnent sur TikTok et Insta */
  ['smashtacos', 'Smash tacos au bœuf, sauce burger', ['viande', 'tendance'], 15, { 'Tortillas de blé': 120, 'Bœuf haché 5 %': 130, 'Mozzarella light': 30, 'Fromage blanc 0 %': 40, 'Cornichons': 20 }],
  ['burgerbowl', 'Bowl burger, pommes de terre rôties', ['viande', 'tendance'], 25, { 'Bœuf haché 5 %': 150, 'Pommes de terre': 200, 'Fromage râpé': 15, 'Fromage blanc 0 %': 50, 'Cornichons': 20, 'Huile d’olive': 3 }],
@@ -336,6 +347,16 @@ const ETAPES = {
  saumonpates: ['Cuis les pâtes.', 'Coupe le saumon en dés, saisis-le 4 minutes à la poêle.', 'Ajoute la crème, sel, poivre et un peu d’aneth ou de citron.', 'Mélange avec les pâtes égouttées.'],
  fritesbacon: ['Préchauffe le four (ou l’air fryer) à 200 °C. Coupe les pommes de terre en frites, mélange avec l’huile et le sel.', '25 minutes au four (15 à l’air fryer), en remuant à mi-cuisson.', 'Dore le bacon 2 minutes à la poêle sèche, puis cuis l’œuf au plat dans la même poêle.', 'Sers aussitôt.'],
  fritessteak: ['Préchauffe le four (ou l’air fryer) à 200 °C. Coupe les pommes de terre en frites, mélange avec l’huile et le sel.', '25 minutes au four (15 à l’air fryer).', 'Cuis le steak haché 3 minutes de chaque côté, puis l’œuf au plat.', 'Sers aussitôt.'],
+ wrapcrisp: ['Étale le fromage blanc sur la tortilla, poivre.', 'Sur une moitié : poulet cuit en lamelles et mozzarella, replie.', 'Dore 2 à 3 minutes de chaque côté à la poêle sèche.', 'Coupe en deux.'],
+ cottagetoast: ['Fais cuire l’œuf au plat pendant que le pain grille.', 'Tartine le pain de cottage cheese.', 'Ajoute les tomates en rondelles, l’œuf, sel et poivre.'],
+ girldinner: ['Étale le houmous dans l’assiette.', 'Ajoute le saumon fumé roulé, le concombre en bâtonnets et les galettes de riz.', 'Un filet de citron, et c’est prêt.'],
+ saumonriz: ['Mets le riz à cuire.', 'Mélange soja et miel, enrobe le saumon coupé en dés.', 'Poêle-le 4 à 5 minutes en le retournant, nappe du reste de sauce.', 'Sers avec le riz et le concombre en tranches.'],
+ rizcrevettes: ['Utilise du riz déjà cuit (de la veille, c’est mieux).', 'Saisis les crevettes 2 minutes, pousse sur le côté et brouille l’œuf.', 'Ajoute le riz et l’edamame décongelé, 3 minutes à feu vif.', 'Assaisonne de sauce soja.'],
+ eggrollbowl: ['Fais revenir l’oignon, puis le porc haché, 5 minutes.', 'Ajoute les carottes râpées et la sauce soja, 4 minutes.', 'Pousse sur le côté et brouille l’œuf dans la poêle.', 'Mélange et sers en bol.'],
+ omeletteroulee: ['Fais tomber les épinards 2 minutes à la poêle, mets-les de côté.', 'Verse les œufs battus, laisse prendre à feu doux.', 'Garnis d’épinards et de feta, roule l’omelette.', 'Sers avec le pain grillé.'],
+ avothon: ['Écrase l’avocat sur le pain grillé, sel, poivre, citron.', 'Ajoute le thon émietté et les tomates en rondelles.'],
+ quesadilla: ['Dispose dinde, poivrons en lamelles et mozzarella sur une moitié de tortilla, replie.', 'Dore 3 minutes de chaque côté à la poêle sèche.', 'Coupe en triangles.'],
+ crevail: ['Fais dorer les courgettes en rondelles à l’huile 6 à 7 minutes.', 'Ajoute les crevettes et une gousse d’ail hachée, 3 minutes.', 'Sers avec le pain grillé et un filet de citron.'],
  bruschetta: ['Préchauffe le four à 220 °C.', 'Coupe le pain en tranches, tartine de crème, poivre.', 'Ajoute les allumettes de jambon et la mozzarella râpée.', '8 à 10 minutes au four, jusqu’à ce que ça gratine.'],
  bruschthon: ['Préchauffe le four à 220 °C.', 'Tartine le pain de tomates concassées, sel, origan.', 'Ajoute le thon émietté et la mozzarella.', '8 à 10 minutes au four.'],
  pizzawrap: ['Préchauffe le four à 220 °C (ou une grande poêle).', 'Étale la tomate sur la tortilla, ajoute le jambon et la mozzarella, un peu d’origan.', '6 à 8 minutes au four, ou 5 minutes à la poêle couverte.', 'Coupe en parts.'],
@@ -1013,7 +1034,7 @@ function triAdd(txt) {
 const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
-let F = 'tout', SEL = null, VF = '';
+let F = 'tout', SEL = null, VF = '', MOM = '';
 /* Filtre « Par viande » : chaque plat à viande au choix est montré dans cette viande, plus les plats qui l'ont déjà */
 const VFS = [['poulet', 'Poulet'], ['boeuf', 'Bœuf'], ['porc', 'Porc'], ['dinde', 'Dinde'], ['poisson', 'Poisson, crevettes'], ['vege', 'Végé']];
 const VFRE = { poulet: /poulet/, boeuf: /boeuf/, porc: /porc|jambon|bacon|lardon|chorizo|rosette/, dinde: /dinde/ };
@@ -1030,14 +1051,15 @@ function vChips(d, who, fiche) {
   return `<option value="${o}"${d.v === o ? ' selected' : ''}>${esc(VOPT[d.vf][o].c)}${fiche ? ` · ${v.kcal} kcal · ${v.p} g de protéines` : ''}${no ? ' (ne convient pas)' : ''}</option>`; }).join('')}</select></label>`;
 }
 function sheet() {
- const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => !MOM || (MOM === 'soir' ? d.tags.includes('soir') || (d.min && d.min <= 20 && d.kcal <= 500) : !d.tags.includes('soir'))).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
  const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p></div>
   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
   <label class="tf-vsel tf-vfr"><span>Par viande</span><select data-rpc="vf" aria-label="Montrer les plats avec une viande">${[['', 'Toutes les viandes'], ...VFS].map(([k, l]) => `<option value="${k}"${VF === k ? ' selected' : ''}>${l}${k ? ` (${allPlats().flatMap(d => vMeat(d, k)).length} plats)` : ''}</option>`).join('')}</select></label>
-  <div class="chips">${FILTRES.map(([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`).join('')}</div>${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
+  <div class="seg tf-mom" role="group" aria-label="Pour quel repas">${[['', 'Tous'], ['midi', 'Midi : à cuisiner d’avance'], ['soir', 'Soir : rapide et léger']].map(([k, l]) => `<button data-rp="mom" data-v="${k}" class="${MOM === k ? 'on' : ''}" aria-pressed="${MOM === k}">${l}</button>`).join('')}</div>
+  ${(() => { const BAS = ['tout', 'nos', 'tendance', 'rapide', 'prot'], chip = ([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`; return `<div class="chips">${FILTRES.filter(x => BAS.includes(x[0])).map(chip).join('')}</div><details class="tf-more tf-flt"${BAS.includes(F) ? '' : ' open'}><summary><span>Plus de filtres</span>${svg(IC.chev, 16)}</summary><div class="chips" style="flex-wrap:wrap">${FILTRES.filter(x => !BAS.includes(x[0])).map(chip).join('')}</div></details>`; })()}${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
   <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
@@ -1327,6 +1349,7 @@ document.addEventListener('click', async e => {
  else if (a === 'crsok') { const v = { j: CRS.j, n: CRS.n, a: CRS.a }, avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': v.j, 'mxcrs.n': v.n, 'mxcrs.a': v.a }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.(`Courses ${rythme(crs())}`, { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); window.RG?.reminders?.(); m?.rerender?.(); } }); }
  else if (a === 'crsdel') { const avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': undefined, 'mxcrs.n': undefined, 'mxcrs.a': undefined }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.('Une liste par semaine, comme avant', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); m?.rerender?.(); } }); }
  else if (a === 'f') { F = b.dataset.v; sheet(); }
+ else if (a === 'mom') { MOM = b.dataset.v; sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
