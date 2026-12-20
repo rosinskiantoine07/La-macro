@@ -80,7 +80,73 @@ function nextCard() {
  return '';
 }
 const hero = (ic, t, d, btn, act) => `<div class="card tf-today ux-next"><span class="oi">${svg(ic, 24)}</span><div class="grow"><small>À faire maintenant</small><b>${t}</b><span>${d}</span></div><button class="p" data-ux="${act}">${btn}</button></div>`;
-function jour() { return nextCard(); }
+/* ---------- Ta journée : une phrase du coach et 3 cases qui se cochent seules ----------
+   Remplace « À faire maintenant » : la cuisine, les courses ou le choix des plats deviennent la 3e case quand c'est leur jour. */
+const JL = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const fr = n => String(Math.round(n * 10) / 10).replace('.', ',');
+function soin() {
+ const RP = window.RP, wd = new Date().getDay();
+ if (has('cuis') && RP?.plan) {
+  const pl = RP.plan(RP.curWeek?.()), left = pl.d.filter(id => !pl.k.includes(id));
+  if (wd === prepDay() && pl.d.length) return left.length ? { ic: IC.pot, l: `Cuisiner ${left.length > 1 ? `tes ${left.length} plats` : 'ton plat'}`, s: 'Plan de cuisson pas à pas', b: 'Lancer', a: 'cookplan' } : { ic: IC.pot, l: 'Cuisine de la semaine faite', ok: 1 };
+  if (!pl.d.length && (wd >= 5 || wd === 0)) return { ic: IC.meal, l: 'Choisir tes plats de la semaine', s: 'Portions et liste se font toutes seules', b: 'Choisir', a: 'gorepas' };
+  const nl = RP.restants?.(RP.curWeek?.()) || 0;
+  if (pl.d.length && nl && (wd === 6 || wd === 5)) return { ic: IC.cart, l: 'Faire les courses', s: `${nl} article${nl > 1 ? 's' : ''} sur ta liste`, b: 'Ma liste', a: 'gocourses' };
+ }
+ return null;
+}
+/* Petit appétit et objectif « prendre » : collations à boire (valeurs Ciqual, arrondies) */
+const BOIRE = [
+ { nom: 'Smoothie banane, beurre de cacahuète et flocons d’avoine (25 cl de lait)', court: 'smoothie banane et cacahuète', kcal: 425, p: 17, c: 55, f: 14 },
+ { nom: 'Lait chocolaté maison (25 cl de lait, cacao, 1 c. à soupe de miel) et une poignée d’amandes', court: 'lait chocolaté et amandes', kcal: 400, p: 16, c: 40, f: 19 }
+];
+function journee() {
+ const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return '';
+ const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU;
+ const extra = so ? !!so.ok : undefined, w = X.semaines(extra);
+ const done = [st.manger, st.bouger, so ? extra : st.eau];
+ const n = done.filter(Boolean).length;
+ /* Manger */
+ const pT = Math.round(st.T.p), pM = Math.round(st.t.p);
+ const kT = Math.round(st.T.kcal), kM = Math.round(st.t.kcal), over = kM - kT;
+ const l1 = st.manger ? 'Bien mangé' : st.meals < 2 ? 'Noter tes repas' : !st.kOk ? { perdre: 'Rester sous ton objectif', prendre: 'Manger assez', garder: 'Rester proche de ton objectif' }[st.goal] : 'Atteindre tes protéines';
+ const r1 = { ic: IC.meal, ok: st.manger, l: l1, s: `${fmt(kM)} / ${fmt(kT)} kcal · ${pM} / ${pT} g de protéines`, b: 'Noter', a: 'jadd' };
+ /* Bouger */
+ let r2;
+ const lt = mu?.lastToday?.(), td = mu?.today?.();
+ if (st.seance) r2 = { ic: IC.muscu, ok: 1, l: `Séance faite${lt?.n && lt.n !== 'Séance libre' ? ' · ' + lt.n : ''}`, s: lt?.dur ? `${Math.round(lt.dur / 60)} min` : '' };
+ else if (st.sport) r2 = { ic: IC.run, ok: 1, l: 'Sport fait', s: '' };
+ else if (td && has('muscu')) r2 = { ic: IC.muscu, ok: st.bouger, l: td.libre ? td.n : `Séance : ${td.n}`, s: td.libre ? `${td.ex} exercice${td.ex > 1 ? 's' : ''}` : `${td.ex} exercices · ${td.min} min`, b: td.libre ? 'Reprendre' : 'Commencer', a: td.libre ? 'jlib' : 'jseance' };
+ else if (st.pas) r2 = { ic: IC.run, ok: 1, l: 'Objectif de pas atteint', s: `${fmt(st.steps)} pas` };
+ else if (st.repos) r2 = { ic: IC.muscu, ok: 1, l: 'Jour de repos', s: 'La récupération fait partie du progrès' };
+ else r2 = { ic: IC.run, ok: 0, l: 'Bouger', s: st.steps != null ? `${fmt(st.steps)} / ${fmt(st.G)} pas, ou une séance` : 'Une séance, une marche ou un cours', b: has('muscu') ? 'Muscu' : 'Noter', a: has('muscu') ? 'jmuscu' : 'jsport' };
+ /* Prendre soin : cuisine / courses / plats le bon jour, sinon l'eau */
+ const r3 = so ? { ...so, ok: !!so.ok } : { ic: IC.water, ok: st.eau, l: st.eau ? 'Eau : objectif atteint' : 'Boire de l’eau', s: `${fr(st.w)} L sur ${fr(st.wg)} L`, b: '+ 0,5 L', a: 'jwater' };
+ /* Phrase du coach */
+ const nom = X.prenom?.() || '', left = X.left?.(), sg = h >= 15 && !st.protOk ? X.sug?.() : null;
+ let say, drink = null;
+ if (n === 3) say = `<b>Journée réussie${nom ? ', ' + esc(nom) : ''}.</b> Tout est coché, profite de ta soirée.`;
+ else if (st.goal === 'perdre' && over > 80 && h >= 14) say = `<b>${fmt(over)} kcal au-dessus aujourd’hui.</b> Pas grave : c’est la moyenne de la semaine qui compte. Garde le dîner léger.`;
+ else if (st.goal === 'prendre' && X.appetit?.() && h >= 15 && kT - kM > 300) { const b = BOIRE[new Date().getDate() % BOIRE.length]; say = `<b>Il te manque ${fmt(kT - kM)} kcal.</b> Petit appétit : c’est plus facile à boire. ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.`; drink = b; }
+ else if (st.goal === 'prendre' && h >= 17 && kT - kM > 300) say = `<b>Il te manque ${fmt(kT - kM)} kcal.</b> Pour prendre, il faut manger assez : ajoute une collation${sg ? ` (${esc(sg.q)} de ${esc(sg.name)})` : ', par exemple fromage blanc, flocons d’avoine et banane'}.`;
+ else if (sg) say = `<b>Il te reste ${Math.round(left.p)} g de protéines.</b> Idée : ${esc(sg.q)} de ${esc(sg.name)}, +${sg.p} g.`;
+ else if (!st.meals && h < 11) say = `<b>Bonjour${nom ? ' ' + esc(nom) : ''}.</b> ${n ? 'Bien commencé.' : 'Coche 2 cases sur 3 et c’est une journée réussie.'}`;
+ else if (n >= 2) say = `<b>Journée réussie.</b> La dernière case, c’est du bonus.`;
+ else say = `<b>Encore ${2 - n} case${2 - n > 1 ? 's' : ''}</b> pour une journée réussie.`;
+ const C = 2 * Math.PI * 26, rows = [r1, r2, r3];
+ const pill = w.suite ? `${w.suite} semaine${w.suite > 1 ? 's' : ''} tenue${w.suite > 1 ? 's' : ''}` : `${w.n} / 4 jours cette semaine`;
+ const rest = Math.max(0, 4 - w.n), futur = w.cur.filter(x => x.fut).length + (w.cur.find(x => x.d === today())?.ok ? 0 : 1);
+ const wtxt = w.n >= 4 ? 'Semaine tenue. Chaque jour en plus, c’est du bonus.' : rest <= futur ? `Encore ${rest} jour${rest > 1 ? 's' : ''} réussi${rest > 1 ? 's' : ''} pour tenir la semaine.` : 'Semaine difficile : on repart lundi, rien n’est perdu.';
+ return `<section class="card tf-jr" aria-label="Ta journée">
+ <div class="tf-jrh"><svg class="tf-jring" viewBox="0 0 62 62" role="img" aria-label="${n} case${n > 1 ? 's' : ''} sur 3"><circle class="t" cx="31" cy="31" r="26"/><circle class="v" cx="31" cy="31" r="26" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - n / 3)}"/><text x="31" y="36">${n}/3</text></svg>
+ <div class="grow"><small>Ta journée<span class="tf-jpill">${pill}</span></small><p>${say}</p></div></div>
+ ${drink ? `<button class="tf-jsug" data-ux="jboire" data-i="${BOIRE.indexOf(drink)}">Noter : ${esc(drink.court)}</button>` : ''}
+ ${sg && !drink ? `<button class="tf-jsug" data-mx="sugg" data-f="${esc(sg.id)}" data-g="${sg.g}">Noter ${esc(sg.q)} de ${esc(sg.name)}</button>` : ''}
+ <ul class="tf-jl">${rows.map(r => `<li class="${r.ok ? 'ok' : ''}"><i class="tf-jck" aria-hidden="true">${r.ok ? svg(IC.check, 14) : ''}</i><span class="grow"><b>${esc(r.l)}</b>${r.s ? `<small>${esc(r.s)}</small>` : ''}</span>${!r.ok && r.b ? `<button class="s" data-ux="${r.a}">${esc(r.b)}</button>` : r.ok ? '<span class="sr">fait</span>' : ''}</li>`).join('')}</ul>
+ <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
+ <small class="tf-jwt">${wtxt}</small></section>`;
+}
+function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
 document.body.insertAdjacentHTML('beforeend', '<div id="uxm" role="dialog" aria-modal="true" aria-labelledby="uxt"><div class="sheet" id="uxs"></div></div>');
@@ -90,6 +156,7 @@ function closeSheet() { $('#uxm').classList.remove('on'); }
 const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
 function quick() {
  // Loi de Hick : peu de choix d'un coup. D'abord tes repas habituels (un toucher), puis 2 actions, le reste replié.
+ window.MX?.iaEtat?.();
  const H = window.MX?.habituels?.() || { L: [] };
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
  const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
@@ -101,12 +168,31 @@ function quick() {
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
- openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">${esc(n)}</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div><div class="ux-list">
+ const pid = me(), mz = window.MASC && pid ? `<div class="ux-mme">${MASC.img(pid, 76)}<button class="s" data-ux="masc">Changer de mascotte</button></div>` : '';
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">${esc(n)}</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${mz}<div class="ux-list">
  ${row(IC.prog, 'Progrès', 'Poids, calories, mensurations', 'mprog')}
  ${row(IC.obj, 'Objectifs et portions', 'Calories, protéines, jours de sport', 'mobj')}
  ${row(IC.reg, 'Réglages', 'Thème, rappels, accessibilité, données', 'mreg')}
  ${row(IC.user, 'Changer de profil', 'Chaque personne du foyer a le sien', 'mwho')}</div>`);
 }
+
+/* ---------- Ma mascotte : mascotte, couleur, accessoire (mxp.<id>.masc) ---------- */
+let MS = null;
+function mascHTML() {
+ const A = window.MASC, o = { m: MS.m, fond: MS.fond, acc: MS.acc }, F = Object.entries(A.FONDS);
+ const NF = { menthe: 'Menthe', peche: 'Pêche', ciel: 'Ciel', soleil: 'Soleil', lilas: 'Lilas', sable: 'Sable' };
+ const accOf = m => MS.acc === undefined ? (A.M[m].acc || 'non') : MS.acc;
+ const items = MS.tab === 'm' ? A.IDS.map(m => [m, A.M[m].nom, { ...o, m }, MS.m === m])
+  : MS.tab === 'f' ? F.map(([k, c]) => [c, NF[k], { ...o, fond: c }, MS.fond === c])
+  : A.ACCS.map(([k, l]) => [k, l, { ...o, acc: k }, accOf(MS.m) === k]);
+ return `<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ma mascotte</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+ <div class="ux-mprev">${A.icon(o, 132)}<p class="sr" aria-live="polite">${esc(A.M[MS.m].nom)}</p><button class="s" data-ux="mhas">Au hasard</button></div>
+ <div class="seg" role="group" aria-label="Réglage">${[['m', 'Mascotte'], ['f', 'Couleur'], ['a', 'Accessoire']].map(([k, l]) => `<button data-ux="mtab" data-v="${k}" class="${MS.tab === k ? 'on' : ''}" aria-pressed="${MS.tab === k}">${l}</button>`).join('')}</div>
+ <div class="ux-mgrid">${items.map(([v, l, oo, on]) => `<button class="ux-mi${on ? ' on' : ''}" data-ux="mset" data-v="${esc(v)}" aria-pressed="${on}">${A.icon(oo, 64)}<span>${esc(l)}</span></button>`).join('')}</div>
+ <button class="p big" data-ux="mok">C’est ma mascotte</button>`;
+}
+function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; $('#uxs').innerHTML = mascHTML(); }
+const mascDraw = () => { $('#uxs').innerHTML = mascHTML(); };
 
 /* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */
 let CK = null, WL = null, TM = null;
@@ -202,6 +288,13 @@ document.addEventListener('click', e => {
   case 'butok': if (id && PICK.length) { MM()?.setMany?.({ [`mxp.${id}.but`]: PICK }); MM()?.toast?.('C’est noté : l’app s’adapte à toi'); } break;
   case 'butset': { const cur = buts() || ['cuis', 'muscu'], v = b.dataset.v, nx = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; if (!nx.length) return MM()?.toast?.('Garde au moins un choix'); MM()?.setMany?.({ [`mxp.${id}.but`]: nx }); break; }
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
+  case 'jadd': window.MX?.add?.(); break;
+  case 'jseance': fire('mu', 'gotoday'); break;
+  case 'jlib': fire('mu', 'golibre'); break;
+  case 'jmuscu': MM()?.go?.('muscu'); break;
+  case 'jsport': MM()?.go?.('muscu'); setTimeout(() => $('[data-mu=vid]')?.click(), 120); break;
+  case 'jwater': window.MX?.water?.(0.5); break;
+  case 'jboire': { const x = BOIRE[+b.dataset.i]; if (x) window.MX?.quick?.({ meal: 's', name: x.nom, kcal: x.kcal, p: x.p, c: x.c, f: x.f, src: 'boire' }); break; }
   case 'cookplan': { window.RP.setWeek?.(window.RP.curWeek?.()); const pl = window.RP.plan(); cook(pl.d.filter(x => !pl.k.includes(x))); break; }
   case 'gorepas': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('repas'); setTimeout(() => $('[data-rp=pick]')?.click(), 80); break;
   case 'gocourses': window.RP?.setWeek?.(window.RP.curWeek?.()); MM()?.go?.('courses'); break;
@@ -216,6 +309,11 @@ document.addEventListener('click', e => {
   case 'mobj': closeSheet(); MM()?.go?.('obj'); break;
   case 'mreg': closeSheet(); MM()?.go?.('reglages'); break;
   case 'mwho': closeSheet(); window.MX?.switchProfile?.(); break;
+  case 'masc': masc(); $('#uxs [data-ux="mok"]')?.focus?.(); break;
+  case 'mtab': if (MS) { MS.tab = b.dataset.v; mascDraw(); $(`#uxs [data-ux="mtab"][data-v="${MS.tab}"]`)?.focus?.(); } break;
+  case 'mset': if (MS) { const v = b.dataset.v; if (MS.tab === 'm') MS.m = v; else if (MS.tab === 'f') MS.fond = v; else MS.acc = v; mascDraw(); $(`#uxs [data-ux="mset"][data-v="${CSS.escape(v)}"]`)?.focus?.(); } break;
+  case 'mhas': if (MS) { const A = window.MASC, pk = l => l[Math.floor(Math.random() * l.length)]; MS.m = pk(A.IDS); MS.fond = pk(Object.values(A.FONDS)); MS.acc = undefined; mascDraw(); $('#uxs [data-ux="mhas"]')?.focus?.(); } break;
+  case 'mok': if (MS && id) { const v = { m: MS.m, fond: MS.fond }; if (MS.acc !== undefined) v.acc = MS.acc; MM()?.setMany?.({ [`mxp.${id}.masc`]: v }); MS = null; closeSheet(); MM()?.toast?.('C’est ta mascotte'); MM()?.rerender?.(); window.FB?.go?.('done'); } break;
   case 'kclose': closeCook(); break;
   case 'kdone': { const ids = CK?.plan ? CK.ids : null; closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
   case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
@@ -230,5 +328,12 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
 
-window.UX = { jour, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+document.addEventListener('change', e => { if (e.target.id === 'mxia' && e.target.files?.length && document.querySelector('#uxt')) closeSheet(); }, true);
+/* Sous le bouton principal d'Aujourd'hui : boisson proposée (petit appétit, but « prendre », après 15 h, ≥ 300 kcal à manger) */
+function boire(rem) {
+ const X = window.MX; if (!X?.appetit?.() || !['gain', 'bulk'].includes(X.goal?.()) || new Date().getHours() < 15 || rem < 300) return '';
+ const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
+ return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
+}
+window.UX = { boire, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();

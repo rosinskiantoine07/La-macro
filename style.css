@@ -531,6 +531,32 @@ button svg{vertical-align:-4px}
 .tf-adv li{display:flex;gap:10px;align-items:flex-start}.tf-adv svg{color:var(--pri);flex:none;margin-top:2px}
 .tf-prix{font:700 var(--t-l)/1.3 var(--fd);margin:14px 2px 10px;text-align:center}
 .tf-legal{color:var(--mut);font-size:var(--t-xs);margin:10px 2px 14px}.tf-legal a{color:var(--pri)}
+.tf-qui{margin:6px 0 10px}.tf-qui button{min-height:44px}
+.tf-sub{margin:4px 2px 14px;color:var(--mut);font-size:var(--t-s)}
+.tf-per button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
+.tf-badge{background:var(--pri);color:var(--onp);font:700 var(--t-xs)/1 var(--fb,inherit);padding:4px 7px;border-radius:99px}
+.tf-abpls{display:grid;gap:10px;margin:14px 0 14px}
+.tf-abpl{position:relative;display:grid;grid-template-columns:24px 1fr;column-gap:12px;row-gap:2px;text-align:left;width:100%;padding:16px 14px 14px;border-radius:18px;background:var(--card);border:1.5px solid var(--bd);color:var(--txt);font:inherit;cursor:pointer}
+.tf-abpl>*:not(.tf-abpl-r):not(.tf-abpl-b){grid-column:2}
+.tf-abpl.on{border:2.5px solid var(--pri);padding:15px 13px 13px;background:var(--pri2);box-shadow:0 8px 22px rgba(31,92,71,.14)}
+.tf-abpl-r{grid-row:1/span 2;width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);margin-top:2px}
+.tf-abpl.on .tf-abpl-r{border:7px solid var(--pri);background:var(--card)}
+.tf-abpl-b{position:absolute;top:-11px;right:14px;background:var(--pri);color:var(--onp);font-size:var(--t-xs);font-weight:700;padding:4px 10px;border-radius:99px}
+.tf-abpl-n{font:700 var(--t-l)/1.15 var(--fd)}.tf-abpl-d{color:var(--mut);font-size:var(--t-s)}
+.tf-abpl-p{margin-top:8px;display:flex;align-items:baseline;gap:6px}.tf-abpl-p b{font:700 calc(30*var(--u))/1 var(--fd);color:var(--txt)}.tf-abpl-p s{color:var(--mut);font-size:var(--t-s)}.tf-abpl-p small{color:var(--mut);font-size:var(--t-s)}
+.tf-abpl-l{margin-top:6px;justify-self:start;font-size:var(--t-xs);font-weight:700;color:var(--onp);background:var(--pri);padding:4px 9px;border-radius:99px}
+.tf-abpl-f{margin-top:6px;font-size:var(--t-xs);color:var(--txt);line-height:1.35}
+.tf-abpl-e{font-size:var(--t-s);color:var(--pri);font-weight:600}.tf-abpl-e2{color:var(--mut);font-weight:400}
+.tf-cta{min-height:56px;font-size:var(--t-l)}
+.tf-then{text-align:center;margin:8px 2px 4px;font-size:var(--t-s);color:var(--mut)}
+.tf-rea{list-style:none;padding:0;margin:10px 0 18px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:var(--t-xs);color:var(--mut)}.tf-rea li{display:flex;align-items:center;gap:5px}.tf-rea svg{color:var(--pri)}
+.tf-cmp-t{margin:6px 2px 8px;font:700 var(--t-l)/1.2 var(--fd)}
+.tf-cmp{width:100%;border-collapse:collapse;font-size:var(--t-s)}.tf-cmp th,.tf-cmp td{padding:9px 6px;border-bottom:1px solid var(--bd);text-align:center}
+.tf-cmp tbody th{text-align:left;font-weight:400;padding-left:2px}.tf-cmp thead th{color:var(--mut);font-weight:600;font-size:var(--t-xs)}.tf-cmp thead th:last-child,.tf-cmp td:last-child{color:var(--pri);font-weight:600}
+.tf-cmp td svg{color:var(--pri);vertical-align:middle}.tf-cmp td{width:24%;color:var(--mut)}
+.tf-note{font-size:var(--t-xs);color:var(--mut);margin:6px 2px 4px}
+.tf-more{margin:4px 0 6px}.tf-more summary{cursor:pointer;color:var(--pri);font-weight:600;padding:10px 2px;min-height:44px;font-size:var(--t-s)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* ---------- Tutoriel de première connexion (tuto.js) ---------- */
 #tfu{position:fixed;inset:0;z-index:30}
@@ -883,6 +909,52 @@ html.th-dark .tf-today button.p{background:var(--pri);color:var(--onp)}
 /* Hors ligne : petite pastille discrète dans l'en-tête (les changements attendent le réseau) */
 .tf-offp{display:none;align-self:center;padding:3px 9px;border-radius:999px;font-size:var(--t-s,13px);font-weight:600;color:var(--warn,#8a5a00);background:color-mix(in srgb,var(--warn,#8a5a00) 14%,transparent)}
 html.tf-off .tf-offp{display:inline-flex}
+
+/* 20 règles de design (vidéo TikTok, 2026-12-13) */
+/* 7 : plusieurs petites ombres au lieu d'une grosse */
+:root{--glass-sh:0 1px 1px rgba(23,40,31,.04),0 2px 5px rgba(23,40,31,.05),0 8px 18px rgba(23,40,31,.05),0 1px 0 rgba(255,255,255,.6) inset}
+/* 9 : texte des boutons teinté de la couleur, pas blanc pur */
+:root{--onp:#EFF8F3}
+/* 6 : titres sur plusieurs lignes plus serrés */
+.tf-plb b,.tf-det>summary h3,.tf-empty h3,.card h3{line-height:1.18}
+/* 10 : titre et info alignés sur la même ligne de base */
+.tf-det>summary{align-items:baseline}.tf-det>summary::after{align-self:center}
+/* 1 : texte de plusieurs lignes aligné à gauche */
+.lm-wel label[for=tfmail]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
+/* 5 : « Supprimer » à l'écart de « Enregistrer » */
+.mx-dell{display:block;margin:14px auto 0;background:none;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
+/* 19 : un seul bouton principal par écran vide, le reste en lien */
+.tf-implnk{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;background:none;color:var(--pri);font-weight:600;font-size:var(--t-s);min-height:44px;padding:8px}
+/* 16 : mode sombre adouci (fond moins noir, texte moins blanc) */
+@media (prefers-color-scheme:dark){html:not(.th-light){--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}}
+html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
+
+/* Ajouter un plat : un seul bouton, deux choix */
+.tf-addc{padding:4px 16px}.tf-addc .tf-addpl{border-bottom:0}
+.tf-lib .tf-addli .tf-addpl{border:1.5px dashed var(--pri);background:var(--pri2);border-radius:16px;padding:12px}
+.tf-addch .ux-opt:last-child{border-bottom:0}
+/* Créer mon plat : valeurs pour 100 g et quantité proposée */
+.tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
+.tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
+.tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
+/* Journal : un bloc par repas, bien séparé (déc. 2026) */
+.mx-jn{margin:0 0 12px}
+.mx-jt{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px 8px}
+.mx-jt h3{margin:0;font:700 min(calc(21*var(--u)),28px)/1.1 var(--fd)}.mx-jt span{font:600 var(--t-b) var(--fd);font-variant-numeric:tabular-nums;color:var(--mut)}
+.mx-jn .mx-jm,.mx-jn .mx-jm:first-of-type{--jc:var(--pri);border:1px solid var(--glass-bd);margin:0 0 10px;padding:12px 14px 10px;border-radius:20px;position:relative}
+.mx-jm-b{--jc:var(--mc)!important}.mx-jm-l{--jc:var(--pri)!important}.mx-jm-d{--jc:var(--mf)!important}.mx-jm-s{--jc:var(--mp)!important}.mx-jm-x{--jc:var(--jx)!important}
+.mx-jn .mx-jm.now{box-shadow:var(--glass-sh),0 0 0 2px color-mix(in srgb,var(--jc) 55%,transparent)}
+.mx-jdot{flex:none;align-self:stretch;width:4px;min-height:34px;border-radius:4px;background:var(--jc)}
+.mx-jtt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
+.mx-jtt b{font:700 var(--t-l)/1.2 var(--fd)}.mx-jtt small{flex-basis:100%;color:var(--mut);font-size:var(--t-s);font-variant-numeric:tabular-nums}
+.mx-jnow{font-style:normal;font-size:var(--t-xs,.75em);font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--jc) 22%,transparent);color:var(--txt)}
+.mx-jk{flex:none;text-align:right;color:var(--mut);font-size:var(--t-s)}.mx-jk b{display:block;font:700 var(--t-l)/1.1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt)}
+.mx-jl{margin-top:8px;border-top:1px solid var(--bd)}.mx-jl .mx-e:last-child{border-bottom:0}
+.mx-jm .chips{margin-top:8px}
+/* Ajouter : choix du repas */
+.mx-mch .seg{margin:8px 0 10px!important}
+.mx-mseg button.on{box-shadow:inset 0 -3px 0 var(--jc,var(--pri)),0 1px 2px rgba(23,33,28,.14)}
+.mx-ms-b{--jc:var(--mc)}.mx-ms-l{--jc:var(--pri)}.mx-ms-d{--jc:var(--mf)}.mx-ms-s{--jc:var(--mp)}.mx-ms-x{--jc:var(--jx)}
 /* Muscu libre : mes séances, mes exercices, séance déjà faite */
 .mu-lpast{display:block;margin:12px auto 0;background:none;border:0;color:var(--pri);font-weight:600;font-size:var(--t-s);text-decoration:underline;text-underline-offset:3px;min-height:44px}
 .mu-lh .mx-mh .mut{font-size:var(--t-s)}
@@ -904,25 +976,6 @@ html.tf-off .tf-offp{display:inline-flex}
 .mu-lnt span{display:block;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
 .mu-lsx .mu-h small{display:block}
 .mu-lh .mu-lsr .grow{min-width:0}.mu-lh .mu-lsr .grow>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#mus .mx-dell{display:block;margin:14px auto 0;background:none;border:0;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
-
-/* Choix de la semaine (Repas et Courses) : 4 pastilles en verre, la semaine choisie en vert */
-.tf-wsel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px 12px;padding:2px 16px 4px;scrollbar-width:none}
-.tf-wsel::-webkit-scrollbar{display:none}
-.tf-wsel button{position:relative;flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;min-width:118px;padding:8px 14px;border-radius:18px;text-align:left;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glass-bd);box-shadow:var(--glass-sh);color:var(--txt)}
-.tf-wsel button b{font-size:var(--t-s);font-weight:700;line-height:1.2}
-.tf-wsel button small{font-size:var(--t-xs);color:var(--mut);line-height:1.2}
-.tf-wsel button.on{background:var(--pri);border-color:transparent;color:var(--onp)}
-.tf-wsel button.on small{color:var(--onp);opacity:.85}
-.tf-wn{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;font-size:var(--t-xs);font-weight:700;background:var(--pri2);color:var(--pri)}
-.tf-wsel button.on .tf-wn{background:var(--onp);color:var(--pri)}
-.tf-wsel button b{padding-right:22px}
-.tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
-@media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
-/* Créer mon plat : valeurs pour 100 g et quantité proposée */
-.tf-isug .grow{min-width:0}.tf-isv{display:block;font-size:var(--t-xs,.78em);margin-top:2px}.tf-isq{flex:none;text-align:right;font-size:var(--t-xs,.78em);font-weight:600}
-.tf-irv{margin:4px 0 0;font-size:var(--t-xs,.8em);line-height:1.35}.tf-irq b{font-weight:600}
-.tf-irp{display:inline-block;margin:2px 0 0;padding:4px 10px;min-height:32px;border:0;border-radius:999px;background:color-mix(in srgb,var(--pri) 14%,transparent);color:var(--pri);font:inherit;font-weight:600}
 .tf-ish{padding:10px 12px 4px;font-size:var(--t-xs,.78em);font-weight:600;color:var(--mut);text-transform:none}.tf-isbusy{font-weight:400}
 /* Petits-déj et collations : carrousels qui défilent de côté (2026-12-15) */
 .tf-pxs{margin:10px 0 2px}
@@ -947,24 +1000,20 @@ html.tf-off .tf-offp{display:inline-flex}
 .tf-pxf2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tf-pxfb{display:flex;gap:8px;margin-top:12px}.tf-pxfb button{flex:1;min-height:44px}
 @media (prefers-reduced-transparency:reduce){.tf-pxc>button[data-rp=ptog]{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
-/* Journal : un bloc par repas, bien séparé (déc. 2026) */
-.mx-jn{margin:0 0 12px}
-.mx-jt{display:flex;align-items:baseline;justify-content:space-between;padding:4px 6px 8px}
-.mx-jt h3{margin:0;font:700 min(calc(21*var(--u)),28px)/1.1 var(--fd)}.mx-jt span{font:600 var(--t-b) var(--fd);font-variant-numeric:tabular-nums;color:var(--mut)}
-.mx-jn .mx-jm,.mx-jn .mx-jm:first-of-type{--jc:var(--pri);border:1px solid var(--glass-bd);margin:0 0 10px;padding:12px 14px 10px;border-radius:20px;position:relative}
-.mx-jm-b{--jc:var(--mc)!important}.mx-jm-l{--jc:var(--pri)!important}.mx-jm-d{--jc:var(--mf)!important}.mx-jm-s{--jc:var(--mp)!important}.mx-jm-x{--jc:var(--jx)!important}
-.mx-jn .mx-jm.now{box-shadow:var(--glass-sh),0 0 0 2px color-mix(in srgb,var(--jc) 55%,transparent)}
-.mx-jdot{flex:none;align-self:stretch;width:4px;min-height:34px;border-radius:4px;background:var(--jc)}
-.mx-jtt{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
-.mx-jtt b{font:700 var(--t-l)/1.2 var(--fd)}.mx-jtt small{flex-basis:100%;color:var(--mut);font-size:var(--t-s);font-variant-numeric:tabular-nums}
-.mx-jnow{font-style:normal;font-size:var(--t-xs,.75em);font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--jc) 22%,transparent);color:var(--txt)}
-.mx-jk{flex:none;text-align:right;color:var(--mut);font-size:var(--t-s)}.mx-jk b{display:block;font:700 var(--t-l)/1.1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt)}
-.mx-jl{margin-top:8px;border-top:1px solid var(--bd)}.mx-jl .mx-e:last-child{border-bottom:0}
-.mx-jm .chips{margin-top:8px}
-/* Ajouter : choix du repas */
-.mx-mch .seg{margin:8px 0 10px!important}
-.mx-mseg button.on{box-shadow:inset 0 -3px 0 var(--jc,var(--pri)),0 1px 2px rgba(23,33,28,.14)}
-.mx-ms-b{--jc:var(--mc)}.mx-ms-l{--jc:var(--pri)}.mx-ms-d{--jc:var(--mf)}.mx-ms-s{--jc:var(--mp)}.mx-ms-x{--jc:var(--jx)}
+
+/* Choix de la semaine (Repas et Courses) : 4 pastilles en verre, la semaine choisie en vert */
+.tf-wsel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px 12px;padding:2px 16px 4px;scrollbar-width:none}
+.tf-wsel::-webkit-scrollbar{display:none}
+.tf-wsel button{position:relative;flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;min-width:118px;padding:8px 14px;border-radius:18px;text-align:left;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glass-bd);box-shadow:var(--glass-sh);color:var(--txt)}
+.tf-wsel button b{font-size:var(--t-s);font-weight:700;line-height:1.2}
+.tf-wsel button small{font-size:var(--t-xs);color:var(--mut);line-height:1.2}
+.tf-wsel button.on{background:var(--pri);border-color:transparent;color:var(--onp)}
+.tf-wsel button.on small{color:var(--onp);opacity:.85}
+.tf-wn{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;display:grid;place-items:center;font-size:var(--t-xs);font-weight:700;background:var(--pri2);color:var(--pri)}
+.tf-wsel button.on .tf-wn{background:var(--onp);color:var(--pri)}
+.tf-wsel button b{padding-right:22px}
+.tf-wfor{margin:-6px 0 10px;font-size:var(--t-s)}
+@media (prefers-reduced-transparency:reduce){.tf-wsel button{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}}
 /* Journal : toucher le nom d'un repas le replie */
 .mx-jn .mx-jtt{display:flex;align-items:stretch;gap:8px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;font:inherit;min-height:44px;cursor:pointer}
 .mx-jtx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
@@ -987,29 +1036,6 @@ html.tf-off .tf-offp{display:inline-flex}
 body:has(#mum.on,#uxm.on,#rpm) #toast,body:has(#mum.on,#uxm.on,#rpm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
 /* Séance libre sur petit écran : poids et reps tiennent dans la largeur (débordaient de 8 px sur iPhone) */
 @media (max-width:400px){.mu-lx .mx-step.sm{gap:6px}.mu-lx .mx-step.sm button{width:46px;height:46px}.mu-lx .mx-step.sm input,.mu-lf .mx-step.sm input{width:72px}.mu-lf>span{min-width:0}.mu-lu{flex-wrap:wrap;column-gap:6px;row-gap:0}}
-/* 20 règles de design (vidéo TikTok, 2026-12-13) */
-/* 7 : plusieurs petites ombres au lieu d'une grosse */
-:root{--glass-sh:0 1px 1px rgba(23,40,31,.04),0 2px 5px rgba(23,40,31,.05),0 8px 18px rgba(23,40,31,.05),0 1px 0 rgba(255,255,255,.6) inset}
-/* 9 : texte des boutons teinté de la couleur, pas blanc pur */
-:root{--onp:#EFF8F3}
-/* 6 : titres sur plusieurs lignes plus serrés */
-.tf-plb b,.tf-det>summary h3,.tf-empty h3,.card h3{line-height:1.18}
-/* 10 : titre et info alignés sur la même ligne de base */
-.tf-det>summary{align-items:baseline}.tf-det>summary::after{align-self:center}
-/* 1 : texte de plusieurs lignes aligné à gauche */
-.lm-wel label[for=tfmail]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
-/* 5 : « Supprimer » à l'écart de « Enregistrer » */
-.mx-dell{display:block;margin:14px auto 0;background:none;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
-/* 19 : un seul bouton principal par écran vide, le reste en lien */
-.tf-implnk{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:6px;background:none;color:var(--pri);font-weight:600;font-size:var(--t-s);min-height:44px;padding:8px}
-/* 16 : mode sombre adouci (fond moins noir, texte moins blanc) */
-@media (prefers-color-scheme:dark){html:not(.th-light){--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}}
-html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
-
-/* Ajouter un plat : un seul bouton, deux choix */
-.tf-addc{padding:4px 16px}.tf-addc .tf-addpl{border-bottom:0}
-.tf-lib .tf-addli .tf-addpl{border:1.5px dashed var(--pri);background:var(--pri2);border-radius:16px;padding:12px}
-.tf-addch .ux-opt:last-child{border-bottom:0}
 /* Repas : ligne de plat aérée, « J'ai cuisiné » sous le plat, la part de chacun en kcal et protéines */
 .tf-pl{flex-wrap:wrap;row-gap:6px}.tf-pl>.tf-plb{flex:1 1 100%}.tf-pl>button.s{margin-left:60px;min-height:44px}
 .tf-ph .tf-pl+.tf-pl{border-top:1px solid var(--bd);padding-top:12px;margin-top:6px}
@@ -1064,6 +1090,62 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .tf-plzp li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:14px;background:var(--fill)}
 .tf-plzp li small{grid-column:1/-1;color:var(--mut);font-size:var(--t-s)}
 .tf-plz .row{align-items:stretch}
+/* ---------- Ta journée (ux.js journee) ---------- */
+.tf-jr{padding:14px 16px}
+.tf-jrh{display:flex;gap:14px;align-items:center}
+.tf-jring{width:62px;height:62px;flex:none}
+.tf-jring circle{fill:none;stroke-width:7}.tf-jring .t{stroke:var(--pri2)}
+.tf-jring .v{stroke:var(--pri);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .5s ease}
+.tf-jring text{fill:var(--txt);font:700 15px var(--fd,-apple-system),sans-serif;text-anchor:middle}
+.tf-jrh small{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:var(--t-s)}
+.tf-jpill{background:var(--pri2);color:var(--pri);border-radius:999px;padding:3px 10px;font-weight:600;white-space:nowrap}
+.tf-jrh p{margin:4px 0 0;line-height:1.35}
+.tf-jsug{display:block;width:100%;margin-top:10px;background:var(--pri2);color:var(--pri);font-weight:600;border-radius:12px;min-height:44px}
+.tf-jl{list-style:none;margin:10px 0 0;padding:0}
+.tf-jl li{display:flex;gap:12px;align-items:center;padding:9px 0;border-top:.5px solid var(--bd);min-height:52px}
+.tf-jl li b{display:block;font-weight:600}.tf-jl li small{display:block;color:var(--mut);font-size:var(--t-s)}
+.tf-jl li.ok b{color:var(--mut)}
+.tf-jck{width:24px;height:24px;border-radius:50%;border:2px solid var(--pri);flex:none;display:grid;place-items:center;color:var(--onp)}
+.tf-jl li.ok .tf-jck{background:var(--pri)}
+.tf-jl button.s{flex:none;min-height:40px;padding:0 14px;border-radius:999px;background:var(--pri);color:var(--onp);font-weight:600}
+.tf-jl .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tf-jw{display:flex;gap:6px;margin-top:10px}
+.tf-jw span{flex:1;text-align:center;font-size:11px;color:var(--mut)}
+.tf-jw span::before{content:"";display:block;height:22px;border-radius:8px;background:var(--pri2);margin-bottom:3px}
+.tf-jw span.y::before{background:var(--pri)}
+.tf-jw span.td{color:var(--txt);font-weight:700}
+.tf-jw span.td:not(.y)::before{background:transparent;box-shadow:inset 0 0 0 2px var(--pri)}
+.tf-jw span.f::before{opacity:.55}
+.tf-jwt{display:block;color:var(--mut);font-size:var(--t-s);margin-top:6px}
+@media (prefers-reduced-motion:reduce){.tf-jring .v{transition:none}}
+/* ---------- Ta semaine en 30 secondes (bilan.js) ---------- */
+#blk{position:fixed;inset:0;z-index:36;background:var(--bg);color:var(--txt);display:none}
+#blk.on{display:block;animation:blfade .25s ease}@keyframes blfade{from{opacity:0}}
+html.bl-open{overflow:hidden}
+.bl-in{height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 0 calc(env(safe-area-inset-bottom) + 14px)}
+.bl-top{display:flex;align-items:center;gap:12px;padding:0 18px}
+.bl-prog{flex:1;display:flex;gap:5px}.bl-prog i{flex:1;height:4px;border-radius:2px;background:var(--bd)}.bl-prog i.on{background:var(--pri)}
+.bl-x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--card)}
+.bl-sc{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;outline:none}
+.bl-sc::-webkit-scrollbar{display:none}
+.bl-s{flex:0 0 100%;scroll-snap-align:start;overflow-y:auto;padding:28px 22px 12px}
+.bl-s>small{color:var(--mut);font-size:var(--t-s)}
+.bl-big{font:700 clamp(40px,12vw,56px)/1.02 var(--fd,-apple-system),sans-serif;margin:8px 0 12px;color:var(--pri)}
+.bl-big span{font-size:var(--t-l);color:var(--mut);font-weight:600}
+.bl-s p{line-height:1.45;margin:0 0 12px}
+.bl-dots{margin-top:18px}.bl-dots span::before{height:34px}
+.bl-bars{display:flex;gap:8px;align-items:flex-end;height:130px;margin-top:14px}
+.bl-bars i{flex:1;background:var(--pri2);border-radius:8px 8px 4px 4px}.bl-bars i.ok{background:var(--pri)}
+.bl-bl{display:flex;gap:8px}.bl-bl span{flex:1;text-align:center;font-size:12px;color:var(--mut)}
+.bl-rec{list-style:none;padding:0;margin:0}
+.bl-rec li{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:.5px solid var(--bd)}
+.bl-rec em{font-style:normal;color:var(--pri);font-weight:700;margin-left:6px}
+.bl-s .mx-coach{margin:14px 0}
+.bl-s button.big{width:100%;margin-top:8px}
+.bl-nav{display:flex;justify-content:space-between;gap:10px;padding:0 18px}
+.bl-nav button{min-height:48px;padding:0 22px;border-radius:999px}
+.tf-blc .oi{background:rgba(255,255,255,.16);color:var(--onp)}
+@media (prefers-reduced-motion:reduce){#blk.on{animation:none}}
 /* Liste de courses : dictée vocale + plusieurs articles d'un coup */
 .tf-addli .row{gap:8px}
 .tf-mic{flex:none;width:46px;height:46px;min-width:46px;border-radius:50%;display:grid;place-items:center;padding:0;background:var(--pri2,#E3F1EA);color:var(--pri,#2F6B4F);border:0;position:relative}
@@ -1140,6 +1222,10 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .pt-ol{padding-left:20px;margin:0 0 10px}.pt-ol li{margin:4px 0}
 .mu-lobj{display:block;color:var(--acc,#2F6B4F);font-size:var(--t-s);margin-top:2px}
 .tf-shwk{margin:-4px 0 12px}
+/* Régimes : vegan, glucides maîtrisés (diabète) */
+.tf-regb{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.tf-regb i{font-style:normal;font-size:var(--t-xs);font-weight:600;padding:1px 7px;border-radius:99px;background:color-mix(in srgb,var(--pri) 12%,transparent);color:var(--pri)}
+.tf-reginfo{margin:8px 2px 0;font-size:var(--t-s);color:var(--mut);line-height:1.35}
 /* Jour et rythme des courses */
 .tf-crsb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--card);border-radius:16px;padding:10px 14px;margin:0 0 12px;min-height:52px;color:var(--txt);border:1px solid var(--glass-bd)}.tf-crsb svg{color:var(--pri);flex:none}.tf-crsb b{font-weight:600;font-size:var(--t-s)}.tf-crsb small{display:block;color:var(--mut);font-size:var(--t-xs);font-weight:400}
 .tf-crsj{gap:8px}.tf-crsj button{min-width:52px;min-height:44px;justify-content:center}.tf-crsn button{font-size:var(--t-s)}
@@ -1213,92 +1299,8 @@ nav .tf-tabs button:not(.on){color:color-mix(in srgb,var(--mut) 65%,var(--txt))}
 .co-prot.co-hid .co-p{filter:blur(22px)}
 @media (prefers-reduced-motion:reduce){.co-dot{animation:none}}
 html.no-motion .co-dot{animation:none}
-
-/* Mes habituels (courses) */
-.tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
-
-/* Notre planning midi et soir + Nos recettes */
-.tf-plan .tf-ghead{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;margin:10px 0 2px;font-size:var(--t-xs);color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
-.tf-gday{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:stretch;padding:5px 0}
-.tf-gday>b{display:flex;flex-direction:column;justify-content:center;font-weight:600;line-height:1.1}.tf-gday>b small{color:var(--mut);font-weight:400;font-size:var(--t-xs)}
-.tf-gsl{display:flex;align-items:center;gap:8px;min-width:0;min-height:56px;text-align:left;padding:8px;border-radius:14px;border:1px dashed var(--bd);background:transparent;color:var(--txt)}
-.tf-gsl.on{border-style:solid;background:var(--glass)}
-.tf-gsl .grow{min-width:0}.tf-gsl b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:var(--t-s);line-height:1.25;overflow-wrap:anywhere}
-.tf-gsl small{display:block;color:var(--pri);font-size:var(--t-xs)}
-.tf-gsl .tf-th{display:none}
-.tf-gplus{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--pri);flex:none}
-.tf-gcur{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px;border-radius:14px;background:var(--pri2)}.tf-gcur b{display:block}.tf-gcur small{display:block}
-.tf-g2{display:flex;gap:10px;align-items:flex-start;margin:10px 0 2px;padding:10px 12px;border:1px solid var(--bd);border-radius:14px;cursor:pointer}
-.tf-g2 input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--pri);flex:none}.tf-g2 small{display:block;color:var(--mut);font-size:var(--t-s)}
-.tf-gres .tf-lab{display:flex;align-items:center;gap:6px}
-.tf-heart{color:var(--mut);flex:none}.tf-heart.on{color:#D2475F}.tf-heart.on svg{fill:currentColor}
-.tf-nosb{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:8px 12px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--txt);font-size:var(--t-s)}
-.tf-nosb.on{border-color:#D2475F;color:#B5354C}.tf-nosb.on svg{fill:currentColor}
-html.th-dark .tf-nosb.on,html:not(.th-light) .tf-nosb.on{color:#F07D92}
-@media (max-width:360px){.tf-gday,.tf-plan .tf-ghead{grid-template-columns:36px 1fr 1fr}}
-/* Mascottes : photo de profil (mascottes.js) */
-.tf-masc{display:block;flex-shrink:0;border-radius:50%}
-.lm-who:has(.tf-masc)::before{display:none}
-.lm-who:has(.tf-masc){padding-left:4px}
-.oi.tf-mo{background:none;width:auto;height:auto;padding:0}
-.tf-mck{color:var(--pri);display:inline-flex;align-self:center}
-.ux-mme{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
-.ux-mprev{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 14px}
-.ux-mprev .tf-masc{box-shadow:0 10px 28px rgba(23,33,28,.14)}
-.ux-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 16px}
-.ux-mi{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 0;min-height:44px;font-size:var(--t-s,.85rem);font-weight:600;color:var(--txt)}
-.ux-mi .tf-masc{outline:3px solid transparent;outline-offset:2px}
-.ux-mi.on .tf-masc{outline-color:var(--pri)}
-@media (prefers-reduced-motion:no-preference){html:not(.no-motion) .ux-mi:active .tf-masc{transform:scale(.94);transition:transform .12s}}
-/* Partage de la liste : bouton visible + grille d'apps */
-.tf-shq{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:var(--fill);color:var(--pri);font-weight:600;font-size:var(--t-s)}
-.tf-shg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}.tf-shg .tf-shb{gap:8px;min-height:54px}.tf-shg .tf-shb svg{color:var(--pri)}
-/* Onglets du placard (Frigo, Congélo, Placard…) : fond plein bien visible, onglet choisi en couleur */
-.tf-zf{gap:8px}.tf-zf button{background:var(--card);color:var(--txt);font-weight:600;min-height:42px;padding:8px 15px;border:1.5px solid color-mix(in srgb,var(--pri) 35%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08)}
-.tf-zf button.on{background:var(--pri);color:var(--onp);border-color:var(--pri);box-shadow:0 3px 10px color-mix(in srgb,var(--pri) 35%,transparent)}
-/* Mode coach : ce qu'on peut faire */
-.co-can{margin:0 0 18px}.co-can summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px}.co-can summary::after{content:"▾";margin-left:auto;color:var(--mut)}.co-can[open] summary::after{content:"▴"}
-.co-steps{margin:8px 0 4px;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}.co-steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:10px}.co-steps li::before{content:counter(s);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s)}.co-steps small{color:var(--mut);font-size:var(--t-s)}
-
-/* Polices au choix (Réglages > Apparence) : chargées seulement si utilisées */
-@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito";font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito";font-weight:500;font-display:swap;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"DM Sans";font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"DM Sans";font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"DM Sans";font-weight:600;font-display:swap;src:url(fonts/dm-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"DM Sans";font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Outfit";font-weight:400;font-display:swap;src:url(fonts/outfit-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Outfit";font-weight:500;font-display:swap;src:url(fonts/outfit-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Outfit";font-weight:600;font-display:swap;src:url(fonts/outfit-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Outfit";font-weight:700;font-display:swap;src:url(fonts/outfit-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Plus Jakarta Sans";font-weight:400;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Plus Jakarta Sans";font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Plus Jakarta Sans";font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Plus Jakarta Sans";font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
-html.fo-systeme{--fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html.fo-inter{--fu:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html.fo-nunito{--fu:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html.fo-dmsans{--fu:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html.fo-outfit{--fu:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html.fo-jakarta{--fu:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.fp-barlow{font-family:Barlow,sans-serif}.fp-systeme{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.fp-inter{font-family:"Inter",sans-serif}.fp-nunito{font-family:"Nunito",sans-serif}.fp-dmsans{font-family:"DM Sans",sans-serif}.fp-outfit{font-family:"Outfit",sans-serif}.fp-jakarta{font-family:"Plus Jakarta Sans",sans-serif}
-.tf-fonts{display:grid;gap:8px}.tf-font{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:14px;background:var(--fill);border:2px solid transparent;color:var(--txt)}.tf-font.on{border-color:var(--pri);background:var(--pri2)}.tf-font b{display:block;font-size:var(--t-b)}.tf-font small{color:var(--mut);font-size:var(--t-s)}.tf-fa{font-size:26px;font-weight:700;width:44px;text-align:center;color:var(--pri)}
-/* Repas : « Changer mes plats » et « Ajouter un plat » bien visibles */
-.tf-wkh{display:flex;align-items:center;gap:10px;margin:0 0 10px}.tf-wkh h3{flex:1;margin:0;font-size:var(--t-l)}.tf-wkh h3 span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--pri2);color:var(--pri);font-size:var(--t-s);vertical-align:2px}
-.tf-chg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);font-weight:700;font-size:var(--t-s);flex:none}
-.tf-gadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:14px;border-radius:20px;border:2px dashed color-mix(in srgb,var(--pri) 55%,transparent);background:color-mix(in srgb,var(--pri2) 70%,transparent);color:var(--pri);text-align:center}.tf-gadd b{font-size:var(--t-b)}.tf-gadd small{color:var(--mut);font-size:var(--t-s);font-weight:400}
-.tf-gadd-r{min-height:0;width:100%;flex-direction:row;flex-wrap:wrap;gap:4px 8px;margin:10px 0 0;padding:12px}.tf-gadd-r small{flex-basis:100%}
-
-/* Police par défaut = celle de l’iPhone (choix d’Antoine) ; Barlow reste au choix dans Réglages */
-html.fo-barlow{--fu:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 /* ===== Design 2026-12-19 : une seule police, vrai verre, visuels de plats, animations douces ===== */
-:root{--fd:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root{--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 header h1{font-weight:700;letter-spacing:-.025em;font-size:min(calc(32*var(--u)),44px)}
 h3,.tf-empty h3,.ux-but h3,body .mx-mh h3{letter-spacing:-.015em}
 body .mx-big,body .mx-rt b{letter-spacing:-.03em}
@@ -1357,29 +1359,32 @@ nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
 /* Ta journée : la pastille « x / 4 jours » suffit, la rangée de jours va dans Progrès plus tard */
 .tf-jr .tf-jw,.tf-jr .tf-jwt{display:none}
 
-/* Écran d'abonnement (depuis l'essai) */
-.tf-qui{margin:6px 0 10px}.tf-qui button{min-height:44px}
-.tf-sub{margin:4px 2px 14px;color:var(--mut);font-size:var(--t-s)}
-.tf-per button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
-.tf-abpls{display:grid;gap:10px;margin:14px 0 14px}
-.tf-abpl{position:relative;display:grid;grid-template-columns:24px 1fr;column-gap:12px;row-gap:2px;text-align:left;width:100%;padding:16px 14px 14px;border-radius:18px;background:var(--card);border:1.5px solid var(--bd);color:var(--txt);font:inherit;cursor:pointer}
-.tf-abpl>*:not(.tf-abpl-r):not(.tf-abpl-b){grid-column:2}
-.tf-abpl.on{border:2.5px solid var(--pri);padding:15px 13px 13px;background:var(--pri2);box-shadow:0 8px 22px rgba(31,92,71,.14)}
-.tf-abpl-r{grid-row:1/span 2;width:22px;height:22px;border-radius:50%;border:2px solid var(--bd);margin-top:2px}
-.tf-abpl.on .tf-abpl-r{border:7px solid var(--pri);background:var(--card)}
-.tf-abpl-b{position:absolute;top:-11px;right:14px;background:var(--pri);color:var(--onp);font-size:var(--t-xs);font-weight:700;padding:4px 10px;border-radius:99px}
-.tf-abpl-n{font:700 var(--t-l)/1.15 var(--fd)}.tf-abpl-d{color:var(--mut);font-size:var(--t-s)}
-.tf-abpl-p{margin-top:8px;display:flex;align-items:baseline;gap:6px}.tf-abpl-p b{font:700 calc(30*var(--u))/1 var(--fd);color:var(--txt)}.tf-abpl-p s{color:var(--mut);font-size:var(--t-s)}.tf-abpl-p small{color:var(--mut);font-size:var(--t-s)}
-.tf-abpl-l{margin-top:6px;justify-self:start;font-size:var(--t-xs);font-weight:700;color:var(--onp);background:var(--pri);padding:4px 9px;border-radius:99px}
-.tf-abpl-f{margin-top:6px;font-size:var(--t-xs);color:var(--txt);line-height:1.35}
-.tf-abpl-e{font-size:var(--t-s);color:var(--pri);font-weight:600}.tf-abpl-e2{color:var(--mut);font-weight:400}
-.tf-cta{min-height:56px;font-size:var(--t-l)}
-.tf-then{text-align:center;margin:8px 2px 4px;font-size:var(--t-s);color:var(--mut)}
-.tf-rea{list-style:none;padding:0;margin:10px 0 18px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:var(--t-xs);color:var(--mut)}.tf-rea li{display:flex;align-items:center;gap:5px}.tf-rea svg{color:var(--pri)}
-.tf-cmp-t{margin:6px 2px 8px;font:700 var(--t-l)/1.2 var(--fd)}
-.tf-cmp{width:100%;border-collapse:collapse;font-size:var(--t-s)}.tf-cmp th,.tf-cmp td{padding:9px 6px;border-bottom:1px solid var(--bd);text-align:center}
-.tf-cmp tbody th{text-align:left;font-weight:400;padding-left:2px}.tf-cmp thead th{color:var(--mut);font-weight:600;font-size:var(--t-xs)}.tf-cmp thead th:last-child,.tf-cmp td:last-child{color:var(--pri);font-weight:600}
-.tf-cmp td svg{color:var(--pri);vertical-align:middle}.tf-cmp td{width:24%;color:var(--mut)}
+/* Mes habituels (courses) */
+.tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
+
+/* Budget estimé de la liste de courses */
+.tf-bud summary small { display: block; color: var(--mut); font-size: var(--t-s); font-weight: 400; margin-top: 2px; }
+.tf-budl { list-style: none; margin: 10px 0 0; padding: 0; }
+.tf-budl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); font-size: var(--t-s); }
+.tf-budl li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Vérifier la liste avec le ticket du drive (ticket.js) */
+#tkm>.sheet{animation:tfsheet .34s cubic-bezier(.2,.9,.25,1);max-height:calc(var(--vvh,100vh) - 24px)}#tkm{animation:tffade .25s ease-out}
+@media (prefers-reduced-motion:reduce){#tkm>.sheet,#tkm{animation:none}}
+.tf-tkb{margin-top:2px}
+.tf-tkhow{margin:0 0 16px;padding-left:20px;font-size:var(--t-s);color:var(--txt)}.tf-tkhow li{margin:3px 0}
+.tf-tkfile{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;position:relative}.tf-tkfile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.tf-tkread{padding:14px;border-radius:14px;background:var(--bg);text-align:center;font-weight:600;font-size:var(--t-s)}
+.tf-tkerr{color:var(--warn,#B4462E);font-size:var(--t-s);margin:10px 0 0}
+.tf-tkpaste{margin-top:14px}.tf-tkpaste summary{color:var(--pri);font-size:var(--t-s);cursor:pointer;min-height:44px;display:flex;align-items:center}.tf-tkpaste textarea{width:100%;margin:6px 0 8px}
+.tf-tksum{display:grid;gap:2px;margin:12px 0 6px}.tf-tksum b{font-family:var(--fd);font-size:var(--t-xl,28px);line-height:1.1}.tf-tksum span{color:var(--mut);font-size:var(--t-s)}.tf-tksum .mx-bar{margin-top:8px}
+.tf-tksec{margin-top:14px}.tf-tksec h4{margin:0;display:inline}.tf-tksec>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px}.tf-tksec>p,.tf-tksec>h4+p{margin:4px 0 2px;font-size:var(--t-xs)}
+.tf-tkman h4{color:var(--warn,#B4462E)}
+.tf-tkr{padding:0!important}.tf-tkr>button{display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;background:none;border:0;padding:10px 0;color:var(--txt);min-height:44px;font:inherit}
+.tf-tkc{flex:none;width:24px;height:24px;border-radius:50%;border:1.8px solid var(--bd);display:grid;place-items:center;margin-top:1px}.tf-tkr.on .tf-tkc{background:var(--pri);border-color:var(--pri);color:var(--onp,#fff)}
+.tf-tkr b{font-weight:600}.tf-tkl{display:block;color:var(--mut);font-size:var(--t-xs);margin-top:2px;overflow-wrap:anywhere}
+.tf-tkplus{margin:4px 0 0;padding-left:18px;font-size:var(--t-xs);color:var(--mut)}
+label.tf-tkfile{background:var(--pri);color:var(--onp);font-weight:600;border-radius:14px;padding:15px;min-height:52px;width:100%}
+.tf-tk .tf-trib{background:linear-gradient(transparent,var(--bar,var(--card)) 28%);display:grid;gap:2px}.tf-tk .tf-trib .tf-implnk{margin:0}
 
 /* ===== Refonte 2026-12-19 : un écran = un chiffre, un bouton, quelques lignes ; vrai verre ===== */
 /* Fond coloré qui bouge doucement derrière le verre */
@@ -1480,3 +1485,102 @@ html.th-dark .tf-gv{background:linear-gradient(140deg,var(--a),var(--b))}
 .tf-focus small,.tf-focus p{color:rgba(255,255,255,.8)!important}.tf-focus h3{color:#fff}
 .tf-focus .big{background:rgba(255,255,255,.92)!important;color:#1F5C47!important;border:0;box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 1px 0 #fff}
 @media (prefers-reduced-motion:reduce){.tf-focus::before{animation:none}}
+/* Petit appétit (objectifs) : interrupteur façon iOS */
+input[type=checkbox].mx-sw{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;padding:0;border-radius:999px;background:var(--fill);border:1px solid var(--bd);position:relative;margin:0;cursor:pointer;transition:background .2s}
+input[type=checkbox].mx-sw::after{content:"";position:absolute;top:2px;left:2px;width:25px;height:25px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .2s}
+input[type=checkbox].mx-sw:checked{background:#34C759;border-color:#34C759}input[type=checkbox].mx-sw:checked::after{transform:translateX(20px)}
+.mx-sw:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+.mx-app small{display:block;font-size:var(--t-s);margin-top:2px}
+@media (prefers-reduced-motion:reduce){.mx-sw,.mx-sw::after{transition:none}}
+/* Fiche d'un plat : ajouts caloriques à cocher */
+.tf-bo{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;padding:10px 2px;font:inherit;color:var(--txt);min-height:44px}
+.tf-bo:first-of-type{border-top:0}
+.tf-bo b{color:var(--pri);font-variant-numeric:tabular-nums}
+.tf-bx{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--bd);display:grid;place-items:center;color:#fff}
+.tf-bo.on .tf-bx{background:var(--pri);border-color:var(--pri)}
+/* Enfant */
+.tf-kpart button{font-size:var(--t-s)}
+.tf-kidnote{margin:12px 0}
+#rpm #rpkn,#rpm #rpka{width:100%}
+.tf-boire{display:flex;gap:12px;align-items:center;margin-top:10px}.tf-boire p{margin:0;flex:1;font-size:var(--t-s)}.tf-boire button{flex:none}
+
+/* Notre planning midi et soir + Nos recettes */
+.tf-plan .tf-ghead{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;margin:10px 0 2px;font-size:var(--t-xs);color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tf-gday{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:stretch;padding:5px 0}
+.tf-gday>b{display:flex;flex-direction:column;justify-content:center;font-weight:600;line-height:1.1}.tf-gday>b small{color:var(--mut);font-weight:400;font-size:var(--t-xs)}
+.tf-gsl{display:flex;align-items:center;gap:8px;min-width:0;min-height:56px;text-align:left;padding:8px;border-radius:14px;border:1px dashed var(--bd);background:transparent;color:var(--txt)}
+.tf-gsl.on{border-style:solid;background:var(--glass)}
+.tf-gsl .grow{min-width:0}.tf-gsl b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:var(--t-s);line-height:1.25;overflow-wrap:anywhere}
+.tf-gsl small{display:block;color:var(--pri);font-size:var(--t-xs)}
+.tf-gsl .tf-th{display:none}
+.tf-gplus{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--fill);color:var(--pri);flex:none}
+.tf-gcur{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:10px;border-radius:14px;background:var(--pri2)}.tf-gcur b{display:block}.tf-gcur small{display:block}
+.tf-g2{display:flex;gap:10px;align-items:flex-start;margin:10px 0 2px;padding:10px 12px;border:1px solid var(--bd);border-radius:14px;cursor:pointer}
+.tf-g2 input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--pri);flex:none}.tf-g2 small{display:block;color:var(--mut);font-size:var(--t-s)}
+.tf-gres .tf-lab{display:flex;align-items:center;gap:6px}
+.tf-heart{color:var(--mut);flex:none}.tf-heart.on{color:#D2475F}.tf-heart.on svg{fill:currentColor}
+.tf-nosb{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;padding:8px 12px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--txt);font-size:var(--t-s)}
+.tf-nosb.on{border-color:#D2475F;color:#B5354C}.tf-nosb.on svg{fill:currentColor}
+html.th-dark .tf-nosb.on,html:not(.th-light) .tf-nosb.on{color:#F07D92}
+@media (max-width:360px){.tf-gday,.tf-plan .tf-ghead{grid-template-columns:36px 1fr 1fr}}
+/* Mascottes : photo de profil (mascottes.js) */
+.tf-masc{display:block;flex-shrink:0;border-radius:50%}
+.lm-who:has(.tf-masc)::before{display:none}
+.lm-who:has(.tf-masc){padding-left:4px}
+.oi.tf-mo{background:none;width:auto;height:auto;padding:0}
+.tf-mck{color:var(--pri);display:inline-flex;align-self:center}
+.ux-mme{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.ux-mprev{display:flex;flex-direction:column;align-items:center;gap:10px;margin:4px 0 14px}
+.ux-mprev .tf-masc{box-shadow:0 10px 28px rgba(23,33,28,.14)}
+.ux-mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0 16px}
+.ux-mi{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:4px 0;min-height:44px;font-size:var(--t-s,.85rem);font-weight:600;color:var(--txt)}
+.ux-mi .tf-masc{outline:3px solid transparent;outline-offset:2px}
+.ux-mi.on .tf-masc{outline-color:var(--pri)}
+@media (prefers-reduced-motion:no-preference){html:not(.no-motion) .ux-mi:active .tf-masc{transform:scale(.94);transition:transform .12s}}
+/* Partage de la liste : bouton visible + grille d'apps */
+.tf-shq{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;background:var(--fill);color:var(--pri);font-weight:600;font-size:var(--t-s)}
+.tf-shg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 10px}.tf-shg .tf-shb{gap:8px;min-height:54px}.tf-shg .tf-shb svg{color:var(--pri)}
+/* Onglets du placard (Frigo, Congélo, Placard…) : fond plein bien visible, onglet choisi en couleur */
+.tf-zf{gap:8px}.tf-zf button{background:var(--card);color:var(--txt);font-weight:600;min-height:42px;padding:8px 15px;border:1.5px solid color-mix(in srgb,var(--pri) 35%,transparent);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tf-zf button.on{background:var(--pri);color:var(--onp);border-color:var(--pri);box-shadow:0 3px 10px color-mix(in srgb,var(--pri) 35%,transparent)}
+/* Mode coach : ce qu'on peut faire */
+.co-can{margin:0 0 18px}.co-can summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:44px}.co-can summary::after{content:"▾";margin-left:auto;color:var(--mut)}.co-can[open] summary::after{content:"▴"}
+.co-steps{margin:8px 0 4px;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}.co-steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;column-gap:10px}.co-steps li::before{content:counter(s);grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--pri);color:var(--onp);display:grid;place-items:center;font-weight:700;font-size:var(--t-s)}.co-steps small{color:var(--mut);font-size:var(--t-s)}
+
+/* Polices au choix (Réglages > Apparence) : chargées seulement si utilisées */
+@font-face{font-family:"Inter";font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:500;font-display:swap;src:url(fonts/nunito-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:600;font-display:swap;src:url(fonts/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-weight:700;font-display:swap;src:url(fonts/nunito-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:400;font-display:swap;src:url(fonts/dm-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:500;font-display:swap;src:url(fonts/dm-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:600;font-display:swap;src:url(fonts/dm-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"DM Sans";font-weight:700;font-display:swap;src:url(fonts/dm-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:400;font-display:swap;src:url(fonts/outfit-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:500;font-display:swap;src:url(fonts/outfit-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:600;font-display:swap;src:url(fonts/outfit-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Outfit";font-weight:700;font-display:swap;src:url(fonts/outfit-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:400;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+html.fo-systeme{--fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-inter{--fu:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-nunito{--fu:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-dmsans{--fu:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-outfit{--fu:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-jakarta{--fu:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.fp-barlow{font-family:Barlow,sans-serif}.fp-systeme{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.fp-inter{font-family:"Inter",sans-serif}.fp-nunito{font-family:"Nunito",sans-serif}.fp-dmsans{font-family:"DM Sans",sans-serif}.fp-outfit{font-family:"Outfit",sans-serif}.fp-jakarta{font-family:"Plus Jakarta Sans",sans-serif}
+.tf-fonts{display:grid;gap:8px}.tf-font{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:14px;background:var(--fill);border:2px solid transparent;color:var(--txt)}.tf-font.on{border-color:var(--pri);background:var(--pri2)}.tf-font b{display:block;font-size:var(--t-b)}.tf-font small{color:var(--mut);font-size:var(--t-s)}.tf-fa{font-size:26px;font-weight:700;width:44px;text-align:center;color:var(--pri)}
+/* Repas : « Changer mes plats » et « Ajouter un plat » bien visibles */
+.tf-wkh{display:flex;align-items:center;gap:10px;margin:16px 0 10px}.tf-wkh h3{flex:1;margin:0;font-size:var(--t-l)}.tf-wkh h3 span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--pri2);color:var(--pri);font-size:var(--t-s);vertical-align:2px}
+.tf-chg{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--pri);background:var(--card);color:var(--pri);font-weight:700;font-size:var(--t-s);flex:none}
+.tf-gadd{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:170px;padding:14px;border-radius:20px;border:2px dashed color-mix(in srgb,var(--pri) 55%,transparent);background:color-mix(in srgb,var(--pri2) 70%,transparent);color:var(--pri);text-align:center}.tf-gadd b{font-size:var(--t-b)}.tf-gadd small{color:var(--mut);font-size:var(--t-s);font-weight:400}
+
+/* Police par défaut = celle de l’iPhone (choix d’Antoine) ; Barlow reste au choix dans Réglages */
+html.fo-barlow{--fu:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.tf-hplus{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:0;font:700 13px var(--fd,inherit);color:#fff;background:linear-gradient(135deg,#2f8f5b,#1f6f4a);box-shadow:0 2px 8px rgba(31,111,74,.35);cursor:pointer}

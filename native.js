@@ -43,6 +43,14 @@ window.NATIVE = {
    await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: r.at ? { at: new Date(r.at), allowWhileIdle: true } : { on: { hour: r.hour, minute: r.minute, ...(r.weekday ? { weekday: r.weekday } : {}) }, allowWhileIdle: true } })) });
   } catch (e) {}
  },
+ // Rappels intelligents : notifications datées des 7 prochains jours (ids 7200-7299), recalculées quand on quitte l'app
+ async plan(list) {
+  try { await Notif.cancel({ notifications: [...[0, 1, 2, 3, 4, 5].map(i => 7100 + i), ...Array.from({ length: 100 }, (_, i) => 7200 + i)].map(id => ({ id })) }).catch(() => {});
+   if (!list.length) return;
+   const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
+   await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })) });
+  } catch (e) {}
+ },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },
  /* Abonnement Toque & Forme+ : achats intégrés Apple via RevenueCat (règle 3.1.1 : aucun autre moyen de paiement dans l'app) */
  store: {

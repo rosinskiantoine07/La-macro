@@ -84,7 +84,7 @@ window.FB = {
 new MutationObserver(() => { if (document.documentElement.classList.contains('no-motion')) document.querySelectorAll('svg').forEach(s => s.pauseAnimations?.()); }).observe(document.documentElement, { childList: true, subtree: true });
 
 const seg = (k, v, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([x, l]) => `<button data-rg="${k}" data-v="${x}" class="${v === x ? 'on' : ''}" aria-pressed="${v === x}">${l}</button>`).join('')}</div>`;
-const RAP = [['repas', 'Penser à noter mes repas', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste (la veille des courses)', '10:00'], ['cuisine', 'Jour de cuisine', '10:00']];
+const RAP = [['repas', 'Le soir, si ma journée n’est pas complète', '20:30'], ['seance', 'Séance de sport du jour', '18:00'], ['courses', 'Préparer la liste (la veille des courses)', '10:00'], ['cuisine', 'Jour de cuisine', '10:00']];
 
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
@@ -99,7 +99,7 @@ function view() {
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Un petit son quand un article est scanné, une série faite, le repos fini et la séance enregistrée. Rien ne sonne si ${APPAREIL()} est en silencieux, et ta musique continue.</p>
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">La taille du texte suit le réglage de ${APPAREIL()} (Réglages, Luminosité et affichage, Taille du texte).</p></div>`;
  h += `<h2>${svg(IC.bell, 18)} Rappels</h2><div class="card">${RAP.map(([k, l, d]) => `<div class="tf-rap"><label class="grow" for="rg-${k}">${l}</label><input type="time" id="rg-${k}" data-rgt="${k}" value="${esc(p.rap[k] || '')}" aria-label="Heure : ${l}"><button class="s ${p.rap[k] ? 'on' : ''}" data-rg="rap" data-k="${k}" data-d="${d}" aria-pressed="${!!p.rap[k]}">${p.rap[k] ? 'Activé' : 'Activer'}</button></div>`).join('')}
-  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Les rappels arrivent même quand l’app est fermée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
+  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">${nat ? 'Rappels malins : ils ne partent que si c’est utile. Pas de rappel de séance si elle est déjà faite ; le soir, un conseil précis selon ce qui manque à ta journée. La fin du repos entre deux séries est toujours signalée.' : 'Les rappels fonctionneront dans l’app iPhone. Sur le site, seule la fin du repos est signalée, quand l’app est ouverte.'}</p></div>`;
 const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?.() || window.RP?.DRIVES || [];
  h += `<h2>${svg(IC.wave, 18)} Muscu</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Repos entre les séries, par défaut</p>${seg('rest', String(rest), [['60', '1:00'], ['90', '1:30'], ['120', '2:00'], ['150', '2:30'], ['180', '3:00'], ['240', '4:00']], 'Repos par défaut')}
@@ -134,7 +134,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card tf-aide">
   <button class="s" data-rg="tuto">Revoir la visite de l’app</button>
   <a class="s" href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a>
-  <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions</a></div>`;
+  <a class="s" href="confidentialite.html">Confidentialité</a><a class="s" href="conditions.html">Conditions d’utilisation</a><a class="s" href="cgv.html">Conditions de vente</a><a class="s" href="mentions-legales.html">Mentions légales</a></div>`;
  if (MM()?.tf && window.PT) h += window.PT.reglages();
  return pages(h);
 }
@@ -151,21 +151,59 @@ const PAGES = [
 ];
 function pages(h) {
  const parts = h.split(/(?=<h2>)/), pg = PAGES.find(x => x[0] === SEC);
- if (!pg) return `<div class="card ux-list tf-rgl">${window.AB ? `<button class="opt ux-opt tf-rgabo" data-ab="open"><span class="oi">${svg(IC.star || IC.heart)}</span><span class="grow"><b>Mon abonnement</b><small>${AB.premium && window.NATIVE ? 'Toque & Forme+ : gérer, changer de formule' : 'Solo ou Famille, gratuit pour l’instant'}</small></span>${svg(IC.chev, 18)}</button>` : ''}${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
+ if (!pg) return `<div class="card ux-list tf-rgl">${window.AB ? `<button class="opt ux-opt tf-rgabo" data-ab="open"><span class="oi">${svg(IC.star || IC.heart)}</span><span class="grow"><b>Mon abonnement</b><small>${AB.premium && window.NATIVE ? 'Toque & Forme+ : gérer, changer de formule' : 'Gratuit, Solo, Famille ou Coach'}</small></span>${svg(IC.chev, 18)}</button>` : ''}${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
  return `<button class="s tf-back" data-rg="sec" data-v="">${svg(IC.back, 18)} Réglages</button><h2 class="tf-rgt">${pg[2]}</h2>${parts.filter(x => pg[4].test(x)).join('')}`;
 }
 
-function reminders(p = get()) {
- const N = window.NATIVE; if (!N?.reminders) return;
- /* Liste : la veille des courses si le foyer a choisi son jour (toutes les 2 à 4 semaines : les 6 prochaines dates), sinon la veille de la cuisine */
- const c = window.RP?.crs?.(), L = []; RAP.forEach(([k, l], i) => { const t = p.rap[k]; if (!t) return; const [hh, mm] = t.split(':').map(Number);
-  if (k === 'courses' && c?.set) { const body = 'Demain, c’est les courses : ta liste est prête, vérifie-la.';
-   if (c.n === 1) L.push({ id: 7100 + i, body, hour: hh, minute: mm, weekday: (c.j + 6) % 7 + 1 });
-   else { const td = new Date(); td.setHours(12, 0, 0, 0); let tr = window.RP.tripOf(`${td.getFullYear()}-${String(td.getMonth() + 1).padStart(2, '0')}-${String(td.getDate()).padStart(2, '0')}`); for (let n = 0, j = 0; n < 6 && j < 12; j++) { const d = new Date(tr + 'T12:00'); d.setDate(d.getDate() + 7 * c.n * j - 1); d.setHours(hh, mm, 0, 0); if (d > new Date()) L.push({ id: 7110 + n++, body, at: d.getTime() }); } }
-   return; }
-  L.push({ id: 7100 + i, body: k === 'repas' ? 'As-tu noté tes repas d’aujourd’hui ?' : k === 'seance' ? 'C’est l’heure de ta séance. Ouvre ton programme.' : k === 'cuisine' ? 'C’est le jour de cuisiner : tes plats et la liste t’attendent.' : 'Prépare ta semaine : choisis tes plats, la liste se fait toute seule.', hour: hh, minute: mm, weekday: k === 'courses' ? (p.prep === 'sam' ? 6 : 7) : k === 'cuisine' ? (p.prep === 'sam' ? 7 : 1) : null }); });
- N.reminders(L);
+/* Rappels intelligents : au lieu d'une alarme fixe, des notifications datées pour les 7 prochains jours,
+   recalculées à chaque fois qu'on quitte l'app. Aujourd'hui : rien si c'est déjà fait, sinon un conseil précis. */
+const SOIR = ['Deux minutes pour noter ta journée ?', 'Note ton dîner et ta journée est complète.', 'Un coup d’œil à ta journée avant de dormir ?', 'Ta journée t’attend : 3 cases à cocher.'];
+function remList(p = get(), now = new Date()) {
+ const X = window.MX, U = window.UX, L = [], z2 = n => String(n).padStart(2, '0'), ymd = d => `${d.getFullYear()}-${z2(d.getMonth() + 1)}-${z2(d.getDate())}`;
+ const td = ymd(now), st = X?.jourStat?.(td), tr = X?.data ? (MM()?.S?.mxp?.[X.me()]?.train?.days || []) : [];
+ const RP = window.RP, pl = RP?.plan?.(RP.curWeek?.()), cuitTout = pl && pl.d.length && pl.d.every(id => pl.k.includes(id)), restants = RP?.restants?.(RP.curWeek?.()) || 0;
+ RAP.forEach(([k], ki) => { const t = p.rap[k]; if (!t) return; const [hh, mm] = t.split(':').map(Number);
+  for (let j = 0; j < 7; j++) {
+   const d = new Date(now); d.setDate(d.getDate() + j); d.setHours(hh, mm, 0, 0); if (d <= now) continue;
+   const wd = d.getDay(), today = j === 0; let body = '';
+   if (window.AB && !AB.can()) { if (k === 'cuisine' && wd !== (p.prep === 'sam' ? 6 : 0) || k === 'courses' && wd !== (p.prep === 'sam' ? 5 : 6)) continue; body = { repas: SOIR[(d.getDate() + ki) % SOIR.length], seance: 'C’est l’heure de ta séance.', cuisine: 'C’est le jour de cuisiner.', courses: 'C’est le jour des courses.' }[k] || ''; } /* rappels simples en gratuit, intelligents avec Toque & Forme+ */
+   else if (k === 'repas') {
+    if (today && st) {
+     if (st.manger) continue;
+     const left = X.left?.() || {}, sg = X.sug?.();
+     body = st.meals < 2 ? 'Tu n’as pas encore noté tes repas aujourd’hui. Deux minutes suffisent.'
+      : st.goal === 'prendre' && left.kcal > 300 ? `Il te manque ${Math.round(left.kcal)} kcal aujourd’hui : une collation et c’est bon.`
+      : !st.protOk && left.p > 10 ? `Il te manque ${Math.round(left.p)} g de protéines aujourd’hui.${sg ? ` Idée : ${sg.q} de ${sg.name}.` : ''}`
+      : 'Note ton dîner et ta journée est complète.';
+    } else body = wd === 0 && d.getHours() >= 17 ? 'Ta semaine en 30 secondes est prête : jours réussis, records, et ce que le coach te propose.' : SOIR[(d.getDate() + ki) % SOIR.length];
+   } else if (k === 'seance') {
+    if (U?.has && !U.has('muscu')) continue;
+    if (tr.length && tr.length < 7 && !tr.includes(wd)) continue;
+    if (today && (st?.seance || st?.sport)) continue;
+    const s = window.MU?.today?.(); body = s && !s.libre ? `Ta séance du jour : ${s.n.split(' · ')[0]}, environ ${s.min} min.` : 'C’est l’heure de bouger : même 20 minutes comptent.';
+   } else if (k === 'cuisine') {
+    if (wd !== (p.prep === 'sam' ? 6 : 0)) continue;
+    if (j < 6 && cuitTout) continue;
+    body = 'C’est le jour de cuisiner : ton plan de cuisson pas à pas t’attend.';
+   } else if (k === 'courses') {
+    /* la veille des courses : jour choisi par le foyer (toutes les 2 à 4 semaines, seulement la veille d'un jour de courses), sinon la veille de la cuisine */
+    const c = RP?.crs?.(), dm = new Date(d); dm.setDate(dm.getDate() + 1); const dmy = ymd(dm);
+    if (c?.set ? wd !== (c.j + 6) % 7 || (c.n > 1 && RP.tripOf(dmy) !== dmy) : wd !== (p.prep === 'sam' ? 5 : 6)) continue;
+    let n = restants; if (c?.set) { const mon = new Date(dm); do mon.setDate(mon.getDate() + 1); while (mon.getDay() !== 1); n = RP.restants(ymd(mon)) || 0; }
+    if (j < 6 && pl?.d.length && !n) continue;
+    body = pl?.d.length && n ? `Courses demain : ${n} article${n > 1 ? 's' : ''} sur ta liste.` : 'Prépare tes prochains plats : la liste se fait toute seule.';
+   }
+   L.push({ id: 7200 + ki * 10 + j, at: d.getTime(), body });
+  } });
+ return L;
 }
+function reminders(p = get()) {
+ const N = window.NATIVE; if (!N) return;
+ if (N.plan) N.plan(remList(p)); else if (N.reminders) N.reminders([]);
+}
+/* Recalculés quand on quitte l'app (le rappel du soir sait alors ce qui manque) et au démarrage */
+document.addEventListener('visibilitychange', () => { if (document.hidden) reminders(); });
+setTimeout(() => reminders(), 4000);
 
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
@@ -196,5 +234,5 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => ap
 // revenir sur la liste des réglages quand on change d'onglet
 document.addEventListener('click', e => { if (e.target.closest('[data-lm=tab],[data-ux=mreg]')) SEC = null; }, true);
 
-window.RG = { view, apply, get, reminders };
+window.RG = { view, apply, get, remList, reminders };
 })();

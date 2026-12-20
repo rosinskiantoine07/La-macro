@@ -264,7 +264,7 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB && !AB.card?.().includes('actif') ? '<button class="tf-hplus" data-ab="open" aria-label="Toque & Forme+ : voir les formules"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z"/></svg>Forme+</button>' : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
@@ -275,10 +275,10 @@ if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-
 
 function consentHTML() {
  return `<div class="card tf-ok"><h3 style="margin:0 0 6px;font-size:var(--t-l)">Tes données de santé</h3>
- <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b>. Ce sont des données de santé : on a besoin de ton accord.</p>
- <ul class="tf-okl"><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Tu peux tout exporter ou tout supprimer à tout moment, dans Réglages.</li></ul>
+ <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b> (et, si tu les relies plus tard, tes données Apple Santé ou Strava). Ce sont des données de santé : on a besoin de ton accord explicite.</p>
+ <ul class="tf-okl"><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul>
  <p class="mut" style="font-size:var(--t-s)">Détails dans la page <a href="confidentialite.html">Confidentialité</a>. L’app donne des estimations et ne remplace pas un médecin. Réservée aux 16 ans et plus.</p>
- <button class="p big" id="ok-go" data-lm="okyes">J’accepte</button>
+ <button class="p big" id="ok-go" data-lm="okyes">J’accepte l’utilisation de mes données de santé</button>
  <button class="big" data-lm="okno" style="margin-top:8px">Je refuse</button>
  <div id="ok-no" hidden><p class="mut" style="font-size:var(--t-s)">Sans ton accord, l’app ne peut pas garder ton journal ni ton suivi. Tu peux supprimer ce profil, ou revenir quand tu veux.</p><button class="big tf-dang" data-mx="delp">Supprimer ce profil</button></div></div>`;
 }
@@ -303,7 +303,7 @@ function pinScreen(msg) {
    ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
    <button class="big" data-lm="join">Se connecter</button>
   </details>
-  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>
+  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a></p>
  </div>`;
 }
 
@@ -341,7 +341,7 @@ const FEAT = () => [
 const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').innerHTML = `<div class="lm-wel">
   <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
-  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p></div>`; };
+  <p class="lm-legal">Tes données restent à toi : pas de publicité, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a></p></div>`; };
 /* Lien de partage ouvert sans être connecté : on montre qui partage et quoi, jamais le contenu (il faut l'app) */
 const PT_FAUX = ['Développé couché', 'Rowing haltère', 'Élévations latérales', 'Gainage'], PL_FAUX = ['Poulet riz brocolis', 'Chili con carne', 'Curry de pois chiches'];
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

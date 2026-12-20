@@ -1,0 +1,131 @@
+/* Nouveaux profils : objectif « Prendre du poids » + « J’ai peu d’appétit » (ajouts dans les plats, collation à boire)
+   et profil enfant (part selon l’âge, sans chiffres, goûts, filtre « Les enfants aiment »).
+   Lancer : node tests/profils.js   (Playwright + Chrome, comme tests/journee.js) */
+const path = require('path'), fs = require('fs'), https = require('https'), os = require('os'), { execSync } = require('child_process');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const ROOT = path.resolve(__dirname, '..');
+const chrome = ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+let ok = 0, ko = 0;
+const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+
+// Serveur https local (le service worker n'est installé qu'en https)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-')), key = path.join(tmp, 'k.pem'), cert = path.join(tmp, 'c.pem');
+execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout "${key}" -out "${cert}" -days 1 -subj /CN=localhost`, { stdio: 'ignore' });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+ const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'https://x').pathname));
+ if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+ r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+
+// Faux serveur Supabase : un foyer, lecture (tf_get) et écritures par chemins (tf_patch)
+let wk = '', OFF = false;
+let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
+const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
+const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
+async function fakeSupa(route) {
+ if (OFF) return route.abort('internetdisconnected');
+ const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
+ const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
+ if (u.pathname.includes('/auth/v1/')) return json({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { email: 'test@exemple.fr' }, external: {} });
+ if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
+ if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
+ if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; patches++; return json(DOC.rev); }
+ if (f === 'recette') return json({ erreur: 'site' }, 400);
+ return json(null);
+}
+
+const E = (id, meal, kcal, p) => [id, meal, 'Plat ' + id, 100, kcal, p, 20, 10, {}];
+const good = d => ({ e: [E(d + 'a', 'b', 500, 35), E(d + 'b', 'l', 900, 60), E(d + 'c', 'd', 1100, 60)], w: 2.5, u: 1 });
+const add = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const BASE = JSON.parse(JSON.stringify(DOC));
+const LUNDI = '2026-12-14';
+/* SHOTS=dossier : captures d'écran pour validation */
+const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.waitForTimeout(300); if (sel) await (await p.$(sel))?.scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(process.env.SHOTS, n + '.png') }); };
+(async () => {
+ await new Promise(r => srv.listen(0, '127.0.0.1', r));
+ const URL0 = `https://localhost:${srv.address().port}/index.html`;
+ const b = await pw.chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), args: ['--ignore-certificate-errors'] });
+ const open = async (T0, seed, tab = 'jour') => {
+  DOC = JSON.parse(JSON.stringify(BASE)); seed?.(DOC.data);
+  const ctx = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'fr-FR' });
+  await ctx.route(/supabase\.co/, fakeSupa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
+  await ctx.addInitScript(t => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: 'x', rt: 'y', exp: Date.now() + 864e5, email: 'test@exemple.fr' })); localStorage.setItem('tf_foyer', 'f1'); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', t); }, tab);
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.clock.setSystemTime(new Date(T0)); await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(1200);
+  return { p, ctx, errs };
+ };
+ const famille = d => { d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; };
+
+ console.log('Objectifs : Prendre du poids, rythme et petit appétit');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00');
+  await p.evaluate(() => MM.go('obj')); await p.waitForTimeout(600);
+  const opts = await p.$$eval('select[data-g=goal] option', o => o.map(x => x.textContent));
+  check('5 objectifs, « Prendre du muscle » et « Prendre du poids » séparés', opts.length === 5 && opts.includes('Prendre du muscle') && opts.includes('Prendre du poids'), opts.join(' / '));
+  check('rythme caché tant que l’objectif n’est pas « Prendre du poids »', await p.$eval('#mxgr', e => e.hidden));
+  await p.selectOption('select[data-g=goal]', 'gain'); await p.waitForTimeout(300);
+  check('rythme visible avec « Prendre du poids »', !(await p.$eval('#mxgr', e => e.hidden)));
+  const kc = async () => +((await p.textContent('#mxres .mx-big')).replace(/\D/g, ''));
+  const doux = await kc(); await p.click('[data-mx=gr][data-v=normal]'); await p.waitForTimeout(200); const normal = await kc();
+  check('rythme normal : plus de calories que doucement (+15 % contre +10 %)', normal > doux && normal - doux >= 100, `${doux} → ${normal}`);
+  await p.check('[data-mx-app]'); await p.$eval('#mxgr', e => e.scrollIntoView({ block: 'center' })); await shot(p, '1-objectifs'); await p.click('[data-mx=apply]'); await p.waitForTimeout(500);
+  const a = DOC.data.mxp.a;
+  check('enregistré : but gain, rythme normal, petit appétit', a.goal === 'gain' && a.gr === 'normal' && a.app === 1, JSON.stringify({ g: a.goal, r: a.gr, app: a.app }));
+  check('protéines 1,6 g/kg en auto', Math.abs(a.targets.p - 128) <= 1, a.targets.p);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ console.log('Ta journée : collation à boire si petit appétit');
+ { const { p, ctx, errs } = await open('2026-12-15T16:30:00', d => { Object.assign(d.mxp.a, { goal: 'gain', app: 1 }); d.mxj = { a: { '2026-12-15': { e: [E('t1', 'b', 400, 20), E('t2', 'l', 700, 40)], w: 1, u: 1 } } }; });
+  const t = ((await p.textContent('.tf-jr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  check('16 h 30, 1 500 kcal manquantes : idée à boire', /Petit appétit/.test(t) && /plus facile à boire/.test(t), t.slice(0, 220)); await shot(p, '3-boisson', '.tf-boire');
+  await p.click('.tf-jr [data-ux=jboire]'); await p.waitForTimeout(2500);
+  const e = DOC.data.mxj?.a?.['2026-12-15']?.e || [];
+  check('aussi sous le bouton principal d’Aujourd’hui', !!(await p.$('#app .tf-boire [data-ux=jboire]')));
+  check('« Noter » ajoute la boisson en collation', e.some(x => x[1] === 's' && /Smoothie|Lait chocolaté/.test(x[2])), JSON.stringify(e.map(x => x[2])));
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ { const { p, ctx } = await open('2026-12-15T16:30:00', d => { Object.assign(d.mxp.a, { goal: 'gain' }); d.mxj = { a: { '2026-12-15': { e: [E('t1', 'b', 400, 20), E('t2', 'l', 700, 40)], w: 1, u: 1 } } }; });
+  check('sans petit appétit : pas de boisson proposée', !(await p.$('[data-ux=jboire]'))); await ctx.close(); }
+
+ console.log('Fiche d’un plat : ajouts pour plus d’énergie');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { Object.assign(d.mxp.a, { goal: 'gain', app: 1 }); famille(d); }, 'repas');
+  const l0 = await p.evaluate(() => RP.liste().items.find(x => /Huile d.olive/.test(x.n))?.g || 0);
+  await p.click('#app [data-rp=rec][data-id=bolo]'); await p.waitForTimeout(700);
+  check('bloc « Plus d’énergie, même assiette » dans la fiche', !!(await p.$('#rpm .tf-boost')));
+  await p.click('#rpm [data-rp=boost][data-k=huile]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=boost][data-k=fromage]'); await p.waitForTimeout(300); await p.$eval('#rpm .tf-boost', e => e.scrollIntoView({ block: 'center' })); await shot(p, '2-ajouts');
+  check('ajouts enregistrés pour la semaine', JSON.stringify(DOC.data.mxbo?.[LUNDI]?.a?.bolo) === '["huile","fromage"]', JSON.stringify(DOC.data.mxbo));
+  check('total de la part mis à jour', /avec les ajouts \(\+166\)/.test(await p.textContent('#rpm .tf-boost')), (await p.textContent('#rpm .tf-boost')).replace(/\s+/g, ' '));
+  const l1 = await p.evaluate(() => RP.liste().items.find(x => /Huile d.olive/.test(x.n))?.g || 0), n = await p.evaluate(() => RP.parPersonne('bolo').n);
+  check('huile ajoutée à la liste, 10 g par repas', Math.round(l1 - l0) === 10 * n, `${l0} → ${l1}, ${n} repas`);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ { const { p, ctx } = await open('2026-12-15T10:00:00', d => famille(d), 'repas');
+  await p.click('#app [data-rp=rec][data-id=bolo]'); await p.waitForTimeout(700);
+  check('sans petit appétit : pas d’ajouts proposés', !(await p.$('#rpm .tf-boost'))); await ctx.close(); }
+
+ console.log('Profil enfant');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { famille(d); d.mxk = { k1: { name: 'Jade', an: 2022, nogo: ['epice'] } }; }, 'repas');
+  const po = await p.evaluate(() => RP.portions('bolo'));
+  const ad = po.find(x => x.name === 'Antoine'), jd = po.find(x => x.name === 'Jade');
+  check('Jade (4 ans) pas dans la semaine déjà réglée sans elle', !jd, JSON.stringify(po.map(x => x.name)));
+  await p.evaluate(() => { document.querySelectorAll('#app details.tf-more, #app details.tf-det:has([data-rp=who])').forEach(d => d.open = true); }); await p.waitForTimeout(200);
+  await p.click('#app [data-rp=who][data-id=k1]'); await p.waitForTimeout(500); await p.$eval('#app [data-rp=kidnew]', e => e.scrollIntoView({ block: 'center' })); await shot(p, '5-pour-qui');
+  const po2 = await p.evaluate(() => RP.portions('bolo')), j2 = po2.find(x => x.name === 'Jade');
+  check('Jade ajoutée : la moitié d’une part (3 à 5 ans), sans calories', j2 && j2.kid && /Jade · 4 ans/.test(await p.textContent('#app [data-rp=who][data-id=k1]')), JSON.stringify(j2));
+  check('chili refusé pour Jade (pas épicé)', await p.evaluate(() => RP.bloque({ nogo: ['epice'], non: [] }, RP.byId('chili'))) && !(await p.evaluate(() => RP.bloque({ nogo: ['epice'], non: [] }, RP.byId('bolo')))));
+  const txt = (await p.textContent('#app')).replace(/\s+/g, ' ');
+  check('aucune kcal affichée pour Jade', !/Jade[^·]{0,40}kcal/.test(txt) && !/Jade : [^·]*· [\d ]+ kcal/.test(txt));
+  await p.evaluate(() => document.querySelectorAll('#app details.tf-more, #app details.tf-det:has([data-rp=who])').forEach(d => d.open = true)); await p.click('#app [data-rp=kidnew]'); await p.waitForTimeout(400);
+  await p.fill('#rpkn', 'Tom'); await p.selectOption('#rpka', '2019'); await shot(p, '4-ajouter-enfant'); await p.click('#rpm [data-rp=kidsave]'); await p.waitForTimeout(500);
+  const tom = Object.values(DOC.data.mxk || {}).find(k => k.name === 'Tom');
+  check('« Ajouter un enfant » : Tom, né en 2019, enregistré sans chiffres', tom && tom.an === 2019 && !tom.targets, JSON.stringify(DOC.data.mxk));
+  const po3 = await p.evaluate(() => RP.portions('bolo')), t3 = po3.find(x => x.name === 'Tom'), a3 = po3.find(x => x.name === 'Antoine');
+  check('Tom (7 ans) ajouté à la semaine, 70 % d’une part', t3 && Math.abs(t3.g / (a3.g || 1) - 0.7 / (await p.evaluate(() => RP.parPersonne('bolo').pers.find(x => x.name === 'Antoine').part))) < 0.08, JSON.stringify(po3));
+  await p.evaluate(() => document.querySelectorAll('#app details.tf-more, #app details.tf-det:has([data-rp=who])').forEach(d => d.open = true)); await p.click('#app [data-rp=kidedit][data-id=k1]'); await p.waitForTimeout(400);
+  await p.click('#rpm [data-rp=kpart][data-v="1"]'); await p.click('#rpm [data-rp=kidsave]'); await p.waitForTimeout(400);
+  check('modifier Jade : part choisie à la main', DOC.data.mxk.k1.part === 1 && DOC.data.mxk.k1.name === 'Jade');
+  const f = await p.evaluate(() => { RP.byId('bolo'); return ['bolo', 'chili', 'gratin'].map(id => RP.byId(id).tags.includes('enfants')); });
+  check('étiquette « Les enfants aiment » sur les plats doux', f[0] && !f[1] && f[2]);
+  const vp = await p.evaluate(() => { localStorage.setItem('mx:me', 'a'); return document.querySelectorAll('[data-mx=me]').length; });
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
+})();

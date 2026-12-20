@@ -982,7 +982,7 @@ function vChart(L) {
  const ex = exList(L).filter(x => new Set(L.filter(e => norm(e.ex) === norm(x) && e.kg > 0).map(e => e.d)).size >= 2); if (!ex.length) return '';
  if (!ex.some(x => norm(x) === norm(chartEx))) chartEx = ex[0];
  const by = {}; L.filter(e => norm(e.ex) === norm(chartEx) && e.kg > 0).forEach(e => { by[e.d] = Math.max(by[e.d] || 0, e1rm(e.kg, e.reps)); });
- const pts = Object.entries(by).sort(([a], [b]) => a.localeCompare(b)).slice(-30), W = 320, H = 130, pad = 14;
+ const pts = (p => window.AB ? AB.histo(p) : p)(Object.entries(by).sort(([a], [b]) => a.localeCompare(b))).slice(-30), W = 320, H = 130, pad = 14;
  const vs = pts.map(x => x[1]), lo = Math.min(...vs), hi = Math.max(...vs), sp = hi - lo || 1;
  const xy = pts.map(([, v], k) => [pad + (pts.length > 1 ? k * (W - 2 * pad) / (pts.length - 1) : (W - 2 * pad) / 2), H - pad - (v - lo) / sp * (H - 2 * pad)]);
  const dd = s => `${s.slice(8)}/${s.slice(5, 7)}`, gain = vs[vs.length - 1] - vs[0];
@@ -1184,7 +1184,7 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'mmopen': { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
+  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
   case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
   case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
   case 'mmrot': SH.ms.forEach(m => { SH.rot[m] = (SH.rot[m] || 0) + 1; }); SH.sw = {}; mDraw(); break;
@@ -1217,14 +1217,14 @@ document.addEventListener('click', e => {
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
   case 'pkshare': rShare(makeProg(PK.g, PK.n, PK.eq, PK.goal)); break;
-  case 'pkstart': { if (window.AB && !(PK.n === 2 && !['force', 'cardio', 'course'].includes(PK.goal)) && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkstart': { const deb = PK.n === 2 && !['force', 'cardio', 'course'].includes(PK.goal); /* programme débutant 2 jours : gratuit */ if (window.AB && !deb && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, ...(deb ? { deb: 1 } : {}), id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'pksp': PK.sp = { ...(PK.sp || {}), [PK.goal]: b.dataset.v }; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
-  case 'vers': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
+  case 'vers': { if (window.AB && !AB.gate('prog')) break; const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
   case 'rdone': rValidate(); break;
-  case 'go': guideOpen(); break;
+  case 'go': if (window.AB && !RTN()?.deb && !AB.gate('prog')) break; guideOpen(); break;
   case 'gotoday': MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break;
   /* Jour sans : charges conseillées −10 % pour cette séance seulement (arrondi au 0,5 kg), la progression reprend ensuite */
   case 'low': { const r = RTN(); if (!r) break; const dr = rdraft(r); dr.low = !dr.low;
@@ -1299,6 +1299,16 @@ document.addEventListener('input', e => {
 });
 
 window.MU = { exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+ /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
+ semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
+  const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));
+  const best = {}; w.forEach(e => { const k = nkey(e.ex), m = mx(e); if (m && (!best[k] || m > best[k].kg)) best[k] = { ex: e.ex, kg: m }; });
+  Object.entries(best).forEach(([k, x]) => { const av = Math.max(0, ...L.filter(e => e.d < a && nkey(e.ex) === k).map(mx)); if (av && x.kg > av) recs.push({ ex: x.ex, kg: x.kg, gain: Math.round((x.kg - av) * 10) / 10 }); });
+  const min = [...new Set(w.filter(e => e.dur).map(e => (e.sid || e.d + e.t) + '|' + e.dur))].reduce((s, k) => s + +k.split('|')[1], 0) / 60;
+  return { n: S.size, min: Math.round(min), recs: recs.sort((x, y) => y.gain - x.gain) }; },
+ /* Pour « Ta journée » : séance libre en cours, ou séance du jour du programme (null si rien) */
+ today: () => { try { if (!me()) return null; const LL = LIB(); if (LL) return { libre: true, n: 'Séance libre en cours', ex: LL.ex.length }; const r = RTN(); if (!r) return null; const d = DAY(r); return { n: d.n, ex: d.ex.length, min: Math.round(d.est / 60) }; } catch (e) { return null; } },
+ lastToday: () => { const e = logs().find(x => x.d === today() && !x.imp); return e ? { n: e.nom || e.day || 'Séance', dur: e.dur } : null; },
  /* Raccourci de l'accueil : séance du jour du programme suivi */
  card: () => { try { if (!me()) return ''; const LL = LIB(); if (LL) return `<div class="card tf-today"><div class="grow"><small>Séance libre en cours</small><b>${LL.ex.length} exercice${LL.ex.length > 1 ? 's' : ''}</b><span>${LL.ex.reduce((s, x) => s + x.sets.length, 0)} séries notées</span></div><button class="p" data-mu="golibre">Reprendre</button></div>`; const r = RTN(); if (!r) return ''; if (logs().some(e => e.d === today() && !e.imp)) return ''; const d = DAY(r); return `<div class="card tf-today"><div class="grow"><small>Ta séance du jour</small><b>${esc(d.n)}</b><span>${d.ex.length} exercices · ${Math.round(d.est / 60)} min</span></div><button class="p" data-mu="gotoday">Commencer</button></div>`; } catch (e) { return ''; } }
 };

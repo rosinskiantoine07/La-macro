@@ -253,7 +253,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('idée de collation pour le journal', r.idee?.meal === 's' && r.idee.kcal > 0, JSON.stringify(r.idee));
   check('choisis pour la semaine : ingrédients dans la liste', r.liste0 === 0 && r.liste.some(x => /Skyr/.test(x)) && r.liste.some(x => /Houmous/.test(x)), r.liste.join(' | ') + JSON.stringify(r.dbg));
   check('choisis pour la semaine : cochés dans Repas (onglet petit-déj)', r.card === 2, r.card);
-  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait|emmental|yaourt|cottage/i.test(r.julie || 'x'), r.julie);
+  check('végétarienne sans lactose : rien avec viande, poisson ou laitage', !/jambon|dinde|saumon|thon|skyr|fromage|lait(?! de soja)|emmental|yaourt(?!s? au soja)|cottage/i.test(r.julie || 'x'), r.julie);
   check('petits-déj et collations : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
@@ -273,7 +273,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await q('[data-rp=pxs][data-v=sale]');
   const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
   check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
-  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]'); await p.waitForTimeout(150);
+  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]');
   await p.fill('#pxf-nom', 'Compote et 2 biscuits'); await p.fill('#pxf-k', '210'); await p.fill('#pxf-p', '3');
   await q('[data-rp=pxsave]');
   const c2 = await p.evaluate(() => { const wk = RP.weekKey(), first = document.querySelector('.tf-pxr .tf-pxc'); return { first: first?.textContent, on: first?.classList.contains('on'), sem: RP.petitsSem(wk).length, form: !!document.querySelector('.tf-pxf'), id: Object.keys(MM.S.mxpxu || {})[0] }; });
@@ -406,7 +406,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.can(), AB.gate('drive'), AB.gate('prog'), AB.gate('muscle'), AB.gate('coach'), AB.gate('plaisir'), AB.gate('platjour')]; });
   check('après l’essai : drive, programmes, séance par muscle, coach, repas plaisir et plat du jour réservés à Plus', g.every(x => !x), JSON.stringify(g));
   const h = await p.evaluate(() => { const old = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), rec = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), now = new Date().toISOString().slice(0, 10); return [AB.histo([[old, 1], [rec, 2], [now, 3]]).length, AB.histo([[old, 1], [now, 3]]).length, RP.plan().j]; });
-  check('après l’essai : courbes sur 30 jours, plats en jours fixes', h[0] === 2 && h[1] === 2, JSON.stringify(h));
+  check('après l’essai : courbes sur 30 jours, plats en jours fixes', h[0] === 2 && h[1] === 2 && h[2] === 'fixe', JSON.stringify(h));
   const [cols, buy] = await p.evaluate(() => [[...document.querySelectorAll('#abm .tf-cmp thead th')].slice(1).map(x => x.textContent.trim()), !!document.querySelector('#abm [data-ab=buy]')]);
   check('sans App Store : tableau Gratuit / Plus, aucun prix inventé', cols.join(',') === 'Gratuit,Plus' && !buy, cols.join(','));
   await p.close(); }
@@ -493,6 +493,48 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const h = await p.evaluate(() => document.querySelector('#mxs h3')?.textContent || '');
   check('scan sans réseau : produit de marque reconnu grâce à la base livrée', h.length > 1 && !/Scanner/.test(h), h);
   check('pas d’erreur JS (base étendue)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Repas en photo (IA)');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); const appels = [];
+  await p.route(/functions\/v1\/repas-photo/, async r => { const j = JSON.parse(r.request().postData() || '{}'); appels.push(j.etat ? 'etat' : 'photo');
+   if (j.etat) return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(globalThis.__IA_ETAT || { actif: true, autorise: true, reste: 30 }) });
+   if (j.indice) { appels.push('indice:' + j.indice); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Bruschetta', autres: [], remarque: '', reste: 28, aliments: [{ nom: 'Pain grillé', grammes: 80, kcal100: 270, prot100: 9, gluc100: 50, lip100: 3, confiance: 'haute' }] }) }); }
+   return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ nourriture: true, plat: 'Poulet riz brocolis', autres: ['Poke bowl', 'Poulet riz brocolis'], remarque: 'Huile de cuisson non visible : ajoute-la si besoin.', reste: 29, aliments: [
+    { nom: 'Riz basmati cuit', grammes: 180, kcal100: 130, prot100: 2.7, gluc100: 28, lip100: 0.3, confiance: 'haute' },
+    { nom: 'Blanc de poulet grillé', grammes: 150, kcal100: 165, prot100: 31, gluc100: 0, lip100: 3.6, confiance: 'moyenne' },
+    { nom: 'Brocolis vapeur', grammes: 100, kcal100: 35, prot100: 2.8, gluc100: 4, lip100: 0.4, confiance: 'basse' }] }) }); });
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
+  check('serveur activé : bouton « Photo de mon repas » dans Ajouter', await p.isVisible('#mxs #mxia >> xpath=..') && appels[0] === 'etat', appels.join());
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.waitForSelector('#mxcrop', { timeout: 3000 });
+  check('photo choisie : écran de recadrage avant l’analyse, rien n’est envoyé', appels.length === 1 && await p.isVisible('#mxs [data-mx=icrop]'));
+  await p.click('#mxs [data-mx=icrop]'); await p.waitForSelector('#mxib', { timeout: 3000 });
+  const r1 = await p.evaluate(() => ({ t: document.querySelector('#mxs h3').textContent, n: document.querySelectorAll('#mxs [data-ig]').length, b: document.querySelector('#mxib').textContent, v: !!document.querySelector('#mxs .mx-iav') }));
+  check('photo analysée : 3 aliments avec grammes modifiables, total sur le bouton', r1.t === 'Poulet riz brocolis' && r1.n === 3 && /Ajouter au journal · 517 kcal/.test(r1.b) && r1.v, JSON.stringify(r1));
+  check('« Ce n’est pas ça ? » : autres plats proposés (sans répéter le plat trouvé)', JSON.stringify(await p.$$eval('#mxs .mx-iafix [data-v]', l => l.map(x => x.dataset.v))) === '["Poke bowl"]');
+  await p.fill('#mxiai', 'bruschetta'); await p.click('#mxs .mx-iafix button.s'); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Bruschetta', null, { timeout: 3000 });
+  check('plat précisé : nouvelle analyse de la même photo avec ce nom', appels.includes('indice:bruschetta') && await p.evaluate(() => document.querySelectorAll('#mxs [data-ig]').length === 1));
+  await p.evaluate(() => MX.add('l')); await p.waitForTimeout(200); await p.setInputFiles('#mxia', { name: 'plat.png', mimeType: 'image/png', buffer: png }); await p.click('#mxs [data-mx=icall]'); await p.waitForFunction(() => document.querySelector('#mxs h3')?.textContent === 'Poulet riz brocolis', null, { timeout: 3000 });
+  await p.fill('[data-ig="0"]', '250'); await p.click('[data-io="2"]');
+  check('grammes changés et aliment décoché : total recalculé', /· 573 kcal/.test(await p.textContent('#mxib')), await p.textContent('#mxib'));
+  await p.click('#mxs [data-mx=qmeal][data-m=d]'); await p.click('#mxib'); await p.waitForTimeout(200);
+  const r2 = await p.evaluate(() => { const es = Object.values(MX.data.days)[0].entries; return es.map(e => `${e.meal}|${e.name}|${e.grams}|${e.src}`); });
+  check('ajouté au journal (dîner), une ligne par aliment, quantités gardées', JSON.stringify(r2) === '["d|Riz basmati cuit|250|ia","d|Blanc de poulet grillé|150|ia"]', JSON.stringify(r2));
+  // Serveur éteint (pas de clé) : pas de bouton
+  check('pas d’erreur JS (repas en photo)', !errs.length, errs.join(' | '));
+  await p.close(); }
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.route(/functions\/v1\/repas-photo/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"actif":false,"autorise":false}' }));
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
+  check('serveur éteint (pas de clé IA) : aucun bouton photo', !(await p.$('#mxia')) && !(await p.evaluate(() => MX.iaOk())));
   await p.close(); }
 
  console.log('Repas dehors en 2 touches');
@@ -885,6 +927,36 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('code inconnu : message clair', s2.introuvable);
   check('partage : aucune erreur côté réception', B.errs.length === 0, B.errs.join(' | '));
   await B.p.close(); }
+
+ console.log('Régimes : végétarien, vegan, diabète');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const o = {}, P = RP.PLATS, by = id => P.find(x => x.id === id), lis = h => { const d = document.createElement('div'); d.innerHTML = h; return d; };
+   o.inconnu = P.flatMap(x => Object.keys(x.ing).filter(n => !RP.ING[n]).map(n => x.id + ':' + n));
+   o.sansEtapes = P.filter(x => !RP.etapes(x.id).length).map(x => x.id);
+   o.nb = ['vege', 'vegan', 'diab'].map(t => P.filter(x => x.tags.includes(t)).length);
+   o.veganAnimal = P.filter(x => x.tags.includes('vegan') && Object.keys(x.ing).some(n => /œuf|lait demi|fromage|feta|yaourt grec|poulet|saumon|miel/i.test(n))).map(x => x.id);
+   o.diabTrop = [...P, ...RP.PETITS].filter(x => x.tags.includes('diab') && (x.g == null || x.g > 50)).map(x => x.id);
+   o.dahl = by('dahl').tags.includes('vegan'); o.bowlFeta = by('bowl').tags.includes('vegan'); o.miel = by('mielail').tags.includes('diab'); o.frites = by('fritesbacon').tags.includes('diab');
+   o.soja = RP.PETITS.find(x => x.id === 'xchiapud').tags.join(',');
+   MM.S.mxp = { a: { name: 'Antoine', part: 1 }, b: { name: 'Léa', part: 1, nogo: ['vegan'] }, c: { name: 'Marc', part: 1, nogo: ['diabete'] } };
+   const pf = id => RP.profils().find(x => x.id === id);
+   o.gouts = RP.GOUTS.map(g => g[0]).join(',');
+   const B = (id, d) => RP.bloque(pf(id), by(d) || RP.PETITS.find(x => x.id === d) || RP.PLAISIR.find(x => x.id === d));
+   o.lea = [B('b', 'curry'), B('b', 'shakshuka'), B('b', 'chilisin'), B('b', 'xporrveg')]; o.marc = [B('c', 'chili'), B('c', 'saumonlent'), B('c', 'xporridge'), B('c', RP.PLAISIR[0].id)];
+   return o; });
+  check('chaque ingrédient des plats a ses valeurs', !r.inconnu.length, r.inconnu.join(', '));
+  check('chaque plat prêt a ses étapes', !r.sansEtapes.length, r.sansEtapes.join(', '));
+  check('au moins 20 végétariens, 10 vegan et 20 « glucides maîtrisés »', r.nb[0] >= 20 && r.nb[1] >= 10 && r.nb[2] >= 20, r.nb.join('/'));
+  check('vegan : aucun produit animal', !r.veganAnimal.length, r.veganAnimal.join(', '));
+  check('diabète : glucides connus et 50 g max', !r.diabTrop.length, r.diabTrop.join(', '));
+  check('vegan et diabète devinés depuis les ingrédients (dahl vegan, feta non, miel et frites non)', r.dahl && !r.bowlFeta && !r.miel && !r.frites);
+  check('« lait de soja sans sucre » : vegan et glucides maîtrisés', /vegan/.test(r.soja) && /diab/.test(r.soja), r.soja);
+  check('Vegan et Diabète dans les régimes de chacun', /vegan/.test(r.gouts) && /diabete/.test(r.gouts), r.gouts);
+  check('profil vegan : plats avec viande, œufs ou fromage écartés, plats végétaux proposés', r.lea.join() === 'true,true,false,false', r.lea.join());
+  check('profil diabète : plats riches en glucides écartés, repas plaisir laissé au choix', r.marc.join() === 'true,false,true,false', r.marc.join());
+  check('pas d’erreur JavaScript', !errs.length, errs.join(' | '));
+  await p.close(); }
 
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
