@@ -713,7 +713,7 @@ function libSessions() {
 const lastSess = () => libSessions()[0]?.es || null;
 const fdl = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 const fdc = s => new Date(s + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
-const perfTxt = e => e.kind === 'v' ? `${Math.round((e.dur || 0) / 60)} min` : e.ks ? setsTxt(e) : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}`;
+const perfTxt = e => e.kind === 'v' ? (e.km ? `${kg(e.km)} km · ${Math.round((e.dur || 0) / 60)} min · ${e.kcal || 0} kcal` : `${Math.round((e.dur || 0) / 60)} min`) : e.ks ? setsTxt(e) : e.rs ? `${e.rs.join(', ')} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}` : `${e.sets > 1 ? e.sets + ' × ' : ''}${e.reps} ${e.u === 's' ? 's' : 'reps'}${e.kg ? ' à ' + kg(e.kg) + ' kg' : ''}`;
 const nSets = e => e.rs?.length || e.sets || 1;
 let LALL = false;
 /* Mes séances / Mes exercices : repliés par défaut, on touche le titre pour les dévoiler (gardé sur l'appareil) */
@@ -902,22 +902,24 @@ function libEnd(nom, eff) {
 const noteFit = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
 setInterval(() => { const e = $('#mult'); if (!e) return; const L = LIB(); if (!L) return; const s = Math.floor((Date.now() - L.t0) / 1000); e.textContent = s >= 3600 ? `${Math.floor(s / 3600)} h ${p2(Math.floor(s / 60) % 60)}` : `${Math.floor(s / 60)}:${p2(s % 60)}`; }, 1000);
 
+/* kcal d'une course : environ 1 kcal par kg et par km, un peu plus en allant vite, un peu moins en marchant */
+const runKcal = (km, mi) => { if (!km || !mi) return 0; const w = window.MX?.poids?.() || 70, al = mi / km; return Math.round(w * km * (al < 5 ? 1.1 : al < 7 ? 1.0 : 0.9)); };
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
  const co = window.CO?.carte?.() || '', has = !!(r || ps.length || co), tab = MV || (LIB() ? 'libre' : 'seance');
- const TL = { libre: 'Séance libre', progs: 'Programmes', cycles: 'Cycles de force', suivi: 'Suivi et records' };
- const bar = tab === 'seance' ? '' : `<div class="mu-back"><button data-mu="mv" data-v="seance">${ico('<path d="m15 6-6 6 6 6"/>', 18)} Muscu</button><b>${TL[tab] || ''}</b></div>`;
- const pages = `<div class="mu-pages">${[['libre', 'Séance libre', 'Sans programme, tu choisis tes exercices'], ['progs', 'Programmes', has ? 'Changer ou voir ton programme' : 'Un programme prêt en 1 minute'], ['cycles', 'Cycles de force', 'Pour progresser sur 1 mouvement'], ['suivi', 'Suivi et records', 'Tes perfs, tes courbes, ton historique']].map(([k, l, d]) => `<button data-mu="mv" data-v="${k}"><span class="grow"><b>${l}</b><small>${d}</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>`;
+ const TL = { libre: 'Séance libre', cycles: 'Cycles de force' }, GRP = { seance: 'seance', libre: 'seance', progs: 'progs', cycles: 'progs', suivi: 'suivi' }, g = GRP[tab] || 'seance';
+ const bar = TL[tab] ? `<div class="mu-back"><button data-mu="mv" data-v="${g}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${g === 'progs' ? 'Programmes' : 'Muscu'}</button><b>${TL[tab]}</b></div>` : `<div class="seg mu-seg3" role="group" aria-label="Muscu">${[['seance', 'Séance'], ['progs', 'Programmes'], ['suivi', 'Suivi']].map(([k, l]) => `<button data-mu="mv" data-v="${k}" class="${g === k ? 'on' : ''}" aria-pressed="${g === k}">${l}</button>`).join('')}</div>`;
+ const pages = `<div class="mu-pages"><button data-mu="mv" data-v="libre"><span class="grow"><b>Séance libre</b><small>Sans programme, tu choisis tes exercices</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>`;
+ const run = `<div class="card mu-run"><b>Courir</b><small class="mut">Note ta sortie : on calcule les kcal</small><button class="big" data-mu="run">${ico(I.plus)} Noter une course</button></div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- // un seul point focal : une grosse carte pour la prochaine étape, le reste en liens discrets
  const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button>${window.CO?.liens?.() || ''}</div>`;
- if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + pages + liens;
+ if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + pages + run + liens;
  else if (tab === 'libre') h = vLibre();
- else if (tab === 'progs') { PK.open = true; h = vPicker(has); }
+ else if (tab === 'progs') { PK.open = true; h = vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>`; }
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
  else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
  return bar + h;
@@ -1078,6 +1080,16 @@ function draw() {
  if (SH.mode === 'mmus') return mDraw();
  if (SH.mode === 'lsess') return libSessDraw();
  if (SH.mode === 'lexh') return libExDraw();
+ if (SH.mode === 'run') {
+  const e = SH.e, km = num(e.km), mi = num(e.min), al = km && mi ? mi / km : 0, kc = runKcal(km, mi);
+  el.innerHTML = `<div class="mx-mh"><h3>Noter une course</h3><button class="s" data-mu="close">Fermer</button></div>
+  <label class="mu-f">Distance (km)<input inputmode="decimal" data-rf="km" value="${esc(e.km)}" placeholder="5" autocomplete="off"></label>
+  <label class="mu-f">Temps (minutes)<input inputmode="numeric" data-rf="min" value="${esc(e.min)}" placeholder="30" autocomplete="off"></label>
+  <div class="card mu-runr"><small class="mut">Allure</small><b id="murun-a">${al ? `${Math.floor(al)}:${p2(Math.round((al % 1) * 60) % 60)} /km` : '-'}</b><small class="mut">Calories brûlées${e.w ? ` (poids ${kg(e.w)} kg)` : ''}</small><b id="murun-k">${kc ? kc + ' kcal' : '-'}</b></div>
+  <p class="mut" style="font-size:var(--t-s)">Estimation. Compte comme jour de sport pour tes objectifs du jour.${e.w ? '' : ' Ajoute ton poids dans Progrès pour un calcul plus juste (70 kg utilisés).'}</p>
+  <button class="p big" data-mu="saverun">Enregistrer</button>`;
+  return;
+ }
  if (SH.mode === 'vid') {
   const e = SH.e;
   el.innerHTML = `<div class="mx-mh"><h3>Séance vidéo ou cours</h3><button class="s" data-mu="close">Fermer</button></div>
@@ -1206,6 +1218,9 @@ document.addEventListener('click', e => {
   case 'golibre': MV = 'libre'; MM()?.go?.('muscu'); break;
   case 'vcat': vidCat = +b.dataset.v; rr(); break;
   case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
+  case 'run': { const w = window.MX?.poids?.() || 0; open({ mode: 'run', e: { km: '', min: '', w } }); break; }
+  case 'saverun': { const x = SH.e, km = num(x.km), m = Math.round(num(x.min)); if (!km) return toast('Indique la distance'); if (!m) return toast('Indique le temps');
+   set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: 'Course à pied', kind: 'v', dur: m * 60, km, kcal: runKcal(km, m) } }); close(); window.FB?.go('done'); toast('Course enregistrée'); break; }
   case 'vid': { const l = logs().find(x => x.kind === 'v'); open({ mode: 'vid', e: { ex: l?.ex || '', min: l ? Math.round(l.dur / 60) : '' } }); break; }
   case 'savevid': { const x = SH.e; if (!x.ex) return toast('Indique le nom de la séance'); const m = Math.round(num(x.min)); if (!m) return toast('Indique la durée');
    set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: x.ex, kind: 'v', dur: m * 60 } }); close(); window.FB?.go('done'); toast('Séance enregistrée'); break; }
@@ -1289,6 +1304,7 @@ document.addEventListener('input', e => {
  if (t.dataset.lq && SH?.mode === 'lpick') { SH.q = t.value; libPickDraw(); return; }
  if (t.dataset.ld) { const L = LIB(); if (!L || !/^\d{4}-\d{2}-\d{2}$/.test(t.value)) return; L.d = t.value > today() ? today() : t.value; libSave(L); MM()?.rerender?.(); return; }
  if (t.dataset.li) { const L = LIB(), x = L?.ex[+t.dataset.k]; if (!x) return; if (t.dataset.li === 'note') { x.note = t.value.slice(0, 300); libSave(L); noteFit(t); return; } if (t.dataset.li === 'kg') { t.value = t.value.replace(/[^0-9.,]/g, '').replace('.', ','); x.kg = Math.min(999, Math.round(num(t.value) * 100) / 100); } else { t.value = t.value.replace(/\D/g, '').slice(0, 4); x.r = parseInt(t.value, 10) || 0; } libSave(L); return; }
+ if (t.dataset.rf && SH?.mode === 'run') { SH.e[t.dataset.rf] = t.value; const km = num(SH.e.km), mi = num(SH.e.min), al = km && mi ? mi / km : 0, kc = runKcal(km, mi); const a = $('#murun-a'), k = $('#murun-k'); if (a) a.textContent = al ? `${Math.floor(al)}:${p2(Math.round((al % 1) * 60) % 60)} /km` : '-'; if (k) k.textContent = kc ? kc + ' kcal' : '-'; return; }
  if (t.dataset.vf && SH?.mode === 'vid') { SH.e[t.dataset.vf] = t.value; return; }
  if (t.dataset.sf && SH?.mode === 'log') { SH.e[t.dataset.sf] = t.value; const est = e1rm(num(SH.e.kg), num(SH.e.reps)), el = $('#muest'); if (el && est) el.innerHTML = `Max estimé : <b>${kg(est)} kg</b>`; return; }
  if ((t.dataset.pf === 'max' || t.dataset.pf === 'pct') && SH?.p) {

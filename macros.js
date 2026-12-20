@@ -1859,6 +1859,7 @@ window.MX = {
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
  catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE, ...(XT?.c || [])],
  appetit: () => !!P()?.app,
+ poids: () => { const w = Object.entries(X?.weights || {}).filter(([, v]) => +v > 0).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1]; return +w || P()?.weight || P()?.kg || 0; },
  who: () => P()?.name || '', ready: () => !!P(), hasTargets: () => !!P()?.targets, me: () => me, targetsToday: () => targetsFor(today()), isToday: () => day === today(),
  scan: () => openSheet({ mode: 'scan', meal: day === today() ? mealNow() : 'l' }),
  switchProfile: () => openSheet({ mode: 'pick' }),

@@ -843,6 +843,28 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Muscu : 3 écrans et course à pied');
+ { const { p, errs } = await fresh(); errs.length = 0;
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), o = {};
+   MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view();
+   o.seg = [...app.querySelectorAll('.mu-seg3 button')].map(b => b.textContent.trim()).join(',');
+   app.querySelector('.mu-seg3 [data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
+   o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
+   app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');
+   app.querySelector('.mu-back button').click(); app.querySelector('.mu-seg3 [data-v=seance]')?.click(); app.innerHTML = MU.view();
+   o.run = !!app.querySelector('[data-mu=run]'); app.querySelector('[data-mu=run]').click(); await new Promise(k => setTimeout(k, 100));
+   const km = document.querySelector('[data-rf=km]'), mi = document.querySelector('[data-rf=min]'); km.value = '5'; km.dispatchEvent(new Event('input', { bubbles: true })); mi.value = '30'; mi.dispatchEvent(new Event('input', { bubbles: true }));
+   o.al = document.querySelector('#murun-a')?.textContent; o.kc = document.querySelector('#murun-k')?.textContent;
+   document.querySelector('[data-mu=saverun]').click(); await new Promise(k => setTimeout(k, 100));
+   o.saved = Object.values(MM.S.mxml?.a || MM.S.mxml?.[Object.keys(MM.S.mxml || {})[0]] || {}).some(e => e.km === 5 && e.kind === 'v');
+   return o; });
+  check('Muscu : 3 écrans Séance, Programmes, Suivi', r.seg === 'Séance,Programmes,Suivi', JSON.stringify(r));
+  check('Cycles de force sous Programmes, retour vers Programmes', r.cycles && r.back, JSON.stringify(r));
+  check('Course : 5 km en 30 min, allure 6:00 et kcal calculées', r.run && r.al === '6:00 /km' && /^\d+ kcal$/.test(r.kc), JSON.stringify(r));
+  check('Course enregistrée', r.saved, JSON.stringify(r));
+  await p.close(); }
+
  console.log('Étirements après la séance');
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'etirements.js') });
