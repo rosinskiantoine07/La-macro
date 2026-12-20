@@ -1683,3 +1683,8 @@ nav,nav *{touch-action:none}
 .tf-gch{color:var(--pri);font-weight:600;font-size:var(--t-s)}
 .tf-gday .tf-gsl .grow{min-width:0}.tf-gday .tf-gsl b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:var(--t-s);line-height:1.25}
 .tf-gday .tf-gsl small{display:block;font-size:var(--t-xs)}
+
+.tf-crown{display:block;line-height:1.4}.tf-crown svg{vertical-align:-3px;margin-right:6px}
+.tf-ccb{flex-direction:column;align-items:stretch;gap:4px}.tf-ccb .p,.tf-ccb .s{width:100%}.tf-ccb .tf-implnk{align-self:center;font-size:var(--t-xs);padding:4px}
+.tf-cc .tf-gt{flex:1}
+.tf-pse{margin:0 0 4px}.tf-pse label{font-size:var(--t-xs)}.tf-pse input{padding:8px 12px;border-radius:12px;font-size:var(--t-s)}
