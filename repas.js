@@ -840,6 +840,7 @@ const fourchette = (lo, hi) => { const a = Math.floor(lo / pas(lo)) * pas(lo), b
 /* ---------- Icônes (traits, pas d'emoji) ---------- */
 const svg = (d, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+ flag: '<path d="M5 3v18M5 4h13l-3 4 3 4H5"/>', filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
  cam: '<path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2.2l1.5-2h5.6l1.5 2h2.2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="13" r="3.5"/>',
  plus: '<path d="M12 5v14M5 12h14"/>', cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
  book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 8h6M9 11h4"/>', back: '<path d="M15 5l-7 7 7 7"/>',
@@ -1448,8 +1449,11 @@ document.addEventListener('click', async e => {
  else if (a === 'ptab') { PF.tab = b.dataset.v; sheetProf(); }
  else if (a === 'scopy') sCopy(b.dataset.id, b.dataset.p);
  else if (a === 'dec') openDec();
- else if (a === 'dtype') { DEC.type = b.dataset.v || null; DEC.fl = {}; loadDec(); }
+ else if (a === 'dtab') { DEC.tab = b.dataset.v; DEC.fl = {}; loadDec(); }
  else if (a === 'dtri') { DEC.tri = b.dataset.v; loadDec(); }
+ else if (a === 'dfo') { DEC.fo = !DEC.fo; sheetDec(); }
+ else if (a === 'dsui') decSui(b.dataset.u);
+ else if (a === 'crep2') { const c = DEC?.L?.find(z => z.id === b.dataset.id); if (c) cReport(c.id, 'inapproprie').then(() => { DEC.L = DEC.L.filter(z => z.id !== c.id); sheetDec(); }); }
  else if (a === 'dfl') { DEC.fl[b.dataset.v] = !DEC.fl[b.dataset.v]; sheetDec(); }
  else if (a === 'dmus') { DEC.fl.mus = DEC.fl.mus === b.dataset.v ? '' : b.dataset.v; sheetDec(); }
  else if (a === 'pfsave') pfSave();
@@ -2115,7 +2119,7 @@ function sheetProf() {
  if (PF.vide) { s.innerHTML = top('Profil') + '<p class="mut">Ce profil n’est pas disponible.</p>'; return; }
  const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-pfn tf-pfn-${k}" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
  const nr = (PF.recettes || []).length, mid = window.MASC ? window.MASC.IDS[[...String(PF.pseudo)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % window.MASC.IDS.length] : '', fonds = window.MASC ? Object.values(window.MASC.FONDS) : [], fo = fonds.length ? fonds[[...String(PF.pseudo)].reduce((h, c) => (h * 17 + c.charCodeAt(0)) >>> 0, 3) % fonds.length] : '';
- s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa" aria-hidden="true">${window.MASC ? window.MASC.rond(mid, { fond: fo }, 96) : ''}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
+ s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa tf-ring2" aria-hidden="true">${window.MASC ? window.MASC.rond(mid, { fond: fo }, 96) : ''}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
   <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
   <div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
   ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(sCard).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
@@ -2152,38 +2156,58 @@ async function sCopy(id, de) {
 }
 let DEC = null;
 const DMUS = [['Pecs', /pectora/], ['Dos', /\bdos\b/], ['Épaules', /paule/], ['Jambes', /jamb|cuisse|quadri|fessier/], ['Bras', /bras|biceps|triceps/], ['Abdos', /abdo/]];
-function openDec() { if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = { q: '', type: null, tri: 'hasard', fl: {}, L: null, err: '' }; PF = null; sheetDec(); loadDec(); }
+const hsh = (t, m, i) => [...String(t)].reduce((h, c) => (h * m + c.charCodeAt(0)) >>> 0, i);
+const avaOf = ps => window.MASC ? window.MASC.rond(window.MASC.IDS[hsh(ps, 31, 7) % window.MASC.IDS.length], { fond: Object.values(window.MASC.FONDS)[hsh(ps, 17, 3) % Object.values(window.MASC.FONDS).length] }, 64) : '';
+const FOND = ['#FFE9B0', '#D6EBDD', '#FFD9D0', '#DDE6FF', '#F3E3FF', '#FFF1C9'];
+function openDec() { if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = { q: '', tab: 'tout', tri: 'hasard', fl: {}, fo: false, L: null, fil: null, sui: {}, err: '' }; PF = null; sheetDec(); loadDec(); pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); }
 async function loadDec() {
  DEC.L = null; DEC.err = ''; sheetDec();
- try { DEC.L = (DEC.tri === 'abos' ? await pubRpc('tf_fil', {}) : await pubRpc('tf_decouvrir', { p_q: DEC.q, p_type: DEC.type, p_tri: DEC.tri })) || []; }
+ try { DEC.L = (DEC.tab === 'abos' ? DEC.fil || await pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})) : await pubRpc('tf_decouvrir', { p_q: DEC.q, p_type: DEC.tab === 'recette' || DEC.tab === 'seance' ? DEC.tab : null, p_tri: DEC.tri })) || []; if (DEC.tab === 'abos') DEC.fil = DEC.L; }
  catch (e) { DEC.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
  sheetDec();
 }
 function decList() {
  const f = DEC.fl; return (DEC.L || []).filter(c => {
-  if (DEC.type && c.kind !== DEC.type && DEC.tri !== 'abos') return false; if (DEC.tri === 'abos' && DEC.type && c.kind !== DEC.type) return false;
+  if ((DEC.tab === 'recette' || DEC.tab === 'seance') && c.kind !== DEC.tab) return false;
+  if (DEC.tab === 'abos' && DEC.q && !(c.nom + ' ' + (c.pseudo || '')).toLowerCase().includes(DEC.q.toLowerCase())) return false;
   if (c.kind === 'recette' && (f.rapide || f.prot)) { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); if (f.rapide && !(+x.min && +x.min <= 20)) return false; if (f.prot && !(d.p >= 25)) return false; }
   if (c.kind === 'seance' && f.mus && c.data) { const re = DMUS.find(z => z[0] === f.mus)?.[1]; if (re && !(c.data.es || []).some(e => re.test(window.MU?.musLabel?.(e.ex) || ''))) return false; }
   return true; });
+}
+const sBadge = (c, i) => `<div class="tf-au"><span class="tf-ava" aria-hidden="true">${avaOf(c.pseudo || '?')}</span><button class="tf-who" data-rp="pfview" data-u="${esc(c.auteur)}"><b>${esc(c.pseudo || 'Anonyme')}</b></button><button class="tf-fo${DEC?.sui?.[c.auteur] ? ' on' : ''}" data-rp="dsui" data-u="${esc(c.auteur)}">${DEC?.sui?.[c.auteur] || c.suit ? 'Abonné ✓' : 'Suivre'}</button></div>`;
+function postSeance(c, i) {
+ const es = (c.data?.es || []), ser = es.reduce((n, e) => n + (e.rs?.length || 0), 0), mus = [...new Set(es.map(e => (window.MU?.musLabel?.(e.ex) || '').replace(/^(les?|la|l’) ?/, '')).filter(Boolean))].slice(0, 4), fmt = e => { const r = e.rs || []; return r.length ? (r.every(v => v === r[0]) ? `${r.length} × ${r[0]}${e.u === 's' ? ' s' : ''}` : r.join('/')) : ''; };
+ return `<article class="tf-post">${sBadge(c, i)}<h3 class="tf-pt">${esc(c.nom)}</h3>${mus.length ? `<div class="tf-pm">${mus.map(m => `<span>${esc(m)}</span>`).join('')}</div>` : ''}
+  <div class="tf-kp"><div><b>${es.length || '·'}</b><span>exercices</span></div><div><b>${ser || '·'}</b><span>séries</span></div><div><b>${c.n ?? 0}</b><span>copies</span></div></div>
+  ${es.slice(0, 5).map(e => `<div class="tf-ex"><span>${esc(e.ex)}</span><b>${esc(fmt(e))}</b></div>`).join('')}${es.length > 5 ? `<div class="tf-ex mut"><span>et ${es.length - 5} autre${es.length - 5 > 1 ? 's' : ''}</span></div>` : ''}
+  <button class="p big tf-cta" data-rp="scopy" data-id="${c.id}" data-p="${esc(c.pseudo || '')}">Copier dans mes séances</button></article>`;
+}
+function postRecette(c, i) {
+ const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
+ const img = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<img class="tf-pimg" src="${c.photo}" alt="">` : (window.DA ? DA.svg({ id: c.id, nom: c.nom, ing: x.ing || {} }) : '');
+ return `<article class="tf-post">${sBadge(c, i)}<div class="tf-pim" style="background:${FOND[hsh(c.id, 13, 5) % FOND.length]}">${img}<span class="tf-ptg">${d.p} g prot. · ${d.kcal} kcal${+x.min ? ` · ${+x.min} min` : ''}</span></div>
+  <div class="tf-pac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter à mes plats</button><span class="mut">${c.n} ajout${c.n > 1 ? 's' : ''}</span><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 18)}</button></div>
+  <h3 class="tf-pt">${esc(c.nom)}</h3></article>`;
 }
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
  if (PF) return sheetProf();
  const ch = (a, k, l, on) => `<button class="tf-chip${on ? ' on' : ''}" data-rp="${a}" data-v="${k}" aria-pressed="${!!on}">${l}</button>`;
- const L = decList(), card = c => {
-  if (c.kind === 'seance') return sCard({ ...c, n_copies: c.n }, c.pseudo);
-  const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
-  const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
-  return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.pseudo ? `<small class="mut">par <button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(c.pseudo)}</button></small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n} ajout${c.n > 1 ? 's' : ''}</small></span>
-  <div class="tf-ccb"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter</button></div></div>`; };
- s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Découvrir</h3><button class="tf-x" data-rp="back" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+ const L = decList(), seen = new Set(), sto = (DEC.fil || []).filter(c => c.auteur && !seen.has(c.auteur) && seen.add(c.auteur)).slice(0, 12);
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow tf-dh" id="rpmt">Découvrir</h3><button class="tf-ic" data-rp="dfo" aria-label="Filtres" aria-expanded="${DEC.fo}">${svg(IC.filter || IC.search, 18)}</button><button class="tf-x" data-rp="back" aria-label="Fermer">${svg(IC.x)}</button></div></div>
   <div class="tf-srch">${svg(IC.search, 18)}<input id="rpdq" type="search" placeholder="Chercher un nom ou un pseudo" value="${esc(DEC.q)}" autocomplete="off" aria-label="Chercher un nom ou un pseudo"></div>
-  <div class="tf-chips" role="group" aria-label="Type">${ch('dtype', '', 'Tout', !DEC.type)}${ch('dtype', 'recette', 'Recettes', DEC.type === 'recette')}${ch('dtype', 'seance', 'Séances', DEC.type === 'seance')}</div>
-  <div class="tf-chips" role="group" aria-label="Tri">${ch('dtri', 'hasard', 'Au hasard', DEC.tri === 'hasard')}${ch('dtri', 'populaires', 'Populaires', DEC.tri === 'populaires')}${ch('dtri', 'recents', 'Récents', DEC.tri === 'recents')}${ch('dtri', 'abos', 'Mes abonnements', DEC.tri === 'abos')}</div>
-  ${DEC.type !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
-  ${DEC.type !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-grid">${L.map(card).join('')}</div>` : `<p class="mut">${DEC.tri === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis Découvrir.' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
+  ${sto.length ? `<div class="tf-sto" role="list" aria-label="Tes abonnements">${sto.map(c => `<button class="tf-st" role="listitem" data-rp="pfview" data-u="${esc(c.auteur)}"><span class="tf-ring"><span class="tf-ava">${avaOf(c.pseudo || '?')}</span></span><small>${esc(c.pseudo || '')}</small></button>`).join('')}</div>` : ''}
+  <div class="tf-chips" role="group" aria-label="Contenu">${[['tout', 'Pour toi'], ['recette', 'Recettes'], ['seance', 'Séances'], ['abos', 'Abonnements']].map(([k, l]) => ch('dtab', k, l, DEC.tab === k)).join('')}</div>
+  ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
+  ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
+  ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${L.map((c, i) => c.kind === 'seance' ? postSeance(c, i) : postRecette(c, i)).join('')}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
   <button class="tf-implnk" data-rp="comm">Voir le classement de la Communauté</button>`;
+}
+async function decSui(u) {
+ const on = !(DEC.sui[u] || DEC.L?.find(c => c.auteur === u)?.suit);
+ try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
+ catch (e) { MM()?.toast?.('Impossible pour le moment, vérifie ta connexion'); }
 }
 document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.key === 'Enter' && DEC) { DEC.q = e.target.value.trim().slice(0, 40); loadDec(); } });
 

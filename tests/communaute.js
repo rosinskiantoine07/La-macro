@@ -39,6 +39,7 @@ async function fakeSupa(route) {
  if (f === 'tf_suivre') { SUIV.on = b.p_on; SUIV.n = b.p_on ? 1 : 0; return json(SUIV.n); }
  if (f === 'tf_seance_copier') return json({ nom: 'Pecs + épaules', data: { nom: 'Pecs + épaules', es: [{ ex: 'Développé couché', rs: [8, 8, 8] }, { ex: 'Élévations latérales', rs: [12, 12] }] } });
  if (f === 'tf_decouvrir') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }, { kind: 'recette', id: 'aaaa', nom: 'Gratin de mamie', meta: null, photo: null, data: { ing: { 'pommes de terre': 300 }, min: 40 }, auteur: 'u1', pseudo: 'Léa', n: 12 }]);
+ if (f === 'tf_fil2') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }]);
  if (f === 'tf_prof_mine') return json(null);
  if (f === 'tf_prof_save') { PROF.push(b); return json(null); }
  if (f === 'tf_pub_liste2') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur_nom: 'Léa', mine: false, added: false }]);
@@ -101,12 +102,12 @@ async function fakeSupa(route) {
  await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(600);
  await p.evaluate(() => document.querySelector('[data-rp=dec]')?.click()); await p.waitForTimeout(600);
  if (OUT) await p.screenshot({ path: OUT + '/decouvrir.png' });
- check('Découvrir : recettes et séances mélangées', (await p.$$('#rpm .tf-gc')).length === 2 && /Pecs \+ épaules/.test(await p.textContent('#rpm')) && /Gratin de mamie/.test(await p.textContent('#rpm')));
- await p.click('#rpm [data-rp=dtype][data-v=seance]'); await p.waitForTimeout(300);
- check('filtre Séances', (await p.$$('#rpm .tf-gc')).length === 1);
- await p.click('#rpm [data-rp=dmus][data-v="Jambes"]'); await p.waitForTimeout(200);
- check('filtre muscle masque une séance sans ce muscle', (await p.$$('#rpm .tf-gc')).length === 0);
- await p.click('#rpm [data-rp=dmus][data-v="Jambes"]'); await p.click('#rpm [data-rp=pfview]'); await p.waitForTimeout(500);
+ check('Découvrir : recettes et séances mélangées', (await p.$$('#rpm .tf-post')).length === 2 && /Pecs \+ épaules/.test(await p.textContent('#rpm')) && /Gratin de mamie/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rp=dtab][data-v=seance]'); await p.waitForTimeout(300);
+ check('filtre Séances', (await p.$$('#rpm .tf-post')).length === 1);
+ await p.click('#rpm [data-rp=dfo]'); await p.click('#rpm [data-rp=dmus][data-v="Jambes"]'); await p.waitForTimeout(200);
+ check('filtre muscle masque une séance sans ce muscle', (await p.$$('#rpm .tf-post')).length === 0);
+ await p.click('#rpm [data-rp=dmus][data-v="Jambes"]'); await p.click('#rpm .tf-who'); await p.waitForTimeout(500);
  if (OUT) await p.screenshot({ path: OUT + '/profil-suivre.png' });
  check('profil : bouton Suivre et abonnés', /Suivre/.test(await p.textContent('#rpm .tf-suivre')) && /abonné/.test(await p.textContent('#rpm .tf-pfst')));
  await p.click('#rpm [data-rp=pfsuit]'); await p.waitForTimeout(400);
