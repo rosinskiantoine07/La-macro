@@ -63,6 +63,8 @@ const contour = (svg, w, c) => svg.replace(/<defs>.*?<\/defs>/g, '').replace(/fi
 function accessoire(m, acc) {
   const { tx, ty, tw, fx, fy, s } = m;
   if (acc === 'toque') return `<g transform="translate(${tx} ${ty}) scale(${tw})"><g fill="#FFFFFF" stroke="#DADCD5" stroke-width="2.4"><circle cx="-26" cy="-26" r="19"/><circle cx="26" cy="-26" r="19"/><circle cx="0" cy="-38" r="23"/><path d="M-36 -20H36V4Q0 -2 -36 4Z"/></g><path stroke="#E3E5DF" stroke-width="2.4" d="M-18 -14V-2M0 -15V-3M18 -14V-2"/></g>`;
+  if (acc === 'toquedor') return `<g transform="translate(${tx} ${ty}) scale(${tw})"><g fill="#FFD866" stroke="#D9A21B" stroke-width="2.4"><circle cx="-26" cy="-26" r="19"/><circle cx="26" cy="-26" r="19"/><circle cx="0" cy="-38" r="23"/><path d="M-36 -20H36V4Q0 -2 -36 4Z"/></g><path stroke="#E7B93C" stroke-width="2.4" d="M-18 -14V-2M0 -15V-3M18 -14V-2"/></g>`;
+  if (acc === 'lunettesor') return `<g transform="translate(${fx} ${fy}) scale(${s})"><path fill="#C99512" d="M-34 -10H-4Q-4 12 -19 12Q-34 12 -34 -10ZM4 -10H34Q34 12 19 12Q4 12 4 -10Z"/><path stroke="#C99512" stroke-width="4" d="M-4 -6H4"/><path stroke="#FFF3B8" stroke-width="3" stroke-linecap="round" opacity=".8" d="M-28 -5L-22 -5M10 -5L16 -5"/></g>`;
   if (acc === 'casquette') return `<g transform="translate(${tx} ${ty + 8}) scale(${tw})"><path fill="#2D5DA8" d="M-40 0C-40 -40 40 -40 40 0Z"/><path fill="#244C8A" d="M-4 0H70Q66 12 40 10H-40Z"/><circle cx="0" cy="-32" r="4" fill="#244C8A"/></g>`;
   if (acc === 'bandeau') return `<g transform="translate(${fx} ${fy - 30 * s}) scale(${s})"><rect x="-52" y="-7" width="104" height="14" rx="7" fill="#E0674E"/><path fill="#E0674E" d="M48 -2L70 -12L66 12Z"/></g>`;
   if (acc === 'lunettes') return `<g transform="translate(${fx} ${fy}) scale(${s})"><path fill="#1E1A18" d="M-34 -10H-4Q-4 12 -19 12Q-34 12 -34 -10ZM4 -10H34Q34 12 19 12Q4 12 4 -10Z"/><path stroke="#1E1A18" stroke-width="4" d="M-4 -6H4"/><path stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity=".6" d="M-28 -5L-22 -5M10 -5L16 -5"/></g>`;
@@ -96,8 +98,8 @@ function pose(id, p = 'salut', o = {}, w = 240) {
 
 /* ---------- Dans l'app : la mascotte de chaque profil (mxp.<id>.masc = { m, fond, acc }) ---------- */
 const IDS = Object.keys(M);
-const FONDS = { menthe: '#DCEBE3', peche: '#FBE3DC', ciel: '#DDE6F5', soleil: '#F7EBCF', lilas: '#E6E0F0', sable: '#EFE9DF' };
-const ACCS = [['non', 'Rien'], ['toque', 'Toque'], ['bandeau', 'Bandeau'], ['casquette', 'Casquette'], ['lunettes', 'Lunettes']];
+const FONDS = { menthe: '#DCEBE3', peche: '#FBE3DC', ciel: '#DDE6F5', soleil: '#F7EBCF', lilas: '#E6E0F0', sable: '#EFE9DF', or: '#F6E3A1' };
+const ACCS = [['non', 'Rien'], ['toque', 'Toque'], ['bandeau', 'Bandeau'], ['casquette', 'Casquette'], ['lunettes', 'Lunettes'], ['toquedor', 'Toque dorée'], ['lunettesor', 'Lunettes dorées']];
 /* Sans choix : une mascotte différente par profil, dans l'ordre (le premier profil a Toqui) */
 function of(pid) {
   const all = window.MM?.S?.mxp || {}, ids = Object.keys(all);

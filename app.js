@@ -252,7 +252,7 @@ function render() {
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
-   const haut = (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
+   const haut = (window.SR?.card?.() || '') + (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
    v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
    const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;

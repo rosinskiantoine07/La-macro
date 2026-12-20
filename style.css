@@ -1592,3 +1592,23 @@ body.tf-slide nav{transform:scale(1.04);transition:transform .15s}
 nav,nav *{touch-action:none}
 
 .fig line.hl{stroke:#E03131;opacity:.5}.mug-fig .fig line.hl{stroke:#FF6B6B;opacity:.55}
+
+/* Série et récompenses */
+.tf-sr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;margin-bottom:10px}
+.tf-sr .grow b{display:block;font-size:var(--t-m,17px)}.tf-sr small{display:block;color:var(--mut)}
+.tf-srf{color:#C8C9C3;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.04)}
+.tf-sr.on .tf-srf{color:#FF7A1A;background:rgba(255,122,26,.12)}
+.tf-sr .tf-prog{display:block;margin-top:6px}
+.tf-srj{font-size:12px;font-weight:700;color:#1F5C47;background:#DCEFE3;border-radius:99px;padding:4px 10px;white-space:nowrap}
+.tf-fl{transform-origin:50% 90%}.tf-sr.on .tf-fl,.tf-srbig .tf-fl,.tf-celf .tf-fl{animation:tfflame 1.6s ease-in-out infinite}
+@keyframes tfflame{0%,100%{transform:scale(1) rotate(-2deg)}50%{transform:scale(1.08,1.14) rotate(2deg)}}
+.tf-srbig{display:grid;justify-items:center;gap:2px;color:#FF7A1A;margin:4px 0}.tf-srbig b{font-size:54px;line-height:1;color:var(--txt)}.tf-srbig span{font-weight:700;color:var(--txt)}
+.tf-srl{list-style:none;margin:0;padding:0;display:grid;gap:10px}.tf-srl li{display:flex;gap:12px;align-items:flex-start;opacity:.6}.tf-srl li.ok{opacity:1}
+.tf-srd{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#eee;font-weight:800;font-size:13px}.tf-srl li.ok .tf-srd{background:#2f8f5b;color:#fff}
+.tf-srl small{display:block;color:var(--mut)}.tf-srl .s{margin-top:6px}
+#srcel{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(15,40,30,.55);backdrop-filter:blur(6px)}
+.tf-cel{background:var(--card,#fff);border-radius:28px;padding:24px;width:min(330px,88vw);text-align:center;animation:tfcel .6s cubic-bezier(.3,1.5,.5,1) both}
+.tf-celm{animation:tfcelm 1.4s ease-in-out infinite}.tf-celf{color:#FF7A1A;margin:4px 0 0;display:grid;place-items:center}
+@keyframes tfcel{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes tfcelm{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
+@media (prefers-reduced-motion:reduce){.tf-fl,.tf-celm,.tf-cel{animation:none!important}}
+.tf-celm{display:grid;place-items:center}
