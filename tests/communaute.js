@@ -32,7 +32,8 @@ async function fakeSupa(route) {
  if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
  if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
  if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; return json(DOC.rev); }
- if (f === 'tf_pub_publier') { PUB.push(b); return json('11111111-1111-1111-1111-111111111111'); }
+ if (f === 'tf_pub_publier2' || f === 'tf_pub_publier') { PUB.push(b); return json('11111111-1111-1111-1111-111111111111'); }
+ if (f === 'tf_pub_liste2') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur_nom: 'Léa', mine: false, added: false }]);
  if (f === 'tf_pub_liste') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, mine: false, added: false }]);
  if (f === 'tf_pub_ajouter') { ADD.push(b.p_id); return json({ ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }); }
  if (f === 'tf_pub_signaler') { REP.push(b); return json(null); }
@@ -53,8 +54,10 @@ async function fakeSupa(route) {
  await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400);
  if (!(await p.$('[data-rp=new]'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Changer mes plats|Choisir mes plats/.test(x.textContent)); b?.click(); }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400); }
  check('« Recettes des autres » proposé quand on est connecté', !!(await p.$('[data-rp=comm]')));
- await p.click('[data-rp=comm]'); await p.waitForTimeout(500);
- check('liste des recettes partagées avec compteur', /12 personnes l’ont ajoutée/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rp=comm]'); await p.waitForTimeout(500);
+ check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')) && /Recette de la semaine/.test(await p.textContent('#rpm')));
+ await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('filtre par période', !!(await p.$('[data-rp=cper][data-v=tout].on')));
+ check('carte Communauté sur l’écran Repas', (await p.$$('.tf-commb')).length === 1);
  await p.click('[data-rp=crep]'); await p.click('[data-rp=crepm][data-v=spam]'); await p.waitForTimeout(400);
  check('signalement envoyé et recette masquée', REP.length === 1 && REP[0].p_motif === 'spam' && !/Gratin de mamie/.test(await p.textContent('#rpm')));
  await p.click('[data-rp=back]'); await p.waitForTimeout(300);
