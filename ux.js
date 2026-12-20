@@ -179,12 +179,12 @@ function menu() {
 /* ---------- Ma mascotte : mascotte, couleur, accessoire (mxp.<id>.masc) ---------- */
 let MS = null;
 function mascHTML() {
- const A = window.MASC, o = { m: MS.m, fond: MS.fond, acc: MS.acc }, F = Object.entries(A.FONDS);
- const NF = { menthe: 'Menthe', peche: 'Pêche', ciel: 'Ciel', soleil: 'Soleil', lilas: 'Lilas', sable: 'Sable' };
+ const A = window.MASC, o = { m: MS.m, fond: MS.fond, acc: MS.acc }, F = Object.entries(A.FONDS).filter(([k]) => k !== 'or' || window.SR?.has?.(30));
+ const NF = { or: 'Or', menthe: 'Menthe', peche: 'Pêche', ciel: 'Ciel', soleil: 'Soleil', lilas: 'Lilas', sable: 'Sable' };
  const accOf = m => MS.acc === undefined ? (A.M[m].acc || 'non') : MS.acc;
  const items = MS.tab === 'm' ? A.IDS.map(m => [m, A.M[m].nom, { ...o, m }, MS.m === m])
   : MS.tab === 'f' ? F.map(([k, c]) => [c, NF[k], { ...o, fond: c }, MS.fond === c])
-  : A.ACCS.map(([k, l]) => [k, l, { ...o, acc: k }, accOf(MS.m) === k]);
+  : A.ACCS.filter(([k]) => !/or$/.test(k) || window.SR?.has?.(7)).map(([k, l]) => [k, l, { ...o, acc: k }, accOf(MS.m) === k]);
  return `<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ma mascotte</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
  <div class="ux-mprev">${A.icon(o, 132)}<p class="sr" aria-live="polite">${esc(A.M[MS.m].nom)}</p><button class="s" data-ux="mhas">Au hasard</button></div>
  <div class="seg" role="group" aria-label="Réglage">${[['m', 'Mascotte'], ['f', 'Couleur'], ['a', 'Accessoire']].map(([k, l]) => `<button data-ux="mtab" data-v="${k}" class="${MS.tab === k ? 'on' : ''}" aria-pressed="${MS.tab === k}">${l}</button>`).join('')}</div>

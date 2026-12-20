@@ -1871,7 +1871,7 @@ window.MX = {
  has: src => peek(today()).entries.some(e => e.src === src),
  /* Repas en photo : vrai quand le serveur l'a activé pour ce compte ; iaPick = bouton photo (champ #mxia) */
  iaOk, iaPick, iaEtat, iaPhoto,
- jourStat: d => jourStat(d || today()), semaines,
+ jourStat: d => jourStat(d || today()), semaines, reussi: s => reussi(s),
  /* meilleure idée pour finir ses protéines (aliments déjà mangés) */
  sug: () => { const t = totals(peek(today()).entries), T = targetsFor(today()), x = sugList(t, T)[0]; return x ? { id: x.f.id, name: x.f.name, g: r0(x.g), q: sugQty(x), p: r0(x.p), kcal: fmt(x.k) } : null; },
  prenom: () => (P()?.name || '').split(' ')[0],

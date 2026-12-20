@@ -76,7 +76,7 @@ function essaiJours() {
 }
 const enEssai = () => essaiJours() > 0;
 /* Vrai si c'est permis, sans rien ouvrir (cartes, rappels, courbes) */
-const can = () => ST.premium || !RC_KEY || enEssai();
+const can = () => ST.premium || !RC_KEY || enEssai() || !!window.SR?.gift?.();
 /* Historique gratuit : 30 jours. Renvoie la date de début (AAAA-MM-JJ), ou '' si tout est visible */
 function since() { if (can()) return ''; const d = new Date(Date.now() - 30 * 864e5), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; }
 /* Points d'une courbe [[date, valeur]…] limités aux 30 derniers jours en gratuit (au moins 2 points pour tracer) */
