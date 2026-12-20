@@ -774,7 +774,7 @@ function liste(w) {
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
  return { pl, pr, chk, items: [...auto, ...man] };
 }
-const texte = items => RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+const texte = items => ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
 /* Prix moyens en supermarché (France, fin 2026), en € par kg (ou par litre) : [bas (premier prix, promo), haut (bio, grandes marques) : la fourchette prend 70 % de l’écart], et taille du plus petit paquet courant en g */
 const PRIX = {
@@ -994,7 +994,7 @@ function courses() {
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
-  h += '<div class="tf-cols">' + RAYONS.map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
+  h += '<div class="tf-cols">' + ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  if (rest && window.TK) opt += TK.bouton();
