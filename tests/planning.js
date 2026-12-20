@@ -129,7 +129,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('« Planning midi et soir » dans les réglages', DOC.data.mxorg?.m === 'grille' && !!(await p.$('#app .tf-plan')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
  { const { p, ctx } = await open('2026-12-15T10:00:00', null, 'repas');
-  check('semaine vide : lien vers le planning', !!(await p.$('#app .tf-empty [data-rg=org][data-v=grille]'))); await ctx.close(); }
+  check('semaine vide : le planning de la semaine est la page Repas par défaut', !!(await p.$('#app .tf-plan')) && (await p.$$('#app .tf-gsl')).length === 14); await ctx.close(); }
 
  console.log('Plats ajoutés');
  { const { p, ctx } = await open('2026-12-15T10:00:00', null, 'repas');

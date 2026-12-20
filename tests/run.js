@@ -12,7 +12,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  const fresh = async (abo = '') => {
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { S: {}, setMany: o => { for (const k in o) { const ks = k.split('.'); let c = MM.S; ks.slice(0, -1).forEach(x => c = c[x] = c[x] || {}); if (o[k] === undefined) delete c[ks.at(-1)]; else c[ks.at(-1)] = o[k]; } }, rerender() {}, toast() {} }; window.MX = { me: () => 'a' }; });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { S: { mxorg: { m: 'prep' } }, setMany: o => { for (const k in o) { const ks = k.split('.'); let c = MM.S; ks.slice(0, -1).forEach(x => c = c[x] = c[x] || {}); if (o[k] === undefined) delete c[ks.at(-1)]; else c[ks.at(-1)] = o[k]; } }, rerender() {}, toast() {} }; window.MX = { me: () => 'a' }; });
   for (const f of ['repas.js', 'muscu.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'abo.js'), 'utf8').replace("const RC_KEY = '';", `const RC_KEY = '${abo}';`) });
   return { p, errs };
@@ -310,7 +310,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
 
  console.log('Photo de commande drive');
  { const p = await b.newPage(); await p.goto(url);
-  await p.evaluate(() => { const low = t => String(t || '').toLowerCase(); window.MM = { S: {}, norm: t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ') }; });
+  await p.evaluate(() => { const low = t => String(t || '').toLowerCase(); window.MM = { S: { mxorg: { m: 'prep' } }, norm: t => low(t).replace(/['’]/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[^a-z0-9 ]/g, ' ') }; });
   await p.addScriptTag({ path: path.join(ROOT, 'drive.js') });
   const r = await p.evaluate(() => DR.parseOrder('Épicerie sucrée (4)\nSucre en poudre Daddy 1kg 1,25 €\nBoissons\nJus d\'orange Tropicana 1L 2,99 €\nÉpicerie salée 3 articles\nCrèmerie\nProduits laitiers\nHygiène & Beauté\nPain et viennoiserie\nFromage râpé Emmental 200g 2,19 €'));
   check('les titres de rayons ne deviennent pas des produits', r.length === 3 && !r.some(x => /epicerie|épicerie|boissons|crèmerie|laitiers|beauté|viennoiserie/i.test(x)), JSON.stringify(r));
@@ -434,7 +434,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    if (u.includes('/api/v2/product/')) return r.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
    return r.fulfill({ status: 200, contentType: 'application/json', body: '{"hits":[],"products":[]}' }); });
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} };
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} };
    window.RI = { ocr: async () => 'Valeurs nutritionnelles Pour 100 g Par portion\nÉnergie 1046 kJ / 250 kcal 314 kJ / 75 kcal\nMatières grasses 9,5 g 2,9 g\ndont acides gras saturés 1,2 g\nGlucides 30 g 9 g\ndont sucres 4,1 g\nProtéines 12 g 3,6 g\nSel 0,9 g' }; });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   const e = await p.evaluate(() => [MX.etiq('Energie (kJ/kcal) 1590/378\nLipides 2,1g\nGlucldes 75g\nProtéïnes 11,5 g'), MX.etiq('Énergie (kcal) 100\nMatières grasses <0,5 g\nGlucides 3,9 g\nProtéines 1O g')]);
@@ -465,7 +465,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('fichiers de la base étendue raisonnables (moins de 1,3 Mo chacun)', tailles.every(t => t > 100000 && t < 1300000), tailles.join(' / '));
   const code1 = /\["(\d{8,14})"/.exec(fs.readFileSync(path.join(ROOT, 'aliments-marques.js'), 'utf8'))[1];
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
   check('rien de plus chargé au démarrage', await p.evaluate(() => !MX.xt && !window.CIQUAL && !window.MARQUES));
@@ -505,7 +505,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
     { nom: 'Blanc de poulet grillé', grammes: 150, kcal100: 165, prot100: 31, gluc100: 0, lip100: 3.6, confiance: 'moyenne' },
     { nom: 'Brocolis vapeur', grammes: 100, kcal100: 35, prot100: 2.8, gluc100: 4, lip100: 0.4, confiance: 'basse' }] }) }); });
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
   await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
@@ -531,7 +531,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/functions\/v1\/repas-photo/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"actif":false,"autorise":false}' }));
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
   check('serveur éteint (pas de clé IA) : aucun bouton photo', !(await p.$('#mxia')) && !(await p.evaluate(() => MX.iaOk())));
@@ -541,7 +541,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/openfoodfacts\.org/, r => r.abort());
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: {}, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {} }; });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); document.getElementById('app').innerHTML = MX.view(); MX.add('l'); });
   await p.click('#mxs [data-mx=dehors]');

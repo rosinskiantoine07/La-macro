@@ -667,6 +667,8 @@ const regimeOk = (t, d) => t === 'vegan' ? d.perso || d.tags.includes('vegan') :
 const bloque = (p, d) => p.nogo.some(t => t === 'vegan' || t === 'diabete' ? !regimeOk(t, d) : t === 'halal' ? [d.nom, ...Object.keys(d.ing)].some(n => PORC.test(nrm(n))) : t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
 const refus = (d, who) => profils().filter(p => who.includes(p.id) && bloque(p, d)).map(p => p.name);
 const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some(m => touche(d, m))).map(p => p.name);
+/* Planning par défaut : tant qu'on n'a pas choisi « Meal prep » (mxorg.m = 'prep') et qu'aucune semaine de meal prep n'existe, la page Repas est le planning de la semaine. */
+const orgG = () => { const m = S().mxorg?.m; if (m) return m === 'grille'; return !Object.values(S().mxmp || {}).some(x => x && Array.isArray(x.d) && x.d.length && !x.g); };
 /* Notre planning (mxorg.m = 'grille') : chaque midi et chaque soir du lundi au dimanche reçoit un plat choisi à la main.
    mxmp.<lundi>.g = { l0: id (lundi midi), d0: id (lundi soir), … l6, d6 }. Le plat du midi peut durer 2 jours (préparé une fois). */
 const GK = [0, 1, 2, 3, 4, 5, 6].flatMap(i => ['l' + i, 'd' + i]);
@@ -674,7 +676,7 @@ const J7 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanc
 function plan(w) {
  const wk = w || weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- if (S().mxorg?.m === 'grille') { const g = {}; for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
+ if (orgG()) { const g = {}; for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
   const d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
   return { wk, m: 'grille', g, d, c: 'both', l: 'non', k: (r.k || []).filter(id => d.includes(id)), j: 'fixe', who: who.length ? who : ps.map(p => p.id) }; }
  return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' || (window.AB && !AB.can()) ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
@@ -1092,7 +1094,7 @@ function triAdd(txt) {
 const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
-let F = 'tout', SEL = null, VF = '', MOM = '';
+let F = 'tout', SEL = null, VF = '', MOM = '', QS = '';
 /* Filtre « Par viande » : chaque plat à viande au choix est montré dans cette viande, plus les plats qui l'ont déjà */
 const VFS = [['poulet', 'Poulet'], ['boeuf', 'Bœuf'], ['porc', 'Porc'], ['dinde', 'Dinde'], ['poisson', 'Poisson, crevettes'], ['vege', 'Végé']];
 const VFRE = { poulet: /poulet/, boeuf: /boeuf/, porc: /porc|jambon|bacon|lardon|chorizo|rosette/, dinde: /dinde/ };
@@ -1109,15 +1111,17 @@ function vChips(d, who, fiche) {
   return `<option value="${o}"${d.v === o ? ' selected' : ''}>${esc(VOPT[d.vf][o].c)}${fiche ? ` · ${v.kcal} kcal · ${v.p} g de protéines` : ''}${no ? ' (ne convient pas)' : ''}</option>`; }).join('')}</select></label>`;
 }
 function sheet() {
- const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => !MOM || (MOM === 'soir' ? d.tags.includes('soir') || (d.min && d.min <= 20 && d.kcal <= 500) : !d.tags.includes('soir'))).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => !QS || nrm(d.nom).includes(nrm(QS))).filter(d => !MOM || (MOM === 'soir' ? d.tags.includes('soir') || (d.min && d.min <= 20 && d.kcal <= 500) : !d.tags.includes('soir'))).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
  const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${SEL.length ? `${SEL.length} choisi${SEL.length > 1 ? 's' : ''}. ` : 'Choisis autant de plats que tu veux. '}Les quantités sont pour une portion standard.</p></div>
-  <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div>
-  <label class="tf-vsel tf-vfr"><span>Par viande</span><select data-rpc="vf" aria-label="Montrer les plats avec une viande">${[['', 'Toutes les viandes'], ...VFS].map(([k, l]) => `<option value="${k}"${VF === k ? ' selected' : ''}>${l}${k ? ` (${allPlats().flatMap(d => vMeat(d, k)).length} plats)` : ''}</option>`).join('')}</select></label>
-  <div class="seg tf-mom" role="group" aria-label="Pour quel repas">${[['', 'Tous'], ['midi', 'Midi : à cuisiner d’avance'], ['soir', 'Soir : rapide et léger']].map(([k, l]) => `<button data-rp="mom" data-v="${k}" class="${MOM === k ? 'on' : ''}" aria-pressed="${MOM === k}">${l}</button>`).join('')}</div>
-  ${(() => { const BAS = ['tout', 'nos', 'tendance', 'rapide', 'prot'], chip = ([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`; return `<div class="chips">${FILTRES.filter(x => BAS.includes(x[0])).map(chip).join('')}</div><details class="tf-more tf-flt"${BAS.includes(F) ? '' : ' open'}><summary><span>Plus de filtres</span>${svg(IC.chev, 16)}</summary><div class="chips" style="flex-wrap:wrap">${FILTRES.filter(x => !BAS.includes(x[0])).map(chip).join('')}</div></details>`; })()}${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
+  <div class="tf-srch">${svg(IC.search, 18)}<input id="rpq" type="search" value="${esc(QS)}" placeholder="Chercher un plat" autocomplete="off" aria-label="Chercher un plat"></div>
+  <div class="seg tf-mom" role="group" aria-label="Filtrer les plats">${[['tout', 'Tous'], ['midi', 'Midi'], ['soir', 'Soir'], ['mine', 'Mes plats']].map(([k, l]) => { const on = k === 'tout' ? !MOM && F !== 'mine' : k === 'mine' ? F === 'mine' : MOM === k; return `<button data-rp="top" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
+  ${(() => { const BAS = ['tout', 'mine'], chip = ([k, l]) => `<button data-rp="f" data-v="${k}" class="${F === k ? 'on' : ''}" aria-pressed="${F === k}">${l}</button>`; return `<details class="tf-more tf-flt"${BAS.includes(F) ? '' : ' open'}><summary><span>Filtres${VF || !BAS.includes(F) ? ' · actifs' : ''}</span>${svg(IC.chev, 16)}</summary>
+   <label class="tf-vsel tf-vfr"><span>Par viande</span><select data-rpc="vf" aria-label="Montrer les plats avec une viande">${[['', 'Toutes les viandes'], ...VFS].map(([k, l]) => `<option value="${k}"${VF === k ? ' selected' : ''}>${l}${k ? ` (${allPlats().flatMap(d => vMeat(d, k)).length} plats)` : ''}</option>`).join('')}</select></label>
+   <div class="chips" style="flex-wrap:wrap">${FILTRES.filter(x => !BAS.includes(x[0])).map(chip).join('')}</div>
+   <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div></details>`; })()}${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
   <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
@@ -1309,6 +1313,9 @@ function sheetNew() {
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
   <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', vegan: 'vegan', diab: 'glucides maîtrisés', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
+  <p class="tf-lab">Étapes de la recette (facultatif)</p>
+  <ol class="tf-nst">${(NEW.et || []).map((t, i) => `<li><span class="tf-nsn" aria-hidden="true">${i + 1}</span><textarea data-rpi="et" data-i="${i}" rows="2" maxlength="300" placeholder="Ex. Chauffer 3 min à feu moyen" aria-label="Étape ${i + 1}">${esc(t)}</textarea><button type="button" class="tf-x" data-rp="etdel" data-i="${i}" aria-label="Supprimer l’étape ${i + 1}">${svg(IC.x, 16)}</button></li>`).join('')}</ol>
+  <button type="button" class="tf-implnk" data-rp="etadd">${svg(IC.plus, 16)} Ajouter une étape</button>
   <p class="tf-lab">Photo du plat (facultatif)</p>
   <div class="tf-nph">${NEW.ph ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
   ${MM()?.fn && (!window.AB || AB.can()) ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
@@ -1319,6 +1326,7 @@ document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
  const k = i.dataset.rpi;
  if (k === 'q') { NEW.q = i.value; offAsk(i.value); const l = $('#rpisl'); if (l) l.innerHTML = iSugHTML(i.value); i.setAttribute('aria-expanded', i.value.trim() ? 'true' : 'false'); return; }
+ if (k === 'et') { (NEW.et ||= [])[+i.dataset.i] = i.value.slice(0, 300); return; }
  if (k === 'pseudo') { NEW.pseudo = i.value; return; }
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
@@ -1413,6 +1421,7 @@ document.addEventListener('click', async e => {
  else if (a === 'crsdel') { const avant = S().mxcrs; m?.setMany?.({ 'mxcrs.j': undefined, 'mxcrs.n': undefined, 'mxcrs.a': undefined }); setWeek(''); closePick(); window.RG?.reminders?.(); m?.rerender?.(); m?.toast?.('Une liste par semaine, comme avant', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxcrs.j': avant?.j, 'mxcrs.n': avant?.n, 'mxcrs.a': avant?.a }); m?.rerender?.(); } }); }
  else if (a === 'f') { F = b.dataset.v; sheet(); }
  else if (a === 'mom') { MOM = b.dataset.v; sheet(); }
+ else if (a === 'top') { const v = b.dataset.v; if (v === 'mine') { F = 'mine'; MOM = ''; } else { MOM = v === 'tout' ? '' : v; if (F === 'mine') F = 'tout'; } sheet(); }
  else if (a === 'imp') { if (window.AB && !AB.gate('import')) return; if (!$('#rpm')) openPick(); IMP = { url: '', txt: '', msg: '' }; NEW = null; sheetImp(); $('#rpurl')?.focus(); }
  else if (a === 'impgo') impGo();
  else if (a === 'new') { ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '' }; sheetNew(); $('#rpnom')?.focus(); }
@@ -1426,18 +1435,25 @@ document.addEventListener('click', async e => {
  else if (a === 'crucuit') { const r = NEW.rows[+b.dataset.i]; if (!r) return; r.c = b.dataset.v === '1'; sheetNew(); $(`#rpm [data-rp=crucuit][data-i="${b.dataset.i}"][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'iprop') { const i = +b.dataset.i, r = NEW.rows[i]; if (!r) return; const pg = propG(r.n); r.g = String(Math.round(r.c ? pg.g * cuisF(r.n) : pg.g)); sheetNew(); const inp = $(`#rpm [data-rpi=g][data-i="${i}"]`); inp?.focus(); inp?.select?.(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'etadd') { if (NEW) { (NEW.et ||= []).push(''); sheetNew(); const t = document.querySelectorAll('#rpm [data-rpi=et]'); t[t.length - 1]?.focus(); } }
+ else if (a === 'etdel') { if (NEW) { NEW.et.splice(+b.dataset.i, 1); sheetNew(); } }
  else if (a === 'nphoto') $('#rpnph')?.click();
  else if (a === 'nphotox') { if (NEW) { NEW.ph = ''; sheetNew(); } }
  else if (a === 'npub') { if (NEW) { NEW.pub = b.checked; sheetNew(); } }
  else if (a === 'comm') openComm();
+ else if (a === 'pfedit') pfEdit();
+ else if (a === 'pfview') pfView(b.dataset.u);
+ else if (a === 'pfsave') pfSave();
+ else if (a === 'pfrep') pfReport();
+ else if (a === 'pfback') { PF = null; sheetComm(); }
  else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
- else if (a === 'cper') { COMM.per = b.dataset.v; loadComm(); }
+ else if (a === 'cper') { const v = b.dataset.v; if (v === 'new') COMM.tri = 'new'; else { COMM.tri = 'top'; COMM.per = v; } loadComm(); }
  else if (a === 'cadd') cAdd(b.dataset.id);
  else if (a === 'crep') { COMM.rep = COMM.rep === b.dataset.id ? null : b.dataset.id; sheetComm(); }
  else if (a === 'crepm') cReport(b.dataset.id, b.dataset.v);
  else if (a === 'cret') cRetire(b.dataset.id);
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: (NEW.et || []).map(t => String(t).trim()).filter(Boolean).length ? NEW.et.map(t => String(t).trim()).filter(Boolean) : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
@@ -1895,7 +1911,7 @@ function platsJour(me, meal, ds) {
 /* Plats prévus un jour donné : en planning, la semaine va du lundi au dimanche ; en meal prep, du lundi au vendredi */
 function duJour(ds) {
  const dt = new Date(ds + 'T12:00'), wd = dt.getDay(), i = (wd + 6) % 7, mon = new Date(dt); mon.setDate(mon.getDate() - i);
- if (S().mxorg?.m === 'grille') { const pl = plan(ymd(mon)); return { pl, i, mi: pl.g['l' + i] || null, so: pl.g['d' + i] || null }; }
+ if (orgG()) { const pl = plan(ymd(mon)); return { pl, i, mi: pl.g['l' + i] || null, so: pl.g['d' + i] || null }; }
  if (!(wd >= 1 && wd <= 5)) return null;
  const pl = plan(weekOf(ds)), sl = slots(pl); return { pl, i, mi: (pl.c === 'both' ? sl[i * 2] : sl[i]) || null, so: pl.c === 'both' ? sl[i * 2 + 1] || null : null };
 }
@@ -1918,12 +1934,13 @@ const nosN = () => allPlats().filter(enNos).length;
 const nrmQ = t => nrm(t).replace(/s\b/g, '');
 const trouve = q => { const w = nrmQ(q).split(' ').filter(Boolean); return d => !w.length || w.every(x => nrmQ(d.nom + ' ' + Object.keys(d.ing).join(' ')).includes(x)); };
 function grilleCard(pl) {
- const reste = liste().items.filter(x => !x.ok).length, nb = GK.filter(k => pl.g[k]).length, d0 = new Date(pl.wk + 'T12:00'), n = nosN();
+ const reste = liste().items.filter(x => !x.ok).length, nb = GK.filter(k => pl.g[k]).length, d0 = new Date(pl.wk + 'T12:00'), n = nosN(), auj = ymd(new Date());
  const cell = k => { const id = pl.g[k], d = id && byId(id), i = +k[1], midi = k[0] === 'l', hier = midi && i > 0 && pl.g['l' + (i - 1)] === id;
-  return `<button class="tf-gsl${d ? ' on' : ''}" data-rg="slot" data-k="${k}" aria-label="${J7[i]} ${midi ? 'midi' : 'soir'} : ${d ? esc(d.nom) + (hier ? ', reste de la veille' : '') : 'rien de prévu, choisir un plat'}">${d ? `${th(d)}<span class="grow"><b>${esc(d.nom)}</b>${hier ? '<small>reste d’hier</small>' : ''}</span>` : `<span class="tf-gplus" aria-hidden="true">${svg(IC.plus, 16)}</span><span class="grow mut">${midi ? 'Midi' : 'Soir'}</span>`}</button>`; };
+  const vk = d ? vizKind(d) : '', pic = d ? `<span class="tf-gpic tf-viz" data-viz="${vk}" aria-hidden="true">${window.DA ? window.DA.svg(d) : th(d)}</span>` : `<span class="tf-gpic tf-gvide" aria-hidden="true">${svg(IC.plus, 18)}</span>`;
+  return `<button class="tf-gsl${d ? ' on' : ''}" data-rg="slot" data-k="${k}" aria-label="${J7[i]} ${midi ? 'midi' : 'soir'} : ${d ? esc(d.nom) + (hier ? ', reste de la veille' : '') : 'rien de prévu, choisir un plat'}"><span class="tf-gm">${midi ? 'Midi' : 'Soir'}</span>${pic}<span class="grow">${d ? `<b>${esc(d.nom)}</b>${hier ? '<small>reste d’hier</small>' : `<small class="mut">${d.kcal} kcal · ${d.p} g prot.</small>`}` : '<span class="tf-gch">Choisir un plat</span>'}</span>${svg(IC.chev, 16)}</button>`; };
  return `<div class="card tf-plan"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">Notre semaine</h3><small class="mut">${nb} repas sur 14</small></div>
-  <div class="tf-ghead" aria-hidden="true"><span></span><span>Midi</span><span>Soir</span></div>
-  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); return `<div class="tf-gday" role="group" aria-label="${j} ${dt.getDate()}"><b>${j.slice(0, 3)}<small>${dt.getDate()}</small></b>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
+  <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
+  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
   <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Nos recettes${n ? ` (${n})` : ''}</button>${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div>
   ${pl.d.length ? `<div class="tf-big1w"><button class="p big" data-rp="go-courses">${svg(IC.cart)} Ma liste · ${reste} à acheter</button></div><div class="tf-lnks tf-lrow"><button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button><button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button></div>` : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
@@ -1979,7 +1996,7 @@ function remplir() {
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
  const a = b.dataset.rg, m = MM();
- if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : undefined, avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
+ if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
  else if (a === 'two') { if (GS) GS.two = b.checked; }
  else if (a === 'set' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = b.dataset.id, d = byId(id); g[k] = id; if (GS.two && k[0] === 'l' && i < 6) g['l' + (i + 1)] = id; GS = null; closePick(); setG(g, `${d?.nom || 'Plat'} : ${J7[i].toLowerCase()} ${k[0] === 'l' ? 'midi' : 'soir'}${g['l' + (i + 1)] === id && k[0] === 'l' ? ` et ${J7[i + 1].toLowerCase()} midi` : ''}`, pl.g); }
@@ -2027,8 +2044,11 @@ async function pubAfter(id, N) {
 let COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null };
 function openComm() { if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null }; sheetComm(); loadComm(); }
 async function loadComm() {
- COMM.L = null; COMM.err = ''; sheetComm();
- try { try { COMM.L = await pubRpc('tf_pub_liste2', { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 }) || []; } catch (e2) { COMM.L = (await pubRpc('tf_pub_liste', { p_q: COMM.q, p_tri: COMM.tri, p_lim: 30 }) || []).map(c => ({ ...c, n_per: c.n_ajouts })); COMM.simple = true; } } catch (er) { COMM.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ COMM.L = null; COMM.err = ''; COMM.prec = null; sheetComm();
+ const arg = { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 };
+ try { try { COMM.L = await pubRpc('tf_pub_liste3', arg) || []; COMM.simple = false; if (COMM.per === 'sem' && !COMM.q) COMM.prec = (await pubRpc('tf_pub_liste3', { ...arg, p_periode: 'prec', p_tri: 'top', p_lim: 1 }).catch(() => []))?.[0] || null; }
+  catch (e1) { try { COMM.L = await pubRpc('tf_pub_liste2', { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 }) || []; } catch (e2) { COMM.L = (await pubRpc('tf_pub_liste', { p_q: COMM.q, p_tri: COMM.tri, p_lim: 30 }) || []).map(c => ({ ...c, n_per: c.n_ajouts })); COMM.simple = true; } } }
+ catch (er) { COMM.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
  sheetComm();
 }
 function regNut(x) { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; }
@@ -2036,29 +2056,70 @@ function sheetComm() {
  const s = $('#rpm .sheet'); if (!s) return;
  const card = (c, i) => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
   const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
-  return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
-   <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Déjà ajoutée' : 'Ajouter à mes plats'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
+  return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${c.auteur ? `<button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(c.auteur_nom)}</button>` : esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
+   <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Communauté</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
-  <div class="row tf-pse"><label for="rpps2" class="mut">Mon pseudo</label><input id="rpps2" value="${esc(pseudoGet())}" maxlength="20" placeholder="Pas encore de pseudo" autocomplete="off" enterkeyhint="done"></div>
-  <div class="row tf-cqr"><input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
-  ${COMM.simple ? '' : `<div class="seg" role="group" aria-label="Période">${[['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Depuis toujours']].map(([k, l]) => `<button data-rp="cper" data-v="${k}" class="${COMM.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}
-  ${COMM.tri === 'top' && COMM.per === 'sem' && COMM.L?.[0]?.n_per > 0 ? `<p class="tf-crown">${svg(IC.leaf, 16)} Recette de la semaine : <b>${esc(COMM.L[0].nom)}</b>${COMM.L[0].auteur_nom ? ` par ${esc(COMM.L[0].auteur_nom)}` : ''}</p>` : ''}
-  <div class="seg" role="group" aria-label="Tri">${[['top', 'Classement'], ['new', 'Plus récentes']].map(([k, l]) => `<button data-rp="cq" data-v="${k}" class="${COMM.tri === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tf-srch">${svg(IC.search, 18)}<input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
+  <div class="seg tf-cseg" role="group" aria-label="Classement">${(COMM.simple ? [['tout', 'Classement'], ['new', 'Récentes']] : [['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Total'], ['new', 'Récentes']]).map(([k, l]) => { const on = k === 'new' ? COMM.tri === 'new' : COMM.tri === 'top' && COMM.per === k; return `<button data-rp="cper" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
+  ${COMM.tri === 'top' && window.MASC && (COMM.L?.[0]?.n_per > 0 || (COMM.per === 'sem' && COMM.prec?.n_per > 0)) ? (() => { const w = COMM.L?.[0]?.n_per > 0 ? COMM.L[0] : COMM.prec, lab = w === COMM.prec && COMM.per === 'sem' && !(COMM.L?.[0]?.n_per > 0) ? 'Gagnant de la semaine dernière' : { sem: 'En tête cette semaine', mois: 'Top du mois', tout: 'Top de tous les temps' }[COMM.per] || 'Top'; return `<div class="tf-podt"><span class="tf-podm" aria-hidden="true">${window.MASC.pose('toqui', 'victoire', { acc: 'toquedor' }, 84)}</span><p><b>${lab}</b><br><span class="mut">Bravo à ${esc(w.auteur_nom || 'l’auteur')} pour « ${esc(w.nom)} »</span></p></div>`; })() : ''}
   ${COMM.err ? `<p class="tf-tkerr" role="alert">${COMM.err}</p>` : COMM.L === null ? '<p class="mut" role="status">Chargement…</p>' : COMM.L.length ? `<div class="tf-grid">${COMM.L.map(card).join('')}</div>` : '<p class="mut">Aucune recette partagée pour le moment. Sois le premier : crée un plat et coche « Partager cette recette ».</p>'}
+  <button class="tf-implnk" data-rp="pfedit">Mon profil public (pseudo, bio, réseaux)</button>
   <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">Recettes partagées par des utilisateurs : si l’une te semble choquante ou fausse, touche « Signaler » (3 signalements la masquent). Une question : toqueforme@gmail.com.</p>`;
 }
 document.addEventListener('change', e => { if (e.target.id === 'rpps2') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); } });
+document.addEventListener('input', e => { if (e.target.id !== 'rpq') return; QS = e.target.value.slice(0, 40); const p = e.target.selectionStart; sheet(); const n = document.getElementById('rpq'); if (n) { n.focus(); n.setSelectionRange(p, p); } });
 document.addEventListener('keydown', e => { if (e.target.id === 'rpps2' && e.key === 'Enter') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); }
  if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
 async function cAdd(id) {
- try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id), nid = Date.now().toString(36);
+ try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id), nid = Date.now().toString(36);
   MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
-  if (c) { c.added = true; c.n_ajouts++; } sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
+  if (c) { c.added = true; c.n_ajouts++; } if (PF?.mode === 'view') sheetProf(); else sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
  catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
 }
 async function cReport(id, motif) { try { await pubRpc('tf_pub_signaler', { p_id: id, p_motif: motif }); COMM.rep = null; COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Merci, c’est signalé'); } catch (er) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
 async function cRetire(id) { try { await pubRpc('tf_pub_retirer', { p_id: id }); COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Ta recette n’est plus publique'); } catch (er) { MM()?.toast?.('Impossible pour le moment'); } }
+
+/* ---------- Profil public : pseudo, petite bio, identifiants de réseaux (les liens sont construits ici, jamais saisis) ---------- */
+const NETS = [['instagram', 'Instagram', h => `https://www.instagram.com/${h}/`], ['tiktok', 'TikTok', h => `https://www.tiktok.com/@${h}`], ['youtube', 'YouTube', h => `https://www.youtube.com/@${h}`]];
+let PF = null;
+async function pfEdit() {
+ let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) {}
+ PF = { mode: 'edit', pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
+}
+async function pfView(u) {
+ PF = { mode: 'view', load: true }; sheetProf();
+ try { PF = { mode: 'view', u, ...(await pubRpc('tf_prof_get', { p_user: u }) || { vide: true }) }; } catch (e) { PF = { mode: 'view', vide: true }; }
+ sheetProf();
+}
+function sheetProf() {
+ const s = $('#rpm .sheet'); if (!s || !PF) return;
+ const top = t => `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="pfback" aria-label="Retour à la Communauté">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">${t}</h3></div></div>`;
+ if (PF.mode === 'edit') { s.innerHTML = top('Mon profil public') + `<p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Visible par les autres avec tes recettes partagées. Ton prénom reste privé.</p>
+  <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
+  <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
+  ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
+  ${PF.err ? `<p class="tf-tkerr" role="alert">${esc(PF.err)}</p>` : ''}
+  <button class="p big" data-rp="pfsave" style="margin-top:14px">Enregistrer</button>`; return; }
+ if (PF.load) { s.innerHTML = top('Profil') + '<p class="mut" role="status">Chargement…</p>'; return; }
+ if (PF.vide) { s.innerHTML = top('Profil') + '<p class="mut">Ce profil n’est pas disponible.</p>'; return; }
+ const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-pfn tf-pfn-${k}" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
+ const nr = (PF.recettes || []).length, mid = window.MASC ? window.MASC.IDS[[...String(PF.pseudo)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % window.MASC.IDS.length] : '', fonds = window.MASC ? Object.values(window.MASC.FONDS) : [], fo = fonds.length ? fonds[[...String(PF.pseudo)].reduce((h, c) => (h * 17 + c.charCodeAt(0)) >>> 0, 3) % fonds.length] : '';
+ s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa" aria-hidden="true">${window.MASC ? window.MASC.rond(mid, { fond: fo }, 96) : ''}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
+  <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${PF.total}</b>ajout${PF.total > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}</div>
+  <p class="tf-lab" style="margin:14px 0 6px">Ses recettes</p>
+  <div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+   return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('')}</div>
+  ${PF.mine ? `<button class="tf-implnk" data-rp="pfedit">Modifier mon profil</button>` : `<button class="tf-implnk" data-rp="pfrep">Signaler ce profil</button>`}`;
+}
+document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
+async function pfSave() {
+ const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
+ const r = {}; for (const [k] of NETS) { const v = (PF.r[k] || '').replace(/^@/, '').trim(); if (v) r[k] = v; }
+ try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); PF = null; sheetComm(); loadComm(); }
+ catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
+}
+async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
 
 /* Visuel d'un plat sans photo : couleur et dessin selon ce qu'il contient */
 const VIZ = {

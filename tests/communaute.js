@@ -24,7 +24,7 @@ let DOC = { data: { mxp: { a: { name: 'Antoine', but: ['course'], sex: 'h', age:
  mxmp: { '2026-12-14': { d: ['curry', 'wok', 'bowl'], c: 'both', l: 5, who: ['a'] } } }, rev: 1 };
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
-const PUB = [], ADD = [], REP = [];
+const PUB = [], ADD = [], REP = [], PROF = [];
 async function fakeSupa(route) {
  const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
  const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
@@ -33,6 +33,10 @@ async function fakeSupa(route) {
  if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
  if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; return json(DOC.rev); }
  if (f === 'tf_pub_publier2' || f === 'tf_pub_publier') { PUB.push(b); return json('11111111-1111-1111-1111-111111111111'); }
+ if (f === 'tf_pub_liste3') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur: 'u1', auteur_nom: 'Léa', cree: '2026-12-15T10:00:00Z', mine: false, added: false }]);
+ if (f === 'tf_prof_get') return json({ pseudo: 'Léa', bio: 'Cuisine du soir', reseaux: { instagram: 'lea.cuisine' }, mine: false, total: 12, recettes: [{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300 }, min: 40 }, photo: null, n_ajouts: 12, added: false }] });
+ if (f === 'tf_prof_mine') return json(null);
+ if (f === 'tf_prof_save') { PROF.push(b); return json(null); }
  if (f === 'tf_pub_liste2') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur_nom: 'Léa', mine: false, added: false }]);
  if (f === 'tf_pub_liste') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, mine: false, added: false }]);
  if (f === 'tf_pub_ajouter') { ADD.push(b.p_id); return json({ ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }); }
@@ -49,15 +53,27 @@ async function fakeSupa(route) {
  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
  await p.clock.setSystemTime(new Date('2026-12-15T12:30:00'));
  await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800);
+ await p.evaluate(() => document.querySelector('[data-rp=pick]')?.click()); await p.waitForTimeout(500);
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/choix-plats.png' });
+ check('choix des plats épuré : recherche, 4 boutons, filtres repliés', !!(await p.$('#rpq')) && (await p.$$('.tf-mom button')).length === 4 && !(await p.$eval('.tf-flt', d => d.open)) && (await p.$$('#rpm .chips button')).length <= 20);
+ const n0 = (await p.$$('.tf-lib li')).length; await p.fill('#rpq', 'saumon'); await p.waitForTimeout(300);
+ check('recherche par nom filtre la liste', (await p.$$('.tf-lib li')).length < n0 && /Saumon/i.test(await p.textContent('.tf-lib')));
+ await p.fill('#rpq', ''); await p.click('[data-rp=close]').catch(() => {}); await p.waitForTimeout(300);
  check('dessins de plats : une illustration par plat, pas une icône', (await p.$$('.tf-gv svg.tf-da')).length >= 1);
  await p.click('[data-rp=pick], [data-rp=choose], .tf-lnks button >> nth=0').catch(() => {});
  await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400);
  if (!(await p.$('[data-rp=new]'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Changer mes plats|Choisir mes plats/.test(x.textContent)); b?.click(); }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400); }
  check('« Recettes des autres » proposé quand on est connecté', !!(await p.$('[data-rp=comm]')));
  await p.click('#rpm [data-rp=comm]'); await p.waitForTimeout(500);
- check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')) && /Recette de la semaine/.test(await p.textContent('#rpm')));
- await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('filtre par période', !!(await p.$('[data-rp=cper][data-v=tout].on')));
+ check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')));
+ await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('un seul sélecteur : semaine, mois, total, récentes', !!(await p.$('[data-rp=cper][data-v=tout].on')) && (await p.$$('#rpm .seg')).length === 1);
  check('carte Communauté sur l’écran Repas', (await p.$$('.tf-commb')).length === 1);
+ await p.click('[data-rp=pfview]'); await p.waitForTimeout(400);
+ check('profil public : pseudo, bio, lien Instagram et recettes', /Cuisine du soir/.test(await p.textContent('#rpm')) && (await p.$eval('#rpm a.tf-pfn', a => a.href)) === 'https://www.instagram.com/lea.cuisine/' && /Gratin de mamie/.test(await p.textContent('#rpm')));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/profil-public.png' });
+ await p.click('[data-rp=pfback]'); await p.waitForTimeout(300);
+ await p.click('[data-rp=pfedit]'); await p.waitForTimeout(300); await p.fill('#pfps', 'ChefAntoine'); await p.fill('#pfbio', 'Meal prep du dimanche'); await p.fill('#pf-tiktok', '@toque'); await p.click('[data-rp=pfsave]'); await p.waitForTimeout(500);
+ check('mon profil public enregistré (réseaux sans @)', PROF.length === 1 && PROF[0].p_pseudo === 'ChefAntoine' && PROF[0].p_reseaux.tiktok === 'toque' && PROF[0].p_bio === 'Meal prep du dimanche', JSON.stringify(PROF));
  await p.click('[data-rp=crep]'); await p.click('[data-rp=crepm][data-v=spam]'); await p.waitForTimeout(400);
  check('signalement envoyé et recette masquée', REP.length === 1 && REP[0].p_motif === 'spam' && !/Gratin de mamie/.test(await p.textContent('#rpm')));
  await p.click('[data-rp=back]'); await p.waitForTimeout(300);
@@ -68,11 +84,13 @@ async function fakeSupa(route) {
  const g = await p.$('[data-rpi=g]'); if (g) await g.fill('300');
  const png = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
  await p.setInputFiles('#rpnph', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: png }).catch(() => {}); await p.waitForTimeout(600);
+ await p.click('[data-rp=etadd]'); await p.fill('[data-rpi=et][data-i="0"]', 'Chauffer 3 min'); await p.click('[data-rp=etadd]'); await p.fill('[data-rpi=et][data-i="1"]', 'Ajouter la crème');
  await p.check('[data-rp=npub]').catch(() => {}); await p.waitForTimeout(200); await p.fill('#rpps', 'ChefLéa');
  await p.click('[data-rp=savenew]').catch(() => {}); await p.waitForTimeout(800);
  const mx = Object.values(DOC.data.mxpl || {}); 
  check('plat enregistré (photo gardée si lisible)', mx.length === 1 && mx[0].nom === 'Mon gratin', JSON.stringify(mx).slice(0, 200));
  check('pseudo public envoyé à la place du prénom', PUB[0]?.p_auteur === 'ChefLéa' && Object.values(DOC.data.mxp?.a || {}).includes('ChefLéa') || DOC.data.mxp?.a?.pseudo === 'ChefLéa', JSON.stringify(PUB[0]));
+ check('étapes de la recette gardées et partagées', JSON.stringify(mx[0]?.et) === '["Chauffer 3 min","Ajouter la crème"]' && JSON.stringify(PUB[0]?.p_data?.et) === '["Chauffer 3 min","Ajouter la crème"]', JSON.stringify(mx[0]?.et));
  check('plat partagé : envoyé au serveur avec ses ingrédients', PUB.length === 1 && PUB[0].p_nom === 'Mon gratin' && Object.keys(PUB[0].p_data.ing || {}).length >= 1, JSON.stringify(PUB).slice(0, 200));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
  await b.close(); srv.close();
