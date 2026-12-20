@@ -872,7 +872,8 @@ function sheetAdd() {
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Ajouter un plat</h3><button class="tf-x" data-rp="addx" aria-label="${ADD === 'pick' ? 'Retour' : 'Fermer'}">${svg(IC.x)}</button></div></div>
   <p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Il rejoint « Mes plats » et tu peux le choisir chaque semaine.</p>
   <div class="ux-list tf-addch"><button class="opt ux-opt" data-rp="new"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Créer à la main</b><small>Son nom, puis les ingrédients et leurs quantités</small></span>${svg(IC.chev, 18)}</button>
-  <button class="opt ux-opt" data-rp="imp"><span class="oi">${svg(IC.share)}</span><span class="grow"><b>Depuis un lien ou une vidéo</b><small>Colle le lien TikTok, Instagram ou d’une recette</small></span>${svg(IC.chev, 18)}</button></div>`;
+  <button class="opt ux-opt" data-rp="imp"><span class="oi">${svg(IC.share)}</span><span class="grow"><b>Depuis un lien ou une vidéo</b><small>Colle le lien TikTok, Instagram ou d’une recette</small></span>${svg(IC.chev, 18)}</button>
+  ${MM()?.fn ? `<button class="opt ux-opt" data-rp="comm"><span class="oi">${svg(IC.leaf)}</span><span class="grow"><b>Recettes des autres</b><small>Celles que d’autres ont partagées, les plus ajoutées d’abord</small></span>${svg(IC.chev, 18)}</button>` : ''}</div>`;
 }
 function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
@@ -1307,6 +1308,9 @@ function sheetNew() {
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
   <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', vegan: 'vegan', diab: 'glucides maîtrisés', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
+  <p class="tf-lab">Photo du plat (facultatif)</p>
+  <div class="tf-nph">${NEW.ph ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
+  ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux.</small></span></label>` : ''}
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
 document.addEventListener('input', e => {
@@ -1419,8 +1423,17 @@ document.addEventListener('click', async e => {
  else if (a === 'crucuit') { const r = NEW.rows[+b.dataset.i]; if (!r) return; r.c = b.dataset.v === '1'; sheetNew(); $(`#rpm [data-rp=crucuit][data-i="${b.dataset.i}"][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'iprop') { const i = +b.dataset.i, r = NEW.rows[i]; if (!r) return; const pg = propG(r.n); r.g = String(Math.round(r.c ? pg.g * cuisF(r.n) : pg.g)); sheetNew(); const inp = $(`#rpm [data-rpi=g][data-i="${i}"]`); inp?.focus(); inp?.select?.(); }
  else if (a === 'rmrow') { NEW.rows.splice(+b.dataset.i, 1); sheetNew(); $('#rpis')?.focus(); }
+ else if (a === 'nphoto') $('#rpnph')?.click();
+ else if (a === 'nphotox') { if (NEW) { NEW.ph = ''; sheetNew(); } }
+ else if (a === 'npub') { if (NEW) NEW.pub = b.checked; }
+ else if (a === 'comm') openComm();
+ else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
+ else if (a === 'cadd') cAdd(b.dataset.id);
+ else if (a === 'crep') { COMM.rep = COMM.rep === b.dataset.id ? null : b.dataset.id; sheetComm(); }
+ else if (a === 'crepm') cReport(b.dataset.id, b.dataset.v);
+ else if (a === 'cret') cRetire(b.dataset.id);
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: NEW.et?.length ? NEW.et : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); pubAfter(id, NEW); NEW = null; ADD = null; F = 'mine'; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'ok') { setPlan({ d: SEL }); closePick(); m?.toast?.('Semaine prête : ta liste de courses est à jour'); }
@@ -1984,6 +1997,57 @@ document.addEventListener('input', e => {
  const i = $(k === 'q' ? '#rggq' : '#rgnq'); i?.focus(); try { i?.setSelectionRange(pos, pos); } catch {}
 });
 
+/* ---------- Photo d'un plat et recettes publiques (serveur : server/supabase/recettes_publiques.sql) ---------- */
+const pubRpc = async (f, b) => { const fn = MM()?.fn; if (!fn) throw new Error('hors ligne'); const r = await fetch(`${fn.url}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: fn.key, Authorization: 'Bearer ' + await fn.token(), 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 120)); const t = await r.text(); return t ? JSON.parse(t) : null; };
+/* Photo réduite (320×240, JPEG léger) : gardée dans le plat, envoyée au public seulement si la recette est partagée */
+function photoSmall(file) {
+ return new Promise((ok, ko) => { const u = URL.createObjectURL(file), im = new Image();
+  im.onload = () => { const c = document.createElement('canvas'); c.width = 320; c.height = 240; const g = c.getContext('2d'), r = Math.max(320 / im.width, 240 / im.height), w = im.width * r, h = im.height * r;
+   g.drawImage(im, (320 - w) / 2, (240 - h) / 2, w, h); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', 0.6)); };
+  im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('image')); }; im.src = u; });
+}
+document.addEventListener('change', async e => {
+ if (e.target.id !== 'rpnph' || !NEW || !e.target.files?.[0]) return;
+ try { NEW.ph = await photoSmall(e.target.files[0]); sheetNew(); } catch (er) { MM()?.toast?.('Photo illisible, essaie-en une autre'); }
+});
+const pubData = x => JSON.parse(JSON.stringify({ ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min }));
+async function pubAfter(id, N) {
+ if (!N?.pub || !MM()?.fn) return;
+ try { const x = S().mxpl?.[id] || {}, uid = await pubRpc('tf_pub_publier', { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null });
+  MM()?.setMany?.({ [`mxpl.${id}.pub`]: uid }); MM()?.toast?.('Recette partagée avec les autres'); }
+ catch (er) { MM()?.toast?.('Plat enregistré, mais le partage n’a pas marché : ' + (/trop/.test(er.message) ? '20 recettes publiques au maximum' : 'vérifie ta connexion')); }
+}
+let COMM = { q: '', tri: 'top', L: null, err: '', rep: null };
+function openComm() { COMM = { q: '', tri: 'top', L: null, err: '', rep: null }; sheetComm(); loadComm(); }
+async function loadComm() {
+ COMM.L = null; COMM.err = ''; sheetComm();
+ try { COMM.L = await pubRpc('tf_pub_liste', { p_q: COMM.q, p_tri: COMM.tri, p_lim: 30 }) || []; } catch (er) { COMM.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ sheetComm();
+}
+function regNut(x) { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; }
+function sheetComm() {
+ const s = $('#rpm .sheet'); if (!s) return;
+ const card = c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
+  const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+  return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} personne${c.n_ajouts > 1 ? 's' : ''} l’${c.n_ajouts > 1 ? 'ont' : 'a'} ajoutée${c.n_ajouts > 1 ? 's' : ''}</small></span>
+   <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Déjà ajoutée' : 'Ajouter à mes plats'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
+   ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Recettes des autres</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
+  <div class="row tf-cqr"><input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
+  <div class="seg" role="group" aria-label="Tri">${[['top', 'Les plus ajoutées'], ['new', 'Les plus récentes']].map(([k, l]) => `<button data-rp="cq" data-v="${k}" class="${COMM.tri === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+  ${COMM.err ? `<p class="tf-tkerr" role="alert">${COMM.err}</p>` : COMM.L === null ? '<p class="mut" role="status">Chargement…</p>' : COMM.L.length ? `<div class="tf-grid">${COMM.L.map(card).join('')}</div>` : '<p class="mut">Aucune recette partagée pour le moment. Sois le premier : crée un plat et coche « Partager cette recette ».</p>'}
+  <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">Recettes partagées par des utilisateurs : si l’une te semble choquante ou fausse, touche « Signaler » (3 signalements la masquent). Une question : toqueforme@gmail.com.</p>`;
+}
+document.addEventListener('keydown', e => { if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
+async function cAdd(id) {
+ try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id), nid = Date.now().toString(36);
+  MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
+  if (c) { c.added = true; c.n_ajouts++; } sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
+ catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
+}
+async function cReport(id, motif) { try { await pubRpc('tf_pub_signaler', { p_id: id, p_motif: motif }); COMM.rep = null; COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Merci, c’est signalé'); } catch (er) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
+async function cRetire(id) { try { await pubRpc('tf_pub_retirer', { p_id: id }); COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Ta recette n’est plus publique'); } catch (er) { MM()?.toast?.('Impossible pour le moment'); } }
+
 /* Visuel d'un plat sans photo : couleur et dessin selon ce qu'il contient */
 const VIZ = {
  poisson: '<path d="M3 12c3-5 9-6 13-3l4-3v12l-4-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/>',
@@ -2002,7 +2066,7 @@ function vizKind(d) {
  if (/(pates|riz|quinoa|semoule|boulgour|nouille|gnocchi|patate|pommes? de terre)/.test(nrm(d?.nom || ''))) return 'feculent';
  return 'vege';
 }
-const thBig = d => { const k = vizKind(d); return `<span class="tf-gv tf-viz" data-viz="${k}" aria-hidden="true">${svg(VIZ[k], 34)}</span>`; };
+const thBig = d => { const ph = d.mine && S().mxpl?.[d.mine]?.ph; if (ph && /^data:image\/jpeg;base64,/.test(ph)) return `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${ph}" alt=""></span>`; const k = vizKind(d); return `<span class="tf-gv tf-viz${window.DA ? ' tf-art' : ''}" data-viz="${k}" aria-hidden="true">${window.DA ? window.DA.svg(d) : svg(VIZ[k], 34)}</span>`; };
 const th = d => { const k = vizKind(d); return `<span class="tf-th tf-viz" data-viz="${k}" aria-hidden="true">${svg(VIZ[k], 24)}</span>`; };
 
 /* ---------- Repas plaisir du week-end ----------
