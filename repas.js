@@ -870,7 +870,7 @@ function view() {
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
   const grid = `<div class="tf-grid">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length, ck = pl.k.includes(id), pr = portions(id, pl);
-   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}</span></button><button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button></div>`; }).join('')}</div>`;
+   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}</span></button>${`<button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button>`}</div>`; }).join('')}</div>`;
   const [main, links] = cur === 1 ? [btnListe(true), `<button class="tf-next" data-rp="etape" data-v="2">${svg(IC.check, 16)} Courses faites</button><button data-rp="pick">Changer mes plats</button>`]
    : cur === 2 ? [btnCuire(true), `<button data-rp="pick">Changer mes plats</button><button data-rp="go-courses">Ma liste</button>`]
    : !pl.d.every(id => pl.k.includes(id)) ? [`<button class="p big" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson</button>`, `<button data-rp="etape" data-v="2">Revenir à Cuisiner</button><button data-rp="pick">Changer mes plats</button>`]
@@ -878,7 +878,7 @@ function view() {
   const tete = `<div class="tf-wkh"><h3>Mes plats <span>${pl.d.length}</span></h3><button class="tf-chg" data-rp="pick">${svg(IC.swap, 18)} Changer mes plats</button></div>`;
   const plusT = `<button class="tf-gadd" data-rp="pick">${svg(IC.plus, 30)}<b>Ajouter un plat</b><small>Dans nos ${allPlats().length} recettes ou le tien</small></button>`;
   const links2 = links.replace(/<button data-rp="pick">Changer mes plats<\/button>/, '');
-  h += `<div class="card tf-wkc"><div class="tf-big1w">${main}</div>${tete}${grid.replace(/<\/div>$/, plusT + '</div>')}${links2 ? `<div class="tf-lnks tf-lrow">${links2}</div>` : ''}</div>`;
+  h += `<div class="card tf-wkc"><div class="tf-big1w">${main}</div>${tete}${grid.replace(/<\/div>$/, plusT + '</div>')}<p class="mut tf-hint">Appui long sur un plat : le changer ou le retirer</p>${links2 ? `<div class="tf-lnks tf-lrow">${links2}</div>` : ''}</div>`;
   h += '<!--MORE-->';
   h += `<button class="tf-implnk tf-shwk" data-rp="shwk">${svg(IC.share, 18)} Partager ma semaine</button>`;
   if (pl.j === 'fixe') h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
