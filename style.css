@@ -1658,3 +1658,10 @@ nav,nav *{touch-action:none}
 .tf-crown{display:flex;gap:8px;align-items:center;margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--pri2,#E7F0EA);color:var(--pri,#1F5C47);font-size:var(--t-s)}
 
 .tf-commb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:12px 0}.tf-commb small{display:block;color:var(--mut);font-size:var(--t-s)}
+
+.tf-pse{align-items:center;gap:10px;margin-bottom:8px}.tf-pse input{flex:1;min-width:0}
+
+.tf-srch{display:flex;align-items:center;gap:8px;margin:10px 0;padding:0 12px;border-radius:14px;background:var(--seg,#e9efe9);color:var(--mut)}.tf-srch input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;padding:12px 0;color:var(--txt);font-size:var(--t-m,16px)}
+.tf-flt{margin:6px 0 10px}.tf-flt .tf-vfr{margin:8px 0}.tf-flt .tf-rand{margin-top:10px}
+.tf-lib .tf-rec{padding:0 13px;min-width:46px;align-items:center}.tf-lib .tf-rec span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tf-lib li>button[data-rp=tog]{padding:10px 12px}.tf-lib .tf-addli{margin-bottom:4px}
