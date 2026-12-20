@@ -1658,3 +1658,5 @@ nav,nav *{touch-action:none}
 .tf-crown{display:flex;gap:8px;align-items:center;margin:10px 0;padding:10px 12px;border-radius:14px;background:var(--pri2,#E7F0EA);color:var(--pri,#1F5C47);font-size:var(--t-s)}
 
 .tf-commb{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:12px 0}.tf-commb small{display:block;color:var(--mut);font-size:var(--t-s)}
+
+.tf-pse{align-items:center;gap:10px;margin-bottom:8px}.tf-pse input{flex:1;min-width:0}
