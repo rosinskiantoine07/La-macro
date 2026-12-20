@@ -865,6 +865,19 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('Course enregistrée', r.saved, JSON.stringify(r));
   await p.close(); }
 
+ console.log('Courses : listes précédentes');
+ { const { p, errs } = await fresh(); errs.length = 0;
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), o = {}; MM.rerender = () => { app.innerHTML = RP.courses(); };
+   const past = (() => { const d = new Date(); d.setDate(d.getDate() - 14 - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); })();
+   MM.S.mxmp = { [past]: { d: ['poulet'], c: 'l', l: 'fixe', k: [] } }; MM.S.mxlc = { [past]: {} };
+   app.innerHTML = RP.courses(); o.lien = !!app.querySelector('[data-rp=cv][data-v=passe]');
+   app.querySelector('[data-rp=cv][data-v=passe]').click(); await new Promise(k => setTimeout(k, 50));
+   o.h = app.textContent.replace(/\s+/g, ' '); return o; });
+  check('Courses : lien vers les listes précédentes', r.lien, JSON.stringify(r).slice(0, 200));
+  check('la semaine passée est listée avec ses articles', /Semaine du/.test(r.h) && /Mes listes précédentes|Ma liste/.test(r.h), r.h.slice(0, 200));
+  await p.close(); }
+
  console.log('Étirements après la séance');
  { const { p, errs } = await fresh();
   await p.addScriptTag({ path: path.join(ROOT, 'etirements.js') });

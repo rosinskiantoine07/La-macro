@@ -805,16 +805,16 @@ const FAMS = [[/écarté|pec deck|butterfly/i, 'fly', 1], [/développé incliné
  [/^squat|presse à cuisses|hack|chaise contre/i, 'quad', 1], [/fentes|step-up|bulgares/i, 'lunge', 1], [/soulevé de terre roumain/i, 'hinge', 1], [/leg curl/i, 'ham', 1], [/mollets/i, 'calf', 1],
  [/hip thrust|pont fessier/i, 'bridge', 1], [/kickback|donkey/i, 'kick', 1], [/abduction|clamshell|hydrant/i, 'abd', 1], [/gainage/i, 'plank', 2], [/crunch|relevé de jambes/i, 'abs', 2]];
 const famOf = x => FAMS.find(f => f[0].test(x));
-function mPlan(ms, eq, rot) {
+function mPlan(ms, eq, rot, tot) {
  const t = MEQ[eq][0], out = [], used = new Set(), one = ms.length === 1;
- ms.forEach(m => { const [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
+ ms.forEach((m, mi) => { const q = tot ? Math.floor(tot / ms.length) + (mi < tot % ms.length ? 1 : 0) : (one ? 5 : 3), [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
   const take = (L, n, o, rx = 0) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length], f = famOf(x); if (!used.has(x) && !(f && out.filter(y => famOf(y.ex) === f).length >= f[2] + rx)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
-  const nA = a.length ? (one ? 2 : 1) : 0, gotA = take(a, nA, r), nB = (one ? 5 : 3) - gotA;
+  const nA = a.length ? (q >= 4 ? 2 : 1) : 0, gotA = take(a, nA, r), nB = q - gotA;
   if (take(b, nB, r * 2) < nB) take(a, nB, r + nA);
-  const mine = () => out.filter(y => y.m === m).length, want = one ? 3 : 2; if (mine() < want) take([...a, ...b], want - mine(), r, 1); });
+  const mine = () => out.filter(y => y.m === m).length, want = Math.min(q, one ? 3 : 2); if (mine() < want) take([...a, ...b], want - mine(), r, 1); });
  return out;
 }
-function mExs() { const P = mPlan(SH.ms, SH.eq, SH.rot); return P.map((x, k) => SH.sw[k] ? { ...x, ex: SH.sw[k] } : x); }
+function mExs() { const P = mPlan(SH.ms, SH.eq, SH.rot, SH.n); return P.map((x, k) => SH.sw[k] ? { ...x, ex: SH.sw[k] } : x); }
 function mSwapNext(k) {
  const cur = mExs(), x = cur[k], [, A, B] = MPOOL[x.m], t = MEQ[SH.eq][0], L = [...A, ...B].filter(y => y[1].includes(t)).map(y => y[0]).filter((y, i, a) => a.indexOf(y) === i);
  const taken = new Set(cur.map(y => y.ex)); for (let j = 1; j <= L.length; j++) { const y = L[(L.indexOf(x.ex) + j) % L.length]; if (!taken.has(y)) { SH.sw[k] = y; return; } }
@@ -826,6 +826,7 @@ function mDraw() {
  <p class="mut" style="margin:-2px 0 10px">Choisis 1 ou 2 muscles : l’appli te propose les exercices. Ils changent d’une fois à l’autre.</p>
  <div class="mu-mch" role="group" aria-label="Muscles à travailler">${Object.entries(MPOOL).map(([k, [n]]) => `<button data-mu="mmus" data-v="${k}" class="${ms.includes(k) ? 'on' : ''}" aria-pressed="${ms.includes(k)}">${n}</button>`).join('')}</div>
  <div class="seg mu-eq" role="group" aria-label="Matériel" style="margin-top:10px">${Object.entries(MEQ).map(([k, [, l]]) => `<button data-mu="mmeq" data-v="${k}" class="${SH.eq === k ? 'on' : ''}" aria-pressed="${SH.eq === k}">${l}</button>`).join('')}</div>
+ <div class="mu-mn" role="group" aria-label="Nombre d’exercices"><span class="mut">Exercices</span>${[[0, 'Auto'], [4, '4'], [5, '5'], [6, '6'], [7, '7']].map(([k, l]) => `<button data-mu="mmn" data-v="${k}" class="${(SH.n || 0) === k ? 'on' : ''}" aria-pressed="${(SH.n || 0) === k}">${l}</button>`).join('')}</div>
  ${ex.length ? `<h4 class="mu-h4" style="margin-top:14px">${esc(ms.map(m => MPOOL[m][0]).join(' + '))} · ${ex.length} exercices</h4>
  <div class="mu-mlist">${ex.map((x, k) => `<div class="mu-mrow">${fig(x.ex, 34, false) ? `<span class="mu-th">${fig(x.ex, 34, false)}</span>` : ''}<span class="grow"><b>${esc(nm(x.ex))}</b><small>${esc(MPOOL[x.m][0])} · 3 séries</small></span><button class="s" data-mu="mmsw" data-k="${k}" aria-label="Changer ${esc(nm(x.ex))}">Changer</button></div>`).join('')}</div>
  <button class="s mu-lmore" data-mu="mmrot">Proposer d’autres exercices</button>
@@ -1203,9 +1204,10 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = L.ex[k]; L.ex.splice(k, 1); libSave(L); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); libSave(L2); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {} }); break; }
+  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {}, n: (() => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } })() }); break; }
   case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
   case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
+  case 'mmn': SH.n = +b.dataset.v || 0; SH.sw = {}; try { localStorage.setItem('tf_mn', String(SH.n)); } catch (e) {} mDraw(); break;
   case 'mmrot': SH.ms.forEach(m => { SH.rot[m] = (SH.rot[m] || 0) + 1; }); SH.sw = {}; mDraw(); break;
   case 'mmsw': mSwapNext(+b.dataset.k); mDraw(); break;
   case 'mmgo': { if (!SH?.ms.length) break; if (LIB()?.ex.length && !confirm('Une séance est déjà en cours. Ajouter ces exercices à la suite ?')) break;

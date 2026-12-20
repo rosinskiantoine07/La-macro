@@ -963,12 +963,21 @@ function fixZones() {
 }
 let CRSM = (() => { try { return localStorage.getItem('tf_crsm') === '1'; } catch { return false; } })();
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('tf-crsm')) { CRSM = e.target.open; try { localStorage.setItem('tf_crsm', CRSM ? '1' : '0'); } catch {} } }, true);
+/* Listes des semaines passées (lecture seule) : ce qui avait été acheté ou pas */
+function passe() {
+ const cur = curWeek(), ws = Object.keys(S().mxmp || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && k < cur && (S().mxmp[k]?.d || []).length).sort().reverse().slice(0, 12);
+ let h = `<button class="tf-implnk" data-rp="cv" data-v="liste" style="margin-top:6px">‹ Ma liste</button><h2 class="sr">Mes listes précédentes</h2>`;
+ if (!ws.length) return h + `<div class="card"><p style="margin:0">Pas encore de liste passée.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les listes des semaines terminées apparaîtront ici.</p></div>`;
+ return h + ws.map(w => { const { items } = liste(w), k = items.filter(x => x.ok).length;
+  return `<details class="card tf-det"><summary><h3>Semaine du ${wkDates(w)}</h3><span class="tf-cnt">${k}/${items.length}</span></summary>${items.length ? RAYONS.map(r => { const L = items.filter(x => x.r === r); return L.length ? `<h4 class="tf-lab" style="margin:10px 0 4px">${r}</h4><ul class="tf-list tf-past">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${x.ok ? '✓ ' : ''}${esc(x.n)}${x.q ? ` <small class="mut">${esc(x.q)}</small>` : ''}</span></li>`).join('')}</ul>` : ''; }).join('') : '<p class="mut">Liste vide.</p>'}</details>`; }).join('');
+}
 function courses() {
  fixZones();
  const { pl, items } = liste(), rest = items.filter(x => !x.ok).length, nst = Object.values(stock()).filter(x => x?.n && x.g > 0).length;
  let h = `<div class="seg tf-cv" role="tablist" aria-label="Courses"><button role="tab" data-rp="cv" data-v="liste" class="${CV === 'liste' ? 'on' : ''}" aria-selected="${CV === 'liste'}">${svg(IC.cart, 17)} Liste${rest ? ` · ${rest}` : ''}</button><button role="tab" data-rp="cv" data-v="placard" class="${CV === 'placard' ? 'on' : ''}" aria-selected="${CV === 'placard'}">${svg(IC.box, 17)} Placard${nst ? ` · ${nst}` : ''}</button></div>`;
  if (CV === 'placard') return h + placard();
  if (CV === 'drive') return h + (window.DR?.view?.() || '');
+ if (CV === 'passe') return h + passe();
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
  let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
@@ -979,6 +988,7 @@ function courses() {
    + `<ul class="tf-budl">${RAYONS.filter(r => b.ray[r]).map(r => `<li><span>${r}</span><span>${fourchette(...b.ray[r])}</span></li>`).join('')}${bc ? `<li class="mut"><span>Déjà dans le chariot</span><span>${fourchette(bc.lo, bc.hi)}</span></li>` : ''}</ul>`
    + `<p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Prix moyens en supermarché : le bas pour les premiers prix et les promos, le haut pour les grandes marques (le bio coûte souvent plus). Ce que tu as déjà au placard n’est pas compté${b.man ? `, et ${b.man > 1 ? `les ${b.man} articles ajoutés à la main sont estimés` : 'l’article ajouté à la main est estimé'} à l’unité` : ''}.</p></details>`; } }
  opt += habCarte(pr);
+ opt += `<button class="tf-implnk" data-rp="cv" data-v="passe">${svg(IC.clock, 18)} Voir mes listes précédentes</button>`;
  if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;

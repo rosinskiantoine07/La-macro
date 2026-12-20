@@ -1612,3 +1612,15 @@ nav,nav *{touch-action:none}
 @keyframes tfcel{0%{transform:scale(.5);opacity:0}100%{transform:scale(1);opacity:1}}@keyframes tfcelm{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-10px) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.tf-fl,.tf-celm,.tf-cel{animation:none!important}}
 .tf-celm{display:grid;place-items:center}
+.mu-mn{display:flex;align-items:center;gap:6px;margin-top:10px}.mu-mn .mut{margin-right:4px;font-size:var(--t-s)}
+.mu-mn button{min-width:40px;padding:7px 10px;border-radius:10px;background:var(--seg,#e9efe9);color:var(--mut)}.mu-mn button.on{background:var(--g,#1F5C47);color:#fff;font-weight:700}
+
+/* Rappels : ligne nette, heure en pastille, interrupteur à droite */
+.tf-rap{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:12px 0}
+.tf-rap label{line-height:1.25;font-weight:600}
+.tf-rap input[type=time]{min-width:0;width:auto;padding:8px 12px;border:0;border-radius:12px;background:var(--seg,#e9efe9);color:var(--txt);font:700 var(--t-m,16px) var(--fd,inherit);text-align:center;-webkit-appearance:none;appearance:none;opacity:.55}
+.tf-rap:has(button.on) input[type=time]{opacity:1;background:#DCEFE3;color:var(--g,#1F5C47)}
+.tf-rap button.s{font-size:0;position:relative;width:50px;height:30px;padding:0;border-radius:99px;border:0;background:#D3D6D0;transition:background .2s}
+.tf-rap button.s::after{content:'';position:absolute;top:3px;left:3px;right:auto;bottom:auto;margin:0;transform:none;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
+.tf-rap button.s.on{background:var(--g,#1F5C47)}.tf-rap button.s.on::after{transform:translateX(20px)}
+@media (prefers-reduced-motion:reduce){.tf-rap button.s,.tf-rap button.s::after{transition:none}}
