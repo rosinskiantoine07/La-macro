@@ -47,13 +47,21 @@ const butsHTML = () => `<div class="ux-bl">${BUTS.map(([k, t, , i]) => { const o
 /* ---------- Jour de course : plus de glucides (court +250 kcal, long +500 kcal) ---------- */
 const RUN = { court: ['Courte', 'moins de 45 min', 250], long: ['Longue', '1 h et plus', 500] };
 const runOf = d => S().mxrun?.[me()]?.[d] || '';
-const runBonus = d => RUN[runOf(d)]?.[2] || 0;
+/* Courses notées ce jour-là (Muscu les enregistre : mxml.<profil>.<id> = { kind:'v', km, kcal }) */
+const runsOf = d => Object.values(S().mxml?.[me()] || {}).filter(x => x?.d === d && x.ex === 'Course à pied' && x.km);
+const runDone = d => runsOf(d).reduce((t, x) => ({ km: t.km + (+x.km || 0), kcal: t.kcal + (+x.kcal || 0), min: t.min + Math.round((+x.dur || 0) / 60) }), { km: 0, kcal: 0, min: 0 });
+const runEat = () => S().mxp?.[me()]?.runeat === 1;   // case « ajouter les kcal brûlées à mon objectif »
+/* kcal ajoutées à l'objectif : celles de la course notée si la case est cochée, sinon la sortie prévue (courte / longue) */
+const runBonus = d => { const k = runDone(d).kcal; return k && runEat() ? k : (RUN[runOf(d)]?.[2] || 0); };
 function runCard() {
- if (!me() || !has('course') || !buts() || !window.MX?.isToday?.()) return '';
- const v = runOf(today()), b = runBonus(today());
+ if (!me() || !buts() || !window.MX?.isToday?.() || (!has('course') && !runDone(today()).km)) return '';
+ const v = runOf(today()), b = runBonus(today()), dn = runDone(today());
  return `<div class="card ux-run"><div class="mx-mh"><h3>${svg(IC.run, 20)} Tu cours aujourd’hui ?</h3></div>
  <div class="seg" role="group" aria-label="Sortie du jour"><button data-ux="run" data-v="" class="${!v ? 'on' : ''}">Non</button>${Object.entries(RUN).map(([k, [l]]) => `<button data-ux="run" data-v="${k}" class="${v === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <p class="mut ux-fine">${b ? `+${b} kcal ajoutées à ton objectif du jour, en glucides (riz, pâtes, pain, fruits).` : 'Courte : moins de 45 min. Longue : 1 h et plus. Ton objectif du jour monte en conséquence.'}</p>
+ ${dn.km ? `<div class="ux-rund"><b>${String(Math.round(dn.km * 10) / 10).replace('.', ',')} km${dn.min ? ` en ${dn.min} min` : ''}</b><span>${dn.kcal} kcal brûlées</span></div>` : ''}
+ <button class="big ux-runb" data-mu="run">${svg(IC.run, 18)} ${dn.km ? 'Noter une autre course' : 'Noter ma course (km, temps)'}</button>
+ ${dn.km ? `<label class="ux-runc"><input type="checkbox" data-ux="runeat" ${runEat() ? 'checked' : ''}><span>Ajouter les ${dn.kcal} kcal brûlées à mon objectif du jour</span></label>` : ''}
  <details class="ux-det"><summary>Bien manger autour d’une sortie</summary>
  <ul class="ux-tips"><li><b>Avant</b> (1 h 30 à 3 h) : un repas simple riche en glucides, peu gras. Ex. pain + miel + yaourt, ou riz + œufs.</li>
  <li><b>Pendant</b> (au-delà d’1 h 15) : de l’eau, et 30 à 60 g de glucides par heure : banane, pâte de fruits, boisson maison (eau + jus + pincée de sel).</li>
@@ -288,6 +296,7 @@ document.addEventListener('click', e => {
   case 'butok': if (id && PICK.length) { MM()?.setMany?.({ [`mxp.${id}.but`]: PICK }); MM()?.toast?.('C’est noté : l’app s’adapte à toi'); } break;
   case 'butset': { const cur = buts() || ['cuis', 'muscu'], v = b.dataset.v, nx = cur.includes(v) ? cur.filter(x => x !== v) : [...cur, v]; if (!nx.length) return MM()?.toast?.('Garde au moins un choix'); MM()?.setMany?.({ [`mxp.${id}.but`]: nx }); break; }
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
+  case 'runeat': MM()?.setMany?.({ [`mxp.${id}.runeat`]: b.checked ? 1 : 0 }); break;
   case 'jadd': window.MX?.add?.(); break;
   case 'jseance': fire('mu', 'gotoday'); break;
   case 'jlib': fire('mu', 'golibre'); break;

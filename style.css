@@ -1641,3 +1641,8 @@ nav,nav *{touch-action:none}
 /* Pastille du nombre de plats : dans la ligne du titre, jamais coupée */
 .tf-wsel .tf-wn,.tf-wsel button.on .tf-wn{position:static;display:inline-grid;place-items:center;vertical-align:middle;margin:0 0 0 5px;border:0;box-sizing:border-box;min-width:17px;height:17px;padding:0 5px;border-radius:9px;font-size:10px;line-height:1;background:var(--g,#1F5C47);color:#fff}
 .tf-depf{gap:8px;margin-top:10px}.tf-depf input{flex:1;min-width:0}
+
+.ux-rund{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0 0;font-size:var(--t-m,16px)}.ux-rund span{color:var(--mut)}
+.ux-runb{margin-top:10px;width:100%}.ux-runc{display:flex;gap:10px;align-items:flex-start;margin-top:10px;font-size:var(--t-s)}.ux-runc input{margin-top:2px}
+
+.tf-cbud{display:flex;justify-content:space-between;align-items:baseline;margin:2px 4px 10px;font-size:var(--t-s);color:var(--mut)}.tf-cbud b{color:var(--txt);font-variant-numeric:tabular-nums}
