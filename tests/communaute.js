@@ -69,7 +69,7 @@ async function fakeSupa(route) {
  await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('un seul sélecteur : semaine, mois, total, récentes', !!(await p.$('[data-rp=cper][data-v=tout].on')) && (await p.$$('#rpm .seg')).length === 1);
  check('carte Communauté sur l’écran Repas', (await p.$$('.tf-commb')).length === 1);
  await p.click('[data-rp=pfview]'); await p.waitForTimeout(400);
- check('profil public : pseudo, bio, lien Instagram et recettes', /Cuisine du soir/.test(await p.textContent('#rpm')) && (await p.$eval('#rpm a.tf-chip', a => a.href)) === 'https://www.instagram.com/lea.cuisine/' && /Gratin de mamie/.test(await p.textContent('#rpm')));
+ check('profil public : pseudo, bio, lien Instagram et recettes', /Cuisine du soir/.test(await p.textContent('#rpm')) && (await p.$eval('#rpm a.tf-pfn', a => a.href)) === 'https://www.instagram.com/lea.cuisine/' && /Gratin de mamie/.test(await p.textContent('#rpm')));
  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/profil-public.png' });
  await p.click('[data-rp=pfback]'); await p.waitForTimeout(300);
  await p.click('[data-rp=pfedit]'); await p.waitForTimeout(300); await p.fill('#pfps', 'ChefAntoine'); await p.fill('#pfbio', 'Meal prep du dimanche'); await p.fill('#pf-tiktok', '@toque'); await p.click('[data-rp=pfsave]'); await p.waitForTimeout(500);
