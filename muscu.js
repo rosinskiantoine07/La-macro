@@ -734,7 +734,7 @@ function libSessDraw() {
  $('#mus').innerHTML = `<div class="mx-mh"><h3>${esc(x.nom || fdl(x.d).replace(/^./, c => c.toUpperCase()))}</h3><button class="s" data-mu="close">Fermer</button></div>
  <p class="mut" style="margin:-4px 0 10px">${x.nom ? esc(fdl(x.d).replace(/^./, c => c.toUpperCase())) : 'Séance libre'}${x.t ? ` à ${esc(x.t.replace(':', ' h '))}` : ''}${x.dur ? ` · ${x.dur} min` : ''}${x.eff ? ` · ${effTxt(x.eff)} (${EFF[x.eff].toLowerCase()})` : ''}</p>
  <div class="mu-lsx">${x.es.map(e => `<button class="mu-lsr" data-mu="lexh" data-v="${esc(e.ex)}"><span class="grow"><b>${esc(nm(e.ex))}</b><small>${esc(perfTxt(e))}</small>${e.note ? `<small class="mu-hn">${esc(e.note)}</small>` : ''}</span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>
- <div class="bar"><button data-mu="lshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="lredo">Refaire cette séance</button></div>
+ <div class="bar"><button data-mu="lshare">${ico(I.share, 15)} Partager</button><button data-mu="lpub">Publier sur mon profil</button><button class="p" data-mu="lredo">Refaire cette séance</button></div>
  <button class="mx-del mx-dell" data-mu="lsdel">Supprimer cette séance</button>`;
 }
 function libExDraw() {
@@ -757,6 +757,14 @@ function shareSess(x) {
   rows: [{ k: 'ex', l: `Les ${x.es.length} exercice${x.es.length > 1 ? 's' : ''} et séries`, on: true, lock: true }],
   opts: [{ k: 'kg', l: 'Mes charges (kg)', on: false }, ...(x.es.some(e => e.note) ? [{ k: 'note', l: 'Mes notes', on: false }] : [])],
   build: (_, o) => ({ n: x.es.length, data: { nom: titre, es: x.es.map(e => { const rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 0); return { ex: nm(e.ex), rs, ...(e.u ? { u: e.u } : {}), ...(e.pb ? { pb: 1 } : {}), ...(o.kg ? { ks: e.ks || rs.map(() => e.kg || 0) } : {}), ...(o.note && e.note ? { note: e.note } : {}) }; }) } }) });
+}
+/* Publier une séance libre sur son profil public : exercices et séries seulement (ni charges ni notes) */
+async function pubSess(x) {
+ if (window.AB && !AB.gate('comm')) return;
+ if (!window.RP?.pubRpc) return toast('Publication indisponible pour le moment');
+ const titre = x.nom || (x.es.length > 2 ? `${nm(x.es[0].ex)} et ${x.es.length - 1} autres` : x.es.map(e => nm(e.ex)).join(' + ')), es = x.es.map(e => { const rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 0); return { ex: nm(e.ex), rs, ...(e.u ? { u: e.u } : {}), ...(e.pb ? { pb: 1 } : {}) }; });
+ try { await RP.pubRpc('tf_seance_publier', { p_nom: titre, p_data: { nom: titre, es }, p_meta: `${es.length} exercice${es.length > 1 ? 's' : ''}` }); toast('Séance publiée sur ton profil'); }
+ catch (e) { toast(/profil/.test(e.message) ? 'Crée d’abord ton profil public : Repas, Communauté, Mon profil public' : /trop/.test(e.message) ? '30 séances publiques au maximum' : 'Publication impossible, vérifie ta connexion'); }
 }
 /* Séance reçue : elle devient la séance libre en cours, avec tes propres charges (dernière perf) */
 function importSeance(d, titre, de) {
@@ -1186,6 +1194,7 @@ document.addEventListener('click', e => {
   case 'lsess': open({ mode: 'lsess', k: b.dataset.v }); break;
   case 'lexh': open(SH?.mode === 'lsess' ? { mode: 'lexh', ex: b.dataset.v, back: SH.k } : { mode: 'lexh', ex: b.dataset.v }); break;
   case 'lback': open({ mode: 'lsess', k: SH.back }); break;
+  case 'lpub': { const x = libSessions().find(z => z.k === SH.k); if (x) pubSess(x); break; }
   case 'lshare': { const x = libSessions().find(z => z.k === SH.k); if (!x || !window.PT) break; close(); shareSess(x); break; }
   case 'lredo': { const x = libSessions().find(z => z.k === SH.k); if (!x) break; if (LIB()?.ex.length && !confirm('Une séance est déjà en cours. Ajouter ces exercices à la suite ?')) break; x.es.forEach(e => libAdd(e.ex)); close(); MV = 'libre'; rr(); window.scrollTo?.({ top: 0 }); toast(`${x.es.length} exercice${x.es.length > 1 ? 's' : ''} repris avec tes derniers poids`); break; }
   case 'lsdel': { const x = libSessions().find(z => z.k === SH.k); if (!x || !confirm('Supprimer cette séance de ton historique ?')) break; const was = {}, ops = {}; x.es.forEach(e => { const { id, ...r } = e; was[`mxml.${me()}.${id}`] = r; ops[`mxml.${me()}.${id}`] = undefined; }); set(ops); close(); rr();
@@ -1322,7 +1331,7 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+window.MU = { musLabel: q => musOf(q)?.[0] || '', exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
  semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
   const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));
