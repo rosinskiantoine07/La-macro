@@ -566,3 +566,15 @@ window.addEventListener('DOMContentLoaded', () => {
   d.querySelector('[aria-label="Fermer"]')?.click();
  });
 })();
+
+/* Appui long sur la barre du bas : on glisse d'un onglet à l'autre (comme le curseur du clavier) */
+(() => {
+ let tm = 0, on = false, last = '';
+ const at = (x, y) => document.elementFromPoint(x, y)?.closest?.('nav [data-lm=tab]');
+ document.addEventListener('pointerdown', e => { const b = e.target.closest?.('nav [data-lm=tab]'); if (!b) return; clearTimeout(tm); tm = setTimeout(() => { on = true; last = b.dataset.t; try { navigator.vibrate?.(10); } catch (er) {} document.body.classList.add('tf-slide'); }, 380); });
+ document.addEventListener('pointermove', e => { if (!on) return; e.preventDefault(); const b = at(e.clientX, e.clientY); if (b && b.dataset.t !== last && b.dataset.t !== 'scan') { last = b.dataset.t; MM.go(last); try { navigator.vibrate?.(8); } catch (er) {} } }, { passive: false });
+ const end = () => { clearTimeout(tm); if (on) { document.body.classList.remove('tf-slide'); setTimeout(() => { on = false; }, 50); } };
+ ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, end));
+ document.addEventListener('click', e => { if (on && e.target.closest?.('nav')) { e.stopPropagation(); e.preventDefault(); } }, true);
+ document.addEventListener('contextmenu', e => { if (e.target.closest?.('nav')) e.preventDefault(); });
+})();

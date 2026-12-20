@@ -2092,3 +2092,29 @@ function importSemaine(data, wk, de) {
 }
 window.RP = { liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
+
+/* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
+(() => {
+ let tm = 0, lp = false, sx = 0, sy = 0;
+ const off = () => { clearTimeout(tm); tm = 0; };
+ const close = () => document.getElementById('rplp')?.remove();
+ document.addEventListener('pointerdown', e => {
+  const b = e.target.closest?.('.tf-gc .tf-gb'); if (!b) return; sx = e.clientX; sy = e.clientY; off();
+  tm = setTimeout(() => { tm = 0; lp = true; menu(b.dataset.id); try { navigator.vibrate?.(10); } catch (er) {} }, 450);
+ });
+ document.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) off(); });
+ ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, off));
+ document.addEventListener('contextmenu', e => { if (e.target.closest?.('.tf-gc .tf-gb')) e.preventDefault(); });
+ document.addEventListener('click', e => { if (lp) { lp = false; if (e.target.closest?.('.tf-gc')) { e.stopPropagation(); e.preventDefault(); } } }, true);
+ function menu(id) {
+  close(); const d = byId(id); if (!d) return;
+  document.body.insertAdjacentHTML('beforeend', `<div id="rplp" style="position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(d.nom)}"><h3 style="margin:0 0 10px">${esc(d.nom)}</h3><button class="big" data-lp="chg">${svg(IC.swap, 18)} Changer ce plat</button><button class="big" data-lp="rm" style="margin-top:8px;color:#c0392b">Retirer de la semaine</button><button class="tf-implnk" data-lp="x">Annuler</button></div></div>`);
+  const r = document.getElementById('rplp');
+  r.onclick = ev => {
+   const a = ev.target.closest('[data-lp]')?.dataset.lp; if (!a && ev.target !== r) return; close(); if (!a || a === 'x') return;
+   const pl = plan(), was = pl.d.slice(); setPlan({ d: pl.d.filter(x => x !== id) });
+   if (a === 'chg') { openPick(); return; }
+   window.MM?.toast?.(`${d.nom} retiré de la semaine`, { label: 'Annuler', fn: () => setPlan({ d: was }) });
+  };
+ };
+})();
