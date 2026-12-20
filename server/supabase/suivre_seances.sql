@@ -122,3 +122,26 @@ $$;
 
 revoke all on function public.tf_suivre(uuid, boolean), public.tf_bloquer(uuid, boolean), public.tf_seance_publier(text, jsonb, text), public.tf_seance_copier(uuid), public.tf_seance_retirer(uuid), public.tf_prof_get2(uuid), public.tf_fil() from public, anon;
 grant execute on function public.tf_suivre(uuid, boolean), public.tf_bloquer(uuid, boolean), public.tf_seance_publier(text, jsonb, text), public.tf_seance_copier(uuid), public.tf_seance_retirer(uuid), public.tf_prof_get2(uuid), public.tf_fil() to authenticated;
+
+-- Découvrir : recettes et séances de tout le monde, au hasard, recherche par nom ou pseudo
+create or replace function public.tf_decouvrir(p_q text default null, p_type text default null, p_tri text default 'hasard') returns jsonb
+language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+    select * from (
+      select 'recette' as kind, p.id, p.nom, null::text as meta, p.photo, p.data, p.created_at as t, p.auteur, pr.pseudo, p.n_ajouts as n
+        from tf_pub p left join tf_prof pr on pr.user_id = p.auteur and not pr.masque
+        where not p.masque and (p_type is null or p_type = 'recette')
+      union all
+      select 'seance', s.id, s.nom, s.meta, null, s.data, s.created_at, s.auteur, pr.pseudo, s.n_copies
+        from tf_pub_s s left join tf_prof pr on pr.user_id = s.auteur and not pr.masque
+        where not s.masque and (p_type is null or p_type = 'seance')
+    ) u
+    where auth.uid() is not null
+      and not exists (select 1 from tf_block b where b.actif and ((b.blocker = u.auteur and b.bloque = auth.uid()) or (b.blocker = auth.uid() and b.bloque = u.auteur)))
+      and (p_q is null or p_q = '' or u.nom ilike '%' || p_q || '%' or coalesce(u.pseudo, '') ilike '%' || p_q || '%')
+    order by case when p_tri = 'populaires' then u.n end desc nulls last, case when p_tri = 'recents' then u.t end desc nulls last, random()
+    limit 60
+  ) x;
+$$;
+revoke all on function public.tf_decouvrir(text, text, text) from public, anon;
+grant execute on function public.tf_decouvrir(text, text, text) to authenticated;
