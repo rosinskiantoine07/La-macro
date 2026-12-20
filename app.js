@@ -265,6 +265,7 @@ function render() {
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB && !AB.card?.().includes('actif') ? '<button class="tf-hplus" data-ab="open" aria-label="Toque & Forme+ : voir les formules"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z"/></svg>Forme+</button>' : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
+ try { tfFinish(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
@@ -578,3 +579,15 @@ window.addEventListener('DOMContentLoaded', () => {
  document.addEventListener('click', e => { if (on && e.target.closest?.('nav')) { e.stopPropagation(); e.preventDefault(); } }, true);
  document.addEventListener('contextmenu', e => { if (e.target.closest?.('nav')) e.preventDefault(); });
 })();
+
+/* Finition : les chiffres comptent, objectif atteint = petits confettis (une fois par jour) */
+function tfFinish() {
+ if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+ const n = document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }
+ const h = document.querySelector('.mx-hero[data-goal="1"]'); if (!h) return;
+ const k = 'tf_goal_' + h.dataset.day; if (localStorage.getItem(k)) return; try { localStorage.setItem(k, '1'); } catch (e) {}
+ const c = document.createElement('div'); c.className = 'tf-conf'; c.setAttribute('aria-hidden', 'true');
+ const col = ['#FFC93C', '#1F5C47', '#ff8a5c', '#8de0b4', '#fff'];
+ for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
+ document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
+}

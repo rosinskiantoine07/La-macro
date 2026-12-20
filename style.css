@@ -1756,3 +1756,14 @@ nav,nav *{touch-action:none}
 .tf-spc{display:flex;gap:6px;margin-top:10px}.tf-spc span{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700}
 .tf-pfh{background:linear-gradient(145deg,#FFB300,#1F5C47)!important;color:#fff}.tf-pfh .tf-pfname,.tf-pfh .tf-pfbio{color:#fff}.tf-pfh .tf-pfst span{color:rgba(255,255,255,.85)}.tf-pfh .tf-pfst b{color:#fff}
 .tf-pfh .tf-suivre{background:#fff;color:#143D2F}
+
+/* Passe de finition : ressorts, rebonds, confettis */
+:root{--spring:cubic-bezier(.34,1.56,.64,1)}
+.tf-in>*:not(header){animation-timing-function:var(--spring)!important;animation-duration:.6s!important}
+.tf-in>*:nth-child(2){animation-delay:.07s!important}.tf-in>*:nth-child(3){animation-delay:.14s!important}.tf-in>*:nth-child(4){animation-delay:.21s!important}.tf-in>*:nth-child(5){animation-delay:.28s!important}.tf-in>*:nth-child(n+6){animation-delay:.35s!important}
+button:not(:disabled){transition:transform .3s var(--spring),background-color .2s,color .2s,box-shadow .2s}
+.card:active{transform:scale(.98);transition:transform .3s var(--spring)}
+.tf-conf{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:9999}
+.tf-conf i{position:absolute;top:-14px;width:8px;height:12px;border-radius:2px;animation:tfconf 1.8s ease-in forwards}
+@keyframes tfconf{to{transform:translateY(105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.tf-conf{display:none}}
