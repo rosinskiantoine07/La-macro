@@ -63,8 +63,17 @@ async function fakeSupa(route) {
  check('article coché : ligne « Déjà dans le chariot »', /Déjà dans le chariot/.test(await p.textContent('.tf-budl')));
  const f2 = await fourch(); check('le coché sort du budget restant', f2 && f2[1] <= f1[1], `${f1} -> ${f2}`);
  await shot('2-chariot');
+ check('carte « Mon budget courses » présente', await p.$('.tf-dep') !== null);
+ await p.$eval('.tf-dep', e => { e.open = true; e.scrollIntoView({ block: 'center' }); });
+ await p.fill('#rpdep', '84,5'); await p.click('[data-rp=depsave]'); await p.waitForTimeout(500);
+ const dp = await p.textContent('.tf-dep');
+ check('montant noté : total du mois et ligne de la dépense', /84,50 €/.test(dp) && /en décembre/.test(dp) && /estimé/.test(dp), dp.replace(/\s+/g, ' ').slice(0, 160));
+ check('montant gardé dans la liste', Object.values(DOC.data.mxdep || {}).some(x => x.a === 84.5));
+ await p.$eval('.tf-dep', e => { e.open = true; e.scrollIntoView({ block: 'center' }); }); if (OUT) await p.screenshot({ path: `${OUT}/3-depenses${dark ? '-sombre' : ''}.png` });
+ const T = await p.evaluate(() => [window.TK.total('Poulet 5,40\nSOUS-TOTAL 80,10\nTOTAL A PAYER 84,50 EUR\nTVA 4,10'), window.TK.total('rien ici')]);
+ check('total lu sur le ticket (84,50) et rien si absent', T[0] === 84.5 && T[1] === 0, String(T));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
- await ctx.close(); DOC.data.mxl = {}; DOC.data.mxlc = {};
+ await ctx.close(); DOC.data.mxl = {}; DOC.data.mxlc = {}; DOC.data.mxdep = {};
  }
  await b.close(); srv.close();
  console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);

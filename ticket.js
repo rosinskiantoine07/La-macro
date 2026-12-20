@@ -103,15 +103,23 @@ function dessiner() {
    <button class="tf-implnk" data-tk="share">${svg(IC.share, 16)} Envoyer les manquants</button></section>` : ''}
   ${trouv.length ? `<details class="tf-tksec"${trouv.length <= 8 || !man.length ? ' open' : ''}><summary><h4>Dans ta commande · ${trouv.length}</h4></summary><p class="mut">Touche un article pour ne pas le cocher (s’il a été mal reconnu).</p><ul class="tf-list">${R.map((x, i) => x.etat === 'ok' ? ligne(x, i) : '').join('')}</ul></details>` : ''}
   ${TK.plus.length ? `<details class="tf-tksec"><summary><h4>En plus sur le ticket · ${TK.plus.length}</h4></summary><p class="mut">Pas sur ta liste : rien à faire, c’est pour info.</p><ul class="tf-tkplus">${TK.plus.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+  ${TK.total ? `<p class="mut tf-tktot" role="status">Total lu sur le ticket : <b>${String(TK.total).replace('.', ',')} €</b> · il sera noté dans ton budget courses.</p>` : ''}
   <div class="tf-trib"><button class="p big" data-tk="ok"${ok.length ? '' : ' disabled'}>${svg(IC.check)} ${ok.length ? `Cocher ${ok.length} article${ok.length > 1 ? 's' : ''} reçu${ok.length > 1 ? 's' : ''}` : 'Rien à cocher'}</button><button class="tf-implnk" data-tk="again">Reprendre une photo</button></div>`;
  }
  s.scrollTop = y;
+}
+/* Total payé lu sur le ticket : la plus grande somme sur une ligne « total / montant / à payer » (0 si rien de sûr) */
+function total(txt) {
+ let best = 0;
+ String(txt || '').split(/\n/).forEach(l => { if (!/total|montant|a payer|à payer|net a payer/i.test(N(l)) || /sous.?total|economi|remise|fidelit|tva/i.test(N(l))) return;
+  (l.replace(/\s(?=\d{2}\b)/g, ' ').match(/\d{1,4}\s?[,.]\s?\d{2}(?!\d)/g) || []).forEach(m => { const v = parseFloat(m.replace(/\s/g, '').replace(',', '.')); if (v > best && v < 2000) best = v; }); });
+ return best;
 }
 function analyser(txt) {
  const L = lignes(txt), items = aAcheter();
  if (!L.length) { TK.step = 'photo'; TK.msg = 'Aucun produit lu sur cette photo. Essaie plus près, bien à plat et sans reflet, ou colle le texte.'; return dessiner(); }
  const { res, plus } = comparer(items, L);
- TK.step = 'res'; TK.res = res; TK.plus = plus; TK.lu = L.length; dessiner(); $('#tkm .sheet').scrollTop = 0;
+ TK.step = 'res'; TK.res = res; TK.plus = plus; TK.lu = L.length; TK.total = total(txt); dessiner(); $('#tkm .sheet').scrollTop = 0;
  window.FB?.go?.('scan');
 }
 async function lire(files) {
@@ -124,7 +132,7 @@ function valider() {
  const lc = RP()?.liste?.(); if (!lc) return; const key = lc.pr.key, o = {}, avant = {};
  TK.res.filter(x => x.on).forEach(x => { o[`mxlc.${key}.${x.k}`] = 1; avant[`mxlc.${key}.${x.k}`] = undefined; });
  const n = Object.keys(o).length, m = TK.res.filter(x => !x.on).length;
- MM()?.setMany?.(o); fermer(); MM()?.rerender?.();
+ MM()?.setMany?.(o); if (TK.total) RP()?.depSave?.(TK.total, true); fermer(); MM()?.rerender?.();
  MM()?.toast?.(`${n} coché${n > 1 ? 's' : ''}${m ? ` · ${m} reste${m > 1 ? 'nt' : ''} à acheter` : ' · tout est là'}`, { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } });
  window.FB?.go?.('done');
 }
@@ -152,5 +160,5 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'tkimg' && e.target.files?.length && TK) { const fs = [...e.target.files]; e.target.value = ''; lire(fs); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && TK) fermer(); });
 
-window.TK = { bouton, ouvrir, lignes, comparer, analyser };
+window.TK = { total, bouton, ouvrir, lignes, comparer, analyser };
 })();

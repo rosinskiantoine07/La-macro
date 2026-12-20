@@ -1363,7 +1363,7 @@ nav .tf-tabs button.on b{animation:tfpop .38s cubic-bezier(.3,1.6,.5,1)}
 .tf-hab{border-left:3px solid var(--pri)}.tf-hab .tf-implnk{margin-top:4px}.tf-habl li{gap:8px}.tf-habl li.off>label span{color:var(--mut)}.tf-habl label span small{display:block;font-size:var(--t-s)}.tf-habq{width:72px;flex:none;min-height:40px;padding:6px 8px;text-align:center;font-size:var(--t-s)}.tf-hab .p.big[disabled]{opacity:.5}
 
 /* Budget estimé de la liste de courses */
-.tf-bud summary small { display: block; color: var(--mut); font-size: var(--t-s); font-weight: 400; margin-top: 2px; }
+.tf-bud summary small, .tf-dep summary small { display: block; color: var(--mut); font-size: var(--t-s); font-weight: 400; margin-top: 2px; }
 .tf-budl { list-style: none; margin: 10px 0 0; padding: 0; }
 .tf-budl li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); font-size: var(--t-s); }
 .tf-budl li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1637,3 +1637,7 @@ nav,nav *{touch-action:none}
 .tf-wsel button.on small{color:var(--mut);opacity:1}
 .tf-wsel .tf-wn{position:absolute;top:-7px;right:2px;border:2px solid var(--bg,#f3f1ea);box-sizing:content-box;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:10px;background:var(--g,#1F5C47);color:#fff}
 .tf-wsel button.on .tf-wn{background:var(--g,#1F5C47);color:#fff}
+
+/* Pastille du nombre de plats : dans la ligne du titre, jamais coupée */
+.tf-wsel .tf-wn,.tf-wsel button.on .tf-wn{position:static;display:inline-grid;place-items:center;vertical-align:middle;margin:0 0 0 5px;border:0;box-sizing:border-box;min-width:17px;height:17px;padding:0 5px;border-radius:9px;font-size:10px;line-height:1;background:var(--g,#1F5C47);color:#fff}
+.tf-depf{gap:8px;margin-top:10px}.tf-depf input{flex:1;min-width:0}
