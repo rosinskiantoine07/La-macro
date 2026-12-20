@@ -667,6 +667,8 @@ const regimeOk = (t, d) => t === 'vegan' ? d.perso || d.tags.includes('vegan') :
 const bloque = (p, d) => p.nogo.some(t => t === 'vegan' || t === 'diabete' ? !regimeOk(t, d) : t === 'halal' ? [d.nom, ...Object.keys(d.ing)].some(n => PORC.test(nrm(n))) : t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
 const refus = (d, who) => profils().filter(p => who.includes(p.id) && bloque(p, d)).map(p => p.name);
 const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some(m => touche(d, m))).map(p => p.name);
+/* Planning par défaut : tant qu'on n'a pas choisi « Meal prep » (mxorg.m = 'prep') et qu'aucune semaine de meal prep n'existe, la page Repas est le planning de la semaine. */
+const orgG = () => { const m = S().mxorg?.m; if (m) return m === 'grille'; return !Object.values(S().mxmp || {}).some(x => x && Array.isArray(x.d) && x.d.length && !x.g); };
 /* Notre planning (mxorg.m = 'grille') : chaque midi et chaque soir du lundi au dimanche reçoit un plat choisi à la main.
    mxmp.<lundi>.g = { l0: id (lundi midi), d0: id (lundi soir), … l6, d6 }. Le plat du midi peut durer 2 jours (préparé une fois). */
 const GK = [0, 1, 2, 3, 4, 5, 6].flatMap(i => ['l' + i, 'd' + i]);
@@ -674,7 +676,7 @@ const J7 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanc
 function plan(w) {
  const wk = w || weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- if (S().mxorg?.m === 'grille') { const g = {}; for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
+ if (orgG()) { const g = {}; for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
   const d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
   return { wk, m: 'grille', g, d, c: 'both', l: 'non', k: (r.k || []).filter(id => d.includes(id)), j: 'fixe', who: who.length ? who : ps.map(p => p.id) }; }
  return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' || (window.AB && !AB.can()) ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
@@ -1898,7 +1900,7 @@ function platsJour(me, meal, ds) {
 /* Plats prévus un jour donné : en planning, la semaine va du lundi au dimanche ; en meal prep, du lundi au vendredi */
 function duJour(ds) {
  const dt = new Date(ds + 'T12:00'), wd = dt.getDay(), i = (wd + 6) % 7, mon = new Date(dt); mon.setDate(mon.getDate() - i);
- if (S().mxorg?.m === 'grille') { const pl = plan(ymd(mon)); return { pl, i, mi: pl.g['l' + i] || null, so: pl.g['d' + i] || null }; }
+ if (orgG()) { const pl = plan(ymd(mon)); return { pl, i, mi: pl.g['l' + i] || null, so: pl.g['d' + i] || null }; }
  if (!(wd >= 1 && wd <= 5)) return null;
  const pl = plan(weekOf(ds)), sl = slots(pl); return { pl, i, mi: (pl.c === 'both' ? sl[i * 2] : sl[i]) || null, so: pl.c === 'both' ? sl[i * 2 + 1] || null : null };
 }
@@ -1982,7 +1984,7 @@ function remplir() {
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
  const a = b.dataset.rg, m = MM();
- if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : undefined, avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
+ if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
  else if (a === 'two') { if (GS) GS.two = b.checked; }
  else if (a === 'set' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = b.dataset.id, d = byId(id); g[k] = id; if (GS.two && k[0] === 'l' && i < 6) g['l' + (i + 1)] = id; GS = null; closePick(); setG(g, `${d?.nom || 'Plat'} : ${J7[i].toLowerCase()} ${k[0] === 'l' ? 'midi' : 'soir'}${g['l' + (i + 1)] === id && k[0] === 'l' ? ` et ${J7[i + 1].toLowerCase()} midi` : ''}`, pl.g); }
