@@ -1627,3 +1627,13 @@ nav,nav *{touch-action:none}
 /* Repas plus simple : « Changer » en lien discret, indice sous la grille */
 .tf-chg{min-height:0;padding:4px 2px;border:0;background:none;box-shadow:none;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .tf-hint{font-size:var(--t-xs,12px);margin:8px 0 0;text-align:center}
+
+/* Choix de la semaine : une seule capsule, colonnes égales, la semaine choisie ressort en blanc */
+.tf-wsel{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px;margin:0 0 12px;padding:3px;overflow:visible;background:var(--seg,#e9efe9);border-radius:16px;scroll-snap-type:none}
+.tf-wsel button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:46px;min-width:0;padding:6px 2px;border:0;border-radius:13px;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--mut);text-align:center}
+.tf-wsel button b{padding:0;font-size:var(--t-xs,12px);font-weight:700;white-space:nowrap}
+.tf-wsel button small{font-size:11px;color:var(--mut);opacity:.9;white-space:nowrap}
+.tf-wsel button.on{background:var(--card,#fff);color:var(--txt);box-shadow:0 1px 4px rgba(23,33,28,.18)}
+.tf-wsel button.on small{color:var(--mut);opacity:1}
+.tf-wsel .tf-wn{position:absolute;top:-7px;right:2px;border:2px solid var(--bg,#f3f1ea);box-sizing:content-box;margin:0;min-width:16px;height:16px;padding:0 4px;font-size:10px;background:var(--g,#1F5C47);color:#fff}
+.tf-wsel button.on .tf-wn{background:var(--g,#1F5C47);color:#fff}

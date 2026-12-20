@@ -582,7 +582,7 @@ function wkDates(wk) { const a = new Date(wk + 'T12:00'), b = new Date(a); b.set
 function weekSel(where) {
  const c = curWeek(), sel = weekKey();
  return `<div class="tf-wsel" role="group" aria-label="Choisir la semaine${where === 'courses' ? ' de la liste' : ''}" data-noelastic>${Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i), on = wk === sel, n = (S().mxmp?.[wk]?.d || []).filter(byId).length, nom = wkNom(wk);
-  return `<button data-rp="wk" data-v="${wk}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${nom}, du ${wkDates(wk)}${n ? `, ${n} plat${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}` : ''}"><b>${nom}</b><small>${wkDates(wk)}</small>${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</button>`; }).join('')}</div>`;
+  return `<button data-rp="wk" data-v="${wk}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${nom}, du ${wkDates(wk)}${n ? `, ${n} plat${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}` : ''}"><b>${i === 0 ? 'Cette sem.' : i === 1 ? 'Prochaine' : `Dans ${i} sem.`}</b><small>${wkDates(wk)}</small>${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</button>`; }).join('')}</div>`;
 }
 /* ---------- Jour et rythme des courses ----------
    mxcrs = { j: jour (0 dimanche … 6 samedi), n: 1 à 4 semaines, a: date d'un jour de courses (ymd, fixe le rythme) } — réglage du foyer.
