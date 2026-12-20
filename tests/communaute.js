@@ -1,0 +1,76 @@
+/* Outils du test de bout en bout de Toque & Forme, dans la vraie app (index.html) avec un faux serveur :
+   une semaine complète (choisir les plats → courses → plan de cuisson → journal), une séance de muscu,
+   puis tout hors ligne (rechargement sans réseau, modifications gardées et envoyées au retour du réseau).
+   Lancer : node tests/semaine.js   (Playwright + Chrome, comme tests/run.js ; openssl pour le certificat local) */
+const path = require('path'), fs = require('fs'), https = require('https'), os = require('os'), { execSync } = require('child_process');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const ROOT = path.resolve(__dirname, '..');
+const chrome = ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+
+// Serveur https local (le service worker n'est installé qu'en https)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-')), key = path.join(tmp, 'k.pem'), cert = path.join(tmp, 'c.pem');
+execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout "${key}" -out "${cert}" -days 1 -subj /CN=localhost`, { stdio: 'ignore' });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+ const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'https://x').pathname));
+ if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+ r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+
+/* Photo d’un plat, recettes partagées (publier, ajouter, signaler) et dessins de plats. Lancer : node tests/communaute.js   (captures facultatives : node tests/budget.js /dossier) */
+const OUT = process.argv[2] || '';
+let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+let DOC = { data: { mxp: { a: { name: 'Antoine', but: ['course'], sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } },
+ mxmp: { '2026-12-14': { d: ['curry', 'wok', 'bowl'], c: 'both', l: 5, who: ['a'] } } }, rev: 1 };
+const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
+const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
+const PUB = [], ADD = [], REP = [];
+async function fakeSupa(route) {
+ const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
+ const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
+ if (u.pathname.includes('/auth/v1/')) return json({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { email: 't@e.fr' }, external: {} });
+ if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
+ if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
+ if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; return json(DOC.rev); }
+ if (f === 'tf_pub_publier') { PUB.push(b); return json('11111111-1111-1111-1111-111111111111'); }
+ if (f === 'tf_pub_liste') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, mine: false, added: false }]);
+ if (f === 'tf_pub_ajouter') { ADD.push(b.p_id); return json({ ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }); }
+ if (f === 'tf_pub_signaler') { REP.push(b); return json(null); }
+ return json(null);
+}
+(async () => {
+ await new Promise(r => srv.listen(0, '127.0.0.1', r));
+ const URL0 = `https://localhost:${srv.address().port}/index.html`;
+ const b = await pw.chromium.launch({ executablePath: chrome, args: ['--ignore-certificate-errors'] });
+ const ctx = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR' });
+ await ctx.route(/supabase\.co/, fakeSupa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
+ await ctx.addInitScript(() => { localStorage.setItem('tf_sess', JSON.stringify({ at: 'x', rt: 'y', exp: Date.now() + 864e5, email: 't@e.fr' })); localStorage.setItem('tf_foyer', 'f1'); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'repas'); });
+ const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+ await p.clock.setSystemTime(new Date('2026-12-15T12:30:00'));
+ await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800);
+ check('dessins de plats : une illustration par plat, pas une icône', (await p.$$('.tf-gv svg.tf-da')).length >= 1);
+ await p.click('[data-rp=pick], [data-rp=choose], .tf-lnks button >> nth=0').catch(() => {});
+ await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400);
+ if (!(await p.$('[data-rp=new]'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Changer mes plats|Choisir mes plats/.test(x.textContent)); b?.click(); }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400); }
+ check('« Recettes des autres » proposé quand on est connecté', !!(await p.$('[data-rp=comm]')));
+ await p.click('[data-rp=comm]'); await p.waitForTimeout(500);
+ check('liste des recettes partagées avec compteur', /12 personnes l’ont ajoutée/.test(await p.textContent('#rpm')));
+ await p.click('[data-rp=crep]'); await p.click('[data-rp=crepm][data-v=spam]'); await p.waitForTimeout(400);
+ check('signalement envoyé et recette masquée', REP.length === 1 && REP[0].p_motif === 'spam' && !/Gratin de mamie/.test(await p.textContent('#rpm')));
+ await p.click('[data-rp=back]'); await p.waitForTimeout(300);
+ await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(300);
+ await p.click('[data-rp=new]'); await p.waitForTimeout(300);
+ check('créer un plat : photo facultative et case de partage', !!(await p.$('[data-rp=nphoto]')) && !!(await p.$('[data-rp=npub]')));
+ await p.fill('#rpnom', 'Mon gratin'); await p.fill('#rpis', 'pomme de terre'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+ const g = await p.$('[data-rpi=g]'); if (g) await g.fill('300');
+ const png = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+ await p.setInputFiles('#rpnph', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: png }).catch(() => {}); await p.waitForTimeout(600);
+ await p.check('[data-rp=npub]').catch(() => {});
+ await p.click('[data-rp=savenew]').catch(() => {}); await p.waitForTimeout(800);
+ const mx = Object.values(DOC.data.mxpl || {}); 
+ check('plat enregistré (photo gardée si lisible)', mx.length === 1 && mx[0].nom === 'Mon gratin', JSON.stringify(mx).slice(0, 200));
+ check('plat partagé : envoyé au serveur avec ses ingrédients', PUB.length === 1 && PUB[0].p_nom === 'Mon gratin' && Object.keys(PUB[0].p_data.ing || {}).length >= 1, JSON.stringify(PUB).slice(0, 200));
+ check('aucune erreur JS', !errs.length, errs.join(' | '));
+ await b.close(); srv.close();
+ console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
+})();
