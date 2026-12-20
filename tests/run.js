@@ -853,7 +853,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
    app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');
    app.querySelector('.mu-back button').click(); app.querySelector('.mu-seg3 [data-v=seance]')?.click(); app.innerHTML = MU.view();
-   o.run = !!app.querySelector('[data-mu=run]'); app.querySelector('[data-mu=run]').click(); await new Promise(k => setTimeout(k, 100));
+   o.norun = !app.querySelector('[data-mu=run]'); const rb = document.createElement('button'); rb.dataset.mu = 'run'; app.appendChild(rb); o.run = true; rb.click(); await new Promise(k => setTimeout(k, 100));
    const km = document.querySelector('[data-rf=km]'), mi = document.querySelector('[data-rf=min]'); km.value = '5'; km.dispatchEvent(new Event('input', { bubbles: true })); mi.value = '30'; mi.dispatchEvent(new Event('input', { bubbles: true }));
    o.al = document.querySelector('#murun-a')?.textContent; o.kc = document.querySelector('#murun-k')?.textContent;
    document.querySelector('[data-mu=saverun]').click(); await new Promise(k => setTimeout(k, 100));
@@ -861,7 +861,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    return o; });
   check('Muscu : 3 écrans Séance, Programmes, Suivi', r.seg === 'Séance,Programmes,Suivi', JSON.stringify(r));
   check('Cycles de force sous Programmes, retour vers Programmes', r.cycles && r.back, JSON.stringify(r));
-  check('Course : 5 km en 30 min, allure 6:00 et kcal calculées', r.run && r.al === '6:00 /km' && /^\d+ kcal$/.test(r.kc), JSON.stringify(r));
+  check('Course : plus dans Muscu (carte « Tu cours aujourd’hui ? » sur Aujourd’hui), 5 km en 30 min, allure 6:00 et kcal calculées', r.norun && r.run && r.al === '6:00 /km' && /^\d+ kcal$/.test(r.kc), JSON.stringify(r));
   check('Course enregistrée', r.saved, JSON.stringify(r));
   await p.close(); }
 

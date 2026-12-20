@@ -53,7 +53,8 @@ async function fakeSupa(route) {
  check('fermée par défaut', !(await p.$eval('.tf-bud', d => d.open)));
  await p.click('.tf-bud summary'); await p.waitForTimeout(200);
  check('détail par rayon', (await p.$$('.tf-budl li')).length >= 3);
- await shot('1-budget-detail');
+ await shot('1-budget-detail'); check('budget estimé visible dans la liste', /Budget estimé\s*\d+ – \d+ €/.test(await p.textContent('.tf-cbud').catch(() => '')));
+ await p.$eval('.tf-cbud', e => e.scrollIntoView({ block: 'center' })); if (OUT) await p.screenshot({ path: OUT + '/4-liste-budget.png' });
  await p.fill('#rpadd', 'café'); await p.click('[data-rp=add]'); await p.waitForTimeout(400);
  const f1 = await fourch();
  check('un article ajouté à la main augmente la fourchette', f1 && f1[1] > f0[1], `${f0} -> ${f1}`);
