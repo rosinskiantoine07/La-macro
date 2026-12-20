@@ -1436,7 +1436,7 @@ document.addEventListener('click', async e => {
  else if (a === 'npub') { if (NEW) { NEW.pub = b.checked; sheetNew(); } }
  else if (a === 'comm') openComm();
  else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
- else if (a === 'cper') { COMM.per = b.dataset.v; loadComm(); }
+ else if (a === 'cper') { const v = b.dataset.v; if (v === 'new') COMM.tri = 'new'; else { COMM.tri = 'top'; COMM.per = v; } loadComm(); }
  else if (a === 'cadd') cAdd(b.dataset.id);
  else if (a === 'crep') { COMM.rep = COMM.rep === b.dataset.id ? null : b.dataset.id; sheetComm(); }
  else if (a === 'crepm') cReport(b.dataset.id, b.dataset.v);
@@ -2046,12 +2046,10 @@ function sheetComm() {
    <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Communauté</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
-  <div class="row tf-pse"><label for="rpps2" class="mut">Mon pseudo</label><input id="rpps2" value="${esc(pseudoGet())}" maxlength="20" placeholder="Pas encore de pseudo" autocomplete="off" enterkeyhint="done"></div>
-  <div class="tf-srch">${svg(IC.search, 18)}<input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
-  ${COMM.simple ? '' : `<div class="seg" role="group" aria-label="Période">${[['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Depuis toujours']].map(([k, l]) => `<button data-rp="cper" data-v="${k}" class="${COMM.per === k ? 'on' : ''}">${l}</button>`).join('')}</div>`}
-  ${COMM.tri === 'top' && COMM.per === 'sem' && COMM.L?.[0]?.n_per > 0 ? `<p class="tf-crown">${svg(IC.leaf, 16)} Recette de la semaine : <b>${esc(COMM.L[0].nom)}</b>${COMM.L[0].auteur_nom ? ` par ${esc(COMM.L[0].auteur_nom)}` : ''}</p>` : ''}
-  <div class="seg" role="group" aria-label="Tri">${[['top', 'Classement'], ['new', 'Plus récentes']].map(([k, l]) => `<button data-rp="cq" data-v="${k}" class="${COMM.tri === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <div class="tf-srch">${svg(IC.search, 18)}<input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
+  <div class="seg tf-cseg" role="group" aria-label="Classement">${(COMM.simple ? [['tout', 'Classement'], ['new', 'Récentes']] : [['sem', 'Semaine'], ['mois', 'Mois'], ['tout', 'Total'], ['new', 'Récentes']]).map(([k, l]) => { const on = k === 'new' ? COMM.tri === 'new' : COMM.tri === 'top' && COMM.per === k; return `<button data-rp="cper" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
   ${COMM.err ? `<p class="tf-tkerr" role="alert">${COMM.err}</p>` : COMM.L === null ? '<p class="mut" role="status">Chargement…</p>' : COMM.L.length ? `<div class="tf-grid">${COMM.L.map(card).join('')}</div>` : '<p class="mut">Aucune recette partagée pour le moment. Sois le premier : crée un plat et coche « Partager cette recette ».</p>'}
+  <div class="row tf-pse"><label for="rpps2" class="mut">Mon pseudo</label><input id="rpps2" value="${esc(pseudoGet())}" maxlength="20" placeholder="Pas encore de pseudo" autocomplete="off" enterkeyhint="done"></div>
   <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">Recettes partagées par des utilisateurs : si l’une te semble choquante ou fausse, touche « Signaler » (3 signalements la masquent). Une question : toqueforme@gmail.com.</p>`;
 }
 document.addEventListener('change', e => { if (e.target.id === 'rpps2') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); } });

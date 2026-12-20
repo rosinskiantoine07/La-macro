@@ -61,8 +61,8 @@ async function fakeSupa(route) {
  if (!(await p.$('[data-rp=new]'))) { await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find(x => /Changer mes plats|Choisir mes plats/.test(x.textContent)); b?.click(); }); await p.waitForTimeout(400); await p.evaluate(() => document.querySelector('[data-rp=addplat]')?.click()); await p.waitForTimeout(400); }
  check('« Recettes des autres » proposé quand on est connecté', !!(await p.$('[data-rp=comm]')));
  await p.click('#rpm [data-rp=comm]'); await p.waitForTimeout(500);
- check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')) && /Recette de la semaine/.test(await p.textContent('#rpm')));
- await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('filtre par période', !!(await p.$('[data-rp=cper][data-v=tout].on')));
+ check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')));
+ await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('un seul sélecteur : semaine, mois, total, récentes', !!(await p.$('[data-rp=cper][data-v=tout].on')) && (await p.$$('#rpm .seg')).length === 1);
  check('carte Communauté sur l’écran Repas', (await p.$$('.tf-commb')).length === 1);
  await p.click('[data-rp=crep]'); await p.click('[data-rp=crepm][data-v=spam]'); await p.waitForTimeout(400);
  check('signalement envoyé et recette masquée', REP.length === 1 && REP[0].p_motif === 'spam' && !/Gratin de mamie/.test(await p.textContent('#rpm')));
