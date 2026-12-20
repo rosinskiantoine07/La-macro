@@ -1435,6 +1435,11 @@ document.addEventListener('click', async e => {
  else if (a === 'nphotox') { if (NEW) { NEW.ph = ''; sheetNew(); } }
  else if (a === 'npub') { if (NEW) { NEW.pub = b.checked; sheetNew(); } }
  else if (a === 'comm') openComm();
+ else if (a === 'pfedit') pfEdit();
+ else if (a === 'pfview') pfView(b.dataset.u);
+ else if (a === 'pfsave') pfSave();
+ else if (a === 'pfrep') pfReport();
+ else if (a === 'pfback') { PF = null; sheetComm(); }
  else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
  else if (a === 'cper') { const v = b.dataset.v; if (v === 'new') COMM.tri = 'new'; else { COMM.tri = 'top'; COMM.per = v; } loadComm(); }
  else if (a === 'cadd') cAdd(b.dataset.id);
@@ -2033,8 +2038,11 @@ async function pubAfter(id, N) {
 let COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null };
 function openComm() { if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null }; sheetComm(); loadComm(); }
 async function loadComm() {
- COMM.L = null; COMM.err = ''; sheetComm();
- try { try { COMM.L = await pubRpc('tf_pub_liste2', { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 }) || []; } catch (e2) { COMM.L = (await pubRpc('tf_pub_liste', { p_q: COMM.q, p_tri: COMM.tri, p_lim: 30 }) || []).map(c => ({ ...c, n_per: c.n_ajouts })); COMM.simple = true; } } catch (er) { COMM.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ COMM.L = null; COMM.err = ''; COMM.prec = null; sheetComm();
+ const arg = { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 };
+ try { try { COMM.L = await pubRpc('tf_pub_liste3', arg) || []; COMM.simple = false; if (COMM.per === 'sem' && !COMM.q) COMM.prec = (await pubRpc('tf_pub_liste3', { ...arg, p_periode: 'prec', p_tri: 'top', p_lim: 1 }).catch(() => []))?.[0] || null; }
+  catch (e1) { try { COMM.L = await pubRpc('tf_pub_liste2', { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 }) || []; } catch (e2) { COMM.L = (await pubRpc('tf_pub_liste', { p_q: COMM.q, p_tri: COMM.tri, p_lim: 30 }) || []).map(c => ({ ...c, n_per: c.n_ajouts })); COMM.simple = true; } } }
+ catch (er) { COMM.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
  sheetComm();
 }
 function regNut(x) { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x.nut[n])) ING[n] = x.nut[n]; for (const n in x.mac || {}) if (!EXT[n] && ING[n] && Array.isArray(x.mac[n])) EXT[n] = [n, ING[n][0], ING[n][1], ...x.mac[n]]; }
@@ -2042,15 +2050,15 @@ function sheetComm() {
  const s = $('#rpm .sheet'); if (!s) return;
  const card = (c, i) => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
   const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
-  return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
+  return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${c.auteur ? `<button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(c.auteur_nom)}</button>` : esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
    <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Communauté</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
     <div class="tf-srch">${svg(IC.search, 18)}<input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
-  <div class="seg tf-cseg" role="group" aria-label="Classement">${(COMM.simple ? [['tout', 'Classement'], ['new', 'Récentes']] : [['sem', 'Semaine'], ['mois', 'Mois'], ['tout', 'Total'], ['new', 'Récentes']]).map(([k, l]) => { const on = k === 'new' ? COMM.tri === 'new' : COMM.tri === 'top' && COMM.per === k; return `<button data-rp="cper" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
-  ${COMM.tri === 'top' && COMM.L?.[0]?.n_per > 0 && window.MASC ? `<div class="tf-podt"><span class="tf-podm" aria-hidden="true">${window.MASC.pose('toqui', 'victoire', { acc: 'toquedor' }, 84)}</span><p><b>${{ sem: 'Top de la semaine', mois: 'Top du mois', tout: 'Top de tous les temps' }[COMM.per] || 'Top'}</b><br><span class="mut">Bravo à ${esc(COMM.L[0].auteur_nom || 'l’auteur')} pour « ${esc(COMM.L[0].nom)} »</span></p></div>` : ''}
+  <div class="seg tf-cseg" role="group" aria-label="Classement">${(COMM.simple ? [['tout', 'Classement'], ['new', 'Récentes']] : [['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Total'], ['new', 'Récentes']]).map(([k, l]) => { const on = k === 'new' ? COMM.tri === 'new' : COMM.tri === 'top' && COMM.per === k; return `<button data-rp="cper" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
+  ${COMM.tri === 'top' && window.MASC && (COMM.L?.[0]?.n_per > 0 || (COMM.per === 'sem' && COMM.prec?.n_per > 0)) ? (() => { const w = COMM.L?.[0]?.n_per > 0 ? COMM.L[0] : COMM.prec, lab = w === COMM.prec && COMM.per === 'sem' && !(COMM.L?.[0]?.n_per > 0) ? 'Gagnant de la semaine dernière' : { sem: 'En tête cette semaine', mois: 'Top du mois', tout: 'Top de tous les temps' }[COMM.per] || 'Top'; return `<div class="tf-podt"><span class="tf-podm" aria-hidden="true">${window.MASC.pose('toqui', 'victoire', { acc: 'toquedor' }, 84)}</span><p><b>${lab}</b><br><span class="mut">Bravo à ${esc(w.auteur_nom || 'l’auteur')} pour « ${esc(w.nom)} »</span></p></div>`; })() : ''}
   ${COMM.err ? `<p class="tf-tkerr" role="alert">${COMM.err}</p>` : COMM.L === null ? '<p class="mut" role="status">Chargement…</p>' : COMM.L.length ? `<div class="tf-grid">${COMM.L.map(card).join('')}</div>` : '<p class="mut">Aucune recette partagée pour le moment. Sois le premier : crée un plat et coche « Partager cette recette ».</p>'}
-  <div class="row tf-pse"><label for="rpps2" class="mut">Mon pseudo</label><input id="rpps2" value="${esc(pseudoGet())}" maxlength="20" placeholder="Pas encore de pseudo" autocomplete="off" enterkeyhint="done"></div>
+  <button class="tf-implnk" data-rp="pfedit">Mon profil public (pseudo, bio, réseaux)</button>
   <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">Recettes partagées par des utilisateurs : si l’une te semble choquante ou fausse, touche « Signaler » (3 signalements la masquent). Une question : toqueforme@gmail.com.</p>`;
 }
 document.addEventListener('change', e => { if (e.target.id === 'rpps2') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); } });
@@ -2058,13 +2066,52 @@ document.addEventListener('input', e => { if (e.target.id !== 'rpq') return; QS 
 document.addEventListener('keydown', e => { if (e.target.id === 'rpps2' && e.key === 'Enter') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); }
  if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
 async function cAdd(id) {
- try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id), nid = Date.now().toString(36);
+ try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id), nid = Date.now().toString(36);
   MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
-  if (c) { c.added = true; c.n_ajouts++; } sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
+  if (c) { c.added = true; c.n_ajouts++; } if (PF?.mode === 'view') sheetProf(); else sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
  catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
 }
 async function cReport(id, motif) { try { await pubRpc('tf_pub_signaler', { p_id: id, p_motif: motif }); COMM.rep = null; COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Merci, c’est signalé'); } catch (er) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
 async function cRetire(id) { try { await pubRpc('tf_pub_retirer', { p_id: id }); COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Ta recette n’est plus publique'); } catch (er) { MM()?.toast?.('Impossible pour le moment'); } }
+
+/* ---------- Profil public : pseudo, petite bio, identifiants de réseaux (les liens sont construits ici, jamais saisis) ---------- */
+const NETS = [['instagram', 'Instagram', h => `https://www.instagram.com/${h}/`], ['tiktok', 'TikTok', h => `https://www.tiktok.com/@${h}`], ['youtube', 'YouTube', h => `https://www.youtube.com/@${h}`]];
+let PF = null;
+async function pfEdit() {
+ let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) {}
+ PF = { mode: 'edit', pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
+}
+async function pfView(u) {
+ PF = { mode: 'view', load: true }; sheetProf();
+ try { PF = { mode: 'view', u, ...(await pubRpc('tf_prof_get', { p_user: u }) || { vide: true }) }; } catch (e) { PF = { mode: 'view', vide: true }; }
+ sheetProf();
+}
+function sheetProf() {
+ const s = $('#rpm .sheet'); if (!s || !PF) return;
+ const top = t => `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="pfback" aria-label="Retour à la Communauté">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">${t}</h3></div></div>`;
+ if (PF.mode === 'edit') { s.innerHTML = top('Mon profil public') + `<p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Visible par les autres avec tes recettes partagées. Ton prénom reste privé.</p>
+  <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
+  <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
+  ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
+  ${PF.err ? `<p class="tf-tkerr" role="alert">${esc(PF.err)}</p>` : ''}
+  <button class="p big" data-rp="pfsave" style="margin-top:14px">Enregistrer</button>`; return; }
+ if (PF.load) { s.innerHTML = top('Profil') + '<p class="mut" role="status">Chargement…</p>'; return; }
+ if (PF.vide) { s.innerHTML = top('Profil') + '<p class="mut">Ce profil n’est pas disponible.</p>'; return; }
+ const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-chip" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
+ s.innerHTML = top(esc(PF.pseudo)) + `${PF.bio ? `<p style="margin:6px 0">${esc(PF.bio)}</p>` : ''}${liens ? `<div class="chips" style="margin:6px 0">${liens}</div>` : ''}
+  <p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">${(PF.recettes || []).length} recette${(PF.recettes || []).length > 1 ? 's' : ''} partagée${(PF.recettes || []).length > 1 ? 's' : ''} · ${PF.total} ajout${PF.total > 1 ? 's' : ''} en tout</p>
+  <div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+   return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('')}</div>
+  ${PF.mine ? `<button class="tf-implnk" data-rp="pfedit">Modifier mon profil</button>` : `<button class="tf-implnk" data-rp="pfrep">Signaler ce profil</button>`}`;
+}
+document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
+async function pfSave() {
+ const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
+ const r = {}; for (const [k] of NETS) { const v = (PF.r[k] || '').replace(/^@/, '').trim(); if (v) r[k] = v; }
+ try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); PF = null; sheetComm(); loadComm(); }
+ catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
+}
+async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
 
 /* Visuel d'un plat sans photo : couleur et dessin selon ce qu'il contient */
 const VIZ = {
