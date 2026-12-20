@@ -1480,3 +1480,4 @@ html.th-dark .tf-gv{background:linear-gradient(140deg,var(--a),var(--b))}
 .tf-focus small,.tf-focus p{color:rgba(255,255,255,.8)!important}.tf-focus h3{color:#fff}
 .tf-focus .big{background:rgba(255,255,255,.92)!important;color:#1F5C47!important;border:0;box-shadow:0 6px 18px rgba(0,0,0,.18),inset 0 1px 0 #fff}
 @media (prefers-reduced-motion:reduce){.tf-focus::before{animation:none}}
+.tf-hplus{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:0 12px;border-radius:999px;border:0;font:700 13px var(--fd,inherit);color:#fff;background:linear-gradient(135deg,#2f8f5b,#1f6f4a);box-shadow:0 2px 8px rgba(31,111,74,.35);cursor:pointer}
