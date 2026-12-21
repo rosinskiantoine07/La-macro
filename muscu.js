@@ -202,7 +202,7 @@ const PROGS_HOME = {
 const EQ = { salle: 'en salle', H: 'maison · haltères + élastique', P: 'maison · sans matériel' };
 const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] = (home && g === 'h' ? PROGS_HOME : PROGS)[g][n], src = home ? HOME[eq] : DAYS;
  return { name: `${nm} · ${n} séances/sem.${home ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g, n, eq, days: k.map(x => structuredClone(src[x])) }; };
-let PK = { g: 'h', n: 3, eq: 'salle', open: false };
+let PK = { g: 'h', n: 3, eq: 'salle', open: false, sid: null, more: false, intense: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
 function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
@@ -478,7 +478,7 @@ const ALT = [
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
 
 // Objectif : ajuste reps et repos du programme
-const GOALS = { muscle: 'Prendre du muscle', force: 'Devenir plus fort', gras: 'Perdre du gras', perte: 'Perdre du poids', tonif: 'Me tonifier', cardio: 'Cardio + renfo', course: 'Courir mieux' };
+const GOALS = { muscle: 'Prendre du muscle', force: 'Devenir plus fort', perte: 'Perdre du poids', tonif: 'Me tonifier', cardio: 'Cardio + renfo', course: 'Courir mieux' };
 /* Renfo coureur : 2 ou 3 séances courtes, jambes sur une jambe, fessiers, mollets, gainage (moins de blessures, foulée plus efficace).
    Les courses elles-mêmes arrivent d'Apple Santé ou de Strava et relèvent l'objectif kcal des jours de sortie. */
 const RUN = {
@@ -534,32 +534,38 @@ const CARDIO = {
   dy('Cardio doux + dos', C('Vélo ou rameur', 1, 1200, 60), X('Superman', 3, 12, 15, 0, 45), X('Y-T-W au sol', 3, 8, 12, 0, 45), C('Gainage', 3, 30, 45))] }
 };
 
-/* Perdre du gras : semaine qui mélange muscu et cardio. Les séances de cardio disent la machine, le réglage et le ressenti.
-   fm = formats qui tournent à chaque fois que tu refais la séance (version A, B, C, D) : machine et durée changent, pour ne pas s'ennuyer. */
+/* Programmes simples : la liste courte de la page Programmes.
+   plus: true = réservé à Forme+ (tant que les verrous d'abonnement sont éteints, tout reste gratuit). C'est le seul endroit à changer. */
 const CF = (ex, s, sec, r, kn) => ({ ex, s, lo: sec, hi: sec, r, u: 's', ...(kn ? { kn } : {}) });
-const INT = (fm) => ({ ...fm[0], fm });
-const MX_INT = INT([CF('Elliptique', 10, 30, 30, '30 s vite · 30 s lent'), CF('Escalier (stairmaster)', 8, 45, 45, '45 s vite · 45 s lent'), CF('Vélo', 8, 60, 60, '1 min vite · 1 min lent'), CF('Tapis en marche inclinée', 6, 90, 60, '90 s pente forte · 1 min lent')]);
-const MX_INT2 = INT([CF('Escalier (stairmaster)', 8, 45, 45, '45 s vite · 45 s lent'), CF('Rameur', 8, 40, 40, '40 s vite · 40 s lent'), CF('Elliptique', 10, 30, 30, '30 s vite · 30 s lent'), CF('Vélo', 8, 60, 60, '1 min vite · 1 min lent')]);
-const MX_EASY = INT([CF('Tapis en marche inclinée', 1, 2400, 60, '40 min, tu peux parler'), CF('Elliptique', 1, 2400, 60, '40 min, tu peux parler'), CF('Vélo', 1, 2700, 60, '45 min, tu peux parler'), CF('Escalier (stairmaster)', 1, 1800, 60, '30 min, allure tranquille')]);
+const EASY = min => { const f = ex => CF(ex, 1, min * 60, 60, `${min} min, tu peux parler`); return { ...f('Tapis en marche inclinée'), fm: [f('Tapis en marche inclinée'), f('Elliptique'), f('Tapis en marche inclinée'), f('Vélo')] }; };
+const OUT = min => CF('Marche rapide ou course', 1, min * 60, 60, `${min} min, tu peux parler`);
+const INTV = fm => ({ ...fm[0], fm });
+const MX_INT = INTV([CF('Elliptique', 10, 30, 30, '30 s vite · 30 s lent'), CF('Escalier (stairmaster)', 8, 45, 45, '45 s vite · 45 s lent'), CF('Vélo', 8, 60, 60, '1 min vite · 1 min lent'), CF('Tapis en marche inclinée', 6, 90, 60, '90 s pente forte · 1 min lent')]);
 const MX_WARM = CF('Vélo', 1, 300, 60, '5 min facile');
-const MX_FIN = INT([CF('Tapis en marche inclinée', 1, 600, 60, '10 min facile'), CF('Elliptique', 1, 600, 60, '10 min facile'), CF('Vélo', 1, 600, 60, '10 min facile'), CF('Rameur', 1, 600, 60, '10 min facile')]);
-const MX_HAUT = (n) => dy(n, X('Développé couché', 3, 8, 12, 2.5, 90), X('Tirage vertical', 3, 10, 12, 2.5, 75), X('Développé militaire haltères', 3, 8, 12, 2, 75), X('Rowing haltère', 3, 10, 12, 2, 60), X('Gainage', 3, 30, 60, 0, 45, 's'), { ...MX_FIN });
-const MX_BAS = (n) => dy(n, X('Squat', 3, 8, 12, 2.5, 90), X('Soulevé de terre roumain', 3, 8, 12, 2.5, 90), X('Hip thrust', 3, 10, 12, 5, 90), X('Mollets une jambe', 3, 12, 15, 0, 45), X('Gainage latéral', 3, 20, 45, 0, 45, 's'));
-const MX_TOUT = (n) => dy(n, X('Squat', 3, 8, 12, 2.5, 90), X('Développé couché', 3, 8, 12, 2.5, 90), X('Tirage vertical', 3, 10, 12, 2.5, 75), X('Fentes marchées', 3, 10, 12, 0, 60), X('Gainage', 3, 30, 60, 0, 45, 's'));
-const MX_DUR = 'Règle simple : 2 à 3 séances de muscu, 1 ou 2 séances de cardio intense, le reste en cardio facile (tu peux parler). Jamais de cardio intense la veille des jambes.';
-const MIXTE = {
- m3: { n: 'Mixte 3 jours', lvl: 'Débutant', per: 3, txt: 'Muscu corps entier, intervalles, muscu corps entier. ' + MX_DUR, days: [
-  MX_TOUT('Lundi · muscu corps entier'), dy('Mercredi · intervalles', MX_WARM, { ...MX_INT }), MX_TOUT('Vendredi · muscu corps entier')] },
- m4: { n: 'Mixte 4 jours', lvl: 'Tous niveaux', per: 4, txt: 'Muscu haut, intervalles, muscu bas, cardio facile. ' + MX_DUR, days: [
-  MX_HAUT('Lundi · muscu haut du corps'), dy('Mardi · intervalles', MX_WARM, { ...MX_INT }), MX_BAS('Jeudi · muscu bas du corps'), dy('Samedi · cardio facile', { ...MX_EASY }, X('Gainage', 3, 30, 45, 0, 45, 's'))] },
- m5: { n: 'Mixte 5 jours', lvl: 'Intermédiaire', per: 5, txt: 'Quatre séances plus un circuit brûle-graisses. ' + MX_DUR, days: [
-  MX_HAUT('Lundi · muscu haut du corps'), dy('Mardi · intervalles', MX_WARM, { ...MX_INT }), MX_BAS('Mercredi · muscu bas du corps'), dy('Jeudi · cardio facile', { ...MX_EASY }, X('Gainage', 3, 30, 45, 0, 45, 's')), structuredClone(CARDIO.brule.days[0])] },
- mm: { n: 'Mixte à la maison', eq: 'P', lvl: 'Sans machine', per: 4, txt: 'Marche, course ou vélo dehors, plus du poids du corps. ' + MX_DUR, days: [
-  structuredClone(CARDIO.maison.days[0]), dy('Intervalles dehors', CF('Marche rapide ou course', 1, 300, 60, '5 min facile'), CF('Course à pied', 10, 30, 30, '30 s vite · 30 s lent')), structuredClone(CARDIO.maison.days[1]), dy('Cardio facile dehors', CF('Marche rapide ou course', 1, 2700, 60, '45 min, tu peux parler'), X('Gainage', 3, 30, 45, 0, 45, 's'))] }
+const CORPS_HOME = {
+ H: [dy('Corps entier A', Y('Squat gobelet', 3, 8, 12, 2, 90), Y('Pompes', 3, 8, 15, 0, 90), Y('Rowing haltère', 3, 8, 12, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Corps entier B', Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Curl biceps haltères', 2, 10, 12, 1))],
+ P: [dy('Corps entier A', Y('Squat', 3, 15, 25, 0, 60), Y('Pompes', 3, 8, 20, 0, 90), Y('Rowing inversé sous une table', 3, 6, 15, 0, 90), Y('Fentes arrière', 3, 10, 15), Y('Gainage', 3, 30, 60, 0, 45, 's')),
+  dy('Corps entier B', Y('Pont fessier une jambe', 3, 10, 15), Y('Pompes piquées (pike)', 3, 6, 12), Y('Superman', 3, 12, 20, 0, 45), Y('Fentes latérales', 3, 10, 15), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'))]
 };
-const special = (goal, key) => { const L = goal === 'force' ? FORCE : goal === 'gras' ? MIXTE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
+const corpsDays = eq => { const [A, B] = eq === 'salle' ? [DAYS.fullA, DAYS.fullB] : CORPS_HOME[eq]; return [A, B, A]; };
+const SIMPLE = {
+ corps3: { n: 'Corps entier', per: 3, tag: 'Débutant', plus: false, sub: 'Chaque muscle 3 fois par semaine', txt: 'Trois séances par semaine, avec un jour de repos entre chaque. Chaque muscle est travaillé à chaque fois : idéal pour bien apprendre les gestes.', days: (eq) => corpsDays(eq) },
+ hautbas: { n: 'Haut / Bas', per: 4, tag: 'Le plus efficace', plus: true, sub: 'Chaque muscle 2 fois par semaine', txt: 'Haut du corps, bas du corps, deux fois dans la semaine. Les séances restent courtes et chaque muscle a le temps de récupérer.', days: (eq) => build('h', 4, eq).days },
+ muscle5: { n: 'Par muscle', per: 5, tag: 'Salle', plus: true, eqs: ['salle'], sub: 'Pecs + épaules, dos, marche, jambes, bras', txt: 'Un ou deux muscles par séance, avec une marche inclinée facile au milieu.', limit: 'Chaque muscle n’est travaillé qu’une fois par semaine : ça fonctionne aussi, à condition de faire assez de séries dans la séance (ici 10 à 12 pour chaque gros muscle). Haut / Bas reste conseillé : séances plus courtes, plus faciles à bien faire.',
+  days: () => [dy('Pecs + épaules', 'bench', 'inclDb', set2('ohpDb', 4, 8, 12), 'lat', 'fly'), dy('Dos + biceps', 'pull', 'rowC', 'rowDb', 'face', 'curl'), dy('Marche inclinée · 40 min', EASY(40)),
+   dy('Jambes + fessiers', 'squat', 'rdl', 'press', 'lcurl', 'calf'), dy('Bras + abdos', 'curl', 'ham', 'tri', 'crunch', 'plank')] },
+ gras: { n: 'Perdre du gras', per: 6, tag: 'Marche', plus: false, intense: true, sub: '3 séances de muscu et 3 marches inclinées', txt: 'Trois séances de muscu pour garder ta masse musculaire, et trois marches inclinées faciles (tu peux parler) pour dépenser des calories. Pas d’intervalles, sauf si tu choisis « Plus intense ». Les jours, la machine change (tapis, elliptique, vélo).',
+  days: (eq, intense) => { const [A, B] = corpsDays(eq), w = (n, m) => dy(n, eq === 'salle' ? EASY(m) : OUT(m)), iv = dy('Intervalles', ...(eq === 'salle' ? [MX_WARM, { ...MX_INT }] : [CF('Marche rapide ou course', 1, 300, 60, '5 min facile'), CF('Course à pied', 10, 30, 30, '30 s vite · 30 s lent')]));
+   return [A, intense ? iv : w('Marche inclinée · 40 min', 40), B, w('Marche inclinée · 45 min', 45), A, w('Marche longue · 50 min', 50)]; } },
+ fess: { n: 'Fessiers + haut du corps', per: 3, tag: '', plus: true, sub: 'Priorité fessiers et jambes', txt: 'Fessiers et cuisses en alternance, avec une séance de haut du corps.', days: (eq) => build('f', 3, eq).days }
+};
+const SORDER = ['corps3', 'hautbas', 'muscle5', 'gras', 'fess'];
+const simpleProg = (id, eq, intense) => { const P = SIMPLE[id], e = (P.eqs || ['salle', 'H', 'P']).includes(eq) ? eq : 'salle', days = P.days(e, intense).map(d => structuredClone(d));
+ return spreadDups({ name: `${P.n} · ${P.per} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: 'h', n: P.per, eq: e, goal: 'simple', sid: id, days }); };
+const special = (goal, key) => { const L = goal === 'force' ? FORCE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
  return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: P.eq || 'salle', goal, pk: k, days: structuredClone(P.days) }; };
-const makeProg = (g, n, eq, goal) => spreadDups(goal === 'course' ? runProg(eq, n) : goal === 'force' || goal === 'cardio' || goal === 'gras' ? special(goal, PK.sp?.[goal]) : withGoal(build(g, n, eq), goal || 'muscle'));
+const makeProg = (g, n, eq, goal) => spreadDups(goal === 'course' ? runProg(eq, n) : goal === 'force' || goal === 'cardio' ? special(goal, PK.sp?.[goal]) : withGoal(build(g, n, eq), goal || 'muscle'));
 function withGoal(pr, goal) {
  if (goal === 'perte') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo += 2; x.hi += 3; } x.r = Math.max(30, Math.round(x.r * 0.6 / 15) * 15); }));
  if (goal === 'tonif') pr.days.forEach(dd => dd.ex.forEach(x => { if (x.u !== 's') { x.lo = Math.max(x.lo, 10); x.hi = Math.max(x.hi, 15); } x.r = Math.min(x.r, 75); }));
@@ -644,20 +650,38 @@ function vRoutine(r) {
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button>${r.days.length > 1 ? '<button class="s" data-mu="rdelday">Retirer cette séance du programme</button>' : ''}<button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
 </div>`;
 }
+/* Page Programmes : une liste courte de programmes simples ; les autres sont rangés dans « Plus de programmes » */
+const SEQ = { salle: 'Salle', H: 'Haltères', P: 'Sans matériel' };
+function vSimple(has) {
+ const CH = ico('<path d="m9 6 6 6-6 6"/>', 16), back = (v, l, t) => `<div class="mu-back"><button data-mu="${v}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${l}</button><b>${t}</b></div>`;
+ if (PK.sid && SIMPLE[PK.sid]) {
+  const P = SIMPLE[PK.sid], eqs = P.eqs || ['salle', 'H', 'P'], eq = eqs.includes(PK.eq) ? PK.eq : eqs[0], pr = simpleProg(PK.sid, eq, PK.intense);
+  return back('sback', 'Programmes', P.n) + `<div class="card"><h4 class="mu-h4" style="margin-top:0">${esc(pr.name)}</h4><p class="mut" style="margin:4px 0 10px">${esc(P.txt)}</p>
+  ${eqs.length > 1 ? `<p class="mu-lab">Où ?</p><div class="seg mu-eq">${eqs.map(k => `<button data-mu="pkeq" data-v="${k}" class="${eq === k ? 'on' : ''}">${SEQ[k]}</button>`).join('')}</div>` : ''}
+  ${P.intense ? `<p class="mu-lab">Cardio</p><div class="seg mu-eq"><button data-mu="sint" data-v="0" class="${PK.intense ? '' : 'on'}">Facile</button><button data-mu="sint" data-v="1" class="${PK.intense ? 'on' : ''}">Plus intense</button></div>` : ''}
+  <p class="mu-lab">Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
+  <div class="mu-pds" style="margin-top:12px">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
+  ${P.limit ? `<p class="mut" style="font-size:var(--t-s);margin:10px 0 0"><b>À savoir :</b> ${esc(P.limit)}</p>` : ''}
+  <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les séances s’enchaînent dans l’ordre, au rythme que tu choisis.</p>
+  <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>`;
+ }
+ if (PK.more) { PK.open = true; return back('sback', 'Programmes', 'Plus de programmes') + vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${CH}</button></div>`; }
+ return `<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
+}
 function vPicker(has) {
- const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio' || PK.goal === 'gras', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
+ const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
  if (has && !PK.open) return `<div class="card"><div class="mx-mh"><h3>Programmes prêts</h3></div><p class="mut" style="margin:4px 0 10px">Force, cardio + renfo, poussée-tirage-jambes, haut et bas du corps, corps entier, fessiers + haut du corps : à suivre ou à partager.</p><button class="big" data-mu="pkopen">Voir les programmes</button></div>`;
  return `<div class="card"><div class="mx-mh"><h3>${has ? 'Programmes prêts' : 'Commencer en 1 minute'}</h3></div>
  <p class="mut" style="margin:4px 0 6px">5 questions, et ton programme est prêt.</p>
  <p class="mu-lab">1. Ton objectif</p><div class="seg mu-eq mu-goals">${Object.entries(GOALS).map(([k, l]) => `<button data-mu="pkgoal" data-v="${k}" class="${(PK.goal || 'muscle') === k ? 'on' : ''}">${l}</button>`).join('')}</div>
- ${spc ? `<p class="mu-lab">2. Ton programme</p><div class="mu-tpl">${Object.entries(PK.goal === 'force' ? FORCE : PK.goal === 'gras' ? MIXTE : CARDIO).map(([k, P]) => `<button data-mu="pksp" data-v="${k}" class="${pr.pk === k ? 'on' : ''}" aria-pressed="${pr.pk === k}"><b>${esc(P.n)}</b><span class="mu-tags">${P.lvl ? `<i>${esc(P.lvl)}</i>` : ''}<i>${P.per} séances/sem.</i></span><span>${esc(P.txt)}</span><em class="mu-ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></em></button>`).join('')}</div>` : ''}
+ ${spc ? `<p class="mu-lab">2. Ton programme</p><div class="mu-tpl">${Object.entries(PK.goal === 'force' ? FORCE : CARDIO).map(([k, P]) => `<button data-mu="pksp" data-v="${k}" class="${pr.pk === k ? 'on' : ''}" aria-pressed="${pr.pk === k}"><b>${esc(P.n)}</b><span class="mu-tags">${P.lvl ? `<i>${esc(P.lvl)}</i>` : ''}<i>${P.per} séances/sem.</i></span><span>${esc(P.txt)}</span><em class="mu-ck" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></em></button>`).join('')}</div>` : ''}
  ${run || spc ? '' : `<p class="mu-lab">2. Ton programme</p>`}<div class="seg" ${run || spc ? 'style="display:none"' : ''}><button data-mu="pkg" data-v="h" class="${g === 'h' ? 'on' : ''}">Corps complet</button><button data-mu="pkg" data-v="f" class="${g === 'f' ? 'on' : ''}">Priorité fessiers et jambes</button></div>
  <p class="mu-lab" ${spc ? 'style="display:none"' : ''}>3. Où ?</p><div class="seg mu-eq" ${spc ? 'style="display:none"' : ''}>${Object.entries({ salle: 'Salle', H: 'Haltères', P: 'Sans matériel' }).map(([k, l]) => `<button data-mu="pkeq" data-v="${k}" class="${PK.eq === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <p class="mu-lab" ${spc ? 'style="display:none"' : ''}>4. Séances par semaine</p><div class="seg" ${spc ? 'style="display:none"' : ''}>${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
  <div class="mu-pds">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(dd.n)}</b><small>${dd.ex.length} exercices</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
- <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'gras' ? 'Chaque fois que tu refais une séance de cardio, la machine et le rythme changent (version A, B, C, D). Les séances en secondes se font au chrono.' : PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Poussée, tirage, jambes : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
+ <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Poussée, tirage, jambes : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer la séance 1</button></div></div>`;
 }
 function rValidate() {
@@ -950,15 +974,15 @@ function view() {
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
  const co = window.CO?.carte?.() || '', has = !!(r || ps.length || co), tab = MV || (LIB() ? 'libre' : 'seance');
- const TL = { libre: 'Séance libre', cycles: 'Cycles de force' }, GRP = { seance: 'seance', libre: 'seance', progs: 'progs', cycles: 'progs', suivi: 'suivi' }, g = GRP[tab] || 'seance';
- const bar = TL[tab] ? `<div class="mu-back"><button data-mu="mv" data-v="${g}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${g === 'progs' ? 'Programmes' : 'Muscu'}</button><b>${TL[tab]}</b></div>` : `<div class="seg mu-seg3" role="group" aria-label="Muscu">${[['seance', 'Séance'], ['progs', 'Programmes'], ['suivi', 'Suivi']].map(([k, l]) => `<button data-mu="mv" data-v="${k}" class="${g === k ? 'on' : ''}" aria-pressed="${g === k}">${l}</button>`).join('')}</div>`;
- const pages = `<div class="mu-pages"><button data-mu="mv" data-v="libre"><span class="grow"><b>Séance libre</b><small>Sans programme, tu choisis tes exercices</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>`;
+ const TL = { libre: 'Mes séances', progs: 'Mon programme', suivi: 'Mes progrès', cycles: 'Cycles de force' }, g = tab === 'cycles' ? 'progs' : 'seance';
+ const bar = tab === 'progs' && (PK.sid || PK.more) ? '' : TL[tab] ? `<div class="mu-back"><button data-mu="mv" data-v="${g}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${g === 'progs' ? 'Programmes' : 'Muscu'}</button><b>${TL[tab]}</b></div>` : '';
+ const pages = `<div class="mu-pages"><button data-mu="mv" data-v="libre"><span class="grow"><b>Mes séances</b><small>Historique, refaire une séance, créer la mienne</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><button data-mu="mmopen"><span class="grow"><b>Séance par muscle</b><small>Choisis 1 ou 2 muscles</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><button data-mu="mv" data-v="progs"><span class="grow"><b>${has ? 'Changer de programme' : 'Choisir un programme'}</b><small>Des programmes simples, jour par jour</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><button data-mu="mv" data-v="suivi"><span class="grow"><b>Mes progrès</b><small>Records, courbes, historique</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><button data-co="joinopen"><span class="grow"><b>Suivi par un coach</b><small>J’ai un code coach</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="mmopen">Séance par muscle</button><button data-mu="etir">Étirements</button>${window.CO?.liens?.() || ''}</div>`;
- if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>5 questions, 1 minute.</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + pages + liens;
+ const liens = `<div class="tf-lnks"><button data-mu="log">${ico(I.plus, 16)} Noter une perf</button><button data-mu="vid">${ico(I.plus, 16)} Noter un cours ou une activité</button><button data-mu="etir">Étirements</button><button data-co="open">Mode coach</button></div>`;
+ if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>Un programme simple en 1 minute, ou ta propre séance dans « Mes séances ».</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + pages + liens;
  else if (tab === 'libre') h = vLibre();
- else if (tab === 'progs') { PK.open = true; h = vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>`; }
+ else if (tab === 'progs') h = vSimple(has);
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
  else h = logs2 + vRecords(L) + vChart(L) + vHist(L);
  return bar + h;
@@ -1275,12 +1299,17 @@ document.addEventListener('click', e => {
   case 'done': validate(id); break;
   case 'impok': doImport(); break;
   case 'pkopen': PK.open = true; rr(); break;
-  case 'mv': MV = b.dataset.v; rr(); scrollTo(0, 0); break;
+  case 'spick': PK.sid = b.dataset.v; rr(); scrollTo(0, 0); break;
+  case 'sback': if (PK.sid) PK.sid = null; else PK.more = false; rr(); scrollTo(0, 0); break;
+  case 'smore': PK.more = true; rr(); scrollTo(0, 0); break;
+  case 'sint': PK.intense = b.dataset.v === '1'; rr(); break;
+  case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, PK.intense); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.sid = null; MV = 'seance'; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'mv': MV = b.dataset.v; PK.sid = null; PK.more = false; rr(); scrollTo(0, 0); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;
   case 'pkshare': rShare(makeProg(PK.g, PK.n, PK.eq, PK.goal)); break;
-  case 'pkstart': { const deb = PK.n === 2 && !['force', 'cardio', 'gras', 'course'].includes(PK.goal); /* programme débutant 2 jours : gratuit */ if (window.AB && !deb && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, ...(deb ? { deb: 1 } : {}), id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
+  case 'pkstart': { const deb = PK.n === 2 && !['force', 'cardio', 'course'].includes(PK.goal); /* programme débutant 2 jours : gratuit */ if (window.AB && !deb && !AB.gate('prog')) break; MV = 'seance'; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = makeProg(PK.g, PK.n, PK.eq, PK.goal); set({ [`mxr.${me()}`]: { ...pr, ...(deb ? { deb: 1 } : {}), id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.open = false; toast('Programme prêt : touche « Commencer la séance guidée »'); scrollTo(0, 0); break; }
   case 'pkgoal': PK.goal = b.dataset.v; rr(); break;
   case 'pksp': PK.sp = { ...(PK.sp || {}), [PK.goal]: b.dataset.v }; rr(); break;
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;

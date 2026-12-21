@@ -621,7 +621,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
-   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'progs'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=pkopen]')?.click(); draw();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'progs'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=pkopen]')?.click(); draw(); q('[data-mu=smore]')?.click(); draw();
    click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'seance'; document.body.append(b); b.click(); b.remove(); })(); draw();
    o.day1 = q('.mu-r h3').textContent; o.hint = q('.mu-link')?.textContent;
    const k = q('[data-ri=kg][data-k="0"]'); k.value = '100'; k.dispatchEvent(new Event('input', { bubbles: true })); o.live = q('.mu-link').textContent;
@@ -637,20 +637,27 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('force : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
- console.log('Programme mixte');
-  { const { p, errs } = await fresh();
+ console.log('Programmes simples');
+ { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate(async () => {
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); };
-   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; MM.S.mxr = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
-   draw(); go('progs'); draw(); q('[data-mu=pkopen]')?.click(); draw();
-   click('[data-mu=pkgoal][data-v=gras]'); click('[data-mu=pksp][data-v=m4]'); o.list = [...document.querySelectorAll('.mu-tpl b')].map(b => b.textContent); click('[data-mu=pkstart]'); go('seance'); draw();
-   const R = MM.S.mxr.a; o.days = R.days.map(d => d.n); o.ex = R.days.flatMap(d => d.ex.map(x => x.ex));
+   draw(); o.rows = [...app.querySelectorAll('.mu-pages b')].map(b => b.textContent);
+   go('progs'); draw(); o.list = [...app.querySelectorAll('[data-mu=spick] b')].map(b => b.textContent); o.more = !!q('[data-mu=smore]');
+   click('[data-mu=spick][data-v=muscle5]'); draw(); o.days5 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent); o.limit = /fonctionne aussi/.test(app.textContent);
+   click('[data-mu=sback]'); draw(); click('[data-mu=spick][data-v=gras]'); draw(); o.days6 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent);
+   click('[data-mu=sstart]'); const R = MM.S.mxr.a; o.ex = R.days.flatMap(d => d.ex.map(x => x.ex)); o.noInt = !o.days6.some(n => /Intervalles/.test(n));
+   draw(); o.today = (app.querySelector('.mu-r h3')?.textContent || '').trim();
+   go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
-  check('mixte : 4 jours muscu + cardio avec machines nommées', r.days.length === 4 && r.ex.includes('Elliptique') && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r));
-  check('mixte : la liste propose 4 programmes', r.list.length === 4, r.list.join());
-  check('mixte : pas d’erreur', errs.length === 0, errs.join(' | '));
+  check('Muscu : page d’accueil en lignes (Mes séances, par muscle, programme, progrès, coach)', ['Mes séances', 'Séance par muscle', 'Changer de programme', 'Mes progrès', 'Suivi par un coach'].every(x => r.rows.includes(x)) || ['Mes séances', 'Séance par muscle', 'Choisir un programme', 'Mes progrès', 'Suivi par un coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
+  check('Programmes : 5 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
+  check('Par muscle : 5 jours, marche inclinée, phrase « fonctionne aussi »', r.days5.length === 5 && r.days5.includes('Pecs + épaules') && /Marche inclinée/.test(r.days5[2]) && r.limit, JSON.stringify(r.days5));
+  check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
+  check('Plus de programmes : l’ancien choix est toujours là', r.old);
+  check('programmes simples : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
  console.log('Muscu libre');
@@ -864,18 +871,18 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(async () => {
    const app = document.getElementById('app'), o = {};
    MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view();
-   o.seg = [...app.querySelectorAll('.mu-seg3 button')].map(b => b.textContent.trim()).join(',');
-   app.querySelector('.mu-seg3 [data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
-   o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
+   o.seg = [...app.querySelectorAll('.mu-pages b')].map(b => b.textContent.trim()).join(',');
+   app.querySelector('.mu-pages [data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
+   app.querySelector('[data-mu=smore]').click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
    app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');
-   app.querySelector('.mu-back button').click(); app.querySelector('.mu-seg3 [data-v=seance]')?.click(); app.innerHTML = MU.view();
+   app.querySelector('.mu-back button').click(); app.querySelector('.mu-back button')?.click(); app.innerHTML = MU.view();
    o.norun = !app.querySelector('[data-mu=run]'); const rb = document.createElement('button'); rb.dataset.mu = 'run'; app.appendChild(rb); o.run = true; rb.click(); await new Promise(k => setTimeout(k, 100));
    const km = document.querySelector('[data-rf=km]'), mi = document.querySelector('[data-rf=min]'); km.value = '5'; km.dispatchEvent(new Event('input', { bubbles: true })); mi.value = '30'; mi.dispatchEvent(new Event('input', { bubbles: true }));
    o.al = document.querySelector('#murun-a')?.textContent; o.kc = document.querySelector('#murun-k')?.textContent;
    document.querySelector('[data-mu=saverun]').click(); await new Promise(k => setTimeout(k, 100));
    o.saved = Object.values(MM.S.mxml?.a || MM.S.mxml?.[Object.keys(MM.S.mxml || {})[0]] || {}).some(e => e.km === 5 && e.kind === 'v');
    return o; });
-  check('Muscu : 3 écrans Séance, Programmes, Suivi', r.seg === 'Séance,Programmes,Suivi', JSON.stringify(r));
+  check('Muscu : une seule page avec lignes vers Mes séances, Programmes, Progrès', /Mes séances/.test(r.seg) && /Mes progrès/.test(r.seg), JSON.stringify(r));
   check('Cycles de force sous Programmes, retour vers Programmes', r.cycles && r.back, JSON.stringify(r));
   check('Course : plus dans Muscu (carte « Tu cours aujourd’hui ? » sur Aujourd’hui), 5 km en 30 min, allure 6:00 et kcal calculées', r.norun && r.run && r.al === '6:00 /km' && /^\d+ kcal$/.test(r.kc), JSON.stringify(r));
   check('Course enregistrée', r.saved, JSON.stringify(r));
