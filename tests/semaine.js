@@ -89,7 +89,7 @@ async function fakeSupa(route) {
 
  console.log('3. Cuisiner avec le plan de cuisson');
  await tab('repas');
- const et = await p.$('[data-rp=etape][data-v="2"]'); if (await et?.isVisible()) await et.click(); await p.waitForTimeout(300);
+ const et = await p.$('.tf-next[data-rp=etape][data-v="2"]'); if (await et?.isVisible()) await et.click(); await p.waitForTimeout(300);
  const plan = await p.$('[data-rp=cookplan]');
  check('bouton « Plan de cuisson » présent', !!plan);
  if (plan) {
