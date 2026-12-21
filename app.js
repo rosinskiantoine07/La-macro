@@ -501,7 +501,7 @@ async function connect(c) {
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-lm]'); if (!b) return;
  const a = b.dataset.lm;
- if (a === 'tab') { const t = b.dataset.t; if (t === 'scan') { window.MX?.scan?.(); return; } MM.go(t); }
+ if (a === 'tab') { const t = b.dataset.t; if (t === 'scan') { window.MX?.scan?.(); return; } if (t === tab && b.closest('nav') && scrollY > 40) { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion') ? 'auto' : 'smooth' }); return; } MM.go(t); }
  else if (a === 'join') connect($('#lmcode').value);
  else if (a === 'create') createFoyer();
  else if (a === 'go') { newCode = null; render(); }

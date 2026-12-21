@@ -2037,3 +2037,6 @@ html.th-dark .tf-rtb button,html.th-dark .tf-rtb button.tf-rl{min-height:46px;bo
 html.th-dark .tf-rtb button.p{background:linear-gradient(150deg,#1F5C47,#2c7a5f)!important;color:#fff!important;border:0!important}
 html.th-dark .tf-gtag{color:#0E1F17!important}
 html.th-dark .tf-pfb{background:rgba(255,255,255,.14)!important;color:#fff!important}
+/* v254 : flèches du jour centrées ; coins « squircle » là où le navigateur sait les dessiner */
+.mx-date button.s{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0}
+@supports (corner-shape:squircle){.card,.tf-gc,.tf-pt{corner-shape:squircle;border-radius:36px}}
