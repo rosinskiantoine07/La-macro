@@ -882,7 +882,8 @@ function view() {
  const pl = plan(), ps = profils(), sl = slots(pl);
  const d0 = new Date(pl.wk + 'T12:00'), fin = new Date(d0); fin.setDate(fin.getDate() + 4);
  const per = `${d0.getDate()} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
- let h = `${weekSel('repas')}<h2 class="sr">${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${(pr => pr.t ? `<p class="mut tf-wfor">Dans tes courses du ${jourLong(pr.t)}, prévues pour ${pr.weeks.length} semaine${pr.weeks.length > 1 ? 's' : ''}</p>` : '')(periode(pl.wk))}${etapes(pl)}`;
+ if (RT.tab === 'rec') return rtHead(pl) + rtView();
+ let h = `${rtHead(pl)}<h2 class="sr" hidden>${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${(pr => pr.t ? `<p class="mut tf-wfor">Dans tes courses du ${jourLong(pr.t)}, prévues pour ${pr.weeks.length} semaine${pr.weeks.length > 1 ? 's' : ''}</p>` : '')(periode(pl.wk))}${etapes(pl)}`;
  if (pl.m === 'grille') h += grilleCard(pl);
  else if (!pl.d.length) {
   h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
@@ -1537,6 +1538,7 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', async e => {
  const rc = e.target.dataset?.rpc;
+ if (rc === 'wksel') { setWeek(e.target.value); MM()?.rerender?.(); return; }
  if (rc === 'vf') { VF = e.target.value; sheet(); $('#rpm [data-rpc=vf]')?.focus(); return; }
  if (rc === 'vset') { const d = byId(e.target.dataset.id), v = variante(d, e.target.value); if (!v) return;
   if (REC) { const old = REC.id; REC.id = v.id;
@@ -1961,6 +1963,43 @@ function grilleCard(pl) {
   ${pl.d.length ? `<div class="tf-lnks tf-lrow"><button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button><button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button></div>` : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
 }
+
+/* ---------- Repas : semaine discrète + onglet Recettes (chercher, ajouter au livre ou à un menu) ---------- */
+let RT = { tab: 'plan', f: 'tout', q: '', L: null, load: false, err: '' }, MN = null;
+function rtHead(pl) {
+ const c = curWeek(), opts = Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i); return `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${i === 0 ? 'Cette semaine' : i === 1 ? 'Semaine prochaine' : `Dans ${i} semaines`} · ${wkDates(wk)}</option>`; }).join('');
+ return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
+ <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
+}
+function rtView() {
+ const q = RT.q, inLiv = d => enNos(d), mineIds = new Set(allPlats().map(d => d.id));
+ const chips = [['tout', 'Toutes'], ['livre', 'Mon livre'], ['comm', 'Communauté']].map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${RT.f === k ? 'on' : ''}" aria-pressed="${RT.f === k}">${l}</button>`).join('');
+ let body = '';
+ if (RT.f === 'comm') {
+  body = RT.err ? `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>` : RT.L === null ? '<p class="mut" role="status">Chargement…</p>' : RT.L.length ? `<div class="tf-grid">${RT.L.map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+   return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small></span><div class="tf-ccb"><button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre ✓' : '+ Livre'}</button></div></div>`; }).join('')}</div>` : '<p class="mut">Aucune recette trouvée.</p>';
+ } else {
+  const L = allPlats().filter(trouve(q)).filter(d => RT.f !== 'livre' || inLiv(d)).slice(0, 60);
+  body = L.length ? `<div class="tf-grid">${L.map(d => { const on = inLiv(d); return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small></span></button><div class="tf-ccb tf-rtb"><button class="tf-rl" data-rg="nr1" data-id="${esc(d.id)}" aria-pressed="${on}">${on ? 'Dans mon livre ✓' : '+ Livre'}</button><button class="p" data-rg="mnu" data-id="${esc(d.id)}">+ Menu</button></div></div>`; }).join('')}</div>` : '<p class="mut">Aucune recette ne correspond.</p>';
+ }
+ return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${RT.f === 'comm' ? 'Chercher dans la communauté' : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${body}`;
+}
+async function rtLoad() {
+ RT.L = null; RT.err = ''; MM()?.rerender?.();
+ try { RT.L = await pubRpc('tf_pub_liste3', { p_q: RT.q, p_tri: RT.q ? 'top' : 'new', p_periode: 'tout', p_lim: 30 }) || []; }
+ catch (e) { try { RT.L = await pubRpc('tf_pub_liste', { p_q: RT.q, p_tri: 'new', p_lim: 30 }) || []; } catch (e2) { RT.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; } }
+ MM()?.rerender?.();
+}
+function menuSheet() {
+ const s = $('#rpm .sheet'); if (!s || !MN) return; const d = byId(MN.id), pl = plan(), d0 = new Date(pl.wk + 'T12:00');
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Ajouter au menu</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div><p class="mut" style="margin:4px 0 0">${esc(d?.nom || '')}</p></div>
+  <div class="seg tf-mnd" role="group" aria-label="Jour">${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); return `<button data-rg="mnd" data-v="${i}" class="${MN.i === i ? 'on' : ''}" aria-pressed="${MN.i === i}"><b>${j.slice(0, 3)}</b><small>${dt.getDate()}</small></button>`; }).join('')}</div>
+  <div class="seg" role="group" aria-label="Repas">${[['l', 'Midi'], ['d', 'Soir']].map(([k, l]) => `<button data-rg="mnm" data-v="${k}" class="${MN.m === k ? 'on' : ''}" aria-pressed="${MN.m === k}">${l}</button>`).join('')}</div>
+  ${pl.g[MN.m + MN.i] ? `<p class="mut">Remplace : ${esc(byId(pl.g[MN.m + MN.i])?.nom || '')}</p>` : ''}
+  <button class="p big" data-rg="mnok" style="margin-top:12px">Ajouter ${J7[MN.i].toLowerCase()} ${MN.m === 'l' ? 'midi' : 'soir'}</button>`;
+}
+document.addEventListener('input', e => { if (e.target.id !== 'rtq') return; RT.q = e.target.value.slice(0, 40); clearTimeout(rtTm); const p = e.target.selectionStart; rtTm = setTimeout(() => { if (RT.f === 'comm') rtLoad(); else { MM()?.rerender?.(); setTimeout(() => { const n = document.getElementById('rtq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 0); } }, RT.f === 'comm' ? 450 : 120); });
+let rtTm = 0;
 let GS = null, NR = null;
 const rgOpen = () => { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); };
 function openSlot(k) { GS = { k, q: '' }; if (!$('#rpm')) rgOpen(); slotSheet(); $('#rpm [data-rp=close]')?.focus(); }
@@ -2019,6 +2058,13 @@ document.addEventListener('click', e => {
  else if (a === 'clr' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && GS.two && i < 6 && g['l' + (i + 1)] === id) delete g['l' + (i + 1)]; GS = null; closePick(); setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rec') { const id = b.dataset.id; GS = null; closePick(); openRec(id, 'view'); }
  else if (a === 'gclr') { const pl = plan(), g = { ...pl.g }, k = b.dataset.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && i < 6 && g['l' + (i + 1)] === id && g['l' + i] === undefined) delete g['l' + (i + 1)]; setG(g, 'Repas retiré', pl.g); }
+ else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; m?.rerender?.(); window.scrollTo?.({ top: 0 }); }
+ else if (a === 'rtf') { RT.f = b.dataset.v; if (RT.f === 'comm') rtLoad(); else m?.rerender?.(); }
+ else if (a === 'nr1') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); m?.rerender?.(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
+ else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
+ else if (a === 'mnd' && MN) { MN.i = +b.dataset.v; menuSheet(); }
+ else if (a === 'mnm' && MN) { MN.m = b.dataset.v; menuSheet(); }
+ else if (a === 'mnok' && MN) { const pl = plan(), g = { ...pl.g }, d = byId(MN.id), k = MN.m + MN.i; g[k] = MN.id; MN = null; closePick(); setG(g, `${d?.nom || 'Plat'} : ${J7[+k[1]].toLowerCase()} ${k[0] === 'l' ? 'midi' : 'soir'}`, pl.g); }
  else if (a === 'fill') remplir();
  else if (a === 'vider') { const pl = plan(); setG({}, 'Semaine effacée', pl.g); }
  else if (a === 'nos') openNos();
@@ -2092,7 +2138,7 @@ document.addEventListener('keydown', e => { if (e.target.id === 'rpps2' && e.key
 async function cAdd(id) {
  try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id) || DEC?.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id), nid = Date.now().toString(36);
   MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
-  if (c) { c.added = true; c.n_ajouts++; } if (PF?.mode === 'view') sheetProf(); else if (DEC) sheetDec(); else sheetComm(); MM()?.toast?.('Ajoutée à tes plats'); }
+  if (c) { c.added = true; c.n_ajouts++; } if (PF?.mode === 'view') sheetProf(); else if (DEC) sheetDec(); else if ($('#rpm')) sheetComm(); else MM()?.rerender?.(); MM()?.toast?.('Ajoutée à ton livre de recettes'); }
  catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
 }
 async function cReport(id, motif) { try { await pubRpc('tf_pub_signaler', { p_id: id, p_motif: motif }); COMM.rep = null; COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Merci, c’est signalé'); } catch (er) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
