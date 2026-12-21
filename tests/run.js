@@ -637,6 +637,22 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('force : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+ console.log('Programme mixte');
+  { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(() => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); };
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
+   const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
+   draw(); go('progs'); draw(); q('[data-mu=pkopen]')?.click(); draw();
+   click('[data-mu=pkgoal][data-v=gras]'); click('[data-mu=pksp][data-v=m4]'); o.list = [...document.querySelectorAll('.mu-tpl b')].map(b => b.textContent); click('[data-mu=pkstart]'); go('seance'); draw();
+   const R = MM.S.mxr.a; o.days = R.days.map(d => d.n); o.ex = R.days.flatMap(d => d.ex.map(x => x.ex));
+   return o; });
+  check('mixte : 4 jours muscu + cardio avec machines nommées', r.days.length === 4 && r.ex.includes('Elliptique') && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r));
+  check('mixte : la liste propose 4 programmes', r.list.length === 4, r.list.join());
+  check('mixte : pas d’erreur', errs.length === 0, errs.join(' | '));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
