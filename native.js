@@ -91,3 +91,6 @@ App.addListener('appStateChange', s => {
  if (me && localStorage.getItem('mx:hk:' + me)) window.NATIVE.health.sync(me).then(() => window.MM?.rerender?.()).catch(() => {});
 });
 })();
+
+/* Nom des utilisateurs de l'app et de leurs recettes partagées (Antoine, 21/12/2026). Pour le changer, c'est ici seulement. */
+window.GENS = { les: 'Les Toquis', des: 'des Toquis', chez: 'chez les Toquis' };

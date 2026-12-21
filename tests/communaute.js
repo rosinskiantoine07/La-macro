@@ -21,7 +21,7 @@ const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSyn
 const OUT = process.argv[2] || '';
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 let DOC = { data: { mxp: { a: { name: 'Antoine', but: ['course'], sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } },
- mxmp: { '2026-12-14': { d: ['curry', 'wok', 'bowl'], c: 'both', l: 5, who: ['a'] } } }, rev: 1 };
+ mxorg: { m: 'prep' }, mxmp: { '2026-12-14': { d: ['curry', 'wok', 'bowl'], c: 'both', l: 5, who: ['a'] } } }, rev: 1 };
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
 const SUIV = { on: false, n: 0 }, PUB = [], ADD = [], REP = [], PROF = [];
@@ -72,7 +72,7 @@ async function fakeSupa(route) {
  await p.click('#rpm [data-rp=comm]'); await p.waitForTimeout(500);
  check('classement : place 1, auteur et compteur de la semaine', /5 personnes l’ont ajoutées cette semaine/.test(await p.textContent('#rpm')) && /par Léa/.test(await p.textContent('#rpm')) && !!(await p.$('.tf-rk.r1')));
  await p.click('[data-rp=cper][data-v=tout]'); await p.waitForTimeout(300); check('un seul sélecteur : semaine, mois, total, récentes', !!(await p.$('[data-rp=cper][data-v=tout].on')) && (await p.$$('#rpm .seg')).length === 1);
- check('carte Communauté sur l’écran Repas', (await p.$$('.tf-commb')).length === 2);
+ check('carte « Les Toquis » sur l’écran Repas', (await p.$$('.tf-commb')).length === 2);
  await p.click('[data-rp=pfview]'); await p.waitForTimeout(400);
  check('profil public : pseudo, bio, lien Instagram et recettes', /Cuisine du soir/.test(await p.textContent('#rpm')) && (await p.$eval('#rpm a.tf-pfn', a => a.href)) === 'https://www.instagram.com/lea.cuisine/' && /Gratin de mamie/.test(await p.textContent('#rpm')));
  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/profil-public.png' });
@@ -116,6 +116,29 @@ async function fakeSupa(route) {
  check('onglet Séances du profil', /Pecs \+ épaules/.test(await p.textContent('#rpm')));
  await p.click('#rpm [data-rp=scopy]'); await p.waitForTimeout(800);
  check('Copier une séance : devient une séance libre', await p.evaluate(() => /Développé couché/.test(document.body.innerText)));
+ // Recettes : 4 filtres, et le choix d'un plat depuis le planning propose les mêmes
+ Object.assign(DOC.data, { mxorg: { m: 'grille' }, mxmp: {}, mxpl: { mien: { nom: 'Mon gratin', ing: { 'pommes de terre': 300 }, min: 30 } } }); DOC.rev++; ADD.length = 0;
+ await p.evaluate(() => localStorage.setItem('lm_tab', 'repas')); await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800); await p.evaluate(() => MM.go('repas')); await p.waitForTimeout(500);
+ const F = 'Toutes|Mon livre|De l’app|Les Toquis', lab = s => p.$$eval(s, L => L.map(x => x.textContent).join('|')), G = () => DOC.data.mxmp?.['2026-12-14']?.g || {}, total = await p.evaluate(() => RP.PLATS.length);
+ await p.click('[data-rg=rtab][data-v=rec]'); await p.waitForTimeout(600);
+ check('Recettes : 4 filtres', (await lab('#app [data-rg=rtf]')) === F, await lab('#app [data-rg=rtf]'));
+ const tout = await p.textContent('#app'); check('Toutes réunit mon livre et les Toquis', /Mon gratin/.test(tout) && /Gratin de mamie/.test(tout));
+ await p.click('[data-rg=rtf][data-v=livre]'); await p.waitForTimeout(300); check('Mon livre : seulement mes recettes', (await p.$$('#app .tf-gc')).length === 1);
+ await p.click('[data-rg=rtf][data-v=app]'); await p.waitForTimeout(300); check('De l’app : ni les miennes ni celles des Toquis', !/Mon gratin|Gratin de mamie/.test(await p.textContent('#app')));
+ await p.click('[data-rg=rtab][data-v=plan]'); await p.waitForTimeout(300);
+ const slot = async k => { await p.click(`#app [data-rg=slot][data-k=${k}]`); await p.waitForTimeout(700); }, N = () => p.$$eval('#rpm .tf-gres li', L => L.length);
+ await slot('d2');
+ check('planning : mêmes 4 filtres', (await lab('#rpm [data-rg=gsf]')) === F, await lab('#rpm [data-rg=gsf]'));
+ check('planning, Toutes : tous les plats sans coupure', (await N()) === total + 2, `${await N()} / ${total + 2}`);
+ if (OUT) await p.screenshot({ path: OUT + '/creneau.png' });
+ await p.click('#rpm [data-rg=gsf][data-v=app]'); await p.waitForTimeout(200); check('planning, De l’app : tous les plats de l’app', (await N()) === total, await N());
+ await p.click('#rpm [data-rg=gsf][data-v=livre]'); await p.waitForTimeout(200); check('planning, Mon livre : ma recette', (await N()) === 1 && /Mon gratin/.test(await p.textContent('#rpm .tf-gres')));
+ await p.click('#rpm [data-rg=set]'); await p.waitForTimeout(500); check('un plat de mon livre va dans le repas touché', G().d2 === 'umien', JSON.stringify(DOC.data.mxmp));
+ await slot('d3'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
+ const aj = Object.keys(DOC.data.mxpl).find(k => DOC.data.mxpl[k].de === 'aaaa');
+ check('une recette des Toquis entre dans mon livre et dans le repas touché', !!aj && G().d3 === 'u' + aj && ADD.length === 1, JSON.stringify(G()));
+ await slot('d4'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
+ check('la remettre un autre jour ne la copie pas deux fois', G().d4 === 'u' + aj && ADD.length === 1 && Object.keys(DOC.data.mxpl).length === 2, JSON.stringify(G()));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
  await b.close(); srv.close();
  console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);

@@ -158,13 +158,10 @@ function journee() {
 function accueil() {
  const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return null;
  const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU, td = mu?.today?.();
- let now;
+ let now = null; /* les repas se notent dans le journal, juste en dessous : la carte ne parle que de cuisine, de courses et de séance */
  if (so && !so.ok) now = { t: so.l, s: so.s, b: so.b, a: so.a };
  else if (!st.seance && td && has('muscu') && h >= 16 && !st.bouger) now = { t: td.libre ? td.n : `Séance : ${td.n}`, s: td.libre ? `${td.ex} exercice${td.ex > 1 ? 's' : ''}` : `${td.ex} exercices · ${td.min} min`, b: 'Commencer', a: td.libre ? 'jlib' : 'jseance' };
- else if (!st.manger && (st.meals < 2 || !st.kOk)) now = { t: h < 11 ? 'Noter ton petit-déjeuner' : h < 15 ? 'Noter ton déjeuner' : h < 18 ? 'Noter ta collation' : 'Noter ton dîner', s: `${fmt(Math.round(st.t.kcal))} sur ${fmt(Math.round(st.T.kcal))} kcal`, b: 'Noter', a: 'jadd' };
- else if (!st.manger) { const left = X.left?.(); now = { t: 'Atteindre tes protéines', s: left ? `Il te reste ${Math.round(left.p)} g` : '', b: 'Noter', a: 'jadd' }; }
- else now = { t: 'Tout est en place', s: 'Bien mangé aujourd’hui. Profite de ta journée.', b: '', a: '' };
- const carteNow = `<section class="card tf-now" aria-label="Maintenant"><small>Maintenant</small><h3>${esc(now.t)}</h3>${now.s ? `<p>${esc(now.s)}</p>` : ''}${now.b ? `<button class="p big" data-ux="${now.a}">${esc(now.b)}</button>` : ''}</section>`;
+ const carteNow = !now ? '' : `<section class="card tf-now" aria-label="Maintenant"><small>Maintenant</small><h3>${esc(now.t)}</h3>${now.s ? `<p>${esc(now.s)}</p>` : ''}${now.b ? `<button class="p big" data-ux="${now.a}">${esc(now.b)}</button>` : ''}</section>`;
  /* Plat du jour : celui du midi avant 16 h, du soir ensuite */
  let plat = '';
  try {
@@ -220,7 +217,7 @@ function mascHTML() {
  <div class="ux-mgrid">${items.map(([v, l, oo, on]) => `<button class="ux-mi${on ? ' on' : ''}" data-ux="mset" data-v="${esc(v)}" aria-pressed="${on}">${A.icon(oo, 64)}<span>${esc(l)}</span></button>`).join('')}</div>
  <button class="p big" data-ux="mok">C’est ma mascotte</button>`;
 }
-function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; $('#uxs').innerHTML = mascHTML(); }
+function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; if (document.querySelector('#uxm.on')) $('#uxs').innerHTML = mascHTML(); else openSheet(mascHTML()); }
 const mascDraw = () => { $('#uxs').innerHTML = mascHTML(); };
 
 /* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */

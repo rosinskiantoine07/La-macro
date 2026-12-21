@@ -550,8 +550,7 @@ function vJour() {
  h += `<div class="card mx-hero" data-goal="${pct >= 0.95 && rem > -T.kcal * 0.1 ? 1 : 0}" data-day="${day}"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="--c:${C}"/></svg>
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
   <div class="mx-side">${bars(t, T)}</div></div><p class="mx-eat">${fmt(t.kcal)} mangées sur ${fmt(T.kcal)}${T.coach ? ` · objectif de ${esc(T.coach)}` : ''}</p></div>`;
- if (P().targets) { const nm = day === today() ? mealNow() : 'l', lab = { b: 'mon petit-déjeuner', l: 'mon déjeuner', d: 'mon dîner', s: 'une collation', x: 'un extra' }[nm] || 'un repas';
-  h += `<button class="p big mx-go" data-mx="add" data-m="${nm}">${ico(I.plus)} Noter ${lab}</button>`; if (day === today()) h += window.UX?.boire?.(Math.round(T.kcal - t.kcal)) || ''; }
+ if (P().targets && day === today()) h += window.UX?.boire?.(Math.round(T.kcal - t.kcal)) || '';
  { const a = actOf(day), st = Math.round(num(a?.steps)), G = +(window.RG?.get?.().pas) || 8000;
   const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;

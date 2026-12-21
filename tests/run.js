@@ -13,7 +13,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(url);
   await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { S: { mxorg: { m: 'prep' } }, setMany: o => { for (const k in o) { const ks = k.split('.'); let c = MM.S; ks.slice(0, -1).forEach(x => c = c[x] = c[x] || {}); if (o[k] === undefined) delete c[ks.at(-1)]; else c[ks.at(-1)] = o[k]; } }, rerender() {}, toast() {} }; window.MX = { me: () => 'a' }; });
-  for (const f of ['repas.js', 'muscu.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  for (const f of ['native.js', 'repas.js', 'muscu.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
   await p.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'abo.js'), 'utf8').replace("const RC_KEY = '';", `const RC_KEY = '${abo}';`) });
   return { p, errs };
  };

@@ -55,7 +55,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.clock.setSystemTime(new Date(T0)); await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(1200);
   return { p, ctx, errs };
  };
- const famille = d => { d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; };
+ const famille = d => { d.mxorg = { m: 'prep' }; d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; };
 
  console.log('Objectifs : Prendre du poids, rythme et petit appétit');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00');
@@ -76,9 +76,9 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
 
  console.log('Ta journée : collation à boire si petit appétit');
  { const { p, ctx, errs } = await open('2026-12-15T16:30:00', d => { Object.assign(d.mxp.a, { goal: 'gain', app: 1 }); d.mxj = { a: { '2026-12-15': { e: [E('t1', 'b', 400, 20), E('t2', 'l', 700, 40)], w: 1, u: 1 } } }; });
-  const t = ((await p.textContent('.tf-jr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const t = ((await p.textContent('.tf-boire').catch(() => '')) || '').replace(/\s+/g, ' ');
   check('16 h 30, 1 500 kcal manquantes : idée à boire', /Petit appétit/.test(t) && /plus facile à boire/.test(t), t.slice(0, 220)); await shot(p, '3-boisson', '.tf-boire');
-  await p.click('.tf-jr [data-ux=jboire]'); await p.waitForTimeout(2500);
+  await p.click('.tf-boire [data-ux=jboire]'); await p.waitForTimeout(2500);
   const e = DOC.data.mxj?.a?.['2026-12-15']?.e || [];
   check('aussi sous le bouton principal d’Aujourd’hui', !!(await p.$('#app .tf-boire [data-ux=jboire]')));
   check('« Noter » ajoute la boisson en collation', e.some(x => x[1] === 's' && /Smoothie|Lait chocolaté/.test(x[2])), JSON.stringify(e.map(x => x[2])));

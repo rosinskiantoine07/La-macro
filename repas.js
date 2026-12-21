@@ -673,10 +673,16 @@ const orgG = () => { const m = S().mxorg?.m; if (m) return m === 'grille'; retur
    mxmp.<lundi>.g = { l0: id (lundi midi), d0: id (lundi soir), … l6, d6 }. Le plat du midi peut durer 2 jours (préparé une fois). */
 const GK = [0, 1, 2, 3, 4, 5, 6].flatMap(i => ['l' + i, 'd' + i]);
 const J7 = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+/* Semaine choisie en meal prep, jamais passée par le planning : ses plats sont posés sur les midis (et les soirs) du lundi au vendredi, sans rien perdre */
+function versGrille(r) {
+ const L = (r.d || []).filter(byId); if (!L.length) return {};
+ const both = r.c === 'both' || L.length > 7, ks = both ? GK : GK.filter(k => k[0] === 'l'), sl = slots({ d: L, c: both ? 'both' : 'midi' });
+ return Object.fromEntries(sl.slice(0, ks.length).map((id, i) => [ks[i], id]));
+}
 function plan(w) {
  const wk = w || weekKey(), r = S().mxmp?.[wk] || {}, ps = profils();
  const who = (r.who || ps.map(p => p.id)).filter(id => ps.some(p => p.id === id));
- if (orgG()) { const g = {}; for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
+ if (orgG()) { const g = {}; if (!r.g) Object.assign(g, versGrille(r)); for (const k in r.g || {}) if (/^[ld][0-6]$/.test(k) && byId(r.g[k])) g[k] = r.g[k];
   const d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
   return { wk, m: 'grille', g, d, c: 'both', l: 'non', k: (r.k || []).filter(id => d.includes(id)), j: 'fixe', who: who.length ? who : ps.map(p => p.id) }; }
  return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' || (window.AB && !AB.can()) ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
@@ -744,7 +750,7 @@ function besoinPetits(pl) {
 /* À acheter = besoin − ce qui est déjà au placard */
 function needs(pl, tot = besoin(pl)) {
  const st = stock();
- return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([, g]) => g > 0.5)
+ return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
   .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
 }
 /* Besoin de toute une période de courses (plusieurs semaines), et ce qui sert après la 1re semaine (viande et poisson à congeler) */
@@ -904,7 +910,7 @@ function view() {
   const links2 = links.replace(/<button data-rp="pick">Changer mes plats<\/button>/, '');
   h += `<div class="card tf-wkc"><div class="tf-big1w">${main}</div>${tete}${grid.replace(/<\/div>$/, plusT + '</div>')}${links2 ? `<div class="tf-lnks tf-lrow">${links2}</div>` : ''}</div>`;
   h += '<!--MORE-->';
-  if (MM()?.fn) h += `<button class="card tf-commb" data-rp="comm">${svg(IC.leaf, 22)}<span class="grow"><b>Communauté</b><small>Les recettes des autres, classées par nombre d’ajouts</small></span>${svg(IC.chev, 18)}</button><button class="card tf-commb" data-rp="dec">${svg(IC.search, 22)}<span class="grow"><b>Découvrir</b><small>Recettes et séances des autres : cherche, filtre, abonne-toi</small></span>${svg(IC.chev, 18)}</button>`;
+  if (MM()?.fn) h += `<button class="card tf-commb" data-rp="comm">${svg(IC.leaf, 22)}<span class="grow"><b>${GENS.les}</b><small>Les recettes des autres, classées par nombre d’ajouts</small></span>${svg(IC.chev, 18)}</button><button class="card tf-commb" data-rp="dec">${svg(IC.search, 22)}<span class="grow"><b>Découvrir</b><small>Recettes et séances des autres : cherche, filtre, abonne-toi</small></span>${svg(IC.chev, 18)}</button>`;
   h += `<button class="tf-implnk tf-shwk" data-rp="shwk">${svg(IC.share, 18)} Partager ma semaine</button>`;
   if (pl.j === 'fixe') h += `<details class="card tf-det tf-week" ${fo('rep')}><summary><h3>Jour par jour</h3></summary>${JOURS.map((j, i) => {
    const mi = pl.c === 'both' ? sl[i * 2] : sl[i], so = pl.c === 'both' ? sl[i * 2 + 1] : null;
@@ -1965,30 +1971,49 @@ function grilleCard(pl) {
 }
 
 /* ---------- Repas : semaine discrète + onglet Recettes (chercher, ajouter au livre ou à un menu) ---------- */
-let RT = { tab: 'plan', f: 'tout', q: '', L: null, load: false, err: '' }, MN = null;
+let RT = { tab: 'plan', f: 'tout', q: '', L: null, err: '', n: 40 }, MN = null;
 function rtHead(pl) {
  const c = curWeek(), opts = Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i); return `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${i === 0 ? 'Cette semaine' : i === 1 ? 'Semaine prochaine' : `Dans ${i} semaines`} · ${wkDates(wk)}</option>`; }).join('');
  return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
-function rtView() {
- const q = RT.q, inLiv = d => enNos(d), mineIds = new Set(allPlats().map(d => d.id));
- const chips = [['tout', 'Toutes'], ['livre', 'Mon livre'], ['comm', 'Communauté']].map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${RT.f === k ? 'on' : ''}" aria-pressed="${RT.f === k}">${l}</button>`).join('');
- let body = '';
- if (RT.f === 'comm') {
-  body = RT.err ? `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>` : RT.L === null ? '<p class="mut" role="status">Chargement…</p>' : RT.L.length ? `<div class="tf-grid">${RT.L.map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
-   return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small></span><div class="tf-ccb"><button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre ✓' : '+ Livre'}</button></div></div>`; }).join('')}</div>` : '<p class="mut">Aucune recette trouvée.</p>';
- } else {
-  const L = allPlats().filter(trouve(q)).filter(d => RT.f !== 'livre' || inLiv(d)).slice(0, 60);
-  body = L.length ? `<div class="tf-grid">${L.map(d => { const on = inLiv(d); return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small></span></button><div class="tf-ccb tf-rtb"><button class="tf-rl" data-rg="nr1" data-id="${esc(d.id)}" aria-pressed="${on}">${on ? 'Dans mon livre ✓' : '+ Livre'}</button><button class="p" data-rg="mnu" data-id="${esc(d.id)}">+ Menu</button></div></div>`; }).join('')}</div>` : '<p class="mut">Aucune recette ne correspond.</p>';
- }
- return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${RT.f === 'comm' ? 'Chercher dans la communauté' : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${body}`;
+/* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
+const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
+const rtPlus = () => !!MM()?.fn && (!window.AB || AB.can());
+function rtMine(d) {
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small></span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
 }
+const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
+function rtPub(c) {
+ const d = pubPlat(c), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+ return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small></span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
+}
+function rtView() {
+ const q = RT.q, f = RT.f, ok = trouve(q);
+ const chips = RTF().map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('');
+ const mine = f === 'tout' || f === 'livre' ? mesPlats().filter(ok) : [], app = f === 'tout' || f === 'app' ? PLATS.filter(ok) : [];
+ const pub = f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : [];
+ const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
+ let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
+ if (f === 'comm' && RT.err) body = `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>`;
+ else if (f === 'comm' && RT.L === null) body = '<p class="mut" role="status">Chargement…</p>';
+ else if (!body) body = f === 'livre' && !q ? `<div class="card"><h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : '<p class="mut">Aucune recette ne correspond.</p>';
+ else if (f === 'livre') body += `<button class="big tf-rtmore" data-rg="nosadd">${svg(IC.plus, 18)} Créer une recette</button>`;
+ if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
+ return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${body}`;
+}
+/* Redessine sans perdre le curseur dans la recherche */
+function rtDraw() { const n = document.getElementById('rtq'), foc = n && document.activeElement === n, p = foc ? n.selectionStart : 0; MM()?.rerender?.(); if (foc) { const x = document.getElementById('rtq'); if (x) { x.focus(); x.setSelectionRange(p, p); } } }
+const pubCherche = async q => { try { return await pubRpc('tf_pub_liste3', { p_q: q, p_tri: q ? 'top' : 'new', p_periode: 'tout', p_lim: 30 }) || []; } catch (e) { return await pubRpc('tf_pub_liste', { p_q: q, p_tri: 'new', p_lim: 30 }) || []; } };
+/* Recettes des Toquis à mêler aux nôtres : ni les siennes, ni celles déjà dans le livre */
+const pubNeuves = (L, q) => (L || []).filter(c => !c.mine && !c.added && nrmQ(q).split(' ').filter(Boolean).every(w => nrmQ(c.nom + ' ' + Object.keys(c.data?.ing || {}).join(' ')).includes(w)));
+let rtSeq = 0;
 async function rtLoad() {
- RT.L = null; RT.err = ''; MM()?.rerender?.();
- try { RT.L = await pubRpc('tf_pub_liste3', { p_q: RT.q, p_tri: RT.q ? 'top' : 'new', p_periode: 'tout', p_lim: 30 }) || []; }
- catch (e) { try { RT.L = await pubRpc('tf_pub_liste', { p_q: RT.q, p_tri: 'new', p_lim: 30 }) || []; } catch (e2) { RT.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; } }
- MM()?.rerender?.();
+ if (RT.f !== 'comm' && !rtPlus()) return;
+ const s = ++rtSeq, q = RT.q; let L = null, err = ''; if (RT.f === 'comm') { RT.L = null; RT.err = ''; rtDraw(); }
+ try { L = await pubCherche(q); } catch (e) { err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ if (s !== rtSeq) return; /* une recherche plus récente est partie */
+ RT.L = L; RT.err = err; if (RT.tab === 'rec' && document.getElementById('rtq')) rtDraw();
 }
 function menuSheet() {
  const s = $('#rpm .sheet'); if (!s || !MN) return; const d = byId(MN.id), pl = plan(), d0 = new Date(pl.wk + 'T12:00');
@@ -1998,27 +2023,55 @@ function menuSheet() {
   ${pl.g[MN.m + MN.i] ? `<p class="mut">Remplace : ${esc(byId(pl.g[MN.m + MN.i])?.nom || '')}</p>` : ''}
   <button class="p big" data-rg="mnok" style="margin-top:12px">Ajouter ${J7[MN.i].toLowerCase()} ${MN.m === 'l' ? 'midi' : 'soir'}</button>`;
 }
-document.addEventListener('input', e => { if (e.target.id !== 'rtq') return; RT.q = e.target.value.slice(0, 40); clearTimeout(rtTm); const p = e.target.selectionStart; rtTm = setTimeout(() => { if (RT.f === 'comm') rtLoad(); else { MM()?.rerender?.(); setTimeout(() => { const n = document.getElementById('rtq'); if (n) { n.focus(); n.setSelectionRange(p, p); } }, 0); } }, RT.f === 'comm' ? 450 : 120); });
-let rtTm = 0;
-let GS = null, NR = null;
+let rtTm = 0, rtTm2 = 0;
+document.addEventListener('input', e => { if (e.target.id !== 'rtq') return; RT.q = e.target.value.slice(0, 40); RT.n = 40; clearTimeout(rtTm); clearTimeout(rtTm2); if (RT.f !== 'comm') rtTm = setTimeout(rtDraw, 120); if (RT.f === 'comm' || RT.f === 'tout') rtTm2 = setTimeout(rtLoad, 450); });
+let GS = null, NR = null, gsTm = 0;
 const rgOpen = () => { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); };
-function openSlot(k) { GS = { k, q: '' }; if (!$('#rpm')) rgOpen(); slotSheet(); $('#rpm [data-rp=close]')?.focus(); }
+function openSlot(k) { GS = { k, q: '', f: 'tout', L: RT.L && !RT.q ? RT.L : null, err: '' }; if (!$('#rpm')) rgOpen(); slotSheet(); $('#rpm [data-rp=close]')?.focus(); if (!GS.L) slotLoad(); }
 function slotSheet() {
  const s = $('#rpm .sheet'); if (!s || !GS) return;
  const pl = plan(), k = GS.k, i = +k[1], midi = k[0] === 'l', cur = pl.g[k] && byId(pl.g[k]), who = pl.who, nx = midi && i < 6 ? 'l' + (i + 1) : null;
  if (GS.two === undefined) GS.two = !!nx && (!pl.g[nx] || (!!cur && pl.g[nx] === cur.id));
- const all = allPlats().filter(trouve(GS.q)).map(d => ({ d, no: refus(d, who) }));
+ const f = GS.f, q = GS.q, ok = trouve(q), avec = L => L.filter(ok).map(d => ({ d, no: refus(d, who) }));
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
- const L1 = all.filter(x => enNos(x.d)), L2 = all.filter(x => !enNos(x.d)).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
+ const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
  const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
+ const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
+ const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
+ let res;
+ if (f === 'livre') res = bloc('', tri(avec(mesPlats())), row) || vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
+ else if (f === 'app') res = bloc('', tri(avec(PLATS)), row) || vide('Aucun plat trouvé.');
+ else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', GS.L, rowPub) || vide('Aucune recette ne correspond.');
+ else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubNeuves(GS.L, q) : [], rowPub) + bloc('De l’app', tri(all.filter(x => !enNos(x.d))), row) || vide('Aucun plat trouvé.'); }
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span><button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span>Aussi ${J7[i + 1].toLowerCase()} midi<small>Cuisiné une fois, mangé 2 jours de suite</small></span></label>` : ''}
-  <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div></div>
-  <div class="tf-gres">${gList(L1, L2, row, 'Nos recettes', GS.q)}</div>`;
+  <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>
+  <div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div></div>
+  <div class="tf-gres">${res}</div>`;
+}
+/* Redessine la feuille en gardant la recherche et la position dans la liste */
+function slotDraw() { const s = $('#rpm .sheet'), y = s?.scrollTop || 0, n = $('#rggq'), foc = !!n && document.activeElement === n, p = foc ? n.selectionStart : 0; slotSheet(); if (s) s.scrollTop = y; if (foc) { const x = $('#rggq'); x?.focus(); try { x?.setSelectionRange(p, p); } catch {} } }
+async function slotLoad() {
+ const g = GS; if (!g || !rtPlus()) { if (g?.f === 'comm') { g.err = 'Connecte-toi pour voir les recettes des autres.'; slotDraw(); } return; }
+ const n = g.seq = (g.seq || 0) + 1; let L = null, err = '';
+ try { L = await pubCherche(g.q); } catch (e) { err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ if (GS !== g || g.seq !== n) return; g.L = L; g.err = err; slotDraw();
+}
+/* Met un plat dans le créneau ouvert (et le lendemain midi si la case est cochée) */
+function slotSet(id) {
+ const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], d = byId(id), two = GS.two && k[0] === 'l' && i < 6; g[k] = id; if (two) g['l' + (i + 1)] = id;
+ GS = null; closePick(); setG(g, `${d?.nom || 'Plat'} : ${J7[i].toLowerCase()} ${k[0] === 'l' ? 'midi' : 'soir'}${two ? ` et ${J7[i + 1].toLowerCase()} midi` : ''}`, pl.g);
+}
+/* Recette d'un Toqui : elle entre d'abord dans le livre, puis dans le créneau */
+async function slotPub(id) {
+ const g = GS, c = g?.L?.find(z => z.id === id); if (!c || g.busy) return;
+ const deja = Object.keys(S().mxpl || {}).find(n => S().mxpl[n]?.de === id) || (c.mine && mesPlats().find(d => d.nom === c.nom)?.mine); if (deja) return slotSet('u' + deja);
+ g.busy = true; let nid; try { nid = await pubPrend(id, c); } catch (e) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); } g.busy = false;
+ if (nid && GS === g) slotSet('u' + nid);
 }
 const gList = (L1, L2, row, t1, q) => `<h4 class="tf-lab">${svg(IC.heart, 14)} ${t1}</h4>${L1.length ? `<ul class="tf-lib">${L1.map(row).join('')}</ul>` : `<p class="mut" style="font-size:var(--t-s);margin:0">${q ? 'Aucune de vos recettes ne correspond.' : 'Pas encore de recettes à vous. Touche « Nos recettes » sur l’écran Repas pour cocher les plats que vous faites souvent.'}</p>`}
-  <h4 class="tf-lab">${q ? 'Autres plats' : 'Toutes les idées'}</h4>${L2.length ? `<ul class="tf-lib">${L2.slice(0, q ? 80 : 50).map(row).join('')}</ul>` : '<p class="mut" style="font-size:var(--t-s);margin:0">Aucun plat trouvé.</p>'}`;
+  <h4 class="tf-lab">${q ? 'Autres plats' : 'Toutes les idées'}</h4>${L2.length ? `<ul class="tf-lib">${L2.map(row).join('')}</ul>` : '<p class="mut" style="font-size:var(--t-s);margin:0">Aucun plat trouvé.</p>'}`;
 function openNos() { NR = { q: '' }; if (!$('#rpm')) rgOpen(); nosSheet(); $('#rpm [data-rp=close]')?.focus(); }
 function nosSheet() {
  const s = $('#rpm .sheet'); if (!s || !NR) return;
@@ -2054,13 +2107,15 @@ document.addEventListener('click', e => {
  if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
  else if (a === 'two') { if (GS) GS.two = b.checked; }
- else if (a === 'set' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = b.dataset.id, d = byId(id); g[k] = id; if (GS.two && k[0] === 'l' && i < 6) g['l' + (i + 1)] = id; GS = null; closePick(); setG(g, `${d?.nom || 'Plat'} : ${J7[i].toLowerCase()} ${k[0] === 'l' ? 'midi' : 'soir'}${g['l' + (i + 1)] === id && k[0] === 'l' ? ` et ${J7[i + 1].toLowerCase()} midi` : ''}`, pl.g); }
+ else if (a === 'set' && GS) slotSet(b.dataset.id);
+ else if (a === 'setpub' && GS) slotPub(b.dataset.id);
+ else if (a === 'gsf' && GS) { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; GS.f = v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gsf][data-v=${v}]`)?.focus(); if (v === 'comm' && !GS.L) slotLoad(); }
  else if (a === 'clr' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && GS.two && i < 6 && g['l' + (i + 1)] === id) delete g['l' + (i + 1)]; GS = null; closePick(); setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rec') { const id = b.dataset.id; GS = null; closePick(); openRec(id, 'view'); }
  else if (a === 'gclr') { const pl = plan(), g = { ...pl.g }, k = b.dataset.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && i < 6 && g['l' + (i + 1)] === id && g['l' + i] === undefined) delete g['l' + (i + 1)]; setG(g, 'Repas retiré', pl.g); }
- else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; m?.rerender?.(); window.scrollTo?.({ top: 0 }); }
- else if (a === 'rtf') { RT.f = b.dataset.v; if (RT.f === 'comm') rtLoad(); else m?.rerender?.(); }
- else if (a === 'nr1') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); m?.rerender?.(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
+ else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; RT.n = 40; m?.rerender?.(); window.scrollTo?.({ top: 0 }); if (RT.tab === 'rec' && !RT.L) rtLoad(); }
+ else if (a === 'rtf') { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
+ else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
  else if (a === 'mnd' && MN) { MN.i = +b.dataset.v; menuSheet(); }
  else if (a === 'mnm' && MN) { MN.m = b.dataset.v; menuSheet(); }
@@ -2075,7 +2130,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
  const k = e.target.dataset?.rgi; if (!k) return;
  const pos = e.target.selectionStart;
- if (k === 'q' && GS) { GS.q = e.target.value; slotSheet(); }
+ if (k === 'q' && GS) { GS.q = e.target.value.slice(0, 40); slotSheet(); clearTimeout(gsTm); gsTm = setTimeout(slotLoad, 450); }
  else if (k === 'nq' && NR) { NR.q = e.target.value; nosSheet(); }
  else return;
  const i = $(k === 'q' ? '#rggq' : '#rgnq'); i?.focus(); try { i?.setSelectionRange(pos, pos); } catch {}
@@ -2122,7 +2177,7 @@ function sheetComm() {
   return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${c.auteur ? `<button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(c.auteur_nom)}</button>` : esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
    <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
- s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Communauté</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${GENS.les}</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
     <div class="tf-srch">${svg(IC.search, 18)}<input id="rpcq" type="search" placeholder="Chercher une recette" value="${esc(COMM.q)}" autocomplete="off" aria-label="Chercher une recette"></div>
   <div class="seg tf-cseg" role="group" aria-label="Classement">${(COMM.simple ? [['tout', 'Classement'], ['new', 'Récentes']] : [['sem', 'Cette semaine'], ['mois', 'Ce mois'], ['tout', 'Total'], ['new', 'Récentes']]).map(([k, l]) => { const on = k === 'new' ? COMM.tri === 'new' : COMM.tri === 'top' && COMM.per === k; return `<button data-rp="cper" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('')}</div>
   ${COMM.tri === 'top' && window.MASC && (COMM.L?.[0]?.n_per > 0 || (COMM.per === 'sem' && COMM.prec?.n_per > 0)) ? (() => { const w = COMM.L?.[0]?.n_per > 0 ? COMM.L[0] : COMM.prec, lab = w === COMM.prec && COMM.per === 'sem' && !(COMM.L?.[0]?.n_per > 0) ? 'Gagnant de la semaine dernière' : { sem: 'En tête cette semaine', mois: 'Top du mois', tout: 'Top de tous les temps' }[COMM.per] || 'Top'; return `<div class="tf-podt"><span class="tf-podm" aria-hidden="true">${window.MASC.pose('toqui', 'victoire', { acc: 'toquedor' }, 84)}</span><p><b>${lab}</b><br><span class="mut">Bravo à ${esc(w.auteur_nom || 'l’auteur')} pour « ${esc(w.nom)} »</span></p></div>`; })() : ''}
@@ -2135,10 +2190,15 @@ document.addEventListener('change', e => { if (e.target.id === 'rpps2') { const 
 document.addEventListener('input', e => { if (e.target.id !== 'rpq') return; QS = e.target.value.slice(0, 40); const p = e.target.selectionStart; sheet(); const n = document.getElementById('rpq'); if (n) { n.focus(); n.setSelectionRange(p, p); } });
 document.addEventListener('keydown', e => { if (e.target.id === 'rpps2' && e.key === 'Enter') { const p = pseudoSave(e.target.value); MM()?.toast?.(p ? `Pseudo enregistré : ${p}` : 'Un pseudo fait 3 caractères au moins'); }
  if (e.target.id === 'rpcq' && e.key === 'Enter') { COMM.q = e.target.value.trim().slice(0, 40); loadComm(); } });
+/* Copie une recette partagée dans le livre du foyer ; rend son identifiant */
+async function pubPrend(id, c) {
+ const x = await pubRpc('tf_pub_ajouter', { p_id: id }), nid = Date.now().toString(36);
+ MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
+ if (c) { c.added = true; c.n_ajouts++; } return nid;
+}
 async function cAdd(id) {
- try { const x = await pubRpc('tf_pub_ajouter', { p_id: id }), c = COMM.L?.find(z => z.id === id) || DEC?.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id), nid = Date.now().toString(36);
-  MM()?.setMany?.({ [`mxpl.${nid}`]: JSON.parse(JSON.stringify({ nom: c?.nom || 'Recette partagée', ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min, ph: c?.photo || undefined, src: 'Recette d’un autre utilisateur', de: id })) });
-  if (c) { c.added = true; c.n_ajouts++; } if (PF?.mode === 'view') sheetProf(); else if (DEC) sheetDec(); else if ($('#rpm')) sheetComm(); else MM()?.rerender?.(); MM()?.toast?.('Ajoutée à ton livre de recettes'); }
+ try { const c = COMM.L?.find(z => z.id === id) || RT.L?.find(z => z.id === id) || DEC?.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id); await pubPrend(id, c);
+  if (PF?.mode === 'view') sheetProf(); else if (DEC) sheetDec(); else if ($('#rpm')) sheetComm(); else MM()?.rerender?.(); MM()?.toast?.('Ajoutée à ton livre de recettes'); }
  catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
 }
 async function cReport(id, motif) { try { await pubRpc('tf_pub_signaler', { p_id: id, p_motif: motif }); COMM.rep = null; COMM.L = (COMM.L || []).filter(c => c.id !== id); sheetComm(); MM()?.toast?.('Merci, c’est signalé'); } catch (er) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
@@ -2158,7 +2218,7 @@ async function pfView(u) {
 }
 function sheetProf() {
  const s = $('#rpm .sheet'); if (!s || !PF) return;
- const top = t => `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="pfback" aria-label="Retour à la Communauté">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">${t}</h3></div></div>`;
+ const top = t => `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="pfback" aria-label="Retour">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">${t}</h3></div></div>`;
  if (PF.mode === 'edit') { s.innerHTML = top('Mon profil public') + `<p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Visible par les autres avec tes recettes partagées. Ton prénom reste privé.</p>
   <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
   <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
@@ -2266,7 +2326,7 @@ function sheetDec() {
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
   ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
-  <button class="tf-implnk" data-rp="comm">Voir le classement de la Communauté</button>`;
+  <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */
 function decPage() { return '<div id="rpm" class="tf-pg"><div class="sheet" role="region" aria-label="Découvrir"></div></div>'; }

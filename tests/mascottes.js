@@ -60,8 +60,8 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('mascotte dans le bouton du profil', !!(await p.$('.lm-who .tf-masc')));
   check('premier profil : Toqui par défaut (jaune)', (await p.innerHTML('.lm-who')).includes('#FFE66B'));
   await shot(p, 'masc-1-entete');
-  await p.click('.lm-who'); await p.waitForSelector('#uxm.on .ux-mme');
-  check('menu du profil : grande mascotte + bouton', !!(await p.$('#uxs .ux-mme .tf-masc')) && !!(await p.$('[data-ux=masc]')));
+  await p.click('.lm-who'); await p.waitForSelector('.tf-pfhero');
+  check('page Profil : grande mascotte + bouton', !!(await p.$('.tf-pfhero .tf-masc')) && !!(await p.$('[data-ux=masc]')));
   await shot(p, 'masc-2-menu');
   await p.click('[data-ux=masc]'); await p.waitForSelector('#uxs .ux-mgrid');
   check('éditeur : 8 mascottes', (await p.$$('#uxs .ux-mi')).length === 8);
@@ -80,7 +80,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   const m = DOC.data.mxp.a.masc;
   check('enregistrée dans le foyer', m?.m === 'kettle' && m?.acc === 'lunettes' && /^#/.test(m?.fond || ''), JSON.stringify(m));
   check('en-tête mis à jour', (await p.innerHTML('.lm-who')).includes('#5E6866'));
-  await p.click('.lm-who'); await p.click('[data-ux=mwho]'); await p.waitForTimeout(500);
+  await p.click('.lm-who').catch(() => {}); await p.click('[data-lm=who2]'); await p.click('[data-ux=mwho]'); await p.waitForTimeout(500);
   check('choix du profil : une mascotte par personne', (await p.$$('.tf-mo .tf-masc')).length === 2);
   await shot(p, 'masc-5-profils');
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }

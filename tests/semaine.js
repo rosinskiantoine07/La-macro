@@ -21,7 +21,7 @@ const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSyn
 
 // Faux serveur Supabase : un foyer, lecture (tf_get) et écritures par chemins (tf_patch)
 let wk = '', OFF = false;
-let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
+let DOC = { data: { mxorg: { m: 'prep' }, mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
 async function fakeSupa(route) {
@@ -52,7 +52,7 @@ async function fakeSupa(route) {
  const p = await ctx.newPage(), errs = [];
  await p.clock.setSystemTime(new Date('2026-12-15T12:30:00')); // un mardi midi : semaine en cours, repas prévu au journal
  p.on('pageerror', e => errs.push(e.message));
- const tab = async t => { await p.click(`nav [data-lm=tab][data-t=${t}]`); await p.waitForTimeout(250); };
+ const tab = async t => { if (await p.$(`nav [data-lm=tab][data-t=${t}]`)) await p.click(`nav [data-lm=tab][data-t=${t}]`); else await p.evaluate(t => MM.go(t), t); await p.waitForTimeout(250); };
  const txt = async () => (await p.textContent('#app')).replace(/\s+/g, ' ');
  const sheetOpen = () => p.$('.sheet.on, [role=dialog].on');
 
@@ -89,7 +89,7 @@ async function fakeSupa(route) {
 
  console.log('3. Cuisiner avec le plan de cuisson');
  await tab('repas');
- const et = await p.$('[data-rp=etape][data-v="2"]'); if (et) await et.click(); await p.waitForTimeout(300);
+ const et = await p.$('[data-rp=etape][data-v="2"]'); if (await et?.isVisible()) await et.click(); await p.waitForTimeout(300);
  const plan = await p.$('[data-rp=cookplan]');
  check('bouton « Plan de cuisson » présent', !!plan);
  if (plan) {
