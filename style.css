@@ -1881,3 +1881,12 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-wsel button b{font-size:12.5px;gap:3px;white-space:nowrap}
 .tf-wsel button small{font-size:10.5px;white-space:nowrap}
 .tf-wsel button .tf-wn{min-width:16px;height:16px;font-size:10px;padding:0 4px}
+/* Même style de pastilles partout : sélecteurs en segments */
+.seg{background:none!important;box-shadow:none!important;border:0!important;padding:0!important;gap:6px!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-radius:0!important}
+.seg button{background:var(--glass)!important;border:1px solid var(--glass-bd)!important;box-shadow:var(--glass-sh)!important;color:var(--txt)!important;border-radius:18px!important;min-height:46px;font-weight:700;transition:transform .3s var(--spring)}
+.seg button:active{transform:scale(.94)}
+.seg button.on{background:var(--hero)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 10px 22px rgba(31,92,71,.3)!important}
+.seg button.on small,.seg button.on span{color:rgba(255,255,255,.88)}
+.chips button{border-radius:999px;font-weight:700;transition:transform .3s var(--spring)}
+.chips button.on{background:var(--hero)!important;color:#fff!important;border-color:transparent!important}
+.tf-chip.on{background:var(--hero)!important;color:#fff!important;border-color:transparent!important}
