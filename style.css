@@ -1987,3 +1987,12 @@ html.th-light .tf-rtb button.p{background:linear-gradient(150deg,#1F5C47,#2c7a5f
 .tf-rtb button.tf-rl{background:rgba(255,255,255,.85)!important;color:#1F5C47!important;border:1px solid rgba(31,92,71,.25)!important}
 .tf-rtb button{white-space:nowrap}
 .tf-cc .tf-gb{min-height:0}
+/* v251 : Découvrir plus compact */
+#rpm.tf-pg .tf-feat{min-height:200px}
+#rpm.tf-pg .tf-duo{grid-template-columns:repeat(3,1fr);gap:8px}
+#rpm.tf-pg .tf-mini{border-radius:18px}
+#rpm.tf-pg .tf-mini .tf-gv,#rpm.tf-pg .tf-mini .tf-viz,#rpm.tf-pg .tf-mini img{max-height:70px;height:70px}
+#rpm.tf-pg .tf-mini b{font-size:var(--t-xs)}
+#rpm.tf-pg .tf-mini small{font-size:11px}
+#rpm.tf-pg .tf-grid{grid-template-columns:repeat(3,1fr);gap:8px}
+#rpm.tf-pg .tf-gv{height:64px}

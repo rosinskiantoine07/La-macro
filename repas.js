@@ -2149,14 +2149,11 @@ const NETS = [['instagram', 'Instagram', h => `https://www.instagram.com/${h}/`]
 let PF = null;
 async function pfEdit() {
  let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) {}
- let pf = null; try { pf = await pubRpc('tf_prof_perfs_get', { p_user: null }); } catch (e) {}
- if (!Array.isArray(pf) || !pf.length) { const me = window.MX?.me?.(); pf = (me && S().mxp?.[me]?.perfs) || []; }
- PF = { mode: 'edit', pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, perfs: Array.from({ length: 5 }, (_, i) => ({ t: pf[i]?.t || '', v: pf[i]?.v || '' })), err: '' }; sheetProf();
+ PF = { mode: 'edit', pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
 }
 async function pfView(u) {
  PF = { mode: 'view', load: true }; sheetProf();
  try { let r; try { r = await pubRpc('tf_prof_get2', { p_user: u }); } catch (e0) { r = await pubRpc('tf_prof_get', { p_user: u }); } PF = { mode: 'view', u, tab: 'r', ...(r || { vide: true }) }; } catch (e) { PF = { mode: 'view', vide: true }; }
- if (!PF.vide) { try { const pf = await pubRpc('tf_prof_perfs_get', { p_user: u }); if (Array.isArray(pf)) PF.perfs = pf; } catch (e) {} }
  sheetProf();
 }
 function sheetProf() {
@@ -2166,8 +2163,6 @@ function sheetProf() {
   <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
   <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
   ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
-  <label class="tf-lab">Mes performances (affichées sur ton profil)</label><p class="mut" style="margin:0 0 6px;font-size:var(--t-xs)">Ce que tu veux montrer : un record, un temps de course… Laisse vide ce que tu ne veux pas afficher.</p>
-  ${PF.perfs.map((p, i) => `<div class="tf-pfpr"><input data-pf="pt-${i}" value="${esc(p.t)}" maxlength="28" aria-label="Performance ${i + 1}, intitulé" placeholder="${['Développé couché', 'Course', 'Squat', 'Soulevé de terre', 'Tractions'][i]}"><input data-pf="pv-${i}" value="${esc(p.v)}" maxlength="18" aria-label="Performance ${i + 1}, valeur" placeholder="${['140 kg', '10 km en 50 min', '180 kg', '200 kg', '15 reps'][i]}"></div>`).join('')}
   ${PF.err ? `<p class="tf-tkerr" role="alert">${esc(PF.err)}</p>` : ''}
   <button class="p big" data-rp="pfsave" style="margin-top:14px">Enregistrer</button>`; return; }
  if (PF.load) { s.innerHTML = top('Profil') + '<p class="mut" role="status">Chargement…</p>'; return; }
@@ -2175,7 +2170,7 @@ function sheetProf() {
  const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-pfn tf-pfn-${k}" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
  const nr = (PF.recettes || []).length, mid = window.MASC ? window.MASC.IDS[[...String(PF.pseudo)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % window.MASC.IDS.length] : '', fonds = window.MASC ? Object.values(window.MASC.FONDS) : [], fo = fonds.length ? fonds[[...String(PF.pseudo)].reduce((h, c) => (h * 17 + c.charCodeAt(0)) >>> 0, 3) % fonds.length] : '';
  s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa tf-ring2" aria-hidden="true">${window.MASC ? window.MASC.rond(mid, { fond: fo }, 96) : ''}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
-  <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${(PF.perfs || []).length ? `<div class="tf-pfperf" aria-label="Performances">${PF.perfs.map(p => `<span><b>${esc(p.v)}</b><small>${esc(p.t)}</small></span>`).join('')}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
+  <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
   <div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
   ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(sCard).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
    return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('') || '<p class="mut">Aucune recette publiée.</p>'}</div>`}
@@ -2185,7 +2180,7 @@ document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
  const r = {}; for (const [k] of NETS) { const v = (PF.r[k] || '').replace(/^@/, '').trim(); if (v) r[k] = v; }
- try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); { const pf = PF.perfs.filter(x => x.t.trim() && x.v.trim()).map(x => ({ t: x.t.trim(), v: x.v.trim() })), me = window.MX?.me?.(); if (me) MM()?.setMany?.({ [`mxp.${me}.perfs`]: pf }); try { await pubRpc('tf_prof_perfs_save', { p_perfs: pf }); } catch (e) {} } MM()?.toast?.('Profil public enregistré'); PF = null; sheetComm(); loadComm(); }
+ try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); PF = null; sheetComm(); loadComm(); }
  catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
 }
 async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
