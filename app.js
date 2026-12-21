@@ -263,7 +263,7 @@ function render() {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
    const haut = (window.SR?.card?.() || '') + (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
    v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
-   const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP ? RP.journee() : '');
+   const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
@@ -591,6 +591,8 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 
 /* Finition : les chiffres comptent, objectif atteint = petits confettis (une fois par jour) */
+/* « Ta journée type » ne sert qu'aux débuts : elle quitte l'accueil après 7 jours d'usage */
+function premierUsage() { const me = window.MX?.me?.(), at = me && window.MM?.S?.mxp?.[me]?.ok?.at, d = at ? new Date(at + 'T12:00').getTime() : 0; return !!d && Date.now() - d < 7 * 864e5; }
 function tfFinish() {
  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
  const n = document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }
