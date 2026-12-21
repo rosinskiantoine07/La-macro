@@ -1780,3 +1780,46 @@ button:not(:disabled){transition:transform .3s var(--spring),background-color .2
 .tf-chip:active{transform:scale(.92)}
 .tf-suivre:active{transform:scale(.92)}
 @media (prefers-reduced-motion:reduce){.sheet,.sheet .tf-post,.sheet .tf-feat,.sheet .tf-duo>*,.sheet .tf-st,.tf-grid>*,.tf-gc{animation:none!important}}
+/* ===== Style Découvrir sur les 4 onglets : héros dégradés, grosses cartes, boutons-pastilles ===== */
+:root{--hero:linear-gradient(150deg,#1F5C47 0%,#2c7a5f 70%,#3a8f6c 100%);--gold:#FFC93C}
+/* Aujourd'hui : carte du jour = grand héros vert, anneau doré */
+body .card.mx-hero{background:var(--hero)!important;color:#fff!important;border:0!important;border-radius:30px;padding:20px 18px;box-shadow:0 16px 36px rgba(31,92,71,.32)!important;position:relative;overflow:hidden}
+body .card.mx-hero::before{content:"";position:absolute;right:-50px;top:-60px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(255,201,60,.35),transparent 70%);pointer-events:none}
+body .mx-hero .mx-ring .t{stroke:rgba(255,255,255,.2)}
+body .mx-hero .mx-ring .v{stroke:var(--gold)}body .mx-hero .mx-ring .v.over{stroke:#ff9d8a}
+body .mx-hero .mx-rt b{color:#fff}body .mx-hero .mx-rt span,body .mx-hero .mx-eat{color:rgba(255,255,255,.82)}
+body .mx-hero .mx-bar,body .mx-hero .mx-m{background:rgba(255,255,255,.22)}
+body .mx-hero .mx-mr,body .mx-hero .mx-mr *{color:#fff}
+body .mx-hero .mx-mr b{font-weight:700}
+.mx-go{background:linear-gradient(135deg,#FFC93C,#ff9d2e)!important;color:#3a2300!important;border-radius:999px;font-weight:800;box-shadow:0 10px 24px rgba(255,157,46,.35)}
+.mx-jn,.card{border-radius:26px}
+/* Repas : plats en grandes cartes colorées, bouton liste doré */
+.tf-gc{border-radius:26px;overflow:hidden;box-shadow:0 12px 28px rgba(31,92,71,.14)}
+.tf-gc b,.tf-gc h4{font-weight:800;letter-spacing:-.01em}
+.tf-big1w .p.big{background:var(--hero);border-radius:999px;box-shadow:0 12px 28px rgba(31,92,71,.32)}
+.tf-wkc h3,.tf-wkc h2{font-weight:800;letter-spacing:-.02em}
+/* Muscu : carte « prochaine étape » en héros doré-vert, liens en tuiles */
+.tf-focus{background:linear-gradient(145deg,#FFB300 0%,#1F5C47 75%)!important;border-radius:30px;box-shadow:0 16px 36px rgba(31,92,71,.32)}
+.tf-focus h3{font-size:30px;font-weight:900;letter-spacing:-.02em}
+.tf-focus button{border-radius:999px;font-weight:800}
+.mu-pages{border-radius:26px;box-shadow:0 10px 26px rgba(31,92,71,.1)}
+.mu-pages b{font-weight:800}
+.mu-top{border-radius:0 0 30px 30px;background:var(--hero)!important}
+/* Courses : carte première fois en héros, rayons plus marqués */
+.card.tf-tri1{background:var(--hero)!important;color:#fff;border:0;border-radius:30px;box-shadow:0 16px 36px rgba(31,92,71,.3)}
+.tf-tri1 h3,.tf-tri1 p,.tf-tri1 .mut{color:#fff!important}
+.tf-tri1 .p{background:linear-gradient(135deg,#FFC93C,#ff9d2e)!important;color:#3a2300!important;border-radius:999px;font-weight:800}
+.tf-tri1 .g,.tf-tri1 .s{color:#fff}
+/* Titres d'onglet plus francs */
+header h1{font-weight:900;letter-spacing:-.03em}
+/* Retouches du style Découvrir */
+body .mx-hero .mx-side,body .mx-hero .mx-m,body .mx-hero .mx-mr{background:none!important;box-shadow:none!important}
+body .mx-hero .mx-ml,body .mx-hero .mx-ml span,body .mx-hero .mx-ml b{color:#fff!important}
+body .mx-hero .mx-bar{height:9px;border-radius:9px}
+.tf-focus{background:radial-gradient(120% 90% at 100% 0%,rgba(255,201,60,.55),transparent 55%),linear-gradient(150deg,#1F5C47,#0f3d2e)!important}
+.tf-focus small{color:rgba(255,255,255,.8)}
+.tf-focus .p,.tf-focus button{background:linear-gradient(135deg,#FFC93C,#ff9d2e)!important;color:#3a2300!important}
+.tf-lnks:not(.tf-lrow){display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch;margin:12px 0}
+.tf-lnks:not(.tf-lrow) button{justify-content:center;text-align:center;min-height:64px;border-radius:22px;background:var(--glass);border:1px solid var(--glass-bd);box-shadow:var(--glass-sh);color:var(--txt);font-weight:700;transition:transform .3s var(--spring)}
+.tf-lnks:not(.tf-lrow) button:active{transform:scale(.94)}
+.tf-tri1 button:not(.p){color:#fff!important;background:none}
