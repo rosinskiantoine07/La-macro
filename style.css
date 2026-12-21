@@ -1871,3 +1871,7 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-wsel button.on small{color:rgba(255,255,255,.85)!important;opacity:1}
 .tf-wsel button .tf-wn{position:static!important;background:#FFC93C;color:#3a2300;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-weight:800;display:inline-grid;place-items:center;padding:0 5px}
 .tf-wsel button.on .tf-wn{background:#FFC93C;color:#3a2300}
+/* Plus de halo doré dans les héros */
+.tf-phero::before,.tf-big1w::before,body .card.mx-hero::before{display:none!important}
+.tf-focus{background:linear-gradient(150deg,#1F5C47,#0f3d2e)!important}
+.tf-gday.auj{background:rgba(31,92,71,.08)!important}
