@@ -1875,3 +1875,9 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-phero::before,.tf-big1w::before,body .card.mx-hero::before{display:none!important}
 .tf-focus{background:linear-gradient(150deg,#1F5C47,#0f3d2e)!important}
 .tf-gday.auj{background:rgba(31,92,71,.08)!important}
+/* Semaines : les 4 visibles d'un coup, sans défilement */
+.tf-wsel{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px!important;overflow:visible!important;margin:0 0 14px!important;padding:0!important}
+.tf-wsel button{min-width:0!important;padding:8px 2px!important;min-height:54px!important;border-radius:18px!important}
+.tf-wsel button b{font-size:12.5px;gap:3px;white-space:nowrap}
+.tf-wsel button small{font-size:10.5px;white-space:nowrap}
+.tf-wsel button .tf-wn{min-width:16px;height:16px;font-size:10px;padding:0 4px}
