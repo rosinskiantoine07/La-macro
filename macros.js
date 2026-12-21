@@ -974,6 +974,16 @@ function compute(p, fixed) {
  else { const pc = { bal: [25, 45, 30], hp: [35, 35, 30], low: [30, 20, 50] }[p.split]; P = kcal * pc[0] / 400; C = kcal * pc[1] / 400; F = kcal * pc[2] / 900; }
  return { bmr, tdee, kcal, p: Math.round(P), c: Math.round(C), f: Math.round(F), floored };
 }
+/* Objectifs : lignes à dérouler, chacune montre sa valeur quand elle est fermée. OB garde ce qui est ouvert pendant les redessins. */
+const OB = {};
+document.addEventListener('toggle', e => { const k = e.target.dataset?.ob; if (k && e.target.isConnected) OB[k] = e.target.open; }, true);
+function obVals() {
+ const nb = (L, k) => (L.find(x => String(x[0]) === String(k)) || [])[1] || '', court = t => t.replace(/ \(.*\)$/, '');
+ return { toi: [G.sex === 'h' ? 'Homme' : 'Femme', G.age && `${G.age} ans`, G.height && `${G.height} cm`, G.weight && `${String(G.weight).replace('.', ',')} kg`].filter(Boolean).join(' · '),
+  act: `${court(nb(ACT, G.act))} · ${String(G.waterL).replace('.', ',')} L d’eau`,
+  but: (GOALS.find(g => g[0] === G.goal) || GOALS[2])[2] + (G.goal === 'gain' ? (G.gr === 'normal' ? ' · +500 g / semaine' : ' · +250 g / semaine') : '') + (G.app ? ' · peu d’appétit' : ''),
+  mac: court(nb(SPLITS, G.split)), part: `Part ${nb(PARTS, G.part).toLowerCase()} · poids cuits` };
+}
 function vObj() {
  const lw = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1];
  // brouillon gardé tant qu'on reste sur la page (une synchro du foyer ne doit pas effacer la saisie)
@@ -984,35 +994,36 @@ function vObj() {
  }
  const opt = (arr, v) => arr.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('');
  const st = G.starch;
- return `<div class="card"><div class="mx-mh"><h3>Toi</h3></div>
- <label class="mx-g" style="display:grid;grid-template-columns:1fr;margin-bottom:8px;font-size:var(--t-s);color:var(--mut)">Prénom<input data-g="name" value="${esc(G.name || '')}" autocomplete="off"></label>
+ const v = obVals(), debut = !P()?.targets, li = (k, t, val, html, id) => html ? `<details class="tf-det tf-ob" data-ob="${k}"${id ? ` id="${id}"` : ''}${OB[k] ?? (debut && ['toi', 'act', 'but'].includes(k)) ? ' open' : ''}><summary><span class="grow"><b>${t}</b><small data-ov="${k}">${esc(val)}</small></span></summary><div>${html}</div></details>` : '';
+ /* les blocs écrits comme « titre + carte » deviennent une ligne à dérouler */
+ const bloc = (k, val, h) => { if (!h) return ''; const m = h.match(/^<h2(?: id="(\w+)")?>([\s\S]*?)<\/h2><div class="card">([\s\S]*)<\/div>\s*$/); return m ? li(k, m[2], val, m[3], m[1]) : h; };
+ const tr = P()?.train || { days: [], pct: 10 }, np = Object.keys(profs()).length;
+ return `<div class="card mx-res" id="mxres"></div>
+ ${P()?.coach?.tdee ? `<p class="mx-fine">Dépense réelle mesurée par le coach : ${fmt(P().coach.tdee)} kcal / jour (bilan du ${esc(parseYmd(P().coach.last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}).</p>` : ''}
+ <div class="card tf-obs">${li('toi', 'Toi', v.toi, `<label class="mx-g" style="display:grid;grid-template-columns:1fr;margin-bottom:8px;font-size:var(--t-s);color:var(--mut)">Prénom<input data-g="name" value="${esc(G.name || '')}" autocomplete="off"></label>
  <div class="seg" style="margin-bottom:10px">${[['h', 'Homme'], ['f', 'Femme']].map(([k, l]) => `<button data-mx="sex" data-v="${k}" class="${G.sex === k ? 'on' : ''}">${l}</button>`).join('')}</div>
  <div class="mx-g"><label>Âge<input data-g="age" inputmode="numeric" value="${G.age}"></label><label>Taille (cm)<input data-g="height" inputmode="numeric" value="${G.height}"></label>
- <label>Poids (kg)<input data-g="weight" inputmode="decimal" value="${G.weight}"></label><label>Eau (litres / jour)<input data-g="waterL" inputmode="decimal" value="${String(G.waterL).replace('.', ',')}"></label>
- <label class="w" style="grid-column:1/-1">Activité<select data-g="act">${opt(ACT, G.act)}</select></label>
- <label style="grid-column:1/-1">Objectif<select data-g="goal">${opt(GOALS.map(g => [g[0], g[2]]), G.goal)}</select></label>
+ <label>Poids (kg)<input data-g="weight" inputmode="decimal" value="${G.weight}"></label></div>`)}
+ ${li('act', 'Activité et eau', v.act, `<div class="mx-g"><label class="w" style="grid-column:1/-1">Activité<select data-g="act">${opt(ACT, G.act)}</select></label><label>Eau (litres / jour)<input data-g="waterL" inputmode="decimal" value="${String(G.waterL).replace('.', ',')}"></label></div>`)}
+ ${li('but', 'Mon but', v.but, `<div class="mx-g"><label style="grid-column:1/-1">Objectif<select data-g="goal">${opt(GOALS.map(g => [g[0], g[2]]), G.goal)}</select></label>
  <div id="mxgr" style="grid-column:1/-1" ${G.goal === 'gain' ? '' : 'hidden'}><span class="mx-h4" style="margin:2px 0 4px;display:block">Rythme</span><div class="seg" role="group" aria-label="Rythme pour prendre du poids">${[['doux', 'Doucement', '+250 g / semaine'], ['normal', 'Normal', '+500 g / semaine']].map(([k, l, s]) => `<button data-mx="gr" data-v="${k}" class="${(G.gr || 'doux') === k ? 'on' : ''}" aria-pressed="${(G.gr || 'doux') === k}">${l}<small style="display:block;font-weight:500;opacity:.8">${s}</small></button>`).join('')}</div></div>
- <label class="mx-app" style="grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;color:var(--txt)"><span><b style="display:block">J’ai peu d’appétit</b><small class="mut">Plus d’énergie dans de plus petites assiettes, et des collations à boire.</small></span><input type="checkbox" class="mx-sw" data-mx-app ${G.app ? 'checked' : ''}></label>
- <label style="grid-column:1/-1">Protéines, glucides, lipides<select data-g="split">${opt(SPLITS, G.split)}</select></label></div>
- <div class="mx-g" id="mxcu" style="margin-top:8px" ${G.split === 'custom' ? '' : 'hidden'}><label>Protéines (g)<input data-g="cp" inputmode="numeric" value="${G.cp}"></label><label>Glucides (g)<input data-g="cc" inputmode="numeric" value="${G.cc}"></label><label>Lipides (g)<input data-g="cf" inputmode="numeric" value="${G.cf}"></label></div></div>
- <div class="card mx-res" id="mxres"></div>
- ${P()?.coach?.tdee ? `<p class="mx-fine">Dépense réelle mesurée par le coach : ${fmt(P().coach.tdee)} kcal / jour (bilan du ${esc(parseYmd(P().coach.last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}).</p>` : ''}
+ <label class="mx-app" style="grid-column:1/-1;display:flex;gap:12px;align-items:center;justify-content:space-between;color:var(--txt)"><span><b style="display:block">J’ai peu d’appétit</b><small class="mut">Plus d’énergie dans de plus petites assiettes, et des collations à boire.</small></span><input type="checkbox" class="mx-sw" data-mx-app ${G.app ? 'checked' : ''}></label></div>`)}
+ ${li('mac', 'Protéines, glucides, lipides', v.mac, `<div class="mx-g"><label style="grid-column:1/-1">Répartition<select data-g="split">${opt(SPLITS, G.split)}</select></label></div><div class="mx-g" id="mxcu" style="margin-top:8px" ${G.split === 'custom' ? '' : 'hidden'}><label>Protéines (g)<input data-g="cp" inputmode="numeric" value="${G.cp}"></label><label>Glucides (g)<input data-g="cc" inputmode="numeric" value="${G.cc}"></label><label>Lipides (g)<input data-g="cf" inputmode="numeric" value="${G.cf}"></label></div>`)}</div>
  <button class="p big" data-mx="apply">Enregistrer mes objectifs</button>
  <p class="mx-fine">C’est une estimation à partir de ton âge, ta taille, ton poids et ton activité : ajuste selon ta balance après 2 à 3 semaines. Ce n’est pas un avis médical.</p>
- <div class="card"><div class="mx-mh"><h3>Mes portions</h3><span>poids cuit</span></div>
- <p class="mut" style="margin-top:0">Utilisées automatiquement pour ta part des plats du menu. Tu peux toujours les changer au moment d’ajouter.</p>
+ <div class="card tf-obs">${li('part', 'Mes portions', v.part, `<p class="mut" style="margin-top:0">Utilisées automatiquement pour ta part des plats du menu. Tu peux toujours les changer au moment d’ajouter.</p>
  <div class="mx-g">${STARCH.map(([k, l]) => `<label>${l} (g)<input data-st="${k}" inputmode="numeric" value="${st[k]}"></label>`).join('')}</div>
  <div class="mx-h4">Le reste du plat (viande, légumes, sauce…)</div>
  <div class="seg" style="margin-top:4px">${PARTS.map(([v, l]) => `<button data-mx="part" data-v="${v}" class="${G.part === v ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mx-fine">${G.part === 'auto' ? 'Auto : ta part de chaque plat préparé est calculée pour couvrir environ un tiers de tes kcal du jour.' : 'Normale = une portion standard du plat.'} Enregistré automatiquement.</p></div>
- ${vTrain()}
- ${vSport()}
- ${vHealth()}
- ${vFoyer()}
- <h2>Sauvegarde</h2><div class="card"><p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
- <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div></div>
+ <p class="mx-fine">${G.part === 'auto' ? 'Auto : ta part de chaque plat préparé est calculée pour couvrir environ un tiers de tes kcal du jour.' : 'Normale = une portion standard du plat.'} Enregistré automatiquement.</p>`)}
+ ${bloc('sport', tr.days.length ? WD.filter(([d]) => tr.days.includes(d)).map(([d]) => ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][d]).join(', ') + (tr.pct ? ` · ±${tr.pct} %` : '') : 'Aucun jour choisi', vTrain())}
+ ${bloc('strava', stLink()?.n || 'Relié', vSport())}
+ ${bloc('sante', 'Pas, calories et séances', vHealth())}
+ ${bloc('foyer', `${np} profil${np > 1 ? 's' : ''}`, vFoyer())}
+ ${li('sauv', 'Sauvegarde et suppression', 'Exporter, importer, supprimer le profil', `<p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
+ <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div>
  <button class="big tf-dang" data-mx="delp" style="margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
- <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>
+ <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>`)}</div>
  <p class="mx-fine">Valeurs nutritionnelles des produits : <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base libre (licence ODbL). <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a></p>`;
 }
 /* Nom du foyer : mxfoyer = { nom, owner }. Seul le responsable du foyer (celui qui l'a créé, ou le premier qui le nomme)
@@ -1044,7 +1055,7 @@ function vTrain() {
  return `<h2>Jours de sport</h2><div class="card"><p class="mut" style="margin-top:0">Plus de glucides les jours d’entraînement, un peu moins les jours de repos. Protéines, lipides et moyenne de la semaine ne changent pas.</p>
  <div class="mx-wd">${WD.map(([v, l]) => `<button data-mx="wday" data-d="${v}" class="${tr.days.includes(v) ? 'on' : ''}" aria-pressed="${tr.days.includes(v)}">${l}</button>`).join('')}</div>
  <div class="seg" style="margin-top:10px">${[[0, 'Aucun écart'], [10, '±10 %'], [15, '±15 %'], [20, '±20 %']].map(([v, l]) => `<button data-mx="tpct" data-v="${v}" class="${(tr.pct ?? 10) === v ? 'on' : ''}">${l}</button>`).join('')}</div>
- <p class="mx-fine" style="margin-bottom:0">${ex}. Tu peux changer le type d’un jour dans le Journal.</p></div>`;
+ <p class="mx-fine" style="margin-bottom:0">${ex.replace(/\.$/, "")}. Tu peux changer le type d’un jour dans le Journal.</p></div>`;
 }
 function readGoals() {
  document.querySelectorAll('[data-g]').forEach(i => { const k = i.dataset.g; G[k] = ['goal', 'split', 'name'].includes(k) ? i.value : num(i.value); });
@@ -1054,6 +1065,8 @@ function updGoals() {
  const box = $('#mxres'); if (!box || !G) return;
  const ok = G.age >= 14 && G.age <= 100 && G.height >= 120 && G.height <= 230 && G.weight >= 30 && G.weight <= 300;
  $('#mxcu')?.toggleAttribute('hidden', G.split !== 'custom'); $('#mxgr')?.toggleAttribute('hidden', G.goal !== 'gain');
+ for (const [k, t] of Object.entries(obVals())) { const e = document.querySelector(`[data-ov="${k}"]`); if (e) e.textContent = t; }
+ if (!ok) document.querySelector('[data-ob=toi]')?.setAttribute('open', '');
  const btn = document.querySelector('[data-mx="apply"]'); if (btn) btn.disabled = !ok;
  if (!ok) { box.innerHTML = `<p class="mut" style="margin:0">Vérifie l’âge, la taille et le poids.</p>`; return; }
  const r = compute(G), pc = k => r.kcal ? Math.round(r[k] * (k === 'f' ? 9 : 4) / r.kcal * 100) : 0;
@@ -1667,7 +1680,7 @@ document.addEventListener('click', e => {
  const b = e.target.closest('[data-mx]'); if (!b) return;
  const a = b.dataset.mx, d = dayOf;
  switch (a) {
-  case 'sub': sub = b.dataset.v; if (MM()?.go) MM().go(sub); else rerender(); if (MM()?.go) { if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); break; } if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); else scrollTo(0, 0); break;
+  case 'sub': if (b.dataset.to === 'mxhealth') OB.sante = true; sub = b.dataset.v; if (MM()?.go) MM().go(sub); else rerender(); if (MM()?.go) { if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); break; } if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); else scrollTo(0, 0); break;
   case 'dprev': day = addDays(day, -1); rerender(); break;
   case 'dnext': day = addDays(day, 1); rerender(); break;
   case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || (b.dataset.m === 'x' ? 'alc' : '') }); break;
@@ -1783,7 +1796,7 @@ document.addEventListener('click', e => {
   case 'weight': { const v = num($('#mxw')?.value); if (v < 30 || v > 300) return toast('Poids entre 30 et 300 kg'); X.weights[today()] = Math.round(v * 10) / 10; save(); if (P()) setProfile(me, { ...P(), weight: X.weights[today()] }); rerender(); toast('Poids noté'); break; }
   case 'gr': G.gr = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); updGoals(); break;
   case 'sex': G.sex = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); updGoals(); break;
-  case 'apply': { readGoals(); const r = compute(G); const { _id, ...g } = G; setProfile(me, JSON.parse(JSON.stringify({ ...g, name: (g.name || '').trim() || P().name, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (!Object.keys(X.weights).length) X.weights[today()] = G.weight; G = null; save(); sub = 'jour'; rerender(); scrollTo(0, 0); toast('Objectifs enregistrés'); break; }
+  case 'apply': { readGoals(); Object.keys(OB).forEach(k => delete OB[k]); const r = compute(G); const { _id, ...g } = G; setProfile(me, JSON.parse(JSON.stringify({ ...g, name: (g.name || '').trim() || P().name, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (!Object.keys(X.weights).length) X.weights[today()] = G.weight; G = null; save(); sub = 'jour'; rerender(); scrollTo(0, 0); toast('Objectifs enregistrés'); break; }
   case 'export': { const blob = new Blob([JSON.stringify({ app: 'menu-maison-macros', v: 1, at: new Date().toISOString(), data: X }, null, 1)], { type: 'application/json' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = `macros-${today()}.json`; document.body.appendChild(a2); a2.click(); setTimeout(() => { URL.revokeObjectURL(a2.href); a2.remove(); }, 1000); break; }
   case 'undo': if (undo) { X.days[undo.d] = { ...dayOf(undo.d), entries: undo.e }; undo = null; save(); rerender(); toast('Annulé'); } break;
  }
@@ -1803,7 +1816,7 @@ document.addEventListener('input', e => {
  else if (t.dataset.pi != null && SH?.mode === 'dish') { SH.parts[+t.dataset.pi].g = Math.round(num(t.value)); const n = partsNut(SH.parts); $('#mxpv').innerHTML = prev({ per100: n.per100 }, n.grams); }
  else if (t.dataset.st) { readGoals(); clearTimeout(stT); stT = setTimeout(savePortions, 500); }
  else if (t.dataset.g) { readGoals(); updGoals(); }
- else if (t.matches?.('[data-mx-app]') && G) { G.app = t.checked ? 1 : 0; }
+ else if (t.matches?.('[data-mx-app]') && G) { G.app = t.checked ? 1 : 0; updGoals(); }
  else if (t.form?.id === 'mxqf') { const fd = new FormData(t.form), calc = num(fd.get('p')) * 4 + num(fd.get('c')) * 4 + num(fd.get('f')) * 9; $('#mxqk').textContent = calc && !num(fd.get('kcal')) ? `Calculé depuis les macros : ${fmt(calc)} kcal` : ''; }
  else if (t.form?.id === 'mxf' && ['kcal', 'p', 'c', 'f'].includes(t.name)) {
   const fd = new FormData(t.form), calc = num(fd.get('p')) * 4 + num(fd.get('c')) * 4 + num(fd.get('f')) * 9, k = num(fd.get('kcal'));

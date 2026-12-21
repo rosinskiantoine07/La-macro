@@ -57,11 +57,11 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  };
  const prog = d => { d.mxr = { a: { id: 'r1', i: 0, dur: 'full', days: [{ n: 'Poussée', ex: [{ ex: 'Développé couché', s: 4, lo: 6, hi: 8, r: 120, u: 'kg' }] }] } }; };
 
- const nowT = async p => ((await p.textContent('.tf-now').catch(() => '')) || '').replace(/\s+/g, ' ');
+ const nowT = async p => ((await p.evaluate(() => document.querySelector('.tf-now')?.textContent)) || '').replace(/\s+/g, ' ');
  console.log('Accueil allégé : Maintenant, plat du jour, mini bilan, repli');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', prog); const t = await nowT(p);
   check('seulement des repas à noter : pas de carte « Maintenant »', !t, t);
-  check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.textContent('.tf-bil')) && (await p.$$('.tf-bil .tf-jw span')).length === 7);
+  check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.textContent('.tf-bil')) && (await p.$$('.tf-bil .tf-jw span')).length === 7 && (await p.$$('.tf-sr')).length === 1 && !!(await p.$('.tf-sr .tf-bil')));
   check('l’ancienne carte « Ta journée » et le bouton doublon ont disparu', !(await p.$('.tf-jr')) && !(await p.$('.mx-go')));
   check('eau et course repliées en une ligne', !!(await p.$('.tf-fold')) && !(await p.$eval('.tf-fold', d => d.open)));
   await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#srcel')?.remove());

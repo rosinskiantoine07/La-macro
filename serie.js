@@ -46,12 +46,13 @@ function giftAdd(n) { try { const td = ymd(new Date()), cur = localStorage.getIt
 const gift = () => { try { return (localStorage.getItem(GK()) || '') >= ymd(new Date()) && !!localStorage.getItem(GK()); } catch (e) { return false; } };
 const has = m => !!load().u?.[m];
 
-function card() {
+/* sem : { html, txt } de UX.accueil(), les 7 jours de la semaine, dans la même carte que la série */
+function card(sem) {
  const c = calc(); if (!c) return '';
  if (load().pend?.length) setTimeout(celebrate, 500);
  const n = c.next, pc = n ? Math.round(c.s / n[0] * 100) : 100;
  const sub = c.s === 0 ? 'Valide 2 cases sur 3 de ta journée pour la lancer' : n ? `Encore ${n[0] - c.s} jour${n[0] - c.s > 1 ? 's' : ''} : ${esc(n[1])}` : 'Tu as tout débloqué, bravo !';
- return `<button class="card tf-sr${c.s ? ' on' : ''}" data-sr="open" aria-label="Ma série : ${c.s} jours d’affilée. Voir mes récompenses"><span class="tf-srf">${flame(34)}</span><span class="grow"><b>${c.s ? `${c.s} jour${c.s > 1 ? 's' : ''} d’affilée` : 'Ma série'}</b><small>${sub}</small><i class="tf-prog" aria-hidden="true"><i style="width:${pc}%"></i></i></span>${c.j ? `<span class="tf-srj" title="Joker">Joker ×${c.j}</span>` : ''}</button>`;
+ return `<button class="card tf-sr${c.s ? ' on' : ''}" data-sr="open" aria-label="Ma série : ${c.s} jour${c.s > 1 ? 's' : ''} d’affilée.${sem ? ` Cette semaine : ${esc(sem.txt)}.` : ''} Voir mes récompenses"><span class="tf-srh"><span class="tf-srf">${flame(34)}</span><span class="grow"><b>${c.s ? `${c.s} jour${c.s > 1 ? 's' : ''} d’affilée` : 'Ma série'}</b><small>${sub}</small>${sem ? '' : `<i class="tf-prog" aria-hidden="true"><i style="width:${pc}%"></i></i>`}</span>${c.j ? `<span class="tf-srj" title="Joker">Joker ×${c.j}</span>` : ''}</span>${sem ? sem.html : ''}</button>`;
 }
 function sheet() {
  const c = calc(); if (!c) return; $('#srm')?.remove();

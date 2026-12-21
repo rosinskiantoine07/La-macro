@@ -169,8 +169,9 @@ function accueil() {
   if (d) plat = `<button class="card tf-plat" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-plv">${window.DA ? window.DA.svg(d) : ''}</span><span class="grow"><small>${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}</small><b>${esc(d.nom)}</b><em>${x.kcal} kcal · ${x.p} g de protéines</em></span><i class="tf-plok">${svg(IC.chev || "<path d=\"m9 6 6 6-6 6\"/>", 16)}</i></button>`;
  } catch (e) {}
  const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
- const bilan = `<section class="card tf-bil" aria-label="Ta semaine"><div class="grow"><b>Ta semaine</b><small>${pill}</small></div><div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''}">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div></section>`;
- return { now: carteNow + plat, bilan };
+ const txt = `${pill}${w.n >= 4 ? '' : ' cette semaine'}`, jours = `<span class="tf-jw" aria-hidden="true">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</span>`;
+ const sem = { txt, html: `<span class="tf-bil"><small>${pill}</small>${jours}</span>` };
+ return { now: carteNow + plat, sem };
 }
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 

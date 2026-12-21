@@ -60,15 +60,18 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
  console.log('Objectifs : Prendre du poids, rythme et petit appétit');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00');
   await p.evaluate(() => MM.go('obj')); await p.waitForTimeout(600);
+  await p.click('[data-ob=sport]>summary'); await p.click('[data-mx=wday][data-d="1"]'); await p.waitForTimeout(400); check('jour de sport touché : la ligne reste ouverte', await p.$eval('[data-ob=sport]', d => d.open) && /Lun/.test(await p.textContent('[data-ov=sport]'))); await p.click('[data-ob=sport]>summary'); await p.waitForTimeout(200);
   const opts = await p.$$eval('select[data-g=goal] option', o => o.map(x => x.textContent));
   check('5 objectifs, « Prendre du muscle » et « Prendre du poids » séparés', opts.length === 5 && opts.includes('Prendre du muscle') && opts.includes('Prendre du poids'), opts.join(' / '));
   check('rythme caché tant que l’objectif n’est pas « Prendre du poids »', await p.$eval('#mxgr', e => e.hidden));
+  check('Objectifs : tout est replié, chaque ligne montre sa valeur', (await p.$$('.tf-ob[open]')).length === 0 && /Homme · 32 ans/.test(await p.textContent('[data-ov=toi]')) && /Garder mon poids/.test(await p.textContent('[data-ov=but]')), await p.$$eval('[data-ov]', L => L.map(x => x.textContent).join(' | ')));
+  await p.click('[data-ob=but]>summary'); await p.waitForTimeout(200);
   await p.selectOption('select[data-g=goal]', 'gain'); await p.waitForTimeout(300);
   check('rythme visible avec « Prendre du poids »', !(await p.$eval('#mxgr', e => e.hidden)));
   const kc = async () => +((await p.textContent('#mxres .mx-big')).replace(/\D/g, ''));
   const doux = await kc(); await p.click('[data-mx=gr][data-v=normal]'); await p.waitForTimeout(200); const normal = await kc();
   check('rythme normal : plus de calories que doucement (+15 % contre +10 %)', normal > doux && normal - doux >= 100, `${doux} → ${normal}`);
-  await p.check('[data-mx-app]'); await p.$eval('#mxgr', e => e.scrollIntoView({ block: 'center' })); await shot(p, '1-objectifs'); await p.click('[data-mx=apply]'); await p.waitForTimeout(500);
+  await p.check('[data-mx-app]'); check('la valeur de la ligne suit le choix', /Prendre du poids · \+500 g/.test(await p.textContent('[data-ov=but]')), await p.textContent('[data-ov=but]')); await p.$eval('#mxgr', e => e.scrollIntoView({ block: 'center' })); await shot(p, '1-objectifs'); await p.click('[data-mx=apply]'); await p.waitForTimeout(500);
   const a = DOC.data.mxp.a;
   check('enregistré : but gain, rythme normal, petit appétit', a.goal === 'gain' && a.gr === 'normal' && a.app === 1, JSON.stringify({ g: a.goal, r: a.gr, app: a.app }));
   check('protéines 1,6 g/kg en auto', Math.abs(a.targets.p - 128) <= 1, a.targets.p);
@@ -107,7 +110,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   const ad = po.find(x => x.name === 'Antoine'), jd = po.find(x => x.name === 'Jade');
   check('Jade (4 ans) pas dans la semaine déjà réglée sans elle', !jd, JSON.stringify(po.map(x => x.name)));
   await p.evaluate(() => { document.querySelectorAll('#app details.tf-more, #app details.tf-det:has([data-rp=who])').forEach(d => d.open = true); }); await p.waitForTimeout(200);
-  await p.click('#app [data-rp=who][data-id=k1]'); await p.waitForTimeout(500); await p.$eval('#app [data-rp=kidnew]', e => e.scrollIntoView({ block: 'center' })); await shot(p, '5-pour-qui');
+  await p.evaluate(() => document.querySelector('#app [data-rp=who][data-id=k1]').click()); await p.waitForTimeout(500); await p.$eval('#app [data-rp=kidnew]', e => e.scrollIntoView({ block: 'center' })); await shot(p, '5-pour-qui');
   const po2 = await p.evaluate(() => RP.portions('bolo')), j2 = po2.find(x => x.name === 'Jade');
   check('Jade ajoutée : la moitié d’une part (3 à 5 ans), sans calories', j2 && j2.kid && /Jade · 4 ans/.test(await p.textContent('#app [data-rp=who][data-id=k1]')), JSON.stringify(j2));
   check('chili refusé pour Jade (pas épicé)', await p.evaluate(() => RP.bloque({ nogo: ['epice'], non: [] }, RP.byId('chili'))) && !(await p.evaluate(() => RP.bloque({ nogo: ['epice'], non: [] }, RP.byId('bolo')))));

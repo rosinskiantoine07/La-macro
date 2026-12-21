@@ -1594,7 +1594,7 @@ nav,nav *{touch-action:none}
 .fig line.hl{stroke:#E03131;opacity:.5}.mug-fig .fig line.hl{stroke:#FF6B6B;opacity:.55}
 
 /* Série et récompenses */
-.tf-sr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;margin-bottom:10px}
+.tf-sr{display:block;width:100%;text-align:left;border:0;margin-bottom:10px}
 .tf-sr .grow b{display:block;font-size:var(--t-m,17px)}.tf-sr small{display:block;color:var(--mut)}
 .tf-srf{color:#C8C9C3;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.04)}
 .tf-sr.on .tf-srf{color:#FF7A1A;background:rgba(255,122,26,.12)}
@@ -2040,3 +2040,14 @@ html.th-dark .tf-pfb{background:rgba(255,255,255,.14)!important;color:#fff!impor
 /* v254 : flèches du jour centrées ; coins « squircle » là où le navigateur sait les dessiner */
 .mx-date button.s{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0}
 @supports (corner-shape:squircle){.card,.tf-gc,.tf-pt{corner-shape:squircle;border-radius:36px}}
+/* v255 : série et semaine dans une seule carte ; Objectifs en lignes à dérouler */
+.tf-srh{display:flex;align-items:center;gap:12px}
+.tf-sr .tf-bil{margin-top:12px}.tf-sr .tf-bil small{white-space:nowrap;font-weight:600}
+.tf-obs{padding-top:4px;padding-bottom:4px}
+.tf-ob{border-bottom:.5px solid var(--bd)}.tf-ob:last-of-type{border-bottom:0}
+.tf-ob>summary{min-height:60px;align-items:center;padding:8px 0;margin:0!important}
+.tf-ob>summary b{display:block;font-weight:600}.tf-ob>summary small{display:block;color:var(--mut);font-size:var(--t-s);margin-top:2px}
+.tf-ob[open]>summary small{visibility:hidden;height:0;margin:0}
+.tf-ob>div{padding:2px 0 16px}
+.tf-bil .tf-jw span::before{display:none}
+.tf-bil .tf-jw span{height:30px;font-size:12px;background:var(--fill)}.tf-bil .tf-jw span.f{opacity:.75}

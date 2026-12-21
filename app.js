@@ -261,9 +261,9 @@ function render() {
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
    const ac = window.UX?.accueil?.();
-   const haut = (window.SR?.card?.() || '') + (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
+   const haut = (window.SR?.card?.(ac?.sem) || '') + (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
-   const bas = (window.UX ? (ac ? ac.bilan : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
+   const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
