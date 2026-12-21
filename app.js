@@ -231,12 +231,12 @@ function profilPage() {
  const pid = window.MX?.me?.(), nom = window.MX?.who?.() || '', m = window.MASC && pid ? MASC.img(pid, 96, MASC.humeur()) : '';
  const t = (tb, l, ic) => `<button class="tf-pt" data-lm="tab" data-t="${tb}">${svg(IC[ic] || IC.obj, 26)}<b>${l}</b></button>`;
  return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2><div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Changer de mascotte</button><button class="tf-pfb" data-rp="monprofil">Mon profil public</button></div></div>
- <div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${t('reglages', 'Réglages', 'reg')}<button class="tf-pt" data-lm="who">${svg(IC.profil, 26)}<b>Changer de profil</b></button></div>`;
+ <div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${t('reglages', 'Réglages', 'reg')}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button></div>`;
 }
 const TITLES = { jour: 'Aujourd’hui', decouvrir: 'Découvrir', profil: 'Profil', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
-const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Découvrir'], ['muscu', 'Muscu'], ['profil', 'Profil']];
+const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Découvrir'], ['muscu', 'Muscu']];
 // Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
-const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2], NAV0[4]] : NAV0; };
+const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
 const WIDE = matchMedia('(min-width: 820px)');
 WIDE.addEventListener?.('change', () => render());
@@ -273,7 +273,7 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB && !AB.card?.().includes('actif') ? '<button class="tf-hplus" data-ab="open" aria-label="Toque & Forme+ : voir les formules"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z"/></svg>Forme+</button>' : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${tab !== 'courses' && window.RP?.liste ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${window.AB && !AB.card?.().includes('actif') ? '<button class="tf-hplus" data-ab="open" aria-label="Toque & Forme+ : voir les formules"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z"/></svg>Forme+</button>' : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  try { tfFinish(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
@@ -508,7 +508,8 @@ document.addEventListener('click', e => {
  else if (a === 'stdone') { stravaShown = false; history.replaceState(null, '', location.pathname); tab = 'jour'; render(); }
  else if (a === 'copycode') { (navigator.clipboard?.writeText(fmtCode(newCode || CODE)) || Promise.reject()).then(() => toast('Code copié : garde-le dans tes notes')).catch(() => toast(fmtCode(newCode || CODE))); }
  else if (a === 'copylink') { (navigator.clipboard?.writeText(window._lmLink) || Promise.reject()).then(() => toast('Lien copié : envoie-le par message')).catch(() => toast(window._lmLink)); }
- else if (a === 'who') { if (window.UX) UX.menu(); else window.MX?.switchProfile?.(); }
+ else if (a === 'who') MM.go('profil');
+ else if (a === 'who2') { if (window.UX) UX.menu(); else window.MX?.switchProfile?.(); }
  else if (a === 'plus') { if (window.UX) UX.quick(); else MM.go('reglages'); }
  else if (a === 'okyes') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.ok`]: { v: 1, at: new Date().toISOString().slice(0, 10) } }); }
  else if (a === 'okno') { const n = $('#ok-no'); if (n) n.hidden = false; }
