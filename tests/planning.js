@@ -123,7 +123,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Meal prep inchangé et changement de mode');
- { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; }, 'repas');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { d.mxorg = { m: 'prep' }; d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; }, 'repas');
   check('sans planning : grille de plats habituelle', !!(await p.$('#app .tf-grid')) && !(await p.$('#app .tf-plan')));
   await p.evaluate(() => document.querySelectorAll('#app details').forEach(d => d.open = true)); await p.click('#app [data-rg=org][data-v=grille]'); await p.waitForTimeout(500);
   check('« Planning midi et soir » dans les réglages', DOC.data.mxorg?.m === 'grille' && !!(await p.$('#app .tf-plan')));
