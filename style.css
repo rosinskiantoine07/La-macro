@@ -1851,3 +1851,12 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-big1w .tf-cookb{background:linear-gradient(135deg,#FFC93C,#ff9d2e)!important}
 .tf-gc{box-shadow:0 14px 30px rgba(31,92,71,.18)}
 .tf-gt b{font-size:17px;font-weight:900}
+/* Repas en vue d'ensemble : héros de la semaine + jours en cartes */
+.card.tf-plan{background:none!important;border:0!important;box-shadow:none!important;padding:0;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.tf-phero{background:var(--hero);color:#fff;border-radius:30px;padding:18px;box-shadow:0 16px 36px rgba(31,92,71,.3);position:relative;overflow:hidden;margin-bottom:12px}
+.tf-phero::before{content:"";position:absolute;right:-40px;top:-50px;width:170px;height:170px;border-radius:50%;background:radial-gradient(circle,rgba(255,201,60,.4),transparent 70%)}
+.tf-phero h3{color:#fff;font-size:26px;font-weight:900;letter-spacing:-.02em}.tf-phero small{color:rgba(255,255,255,.85);font-weight:700}
+.tf-phero .tf-gprog{background:rgba(255,255,255,.25);margin:12px 0 14px}.tf-phero .tf-gprog i{background:#FFC93C}
+.tf-pgo{position:relative;width:100%;background:linear-gradient(135deg,#FFC93C,#ff9d2e);color:#3a2300;border:0;border-radius:999px;font-weight:800;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(0,0,0,.18)}
+.tf-gday{border-radius:26px!important;box-shadow:0 10px 24px rgba(31,92,71,.1)}
+.tf-gday.auj{background:linear-gradient(150deg,rgba(31,92,71,.1),rgba(255,201,60,.18))!important;border-color:var(--pri)!important}
