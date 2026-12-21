@@ -1933,3 +1933,62 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-pfperf small{font-size:var(--t-xs);opacity:.85;color:#fff}
 .tf-pfpr{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin-bottom:8px}
 .tf-gv{height:64px}
+
+/* v248 : design une couleur (vert), fond blanc, la vie vient du contenu */
+.tf-pfperf{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;justify-content:center}
+.tf-pfperf span{flex-direction:row;align-items:baseline;gap:5px;padding:5px 10px;border-radius:999px;background:#EAF2EE;color:#1F5C47}
+.tf-pfperf b{font-size:var(--t-s);font-weight:800;color:#1F5C47}.tf-pfperf small{color:#4b5a52;opacity:1;font-size:var(--t-xs)}
+@media (prefers-color-scheme:light){
+html:not(.th-dark),html:not(.th-dark) body{background:#fff!important;background-image:none!important}
+html:not(.th-dark) body::after{display:none!important}
+html:not(.th-dark) .card,html:not(.th-dark) .tf-wsel button,html:not(.th-dark) .seg,html:not(.th-dark) .sheet,html:not(.th-dark) .tf-gday,html:not(.th-dark) .tf-now,html:not(.th-dark) .tf-plat,html:not(.th-dark) .tf-bil,html:not(.th-dark) .tf-fold,html:not(.th-dark) .tf-pt,html:not(.th-dark) .tf-gc,html:not(.th-dark) .tf-lnks button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html:not(.th-dark) .card,html:not(.th-dark) .tf-gday{background:#fff!important;border:1px solid #E6EAE8!important}
+html:not(.th-dark) body .card.mx-hero{background:#fff!important;color:#14201B!important;border:1px solid #E6EAE8!important;box-shadow:none!important}
+html:not(.th-dark) body .mx-hero .mx-ring .t{stroke:#E6EAE8!important}
+html:not(.th-dark) body .mx-hero .mx-ring .v{stroke:#1F5C47!important}
+html:not(.th-dark) body .mx-hero .mx-ring .v.over{stroke:#d9534f!important}
+html:not(.th-dark) body .mx-hero .mx-rt b,html:not(.th-dark) body .mx-hero .mx-ml,html:not(.th-dark) body .mx-hero .mx-ml span,html:not(.th-dark) body .mx-hero .mx-ml b,html:not(.th-dark) body .mx-hero .mx-mr,html:not(.th-dark) body .mx-hero .mx-mr *{color:#14201B!important}
+html:not(.th-dark) body .mx-hero .mx-rt span,html:not(.th-dark) body .mx-hero .mx-eat{color:#6B7570!important}
+html:not(.th-dark) body .mx-hero .mx-bar,html:not(.th-dark) body .mx-hero .mx-bar{background:#E6EAE8!important}
+html:not(.th-dark) .mx-go,html:not(.th-dark) .tf-tri1 .p,html:not(.th-dark) .tf-focus .p,html:not(.th-dark) .tf-focus button,html:not(.th-dark) .tf-big1w .p.big,html:not(.th-dark) .tf-big1w button.big,html:not(.th-dark) .tf-big1w .tf-cookb,html:not(.th-dark) .tf-now .p.big{background:#1F5C47!important;color:#fff!important;box-shadow:none!important}
+html:not(.th-dark) .tf-now,.tf-phero,html:not(.th-dark) .tf-big1w,html:not(.th-dark) .tf-focus,html:not(.th-dark) .card.tf-tri1,html:not(.th-dark) .tf-pfhero{background:#1F5C47!important;box-shadow:none!important}
+html:not(.th-dark) .tf-pgo{background:#fff!important;color:#1F5C47!important;box-shadow:none!important}
+html:not(.th-dark) .tf-wsel button,html:not(.th-dark) .seg button,html:not(.th-dark) .chips button,html:not(.th-dark) .tf-chip{background:#F2F4F3!important;border-color:transparent!important;box-shadow:none!important}
+html:not(.th-dark) .tf-wsel button.on,html:not(.th-dark) .seg button.on,html:not(.th-dark) .chips button.on,html:not(.th-dark) .tf-chip.on{background:#1F5C47!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important}
+html:not(.th-dark) .tf-wsel button .tf-wn{background:#1F5C47!important;color:#fff!important}
+html:not(.th-dark) .tf-wsel button.on .tf-wn{background:#fff!important;color:#1F5C47!important}
+html:not(.th-dark) nav .tf-tabs{background:#fff!important;border:1px solid #E6EAE8!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not(.th-dark) nav .tf-tabs button.on{background:#EAF2EE!important;box-shadow:none!important}
+html:not(.th-dark) nav .tf-plus,html:not(.th-dark) nav .tf-plus.on{box-shadow:none!important}
+}
+html.th-light,html.th-light body{background:#fff!important;background-image:none!important}
+html.th-light body::after{display:none!important}
+html.th-light .card,html.th-light .tf-wsel button,html.th-light .seg,html.th-light .sheet,html.th-light .tf-gday,html.th-light .tf-now,html.th-light .tf-plat,html.th-light .tf-bil,html.th-light .tf-fold,html.th-light .tf-pt,html.th-light .tf-gc,html.th-light .tf-lnks button{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html.th-light .card,html.th-light .tf-gday{background:#fff!important;border:1px solid #E6EAE8!important}
+html.th-light body .card.mx-hero{background:#fff!important;color:#14201B!important;border:1px solid #E6EAE8!important;box-shadow:none!important}
+html.th-light body .mx-hero .mx-ring .t{stroke:#E6EAE8!important}
+html.th-light body .mx-hero .mx-ring .v{stroke:#1F5C47!important}
+html.th-light body .mx-hero .mx-ring .v.over{stroke:#d9534f!important}
+html.th-light body .mx-hero .mx-rt b,html.th-light body .mx-hero .mx-ml,html.th-light body .mx-hero .mx-ml span,html.th-light body .mx-hero .mx-ml b,html.th-light body .mx-hero .mx-mr,html.th-light body .mx-hero .mx-mr *{color:#14201B!important}
+html.th-light body .mx-hero .mx-rt span,html.th-light body .mx-hero .mx-eat{color:#6B7570!important}
+html.th-light body .mx-hero .mx-bar,html.th-light body .mx-hero .mx-bar{background:#E6EAE8!important}
+html.th-light .mx-go,html.th-light .tf-tri1 .p,html.th-light .tf-focus .p,html.th-light .tf-focus button,html.th-light .tf-big1w .p.big,html.th-light .tf-big1w button.big,html.th-light .tf-big1w .tf-cookb,html.th-light .tf-now .p.big{background:#1F5C47!important;color:#fff!important;box-shadow:none!important}
+html.th-light .tf-now,.tf-phero,html.th-light .tf-big1w,html.th-light .tf-focus,html.th-light .card.tf-tri1,html.th-light .tf-pfhero{background:#1F5C47!important;box-shadow:none!important}
+html.th-light .tf-pgo{background:#fff!important;color:#1F5C47!important;box-shadow:none!important}
+html.th-light .tf-wsel button,html.th-light .seg button,html.th-light .chips button,html.th-light .tf-chip{background:#F2F4F3!important;border-color:transparent!important;box-shadow:none!important}
+html.th-light .tf-wsel button.on,html.th-light .seg button.on,html.th-light .chips button.on,html.th-light .tf-chip.on{background:#1F5C47!important;color:#fff!important;border-color:transparent!important;box-shadow:none!important}
+html.th-light .tf-wsel button .tf-wn{background:#1F5C47!important;color:#fff!important}
+html.th-light .tf-wsel button.on .tf-wn{background:#fff!important;color:#1F5C47!important}
+html.th-light nav .tf-tabs{background:#fff!important;border:1px solid #E6EAE8!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.th-light nav .tf-tabs button.on{background:#EAF2EE!important;box-shadow:none!important}
+html.th-light nav .tf-plus,html.th-light nav .tf-plus.on{box-shadow:none!important}
+@media (prefers-color-scheme:light){
+html:not(.th-dark) .tf-now .p.big,html:not(.th-dark) .tf-now button.big,html:not(.th-dark) .tf-big1w .p.big,html:not(.th-dark) .tf-big1w button.big,html:not(.th-dark) .tf-focus .p,html:not(.th-dark) .tf-focus button,html:not(.th-dark) .tf-tri1 .p{background:#fff!important;color:#1F5C47!important}
+}
+html.th-light .tf-now .p.big,html.th-light .tf-now button.big,html.th-light .tf-big1w .p.big,html.th-light .tf-big1w button.big,html.th-light .tf-focus .p,html.th-light .tf-focus button,html.th-light .tf-tri1 .p{background:#fff!important;color:#1F5C47!important}
+@media (prefers-color-scheme:light){
+html:not(.th-dark) .tf-lnks button,html:not(.th-dark) .tf-lnks:not(.tf-lrow) button,html:not(.th-dark) .tf-pt,html:not(.th-dark) .tf-gc,html:not(.th-dark) .mu-lsr{background:#fff!important;border:1px solid #E6EAE8!important}
+html:not(.th-dark) .tf-focus::before,html:not(.th-dark) .tf-focus::after,html:not(.th-dark) .tf-tri1::before{display:none!important}
+}
+html.th-light .tf-lnks button,html.th-light .tf-lnks:not(.tf-lrow) button,html.th-light .tf-pt,html.th-light .tf-gc,html.th-light .mu-lsr{background:#fff!important;border:1px solid #E6EAE8!important}
+html.th-light .tf-focus::before,html.th-light .tf-focus::after,html.th-light .tf-tri1::before{display:none!important}
