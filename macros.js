@@ -525,8 +525,24 @@ function autoPrep() {
   d.entries.push({ id: uid(), meal: x.meal, name: x.nom, grams: g || 100, per100: { kcal: x.kcal * k, p: x.p * k, c: x.c * k, f: x.f * k }, ...(g ? { pcs: 1, ul: 'portion' } : { quick: true }), src: `mp:${x.meal}:${x.id}` }); });
  if (ch) { try { localStorage.setItem(k, JSON.stringify(done)); } catch (e) {} save(); }
 }
+/* Objectif adaptatif : chaque semaine, si les pesées et le journal le permettent, l'objectif suit la dépense réelle (annoncé, annulable) */
+function autoCoach() {
+ try {
+  if (day !== today() || !me || !P()?.targets || (window.AB && !AB.can())) return;
+  const c = P().coach || {}, since = c.last ? daysBetween(c.last, today()) : 99;
+  if (since < 7) return;
+  const cd = coachData(); if (!cd.ok) return;
+  const pl = coachPlan(cd), diff = pl.kcal - pl.cur;
+  setProfile(me, { ...P(), targets: diff ? pl.t : P().targets, coach: { last: today(), tdee: Math.round(cd.tdee), from: pl.cur, to: pl.kcal, auto: 1, prevT: diff ? P().targets : undefined } });
+ } catch (e) {}
+}
+function coachNote() {
+ const c = P()?.coach; if (!c?.auto || !c.last || c.from === c.to || daysBetween(c.last, today()) > 6) return '';
+ const d = c.to - c.from;
+ return `<div class="card tf-cnote"><span class="grow"><b>${d < 0 ? 'On baisse' : 'On monte'} de ${fmt(Math.abs(d))} kcal cette semaine</b><br><span class="mut">Ton objectif suit ta dépense réelle : ${fmt(c.to)} kcal par jour.</span></span><button class="s" data-mx="cundo">Annuler</button></div>`;
+}
 function vJour() {
- autoPrep();
+ autoPrep(); autoCoach();
  const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = Math.round(T.kcal) - Math.round(t.kcal), C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
  let h = `<div class="row mx-date"><button class="s" data-mx="dprev" aria-label="Jour précédent">◀</button><b class="grow" style="text-align:center">${esc(day === today() ? parseYmd(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : dLabel(day))}</b><button class="s" data-mx="dnext" aria-label="Jour suivant">▶</button></div>`;
  if (T.type) h += `<div class="mx-type"><button class="s ${T.type === 'sport' ? 'on' : ''}" data-mx="dtype" data-v="sport">Jour sport</button><button class="s ${T.type === 'repos' ? 'on' : ''}" data-mx="dtype" data-v="repos">Jour repos</button></div>`;
@@ -540,7 +556,7 @@ function vJour() {
   const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
- h += vCoach();
+ h += coachNote() + vCoach();
  h += `<div class="mx-qa"></div>`;
  if (!(window.UX?.journee && P()?.targets)) h += vSuggest(t, T);
  h += vActivity(t.kcal);
@@ -1715,6 +1731,7 @@ document.addEventListener('click', e => {
   case 'wday': { const tr = { days: [], pct: 10, ...(P().train || {}) }, v = +b.dataset.d; tr.days = tr.days.includes(v) ? tr.days.filter(x => x !== v) : [...tr.days, v]; setProfile(me, { ...P(), train: tr }); break; }
   case 'tpct': setProfile(me, { ...P(), train: { days: [], ...(P().train || {}), pct: +b.dataset.v } }); break;
   case 'capply': { const pl = coachPlan(coachData()); setProfile(me, { ...P(), targets: pl.t, coach: { last: today(), tdee: Math.round(coachData().tdee), from: pl.cur, to: pl.kcal } }); toast(pl.kcal === pl.cur ? 'Objectifs confirmés' : `Nouvel objectif : ${fmt(pl.kcal)} kcal`); break; }
+  case 'cundo': { const c = P()?.coach || {}; if (c.prevT) { setProfile(me, { ...P(), targets: c.prevT, coach: { ...c, to: c.from, prevT: undefined, auto: 0 } }); toast('Objectif d’avant remis'); } break; }
   case 'ckeep': { const cd = coachData(); setProfile(me, { ...P(), coach: { ...(P().coach || {}), last: today(), tdee: Math.round(cd.tdee || 0) || P().coach?.tdee } }); toast('Objectifs gardés jusqu’au prochain bilan'); break; }
   case 'stsync': stravaSync(true); break;
   case 'stlink': { const c = MM()?.supa?.code; const r = `${location.origin}${location.pathname}#strava?c=${c}&p=${me}`; location.href = `${stServer()}/connect?r=${encodeURIComponent(r)}`; break; }
