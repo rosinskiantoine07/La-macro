@@ -219,15 +219,24 @@ const IC = {
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
  muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
  repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
+ decouvrir: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+ profil: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
  courses: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
  plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const TITLES = { jour: 'Aujourd’hui', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
-const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['courses', 'Courses'], ['muscu', 'Muscu']];
+/* Onglet Profil : ta mascotte, ton nom, et l'accès à tout ce qui te concerne */
+function profilPage() {
+ const pid = window.MX?.me?.(), nom = window.MX?.who?.() || '', m = window.MASC && pid ? MASC.img(pid, 96, MASC.humeur()) : '';
+ const t = (tb, l, ic) => `<button class="tf-pt" data-lm="tab" data-t="${tb}">${svg(IC[ic] || IC.obj, 26)}<b>${l}</b></button>`;
+ return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2><div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Changer de mascotte</button><button class="tf-pfb" data-rp="monprofil">Mon profil public</button></div></div>
+ <div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${t('reglages', 'Réglages', 'reg')}<button class="tf-pt" data-lm="who">${svg(IC.profil, 26)}<b>Changer de profil</b></button></div>`;
+}
+const TITLES = { jour: 'Aujourd’hui', decouvrir: 'Découvrir', profil: 'Profil', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
+const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Découvrir'], ['muscu', 'Muscu'], ['profil', 'Profil']];
 // Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
-const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
+const navTabs = () => { const b = window.UX?.buts?.(); return b && b.includes('muscu') && !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2], NAV0[4]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
 const WIDE = matchMedia('(min-width: 820px)');
 WIDE.addEventListener?.('change', () => render());
@@ -247,7 +256,7 @@ function render() {
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
  let v;
- try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+ try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'decouvrir' ? (window.RP ? RP.decPage() : '') : tab === 'profil' ? profilPage() : tab === 'courses' ? '<button class="tf-back" data-lm="tab" data-t="repas">‹ Repas</button>' + (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.AB) v += AB.card();
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.MX?.ready?.()) {
@@ -268,8 +277,8 @@ function render() {
  try { tfFinish(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
- if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses') ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
+ if (tab === 'decouvrir') window.RP?.decMount?.(); else if (tab === 'profil') {} else if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.TU?.maybe?.(tab);
  if (window.MX?.ready?.()) window.PT?.check?.();
 }
@@ -591,3 +600,4 @@ function tfFinish() {
  for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
 }
+

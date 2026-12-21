@@ -1394,7 +1394,7 @@ function boostCard(d) {
  ${BOOST.map(([k, l, n, g]) => { const on = ks.includes(k), kc = Math.round((ING[n]?.[0] || 0) * g / 100); return `<button class="tf-bo ${on ? 'on' : ''}" data-rp="boost" data-k="${k}" aria-pressed="${on}"><i class="tf-bx" aria-hidden="true">${on ? svg(IC.check || '<path d="M5 12l5 5 9-10"/>', 14) : ''}</i><span class="grow">${l}</span><b>+${kc}</b></button>`; }).join('')}
  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ta part : ${base + Math.round(v.kcal)} kcal${ks.length ? ` avec les ajouts (+${Math.round(v.kcal)}). Ils sont dans ta liste de courses.` : '.'}</p></div>`;
 }
-function closePick() { GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+function closePick() { GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm:not(.tf-pg)'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(), r = S().mxmp?.[pl.wk] || {}; save(pl.wk, { d: pl.d, c: r.c || pl.c, l: r.l || pl.l, k: pl.k, j: r.j || pl.j, who: pl.who, g: r.g, ...ch }); }
@@ -1443,12 +1443,13 @@ document.addEventListener('click', async e => {
  else if (a === 'npub') { if (NEW) { NEW.pub = b.checked; sheetNew(); } }
  else if (a === 'comm') openComm();
  else if (a === 'pfedit') pfEdit();
+ else if (a === 'monprofil') openMonProfil();
  else if (a === 'pfview') pfView(b.dataset.u);
  else if (a === 'pfsuit') pfSuit();
  else if (a === 'pfblk') pfBlock();
  else if (a === 'ptab') { PF.tab = b.dataset.v; sheetProf(); }
  else if (a === 'scopy') sCopy(b.dataset.id, b.dataset.p);
- else if (a === 'dec') openDec();
+ else if (a === 'dec') (MM()?.go ? MM().go('decouvrir') : openDec());
  else if (a === 'dtab') { DEC.tab = b.dataset.v; DEC.fl = {}; loadDec(); }
  else if (a === 'dtri') { DEC.tri = b.dataset.v; loadDec(); }
  else if (a === 'dfo') { DEC.fo = !DEC.fo; sheetDec(); }
@@ -2218,6 +2219,14 @@ function sheetDec() {
   ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
   <button class="tf-implnk" data-rp="comm">Voir le classement de la Communauté</button>`;
 }
+/* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */
+function decPage() { return '<div id="rpm" class="tf-pg"><div class="sheet" role="region" aria-label="Découvrir"></div></div>'; }
+function decMount() {
+ if (!DEC) { DEC = { q: '', tab: 'tout', tri: 'hasard', fl: {}, fo: false, L: null, fil: null, sui: {}, err: '' }; PF = null; }
+ sheetDec();
+ if (DEC.L === null && !DEC.err && !DEC.busy) { DEC.busy = 1; loadDec().finally(() => { if (DEC) DEC.busy = 0; }); }
+}
+function openMonProfil() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = null; pfEdit(); }
 async function decSui(u) {
  const on = !(DEC.sui[u] || DEC.L?.find(c => c.auteur === u)?.suit);
  try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
@@ -2388,7 +2397,7 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
