@@ -1860,3 +1860,14 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-pgo{position:relative;width:100%;background:linear-gradient(135deg,#FFC93C,#ff9d2e);color:#3a2300;border:0;border-radius:999px;font-weight:800;min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(0,0,0,.18)}
 .tf-gday{border-radius:26px!important;box-shadow:0 10px 24px rgba(31,92,71,.1)}
 .tf-gday.auj{background:linear-gradient(150deg,rgba(31,92,71,.1),rgba(255,201,60,.18))!important;border-color:var(--pri)!important}
+/* Sélecteur de semaine : pastilles qui défilent, la semaine choisie en dégradé */
+.tf-wsel{display:flex!important;grid-auto-flow:unset;gap:10px!important;overflow-x:auto!important;margin:0 -16px 14px!important;padding:4px 16px 8px!important;background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;scrollbar-width:none;scroll-snap-type:x proximity}
+.tf-wsel::-webkit-scrollbar{display:none}
+.tf-wsel button{flex:0 0 auto!important;scroll-snap-align:start;flex-direction:column!important;align-items:center!important;justify-content:center;gap:2px!important;min-height:58px!important;min-width:104px!important;padding:8px 16px!important;border-radius:20px!important;background:var(--glass)!important;border:1px solid var(--glass-bd)!important;box-shadow:var(--glass-sh)!important;color:var(--txt)!important;white-space:nowrap;transition:transform .3s var(--spring)}
+.tf-wsel button b{font-size:15px;font-weight:800;padding:0!important;display:flex;align-items:center;gap:6px}
+.tf-wsel button small{font-size:12px;color:var(--mut)!important;font-weight:600}
+.tf-wsel button:active{transform:scale(.94)}
+.tf-wsel button.on{background:var(--hero)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 10px 22px rgba(31,92,71,.32)!important}
+.tf-wsel button.on small{color:rgba(255,255,255,.85)!important;opacity:1}
+.tf-wsel button .tf-wn{position:static!important;background:#FFC93C;color:#3a2300;min-width:20px;height:20px;border-radius:10px;font-size:12px;font-weight:800;display:inline-grid;place-items:center;padding:0 5px}
+.tf-wsel button.on .tf-wn{background:#FFC93C;color:#3a2300}
