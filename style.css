@@ -1906,3 +1906,4 @@ nav .tf-tabs button{font-size:min(10.5px,2.7vw);padding-left:2px;padding-right:2
 .tf-bil .tf-jw{display:flex;gap:6px;margin:0}.tf-bil .tf-jw span{display:grid;place-items:center;width:26px;height:36px;border-radius:13px;background:rgba(31,92,71,.1);color:var(--mut);font-size:11px;font-weight:700;padding:0;opacity:1;transform:none;border:0}
 .tf-bil .tf-jw span.y{background:var(--hero);color:#fff}.tf-bil .tf-jw span.td{outline:2px solid var(--pri);outline-offset:1px}.tf-bil .tf-jw span.f{opacity:.55}
 .tf-bil .tf-jw span{line-height:1;padding:0!important;align-content:center}
+.tf-plzm{margin:4px 0 6px;font-size:var(--t-s);color:var(--pri);font-weight:600}

@@ -2302,17 +2302,26 @@ const plzMac = (d, x) => ({ kcal: Math.round(d.kcal * x), p: Math.round(d.p * x)
 function plzBesoin() { const x = plzGet(); if (!x || x.k) return {}; const d = plzById(x.id), f = plzFactor(), o = {}; for (const n in d.ing) o[n] = d.ing[n] * f; return o; }
 const plzRows = d => { const f = plzFactor(), st = stock(); return Object.entries(d.ing).map(([nom, g]) => { const need = g * f, have = st[slug(nom)]?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; }); };
 const plzNum = v => String(v).replace('.', ',');
+/* Une ligne discrète : la marge de la semaine, sans points ni nouvel écran */
+function plzReserve() {
+ const R = window.MX?.reserve?.(); if (!R || R.prendre || R.jours < 2) return '';
+ const j = plzJour(plzGet()?.j || 'sam'), nom = j.toLocaleDateString('fr-FR', { weekday: 'long' });
+ const t = R.marge >= 400 ? `Il te reste de quoi te faire plaisir ${nom} : environ ${Math.round(R.marge / 100) * 100} kcal de marge cette semaine.`
+  : R.marge >= 0 ? `Tu es pile dans ta semaine : ce repas plaisir reste possible, sans en rajouter à côté.`
+  : `Semaine un peu au-dessus de ton objectif. Profite quand même de ${nom}, on rééquilibre ensuite.`;
+ return `<p class="tf-plzm">${esc(t)}</p>`;
+}
 function plaisirCard() {
  const x = plzGet(), d = x && plzById(x.id), qui = plzQui();
  const we = `${plzJour('sam').getDate()} et dimanche ${plzDate('dim').replace(/^dimanche /, '')}`;
  if (!d) {
   const who = plan(curWeek()).who, L = PLAISIR.map(p => ({ p, no: refus(p, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0));
-  return `<div class="card tf-plz"><h3>Repas plaisir du week-end</h3><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Samedi ${esc(we)}. Un vrai repas maison pour fêter ta semaine : ce qui manque au placard part dans ta liste de courses.</p>
+  return `<div class="card tf-plz"><h3>Repas plaisir du week-end</h3>${plzReserve()}<p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Samedi ${esc(we)}. Un vrai repas maison pour fêter ta semaine : ce qui manque au placard part dans ta liste de courses.</p>
    <div class="tf-plzr" data-noelastic role="list" aria-label="Idées de repas plaisir">${L.map(({ p, no }) => `<div role="listitem"><div class="tf-plzk"><button data-rp="plzopen" data-id="${p.id}"><span class="tf-vzb tf-viz" data-viz="${vizKind(p)}" aria-hidden="true">${svg(VIZ[vizKind(p)], 34)}</span><b>${esc(p.nom)}</b><span class="tf-pxm"><b>${p.kcal.toLocaleString('fr-FR')}</b> kcal la portion</span><small class="mut">${svg(IC.clock, 14)} ${p.min} min</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</button></div></div>`).join('')}</div></div>`;
  }
  const auj = new Date(), jour = ymd(plzJour(x.j)) === ymd(auj), me = window.MX?.me?.(), pm = qui.find(p => p.id === me), src = `pl:${plzSam()}`, note = window.MX?.has?.(src);
  const man = plzRows(d).filter(r => r.manque > 0.5).length;
- return `<div class="card tf-plz on"><h3>Repas plaisir du week-end</h3>
+ return `<div class="card tf-plz on"><h3>Repas plaisir du week-end</h3>${plzReserve()}
   <button class="tf-plb tf-plzc" data-rp="plzopen" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${esc(plzDate(x.j).replace(/^./, c => c.toUpperCase()))}, ${x.m === 'midi' ? 'midi' : 'soir'} · ${d.min} min</small>
   ${qui.map(p => { const m = plzMac(d, plzPart(p)); return `<small class="tf-por">${esc(p.name)} : <strong>${m.kcal.toLocaleString('fr-FR')} kcal</strong> · P ${m.p} g · G ${m.c} g · L ${m.f} g</small>`; }).join('')}</span>${svg(IC.chev, 18)}</button>
   <p class="tf-plzs ${x.k ? 'ok' : man ? 'w' : 'ok'}">${x.k ? `${svg(IC.check, 16)} Mangé : les ingrédients sont sortis du placard.` : man ? `${svg(IC.cart, 16)} ${man} ingrédient${man > 1 ? 's' : ''} dans ta liste de courses, le reste est au placard.` : `${svg(IC.check, 16)} Tout est au placard.`}</p>
