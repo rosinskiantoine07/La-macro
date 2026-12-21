@@ -261,9 +261,11 @@ function render() {
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
-   const haut = (window.SR?.card?.() || '') + (window.CO?.jourCard?.() || '') + (window.UX ? UX.jour() : '');
+   const ac = window.UX?.accueil?.();
+   const haut = (window.SR?.card?.() || '') + (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
+   if (ac) v = v.replace(/<button class="p big mx-go"[\s\S]*?<\/button>/, '');
    v = v.replace(/<div class="row mx-date">[\s\S]*?<\/div>/, m => m + haut);
-   const bas = (window.UX ? (UX.journee?.() || '') + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
+   const bas = (window.UX ? (ac ? ac.bilan : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
@@ -274,7 +276,7 @@ function render() {
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${tab !== 'courses' && window.RP?.liste ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${window.AB && !AB.card?.().includes('actif') ? '<button class="tf-hplus" data-ab="open" aria-label="Toque & Forme+ : voir les formules"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.6-6.2 3.6 1.5-7L2 9.3l7.1-.7z"/></svg>Forme+</button>' : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
- try { tfFinish(); } catch (e) {}
+ try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses') ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
@@ -593,6 +595,15 @@ window.addEventListener('DOMContentLoaded', () => {
 /* Finition : les chiffres comptent, objectif atteint = petits confettis (une fois par jour) */
 /* « Ta journée type » ne sert qu'aux débuts : elle quitte l'accueil après 7 jours d'usage */
 function premierUsage() { const me = window.MX?.me?.(), at = me && window.MM?.S?.mxp?.[me]?.ok?.at, d = at ? new Date(at + 'T12:00').getTime() : 0; return !!d && Date.now() - d < 7 * 864e5; }
+/* Eau et course à pied : repliées en une ligne sur Aujourd'hui */
+function tfFold() {
+ if (!document.querySelector('.mx-hero') || document.querySelector('.tf-fold')) return;
+ const w = document.querySelector('.mx-water'), r = document.querySelector('.ux-run'); if (!w && !r) return;
+ const d = document.createElement('details'); d.className = 'card tf-fold';
+ const t = (w?.querySelector('.mx-mh span')?.textContent || '').replace(/\s+/g, ' ').trim();
+ d.innerHTML = `<summary><b>Eau${r ? ' et course' : ''}</b><span>${t || (r ? 'Tu cours aujourd’hui ?' : '')}</span></summary>`;
+ (w || r).before(d); if (w) d.appendChild(w); if (r) d.appendChild(r);
+}
 function tfFinish() {
  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
  const n = document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }

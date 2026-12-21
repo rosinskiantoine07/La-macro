@@ -154,6 +154,27 @@ function journee() {
  <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
  <small class="tf-jwt">${wtxt}</small></section>`;
 }
+/* ---------- Accueil allégé : une carte « Maintenant », le plat du jour, un mini bilan ---------- */
+function accueil() {
+ const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return null;
+ const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU, td = mu?.today?.();
+ let now;
+ if (so && !so.ok) now = { t: so.l, s: so.s, b: so.b, a: so.a };
+ else if (!st.seance && td && has('muscu') && h >= 16 && !st.bouger) now = { t: td.libre ? td.n : `Séance : ${td.n}`, s: td.libre ? `${td.ex} exercice${td.ex > 1 ? 's' : ''}` : `${td.ex} exercices · ${td.min} min`, b: 'Commencer', a: td.libre ? 'jlib' : 'jseance' };
+ else if (!st.manger && (st.meals < 2 || !st.kOk)) now = { t: h < 11 ? 'Noter ton petit-déjeuner' : h < 15 ? 'Noter ton déjeuner' : h < 18 ? 'Noter ta collation' : 'Noter ton dîner', s: `${fmt(Math.round(st.t.kcal))} sur ${fmt(Math.round(st.T.kcal))} kcal`, b: 'Noter', a: 'jadd' };
+ else if (!st.manger) { const left = X.left?.(); now = { t: 'Atteindre tes protéines', s: left ? `Il te reste ${Math.round(left.p)} g` : '', b: 'Noter', a: 'jadd' }; }
+ else now = { t: 'Tout est en place', s: 'Bien mangé aujourd’hui. Profite de ta journée.', b: '', a: '' };
+ const carteNow = `<section class="card tf-now" aria-label="Maintenant"><small>Maintenant</small><h3>${esc(now.t)}</h3>${now.s ? `<p>${esc(now.s)}</p>` : ''}${now.b ? `<button class="p big" data-ux="${now.a}">${esc(now.b)}</button>` : ''}</section>`;
+ /* Plat du jour : celui du midi avant 16 h, du soir ensuite */
+ let plat = '';
+ try {
+  const L = window.RP?.prevus?.(me()) || [], x = L.find(y => y.meal === (h < 16 ? 'l' : 'd')) || L[0], d = x && window.RP.byId?.(x.id);
+  if (d) plat = `<button class="card tf-plat" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-plv">${window.DA ? window.DA.svg(d) : ''}</span><span class="grow"><small>${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}</small><b>${esc(d.nom)}</b><em>${x.kcal} kcal · ${x.p} g de protéines</em></span><i class="tf-plok">${svg(IC.chev || "<path d=\"m9 6 6 6-6 6\"/>", 16)}</i></button>`;
+ } catch (e) {}
+ const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
+ const bilan = `<section class="card tf-bil" aria-label="Ta semaine"><div class="grow"><b>Ta semaine</b><small>${pill}</small></div><div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''}">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div></section>`;
+ return { now: carteNow + plat, bilan };
+}
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
@@ -344,5 +365,5 @@ function boire(rem) {
  const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
  return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
 }
-window.UX = { boire, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();
