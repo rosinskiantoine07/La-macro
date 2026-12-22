@@ -493,7 +493,8 @@ function vPick(first) {
  return `<div class="card"><div class="mx-mh"><h3>${first ? 'Qui utilise ce téléphone ?' : 'Changer de profil'}</h3></div>
  <p class="mut" style="margin-top:0">Chaque personne du foyer a son profil : ses objectifs et ses portions (pâtes, riz…). Le journal reste sur le téléphone.</p>
  ${ps.map(([id, p]) => `<button class="opt" data-mx="me" data-id="${esc(id)}"><span class="oi tf-mo">${window.MASC ? MASC.img(id, 44) : ico(I.user, 22)}</span><span class="grow" style="text-align:left"><b>${esc(p.name || 'Sans nom')}</b>${id === me ? ' <span class="sr">(profil actuel)</span>' : ''}<br><span class="mut">${p.targets ? fmt(p.targets.kcal) + ' kcal' : 'objectifs à définir'} · pâtes ${(p.starch || defStarch()).pates} g cuites</span></span>${id === me ? `<span class="tf-mck">${ico(I.check, 20)}</span>` : ''}</button>`).join('')}
- <div class="row" style="margin-top:12px"><input id="mxnp" placeholder="${ps.length ? 'Ajouter un profil (prénom)' : 'Ton prénom'}" autocomplete="off"><button class="p" data-mx="newp">Créer</button></div></div>`;
+ <div class="row" style="margin-top:12px"><input id="mxnp" placeholder="${ps.length ? 'Ajouter un profil (prénom)' : 'Ton prénom'}" autocomplete="off"><button class="p" data-mx="newp">Créer</button></div>
+ ${ps.length && window.RP ? `<button class="tf-implnk" data-mx="kid">Ajouter un enfant (sans compte)</button>` : ''}</div>`;
 }
 function view(t) {
  if (!MM()?.S) return '<div class="card mut">Chargement…</div>';
@@ -1042,13 +1043,15 @@ function vObj() {
 const foyer = () => MM()?.S?.mxfoyer || {};
 function vFoyer() {
  const T = MM()?.tf;
- if (T) { const n = Object.keys(profs()).length, fy = foyer(), boss = !fy.owner || fy.owner === me, bn = profs()[fy.owner]?.name;
+ if (T) { const n = Object.keys(profs()).length, kids = window.RP?.enfants() || [], fy = foyer(), boss = !fy.owner || fy.owner === me, bn = profs()[fy.owner]?.name;
   return `<h2>${fy.nom ? esc(fy.nom) : 'Foyer'}</h2><div class="card">
   ${boss ? `<label class="tf-lab" for="mxfnom" style="display:block;margin-top:0">Nom du foyer</label><div class="row" style="margin-bottom:10px"><input id="mxfnom" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin, Coloc du 12" autocomplete="off" enterkeyhint="done"><button class="p" data-mx="fnom">OK</button></div>`
    : `<div class="mx-kv"><span>Nom du foyer</span><b>${esc(fy.nom || 'Sans nom')}</b></div><p class="mx-fine" style="margin-top:0">Seul${bn ? ` ${esc(bn)},` : ''} le responsable du foyer, peut le renommer.</p>`}
-  <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''} · connecté avec ${esc(T.email)}</span><button class="s mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter</button></div>
+  <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${kids.length ? ` · ${kids.length} enfant${kids.length > 1 ? 's' : ''}` : ''} · connecté avec ${esc(T.email)}</span><button class="s mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter</button></div>
   <p class="mx-fine">L’invitation est valable 7 jours. La personne se connecte avec son e-mail, puis crée son profil : chacun garde son journal.</p>
-  <button class="s" data-lm="logout" style="color:var(--mut)">Se déconnecter</button></div>`; }
+  <p class="tf-lab">Enfants sans compte</p><p class="mx-fine" style="margin-top:0">Tu règles tout pour eux : prénom, âge, part dans les plats et goûts.</p>
+  <div class="tf-lnks tf-lrow">${kids.map(k => `<button data-mx="kid" data-id="${esc(k.id)}">Modifier ${esc(k.name)} · ${k.age} ans</button>`).join('')}<button data-mx="kid">Ajouter un enfant</button></div>
+  <button class="s" data-lm="logout" style="color:var(--mut)">Se déconnecter</button> <button class="s" data-lm="tfleave" style="color:var(--mut)">Quitter le foyer</button></div>`; }
  const c = MM()?.supa?.code; if (!c) return '';
  const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
  const n = Object.keys(profs()).length, menus = Object.keys(MM().S?.menu || {}).length, fy = foyer(), boss = !fy.owner || fy.owner === me, bn = profs()[fy.owner]?.name;
@@ -1787,7 +1790,9 @@ document.addEventListener('click', e => {
    if (Object.keys(profs()).length >= 1 && window.AB && !AB.gate('foyer')) return; // plusieurs profils = formule Famille
    const id = 'p' + uid(); setProfile(id, { name: nm.slice(0, 30), starch: defStarch(), part: 'auto', waterL: 2 });
    if (!foyer().owner && !Object.keys(profs()).some(k => k !== id)) MM()?.setMany?.({ 'mxfoyer.owner': id }); // le créateur du foyer en est le responsable
+   const s = window.RP?.ajouteAuxSemaines(id); if (s && Object.keys(s).length) MM()?.setMany?.(s);
    useProfile(id); closeSheet(); sub = 'obj'; rerender(); scrollTo(0, 0); toast(`Profil ${nm} créé : règle tes portions et tes objectifs`); break; }
+  case 'kid': closeSheet(); window.RP?.openKid(b.dataset.id); break;
   case 'part': G.part = b.dataset.v === 'auto' ? 'auto' : +b.dataset.v; savePortions(); toast('Portion enregistrée'); break;
   case 'delp': {
    if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 4000); return toast('Appuie encore pour tout effacer : profil, journal, pesées, séances et liens Strava / Santé de ce profil, ici et dans le foyer'); }

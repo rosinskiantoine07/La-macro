@@ -863,7 +863,19 @@ function plan(w) {
   return { wk, m: 'grille', g, d, c: 'both', l: 'non', k: (r.k || []).filter(id => d.includes(id)), j: 'fixe', who: who.length ? who : ps.map(p => p.id) }; }
  return { wk, d: (r.d || []).filter(byId), c: r.c === 'both' ? 'both' : 'midi', l: ['oui', 'non'].includes(r.l) ? r.l : 'auto', k: (r.k || []).filter(byId), j: r.j === 'fixe' || (window.AB && !AB.can()) ? 'fixe' : 'choix', who: who.length ? who : ps.map(p => p.id) };
 }
-const save = (wk, v) => MM()?.setMany?.({ [`mxmp.${wk}`]: v });
+/* Seuls les champs (et, dans le planning, les cases) qui changent sont écrits : deux personnes du foyer
+   qui modifient la même semaine en même temps ne s'effacent pas l'une l'autre. */
+const save = (wk, v) => {
+ const r = S().mxmp?.[wk] || {}, o = {}, diff = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+ new Set([...Object.keys(r), ...Object.keys(v)]).forEach(f => {
+  if (!diff(r[f], v[f])) return;
+  if (f === 'g' && r.g && v.g) new Set([...Object.keys(r.g), ...Object.keys(v.g)]).forEach(c => { if (diff(r.g[c], v.g[c])) o[`mxmp.${wk}.g.${c}`] = v.g[c]; });
+  else o[`mxmp.${wk}.${f}`] = v[f];
+ });
+ return Object.keys(o).length ? MM()?.setMany?.(o) : undefined;
+};
+/* Une personne ajoutée au foyer (profil ou enfant) entre dans les semaines déjà réglées, à partir de celle-ci */
+const ajouteAuxSemaines = id => Object.fromEntries(Object.entries(S().mxmp || {}).filter(([w, r]) => w >= curWeek() && r?.who && !r.who.includes(id)).map(([w, r]) => [`mxmp.${w}.who`, [...r.who, id]]));
 
 /* Répartition : chaque plat occupe des repas consécutifs (on cuisine le dimanche, on mange chaque plat 2 ou 3 fois) */
 function slots(pl) {
@@ -920,7 +932,7 @@ const PDJ_PART = 0.22;
 function besoinPetits(pl) {
  const tot = {}, L = petitsSem(pl.wk).map(petitById); if (!L.length) return tot;
  profils().filter(p => pl.who.includes(p.id)).forEach(p => ['pdj', 'col'].forEach(t => { const M = L.filter(x => x.t === t && !bloque(p, x)); if (!M.length) return;
-  for (let j = 0; j < 7; j++) { const x = M[j % M.length], f = t === 'pdj' && p.auto ? Math.max(0.7, Math.min(1.5, p.kcal * PDJ_PART / x.kcal)) : t === 'pdj' ? p.part : 1; for (const n in x.ing) tot[n] = (tot[n] || 0) + x.ing[n] * f; } }));
+  for (let j = 0; j < 7; j++) { const x = M[j % M.length], f = t === 'pdj' && p.auto ? Math.max(0.7, Math.min(1.5, p.kcal * PDJ_PART / x.kcal)) : t === 'pdj' || p.kid ? p.part : 1; for (const n in x.ing) tot[n] = (tot[n] || 0) + x.ing[n] * f; } }));
  return tot;
 }
 /* À acheter = besoin − ce qui est déjà au placard */
@@ -1587,7 +1599,7 @@ function kidSheet() {
 function kidSave() {
  const nm = ($('#rpkn')?.value || '').trim().slice(0, 30), an = +($('#rpka')?.value) || KID.an; if (!nm) { MM()?.toast?.('Écris un prénom'); return $('#rpkn')?.focus(); }
  const id = KID.id || 'k' + Date.now().toString(36), o = { [`mxk.${id}.name`]: nm, [`mxk.${id}.an`]: an, [`mxk.${id}.part`]: KID.part || 0 };
- if (!KID.id) [curWeek(), weekKey()].forEach(w => { const pl = plan(w); if (S().mxmp?.[w]?.who && !pl.who.includes(id)) o[`mxmp.${w}.who`] = [...pl.who, id]; });
+ if (!KID.id) Object.assign(o, ajouteAuxSemaines(id));
  const edit = !!KID.id; MM()?.setMany?.(o); closePick(); MM()?.toast?.(edit ? 'Enregistré' : `${nm} ajouté : sa part compte dans les plats et la liste`); MM()?.rerender?.();
 }
 /* ---------- Petit appétit : ajouts caloriques cochés dans la fiche d'un plat ----------
@@ -2749,7 +2761,7 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
