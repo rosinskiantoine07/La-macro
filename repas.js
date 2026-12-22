@@ -1336,6 +1336,7 @@ function sheet() {
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
+const vHint = d => d?.vf ? '<small class="tf-vhint">Viande au choix</small>' : '';
 const sgBadge = d => d?.tags?.includes('sg') ? '<span class="tf-sgb">Sans gluten</span>' : '';
 const regBadges = d => { const b = [d.tags.includes('vegan') ? 'Vegan' : '', d.tags.includes('diab') ? 'Glucides maîtrisés' : '', d.tags.includes('sg') ? 'Sans gluten' : ''].filter(Boolean); return b.length ? `<span class="tf-regb">${b.map(x => `<i>${x}</i>`).join('')}</span>` : ''; };
 const REGINFO = {
@@ -1387,6 +1388,7 @@ function recette() {
   <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${d.mine ? '' : `<div id="avis" data-plat="${esc(d.id)}"></div>`}
+  ${REC.from === 'view' && orgG() ? `<button class="p big" data-rg="mnu" data-id="${esc(d.id)}" style="position:sticky;bottom:0;margin-top:12px">${svg(IC.plus)} Ajouter au menu</button>` : ''}
   ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
  if (!d.mine) window.AVIS?.mount(String(d.id));
 }
@@ -1629,7 +1631,7 @@ function boostCard(d) {
  ${BOOST.map(([k, l, n, g]) => { const on = ks.includes(k), kc = Math.round((ING[n]?.[0] || 0) * g / 100); return `<button class="tf-bo ${on ? 'on' : ''}" data-rp="boost" data-k="${k}" aria-pressed="${on}"><i class="tf-bx" aria-hidden="true">${on ? svg(IC.check || '<path d="M5 12l5 5 9-10"/>', 14) : ''}</i><span class="grow">${l}</span><b>+${kc}</b></button>`; }).join('')}
  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ta part : ${base + Math.round(v.kcal)} kcal${ks.length ? ` avec les ajouts (+${Math.round(v.kcal)}). Ils sont dans ta liste de courses.` : '.'}</p></div>`;
 }
-function closePick() { GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm:not(.tf-pg)'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+function closePick() { MN = null; GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm:not(.tf-pg)'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(), r = S().mxmp?.[pl.wk] || {}; save(pl.wk, { d: pl.d, c: r.c || pl.c, l: r.l || pl.l, k: pl.k, j: r.j || pl.j, who: pl.who, g: r.g, ...ch }); }
@@ -1776,9 +1778,10 @@ document.addEventListener('change', async e => {
  if (rc === 'vf') { VF = e.target.value; sheet(); $('#rpm [data-rpc=vf]')?.focus(); return; }
  if (rc === 'ech') { const { id, n } = e.target.dataset, to = e.target.value; MM()?.setMany?.({ [`mxsw.${id}.${slug(n)}`]: to === n ? undefined : to }); recette(); $(`#rpm [data-rpc=ech][data-n="${CSS.escape(n)}"]`)?.focus(); return; }
  if (rc === 'vset') { const d = byId(e.target.dataset.id), v = variante(d, e.target.value); if (!v) return;
+  if (MN) { MN.id = v.id; menuSheet(); $('#rpm [data-rpc=vset]')?.focus(); return; }
   if (REC) { const old = REC.id; REC.id = v.id;
    if (SEL) SEL = SEL.map(x => x === old ? v.id : x);
-   else { const pl = plan(); if (pl.d.includes(old)) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); }
+   else { const pl = plan(); if (pl.d.includes(old)) { if (orgG() && old !== v.id) setG(Object.fromEntries(Object.entries(pl.g).map(([k, x]) => [k, x === old ? v.id : x])), `${v.nom} : la semaine est à jour`, pl.g); else if (!orgG()) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); } }
    recette(); }
   else { SEL = SEL.map(x => baseOf(x) === d.id ? v.id : x); sheet(); }
   $(`#rpm [data-rpc=vset][data-id="${d.id}"]`)?.focus(); return; }
@@ -2231,7 +2234,7 @@ function rtHead(pl) {
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
- return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
@@ -2271,6 +2274,7 @@ async function rtLoad() {
 function menuSheet() {
  const s = $('#rpm .sheet'); if (!s || !MN) return; const d = byId(MN.id), pl = plan(), d0 = new Date(pl.wk + 'T12:00');
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Ajouter au menu</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div><p class="mut" style="margin:4px 0 0">${esc(d?.nom || '')}</p></div>
+  ${d?.vf ? vChips(d, pl.who, 1) : ''}
   <div class="seg tf-mnd" role="group" aria-label="Jour">${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); return `<button data-rg="mnd" data-v="${i}" class="${MN.i === i ? 'on' : ''}" aria-pressed="${MN.i === i}"><b>${j.slice(0, 3)}</b><small>${dt.getDate()}</small></button>`; }).join('')}</div>
   <div class="seg" role="group" aria-label="Repas">${[['l', 'Midi'], ['d', 'Soir']].map(([k, l]) => `<button data-rg="mnm" data-v="${k}" class="${MN.m === k ? 'on' : ''}" aria-pressed="${MN.m === k}">${l}</button>`).join('')}</div>
   ${pl.g[MN.m + MN.i] ? `<p class="mut">Remplace : ${esc(byId(pl.g[MN.m + MN.i])?.nom || '')}</p>` : ''}
@@ -2289,7 +2293,7 @@ function slotSheet() {
  const pubs = L => GS.e ? (L || []).filter(c => avecEnvie(pubPlat(c), GS.e)) : L || [];
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
  const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
- const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
+ const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
  const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
  const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
  const suite = L => q || GS.e || GS.all || L.length <= 10 ? bloc('De l’app', L, row) : bloc('Suggestions', L.slice(0, 10), row) + `<button class="big" data-rg="gsall">Voir tous les plats (${L.length})</button>`;
@@ -2298,8 +2302,12 @@ function slotSheet() {
  else if (f === 'app') res = bloc('', tri(avec(PLATS.map(echange))), row) || vide('Aucun plat trouvé.');
  else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
  else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
+ if (GS.v) { const b = byId(GS.v); if (b?.vf) {
+  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rg="vback" aria-label="Retour aux plats">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">Quelle viande ?</h3></div><p class="mut" style="margin:4px 0 0">${esc(b.nom)} · ${J7[i].toLowerCase()} ${midi ? 'midi' : 'soir'}</p></div>
+  <ul class="tf-lib tf-vch">${b.vopts.map(o => variante(b, o)).filter(Boolean).map(d => { const no = refus(d, who); return `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}">${th(d)}<span class="grow"><b>${esc(VOPT[d.vf][d.v].c)}</b><small class="mut">${esc(d.nom)}<br>${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
+  return; } GS.v = ''; }
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
-  ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span><button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
+  ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span>${cur.vf ? `<button class="s" data-rg="vch" data-id="${esc(cur.id)}">Viande</button>` : ''}<button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span><b>Placer aussi ${J7[i + 1].toLowerCase()} midi</b><small>Cuisiné une fois, mangé ${J7[i].toLowerCase()} et ${J7[i + 1].toLowerCase()} midi. Décoche pour ${J7[i].toLowerCase()} seulement.</small></span></label>` : ''}
   <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>
   <div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div>
@@ -2370,7 +2378,9 @@ document.addEventListener('click', e => {
  if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
  else if (a === 'two') { if (GS) GS.two = b.checked; }
- else if (a === 'set' && GS) slotSet(b.dataset.id);
+ else if (a === 'set' && GS) { const d = byId(b.dataset.id); if (d?.vf && !GS.v) { GS.y = $('#rpm .sheet')?.scrollTop || 0; GS.v = d.id; slotSheet(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rg=vback]')?.focus(); } else slotSet(b.dataset.id); }
+ else if (a === 'vch' && GS) { GS.v = b.dataset.id; slotSheet(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rg=vback]')?.focus(); }
+ else if (a === 'vback' && GS) { GS.v = ''; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = GS.y || 0; }
  else if (a === 'setpub' && GS) slotPub(b.dataset.id);
  else if (a === 'gsall' && GS) { GS.all = true; slotDraw(); }
  else if (a === 'gsf' && GS) { const v = b.dataset.v; GS.f = v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gsf][data-v=${v}]`)?.focus(); if (v === 'comm' && !GS.L) slotLoad(); }
