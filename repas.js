@@ -1070,7 +1070,7 @@ function sheetAdd() {
   <p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Il rejoint « Mes plats » et tu peux le choisir chaque semaine.</p>
   <div class="ux-list tf-addch"><button class="opt ux-opt" data-rp="new"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Créer à la main</b><small>Son nom, puis les ingrédients et leurs quantités</small></span>${svg(IC.chev, 18)}</button>
   <button class="opt ux-opt" data-rp="imp"><span class="oi">${svg(IC.share)}</span><span class="grow"><b>Depuis un lien ou une vidéo</b><small>Colle le lien TikTok, Instagram ou d’une recette</small></span>${svg(IC.chev, 18)}</button>
-  ${MM()?.fn && (!window.AB || AB.can()) ? `<button class="opt ux-opt" data-rp="comm"><span class="oi">${svg(IC.leaf)}</span><span class="grow"><b>Recettes des autres</b><small>Celles que d’autres ont partagées, les plus ajoutées d’abord</small></span>${svg(IC.chev, 18)}</button>` : ''}</div>`;
+  ${MM()?.fn ? `<button class="opt ux-opt" data-rp="comm"><span class="oi">${svg(IC.leaf)}</span><span class="grow"><b>Recettes des autres</b><small>Celles que d’autres ont partagées, les plus ajoutées d’abord</small></span>${svg(IC.chev, 18)}</button>` : ''}</div>`;
 }
 function goutsHTML() {
  const ps = profils(); if (!ps.length) return '';
@@ -1541,7 +1541,7 @@ function sheetNew() {
   <button type="button" class="tf-implnk" data-rp="etadd">${svg(IC.plus, 16)} Ajouter une étape</button>
   <p class="tf-lab">Photo du plat (facultatif)</p>
   <div class="tf-nph">${NEW.ph ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
-  ${MM()?.fn && (!window.AB || AB.can()) ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
+  ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
   ${NEW.pub ? `<label class="tf-lab" for="rpps">Ton pseudo public (3 à 20 caractères)</label><input id="rpps" data-rpi="pseudo" value="${esc(NEW.pseudo ?? pseudoGet())}" maxlength="20" placeholder="Ex. ChefLéa" autocomplete="off">` : ''}` : ''}
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
 }
@@ -2216,7 +2216,7 @@ function rtHead(pl) {
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
-const rtPlus = () => !!MM()?.fn && (!window.AB || AB.can());
+const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
  return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${sgBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
 }
@@ -2360,14 +2360,14 @@ document.addEventListener('click', e => {
  else if (a === 'set' && GS) slotSet(b.dataset.id);
  else if (a === 'setpub' && GS) slotPub(b.dataset.id);
  else if (a === 'gsall' && GS) { GS.all = true; slotDraw(); }
- else if (a === 'gsf' && GS) { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; GS.f = v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gsf][data-v=${v}]`)?.focus(); if (v === 'comm' && !GS.L) slotLoad(); }
+ else if (a === 'gsf' && GS) { const v = b.dataset.v; GS.f = v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gsf][data-v=${v}]`)?.focus(); if (v === 'comm' && !GS.L) slotLoad(); }
  else if (a === 'clr' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && GS.two && i < 6 && g['l' + (i + 1)] === id) delete g['l' + (i + 1)]; GS = null; closePick(); setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rec') { const id = b.dataset.id; GS = null; closePick(); openRec(id, 'view'); }
  else if (a === 'gclr') { const pl = plan(), g = { ...pl.g }, k = b.dataset.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && i < 6 && g['l' + (i + 1)] === id && g['l' + i] === undefined) delete g['l' + (i + 1)]; setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; RT.n = 40; m?.rerender?.(); window.scrollTo?.({ top: 0 }); if (RT.tab === 'rec' && !RT.L) rtLoad(); }
  else if (a === 'rte') { RT.e = RT.e === b.dataset.v ? '' : b.dataset.v; RT.n = 40; m?.rerender?.(); }
  else if (a === 'gse' && GS) { GS.e = GS.e === b.dataset.v ? '' : b.dataset.v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gse][data-v=${b.dataset.v}]`)?.focus(); }
- else if (a === 'rtf') { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
+ else if (a === 'rtf') { const v = b.dataset.v; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
  else if (a === 'mnd' && MN) { MN.i = +b.dataset.v; menuSheet(); }
@@ -2413,7 +2413,7 @@ async function pubAfter(id, N) {
  catch (er) { MM()?.toast?.('Plat enregistré, mais le partage n’a pas marché : ' + (/trop/.test(er.message) ? '20 recettes publiques au maximum' : 'vérifie ta connexion')); }
 }
 let COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null };
-function openComm() { DEC = null; if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null }; sheetComm(); loadComm(); }
+function openComm() { DEC = null; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null }; sheetComm(); loadComm(); }
 async function loadComm() {
  COMM.L = null; COMM.err = ''; COMM.prec = null; sheetComm();
  const arg = { p_q: COMM.q, p_tri: COMM.tri, p_periode: COMM.per, p_lim: 30 };
@@ -2522,7 +2522,7 @@ const DMUS = [['Pecs', /pectora/], ['Dos', /\bdos\b/], ['Épaules', /paule/], ['
 const hsh = (t, m, i) => [...String(t)].reduce((h, c) => (h * m + c.charCodeAt(0)) >>> 0, i);
 const avaOf = ps => window.MASC ? window.MASC.rond(window.MASC.IDS[hsh(ps, 31, 7) % window.MASC.IDS.length], { fond: Object.values(window.MASC.FONDS)[hsh(ps, 17, 3) % Object.values(window.MASC.FONDS).length] }, 64) : '';
 const FOND = ['#FFE9B0', '#D6EBDD', '#FFD9D0', '#DDE6FF', '#F3E3FF', '#FFF1C9'];
-function openDec() { if (window.AB && !AB.gate('comm')) return; if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = { q: '', tab: 'tout', tri: 'hasard', fl: {}, fo: false, L: null, fil: null, sui: {}, err: '' }; PF = null; sheetDec(); loadDec(); pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); }
+function openDec() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = { q: '', tab: 'tout', tri: 'hasard', fl: {}, fo: false, L: null, fil: null, sui: {}, err: '' }; PF = null; sheetDec(); loadDec(); pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); }
 async function loadDec() {
  DEC.L = null; DEC.err = ''; sheetDec();
  try { DEC.L = (DEC.tab === 'abos' ? DEC.fil || await pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})) : await pubRpc('tf_decouvrir', { p_q: DEC.q, p_type: DEC.tab === 'recette' || DEC.tab === 'seance' ? DEC.tab : null, p_tri: DEC.tri })) || []; if (DEC.tab === 'abos') DEC.fil = DEC.L; }
@@ -2561,10 +2561,11 @@ function postMini(c, i) {
  const { d, img, bg } = recVis(c);
  return `<article class="tf-mini"><div class="tf-mim" style="background:${bg}">${img}</div><div class="tf-min"><b>${esc(c.nom)}</b><small>${c.pseudo ? '@' + esc(c.pseudo) + ' · ' : ''}${d.p} g prot.</small><div class="tf-mac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter</button><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 16)}</button></div></div></article>`;
 }
+const pubCarte = () => window.AB?.pubs?.() ? `<aside class="tf-pubf" aria-label="Publicité"><small>Publicité</small><h3>Toque & Forme+</h3><p>Plats illimités, plan de cuisson, tous les programmes, et plus aucune publicité.</p><button class="p" data-ab="open">Voir les offres</button></aside>` : '';
 function feedHtml(L) {
  let out = '', minis = '', feat = false; const flush = () => { if (minis) { out += `<div class="tf-duo">${minis}</div>`; minis = ''; } };
- L.forEach((c, i) => { if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
- flush(); return out;
+ L.forEach((c, i) => { if (i === 1 || (i > 1 && i % 8 === 1)) { flush(); out += pubCarte(); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
+ flush(); if (L.length === 1) out += pubCarte(); return out;
 }
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
@@ -2578,7 +2579,7 @@ function sheetDec() {
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>`}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>${pubCarte()}`}
   <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */

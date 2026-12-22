@@ -870,8 +870,7 @@ function shareSess(x) {
 }
 /* Publier une séance libre sur son profil public : exercices et séries seulement (ni charges ni notes) */
 async function pubSess(x) {
- if (window.AB && !AB.gate('comm')) return;
- if (!window.RP?.pubRpc) return toast('Publication indisponible pour le moment');
+  if (!window.RP?.pubRpc) return toast('Publication indisponible pour le moment');
  const titre = x.nom || (x.es.length > 2 ? `${nm(x.es[0].ex)} et ${x.es.length - 1} autres` : x.es.map(e => nm(e.ex)).join(' + ')), es = x.es.map(e => { const rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 0); return { ex: nm(e.ex), rs, ...(e.u ? { u: e.u } : {}), ...(e.pb ? { pb: 1 } : {}) }; });
  try { await RP.pubRpc('tf_seance_publier', { p_nom: titre, p_data: { nom: titre, es }, p_meta: `${es.length} exercice${es.length > 1 ? 's' : ''}` }); toast('Séance publiée sur ton profil'); }
  catch (e) { toast(/profil/.test(e.message) ? 'Crée d’abord ton profil public : touche ton prénom en haut, puis Mon profil public' : /trop/.test(e.message) ? '30 séances publiques au maximum' : 'Publication impossible, vérifie ta connexion'); }
