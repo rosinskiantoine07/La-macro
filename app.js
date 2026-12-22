@@ -350,7 +350,7 @@ async function createFoyer() {
 }
 let newCode = null;
 function codeScreen() {
- const c = newCode, link = `${location.origin}${location.pathname}#rejoindre=${c}`;
+ const c = newCode, link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`;
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><h2 class="lm-t">Ton espace est prêt</h2>
  <p class="mut">Garde ce code : il sert à retrouver tes données sur un autre téléphone et à inviter ta famille si tu veux.</p>
@@ -445,7 +445,7 @@ async function tfOAuth(p) {
  const off = m => loginScreen(m || `La connexion avec ${PROV[p]} arrive bientôt. En attendant, utilise ton e-mail juste en dessous.`);
  if (window.NATIVE?.oauth) { try { saveSess(await window.NATIVE.oauth(p, authCall)); return afterLogin(); } catch (e) { return off(/annul|cancel/i.test(e.message) ? 'Connexion annulée.' : null); } }
  try { const st = await fetch(`${TF_URL}/auth/v1/settings`, { headers: { apikey: TF_KEY } }).then(r => r.json()); if (!st?.external?.[p]) return off(); } catch (e) { return off('Connexion impossible : vérifie le réseau.'); }
- LS.set('tf_keep', '1');
+ LS.set('tf_keep', '1'); LS.set('tf_oauth', '1');
  location.href = `${TF_URL}/auth/v1/authorize?provider=${p}&redirect_to=${encodeURIComponent(location.origin + location.pathname)}`;
 }
 // Retour d'Apple / Google : lit la session (ou l'erreur) dans l'adresse puis l'efface. Renvoie true si c'était un retour de connexion.
@@ -454,6 +454,9 @@ function oauthReturn() {
  const at = h.get('access_token'), err = h.get('error_description') || q.get('error_description');
  if (!at && !err) return false;
  history.replaceState(null, '', location.pathname);
+ // on n'accepte une session venue de l'adresse que si la connexion a été lancée depuis cet appareil (sinon un lien piégé pourrait connecter à un autre compte)
+ const asked = LS.get('tf_oauth'); LS.del('tf_oauth');
+ if (at && !asked) return false;
  if (err) { loginScreen(/cancel|denied|annul/i.test(err) ? 'Connexion annulée.' : 'Connexion refusée : ' + err.replace(/\+/g, ' ')); return true; }
  let email = ''; try { email = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch (e) {}
  saveSess({ access_token: at, refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') || 3600, user: { email } });
@@ -497,7 +500,7 @@ async function connectTF(fid) {
  CODE = null; if (location.hash) history.replaceState(null, '', location.pathname); store.start();
 }
 async function tfInvite() {
- const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${location.origin}${location.pathname}#rejoindre=${c}`;
+ const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`;
  return { code: c.replace(/(.{5})(?=.)/, '$1-'), link };
 }
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne

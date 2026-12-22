@@ -1050,7 +1050,7 @@ function vFoyer() {
   <p class="mx-fine">L’invitation est valable 7 jours. La personne se connecte avec son e-mail, puis crée son profil : chacun garde son journal.</p>
   <button class="s" data-lm="logout" style="color:var(--mut)">Se déconnecter</button></div>`; }
  const c = MM()?.supa?.code; if (!c) return '';
- const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${location.origin}${location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
+ const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
  const n = Object.keys(profs()).length, menus = Object.keys(MM().S?.menu || {}).length, fy = foyer(), boss = !fy.owner || fy.owner === me, bn = profs()[fy.owner]?.name;
  return `<h2>${fy.nom ? esc(fy.nom) : 'Foyer'}</h2><div class="card">
  ${boss ? `<label class="tf-lab" for="mxfnom" style="display:block;margin-top:0">Nom du foyer</label><div class="row" style="margin-bottom:10px"><input id="mxfnom" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin, Coloc du 12" autocomplete="off" enterkeyhint="done"><button class="p" data-mx="fnom">OK</button></div>`

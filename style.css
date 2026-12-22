@@ -2248,3 +2248,19 @@ nav .tf-tabs button.on svg{fill:color-mix(in srgb,var(--pri) 20%,transparent)}
 button.big{border-radius:999px}
 .tf-chips button{border:0!important;background:var(--ong)!important;color:color-mix(in srgb,var(--mut) 55%,var(--txt))!important;border-radius:999px!important;font-weight:600;box-shadow:none!important}
 .tf-chips button.on{background:var(--pri2)!important;color:var(--pri)!important;font-weight:700}
+/* Messages coach */
+.co-chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.co-b{align-self:flex-start;max-width:82%;background:var(--card,#fff);border-radius:16px;padding:10px 12px}
+.co-b.moi{align-self:flex-end;background:rgba(31,92,71,.14)}
+.co-b p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.co-b img{display:block;max-width:100%;border-radius:10px;margin-bottom:6px}
+.co-b small{display:block;opacity:.65}.co-b small button{background:none;border:0;padding:6px 4px;color:var(--pri);font-weight:600;font-size:inherit}
+.co-ov .co-ph{display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px;min-height:48px;border-radius:14px;background:rgba(31,92,71,.1);color:var(--pri);font-weight:600}
+.co-ov textarea[data-cf=msg]{width:100%}
+/* Séance du jour : garde son fond vert (le verre des cartes la rendait blanc sur blanc) */
+.card.tf-today{background:linear-gradient(135deg,var(--pri),#2c7a5a);color:var(--onp)}
+@media (prefers-color-scheme:dark){html:not(.th-light) .card.tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC}}
+html.th-dark .card.tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC}
+
+
+/* App iPhone : connexion Apple / Google pas encore branchée en natif, on ne montre que le code e-mail */
+html.native .tf-oauth, html.native .tf-ou { display: none; }

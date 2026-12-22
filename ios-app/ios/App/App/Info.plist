@@ -43,6 +43,12 @@
 	<string>Toque &amp; Forme utilise l’appareil photo pour scanner le code-barres des produits et prendre tes photos d’évolution.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Toque &amp; Forme lit la photo que tu choisis (commande drive, photo d’évolution). Rien n’est envoyé sans ton action.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Toque &amp; Forme utilise le micro seulement quand tu dictes ta liste de courses.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Toque &amp; Forme transforme ta dictée en articles de ta liste de courses.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Toque &amp; Forme enregistre une image dans tes photos seulement si tu le demandes.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Toque &amp; Forme lit tes calories actives, tes pas, tes séances et ton poids dans Apple Santé pour ajuster tes objectifs du jour. Ces données ne servent jamais à la publicité.</string>
 	<key>NSHealthUpdateUsageDescription</key>

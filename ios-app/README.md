@@ -6,7 +6,7 @@ Le site GitHub Pages continue de marcher comme avant. Dans l'app iOS, `native.js
 
 ## Ce qui est déjà prêt
 
-- Projet Xcode (`ios/App`), iPhone uniquement, portrait, iOS 16 minimum, identifiant `fr.lamacro.app` (modifiable).
+- Projet Xcode (`ios/App`), iPhone et iPad (prévoir des captures iPad, ou passer la cible en iPhone seul), iOS 16 minimum, identifiant `fr.lamacro.app` (modifiable).
 - Textes d'autorisation en français : appareil photo, photos, Apple Santé (lecture et écriture).
 - Droits Apple Santé (`App/App.entitlements`) et manifeste de confidentialité (`App/PrivacyInfo.xcprivacy`) : pas de pistage, données santé / forme / prénom / achats liées à l'utilisateur, usage « fonctionnement de l'app » uniquement.
 - Icône 1024 px sans transparence et écran de lancement aux couleurs de l'app.
@@ -29,7 +29,7 @@ Le site GitHub Pages continue de marcher comme avant. Dans l'app iOS, `native.js
 7. Remplir la fiche : description, mots-clés, captures (iPhone 6,9 pouces), URL de confidentialité `https://rosinskiantoine07.github.io/La-macro/confidentialite.html`, URL d'assistance `https://rosinskiantoine07.github.io/La-macro/conditions.html` (contact : toqueforme@gmail.com), catégorie **Santé et forme**, questionnaire d'âge.
 8. **Confidentialité de l'app** : données de santé, de forme, prénom, historique d'achats ; liées à l'utilisateur ; pas de pistage ; usage : fonctionnement de l'app.
 9. **Abonnements** : voir la section ci-dessous.
-10. **Notes pour la revue** : donner un code d'espace de démonstration (créé avec Commencer, avec un profil rempli) et expliquer que l'app fonctionne sans compte Menu Maison.
+10. **Notes pour la revue** : Apple doit pouvoir se connecter. La connexion se fait par code e-mail : prévoir un compte de démonstration que la revue peut ouvrir (à mettre en place avant l'envoi), avec un profil rempli.
 11. Xcode : **Product → Archive** → **Distribute App** → App Store Connect. Tester d'abord avec **TestFlight**, puis **Soumettre pour vérification**.
 
 ## Après chaque modification du code

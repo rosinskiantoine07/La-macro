@@ -74,7 +74,7 @@ function accessoire(m, acc) {
 /* Pastille ronde (photo de profil) */
 function rond(id, o = {}, size = 200) {
   const m = M[id], g = gid(), acc = o.acc === undefined ? (m.acc || 'non') : o.acc;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}"><circle cx="100" cy="100" r="100" fill="${o.fond || '#E1ECE5'}"/><g transform="translate(100 106) scale(.94) translate(-100 -106)">${contour(m.corps(g), 10, INK)}${m.corps(g)}${visage(m, o.expr)}${accessoire(m, acc)}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="${size}" height="${size}"><circle cx="100" cy="100" r="100" fill="${/^#[0-9a-f]{3,8}$/i.test(o.fond) ? o.fond : '#E1ECE5'}"/><g transform="translate(100 106) scale(.94) translate(-100 -106)">${contour(m.corps(g), 10, INK)}${m.corps(g)}${visage(m, o.expr)}${accessoire(m, acc)}</g></svg>`;
 }
 
 /* Mascotte avec bras et jambes, pour réels et autocollants */
