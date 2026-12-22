@@ -124,8 +124,9 @@ function dessineC() {
   <div class="row"><h3 class="grow" id="qzct">Changer d’objectif</h3><button class="tf-x" data-qz="cfin" aria-label="Fermer">×</button></div>
   ${OBJ.map(([v, l]) => opt('cobj', v, l, '', C.obj === v)).join('')}
   ${C.obj === 'perdre' || C.obj === 'prendre' ? seg('cr', [['doux', 'Doux'], ['normal', 'Normal']], v => C.r === v, 'Rythme') : ''}
-  <div class="qz-card note"><b>Ce qui change</b>${r ? `<small>${p.targets ? `${p.targets.kcal} → ` : ''}${r.kcal} kcal par jour · ${r.p} g de protéines</small>` : ''}${pr ? `<small>Programme proposé : ${esc(pr.nom)}</small>` : ''}<small>Les idées de plats suivent ton objectif</small></div>
-  <button class="p big" data-qz="cok">${pr ? 'Appliquer avec ce programme' : 'Appliquer'}</button>
+  <div class="qz-card note"><b>Ce qui change</b>${r ? `<small>${p.targets ? `${p.targets.kcal} → ` : ''}${r.kcal} kcal par jour · ${r.p} g de protéines</small>` : ''}${pr ? `<small>Programme proposé : ${esc(pr.nom)}</small>` : ''}${r ? '' : '<small>Tes calories ne sont pas encore calculées. Indique ton sexe, ton âge, ta taille et ton poids pour les adapter.</small>'}<small>Les idées de plats suivent ton objectif</small></div>
+  ${r ? '' : '<button class="p big" data-qz="cmesures">Calculer mes calories</button>'}
+  <button class="${r ? 'p ' : ''}big" data-qz="cok">${pr ? 'Appliquer avec ce programme' : 'Appliquer'}</button>
   ${pr ? '<button class="big" data-qz="cgarde">Appliquer et garder mon programme</button>' : ''}</div></div>`);
 }
 function appliquer(avecProg) {
@@ -149,7 +150,7 @@ document.addEventListener('click', e => {
  const b = e.target.closest?.('[data-qz]'); if (!b) return; const k = b.dataset.qz, v = b.dataset.v;
  if (k === 'changer') changer(); else if (k === 'refaire') open(); else if (k === 'muscu') window.MM?.go?.('muscu');
  else if (k === 'cfin') { C = null; $('#qzc')?.remove(); back?.focus?.(); } else if (k === 'cobj') { C.obj = v; dessineC(); } else if (k === 'cr') { C.r = v; dessineC(); }
- else if (k === 'cok') appliquer(true); else if (k === 'cgarde') appliquer(false);
+ else if (k === 'cok') appliquer(true); else if (k === 'cgarde') appliquer(false); else if (k === 'cmesures') { appliquer(false); window.MM?.go?.('obj'); }
  else if (Q) clic(k, v);
 });
 document.addEventListener('input', e => { const k = e.target.dataset?.qzi; if (k && Q) Q[k] = e.target.value.slice(0, 6); });
