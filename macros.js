@@ -599,7 +599,7 @@ function vSuggest(t, T) {
  if (day !== today() || new Date().getHours() < 15 || !t.kcal) return '';
  const needP = T.p - t.p, roomK = T.kcal - t.kcal, best = sugList(t, T);
  if (!best.length) return '';
- return `<div class="card mx-sug"><div class="mx-mh"><h3>Il te reste ${r0(needP)} g de protéines</h3><span>${fmt(roomK)} kcal dispo</span></div>
+ return `<div class="card mx-sug"><div class="mx-mh"><h3>Idées pour tes protéines</h3><span>${r0(needP)} g à prendre</span></div>
  ${best.map(x => `<button class="mx-fr" data-mx="sugg" data-f="${esc(x.f.id)}" data-g="${r0(x.g)}"><span><b>${esc(x.f.name)}</b><small>${x.u ? nb(x.g / x.u.g) + ' ' + esc(plural(x.g / x.u.g, x.u.l)) : fmt(x.g) + ' g'} · ${fmt(x.k)} kcal</small></span><span><b class="mx-pp">+${r0(x.p)} g</b></span></button>`).join('')}</div>`;
 }
 

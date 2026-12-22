@@ -172,6 +172,37 @@ function accueil() {
  const sem = { txt: `${pill}${w.n >= 4 ? '' : ' cette semaine'}` };
  return { now: carteNow + plat, sem };
 }
+/* ---------- La mascotte sur Aujourd'hui : elle salue, réagit à la journée et dit une phrase utile ----------
+   Un appui donne la phrase suivante. Aucun jugement sur le poids ni sur les calories. */
+let TQ = { d: '', i: 0 };
+function toquiDit() {
+ const X = window.MX, h = new Date().getHours(), mu = window.MU, L = [], add = (p, t, expr) => L.push({ p, t, expr });
+ const st = X.hasTargets?.() ? X.jourStat?.() : null, td = has('muscu') ? mu?.today?.() : null, so = soin();
+ if (h >= 22 || h < 6) return [{ p: 'dodo', t: 'Il est tard. Une bonne nuit, et on se retrouve demain.' }];
+ if (st?.seance) add('victoire', st.protOk ? 'Séance faite et protéines au complet. Belle journée !' : 'Séance faite, bravo ! Pense à bien manger derrière.', 'rire');
+ else if (st?.protOk && st.kOk) add('victoire', 'Tes repas sont pile dans ton objectif. Belle journée !', 'rire');
+ if (st && !st.protOk && st.meals && h >= 15) {
+  const r = Math.round(X.left?.()?.p || 0), sg = X.sug?.();
+  if (r >= 5) add('repas', `Il te reste ${r} g de protéines${sg ? `. ${esc(sg.name)}, ${esc(sg.q)}, ça te dit ?` : ' : fais-toi plaisir au dîner.'}`);
+ }
+ if (so && !so.ok) add('cuisine', { cookplan: 'C’est le jour de cuisine. On s’y met ?', gorepas: 'Et si on choisissait les plats de la semaine ?', gocourses: 'C’est le bon jour pour faire les courses.' }[so.a] || `${esc(so.l)} ?`);
+ if (td && !st?.bouger) add('muscu', td.libre ? 'Ta séance est commencée, on la termine ?' : h < 12 ? `Au programme aujourd’hui : ${esc(td.n)}, ${td.min} min.` : `Une petite séance ? ${esc(td.n)}, ${td.min} min.`);
+ if (!st) try { /* avec des objectifs, le plat du jour a déjà sa carte juste en dessous */
+  const P = window.RP?.prevus?.(me()) || [], x = P.find(y => y.meal === (h < 15 ? 'l' : 'd')), d = x && window.RP.byId?.(x.id);
+  if (d) add('repas', `${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}, c’est ${esc(d.nom)}. Miam !`);
+ } catch (e) {}
+ if (st && !st.eau && h >= 10) add('salut', st.w ? `${fr(st.w)} L d’eau déjà bus. Encore un verre ?` : 'Un grand verre d’eau pour bien continuer ?');
+ if (!L.length) add('salut', h < 12 ? 'Une belle journée qui commence. On y va ?' : 'Tout roule. Je suis là si besoin.');
+ return L;
+}
+function toqui() {
+ const A = window.MASC, X = window.MX; if (!A?.pose || !me() || !X?.isToday?.()) return '';
+ const h = new Date().getHours(), L = toquiDit(); if (TQ.d !== today()) TQ = { d: today(), i: 0 };
+ const x = L[TQ.i % L.length], c = A.of(me()), nom = X.prenom?.() || '';
+ const o = { expr: x.expr }; if (c.acc && c.acc !== 'non') o.acc = c.acc;
+ const svgM = A.pose(c.m, x.p, o, 104).replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+ return `<button class="tf-toq p-${x.p}" data-ux="toqui" data-n="${L.length}" aria-label="${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}. ${x.t.replace(/"/g, '')}${L.length > 1 ? ' Appuie pour un autre conseil.' : ''}"><span class="tf-toqm">${svgM}</span><span class="tf-toqb"><b>${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}</b><span>${x.t}</span></span></button>`;
+}
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
@@ -315,6 +346,7 @@ document.addEventListener('click', e => {
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
   case 'runeat': MM()?.setMany?.({ [`mxp.${id}.runeat`]: b.checked ? 1 : 0 }); break;
   case 'jadd': window.MX?.add?.(); break;
+  case 'toqui': { TQ.i++; const o = document.querySelector('.tf-toq'); if (o) { o.outerHTML = toqui(); const n = document.querySelector('.tf-toq'); n?.classList.add('hop'); n?.focus({ preventScroll: true }); } break; }
   case 'jseance': fire('mu', 'gotoday'); break;
   case 'jlib': fire('mu', 'golibre'); break;
   case 'jmuscu': MM()?.go?.('muscu'); break;
@@ -361,5 +393,5 @@ function boire(rem) {
  const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
  return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
 }
-window.UX = { boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { toqui, boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();

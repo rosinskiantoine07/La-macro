@@ -2248,3 +2248,25 @@ nav .tf-tabs button.on svg{fill:color-mix(in srgb,var(--pri) 20%,transparent)}
 button.big{border-radius:999px}
 .tf-chips button{border:0!important;background:var(--ong)!important;color:color-mix(in srgb,var(--mut) 55%,var(--txt))!important;border-radius:999px!important;font-weight:600;box-shadow:none!important}
 .tf-chips button.on{background:var(--pri2)!important;color:var(--pri)!important;font-weight:700}
+/* v281 : la mascotte sur Aujourd'hui, réglages de séance repliés */
+.tf-toq{display:flex;align-items:center;gap:6px;width:100%;margin:12px 0 14px;padding:0;background:none!important;border:0!important;box-shadow:none!important;text-align:left;color:var(--txt);min-height:92px}
+.tf-toqm{flex:none;width:104px;margin:-6px 0 -6px -6px;transform-origin:50% 92%}.tf-toqm svg{display:block;overflow:visible;width:104px;height:auto}
+.tf-toqb{position:relative;flex:1;min-width:0;padding:13px 16px;border-radius:24px;background:var(--glass);border:1px solid var(--glass-bd);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:0 8px 24px rgba(31,92,71,.08)}
+.tf-toqb::before{content:"";position:absolute;left:-7px;top:50%;width:13px;height:13px;margin-top:-7px;border-radius:0 0 0 4px;background:inherit;border:solid var(--glass-bd);border-width:0 0 1px 1px;transform:rotate(45deg);clip-path:polygon(0 0,0 100%,100% 100%)}
+.tf-toqb b{display:block;font-size:var(--t-m);font-weight:700}.tf-toqb>span{display:block;margin-top:2px;font-size:var(--t-s);line-height:1.4;color:var(--mut);font-weight:500;white-space:normal}
+@keyframes tqsouffle{50%{transform:scale(1.025,.975)}}
+@keyframes tqhop{0%{transform:none}22%{transform:scale(1.08,.9)}50%{transform:translateY(-13px) scale(.96,1.05) rotate(-4deg)}78%{transform:scale(1.05,.95)}100%{transform:none}}
+@keyframes tqbulle{from{opacity:.2;transform:scale(.96)}}
+.tf-toqm{animation:tqsouffle 3.4s ease-in-out infinite}.tf-toq.p-dodo .tf-toqm{animation-duration:5s}
+.tf-in .tf-toq .tf-toqm,.tf-toq.hop .tf-toqm{animation:tqhop .7s var(--spring,ease) both}
+.tf-toq.hop .tf-toqb{animation:tqbulle .3s ease both;transform-origin:0 50%}
+@media (prefers-reduced-motion:reduce){.tf-toqm,.tf-toqb{animation:none!important}}
+.mu-reg{margin:0 0 12px;border-radius:22px;background:var(--ong);padding:0 14px}
+.mu-reg summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;font-size:var(--t-s)}.mu-reg summary::-webkit-details-marker{display:none}
+.mu-reg summary em{font-style:normal;font-weight:500;color:var(--mut)}
+.mu-reg summary::after{content:"";width:8px;height:8px;margin:-4px 3px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}.mu-reg[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.mu-reg .mu-lab{margin:4px 0 6px}.mu-reg .mu-dur,.mu-reg .mu-vers{margin:0 0 12px;gap:6px}
+.mu-reg .mu-dur button,.mu-reg .mu-vers button{min-height:44px;padding:8px 14px;border-radius:999px;border:0;background:var(--card);color:var(--txt);font-weight:600;font-size:var(--t-s)}
+.mu-reg .mu-dur button.on,.mu-reg .mu-vers button.on{background:var(--pri);color:var(--onp)}
+.mu-reg .mu-vers small{margin-top:2px}
+.mu-reg[open]{padding-bottom:12px}

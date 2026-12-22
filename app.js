@@ -243,7 +243,7 @@ addEventListener('scroll', () => { const c = document.body.classList; if (scroll
 WIDE.addEventListener?.('change', () => render());
 function deuxCol(v) {
  const t = document.createElement('div'); t.innerHTML = v; const top = [], L = [], R = [];
- [...t.children].forEach(c => (c.matches('.tf-cal,.mx-type,.ban') ? top : c.matches('.mx-hero,.mx-jn') ? L : R).push(c.outerHTML));
+ [...t.children].forEach(c => (c.matches('.tf-cal,.tf-toq,.mx-type,.ban') ? top : c.matches('.mx-hero,.mx-jn') ? L : R).push(c.outerHTML));
  return R.length && L.length ? `${top.join('')}<div class="tf-j2"><div>${L.join('')}</div><div>${R.join('')}</div></div>` : v;
 }
 /* Pastille de l'onglet actif : elle glisse depuis l'onglet précédent */
@@ -276,7 +276,7 @@ function render() {
    const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
-   if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); v = t.innerHTML; }
+   if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); wk.insertAdjacentHTML('afterend', window.UX?.toqui?.() || ''); v = t.innerHTML; }
    const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
