@@ -283,10 +283,51 @@ SCR.eleve = async o => {
   <div class="pt-box">${ALERTES.map(([k, lab]) => tg(su[k], 'al:' + k, lab)).join('')}</div><p class="mut pt-fine">Une douleur signalée te prévient toujours.</p></div>
   <button class="co-link co-red" data-co="revoq" data-id="${l.id}" data-el="1">Retirer l’accès à ${esc(l.nom || 'cet élève')}</button>`;
  shell(`${head(l.nom || 'Élève', p ? p.nom : '')}${lvTxt}
+ <button class="big" data-co="chat" data-id="${l.id}">Messages et photos</button>
  <div class="seg co-tabs" role="tablist">${[['muscu', 'Muscu'], ['repas', 'Alimentation'], ['notes', 'Notes'], ['suivi', 'Alertes']].map(([k, lab]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-co="ft" data-v="${k}">${lab}</button>`).join('')}</div>${body}`);
  // presque en direct : on regarde toutes les 10 s tant que la fiche est ouverte
  POLL = setInterval(async () => { if (NAV.at(-1)?.scr !== 'eleve' || document.querySelector('#co :focus:is(input,textarea,select)')) return; const n = await api('events_get', { p_lien: l.id, p_after: Math.max(0, ...E.map(e => e.id)) }).catch(() => null); if (n?.length) { n.forEach(e => T.events.push({ ...e, lien: l.id })); draw(); } }, 10000);
 };
+/* ---------- Messages et photos de suivi (majeurs ; seul l'élève envoie des photos) ---------- */
+const PH = {}; // id -> image déjà chargée
+let CH = null; // conversation affichée
+const ageMoi = () => +window.MM?.S?.mxp?.[window.MX?.me?.()]?.age || 0;
+function chatDraw(o) {
+ const coach = !!lienOf(o.id), l = coach ? lienOf(o.id) : M.find(z => z.id === o.id), autre = coach ? (l.nom || 'ton élève') : l.coach;
+ let body;
+ if (!CH.actif) body = coach ? `<div class="card co-vide"><b>Pas encore activée</b><p class="mut">${esc(autre)} doit d’abord l’activer depuis son programme.</p></div>`
+  : ageMoi() && ageMoi() < 18 ? '<div class="card"><p>La messagerie et les photos sont réservées aux personnes majeures.</p></div>'
+  : `<div class="card"><b>Écrire à ${esc(autre)}</b><p class="mut">Seuls toi et ${esc(autre)} voyez les messages et les photos. Tu envoies ce que tu veux, et tu peux le supprimer quand tu veux.</p><button class="p big" data-co="chatok" data-id="${l.id}">J’ai 18 ans ou plus, activer</button></div>`;
+ else body = `<div class="co-chat">${CH.msgs.map(m => `<div class="co-b${m.moi ? ' moi' : ''}">${m.photo ? (PH[m.id] ? `<img src="${PH[m.id]}" alt="Photo de suivi">` : '<span class="mut">Photo…</span>') : ''}${m.texte ? `<p>${esc(m.texte)}</p>` : ''}<small>${dfr(m.at)}${m.moi ? ` · <button data-co="msgsup" data-v="${m.id}">Supprimer</button>` : ''}</small></div>`).join('') || '<p class="mut">Aucun message pour l’instant.</p>'}</div>
+  <label class="co-f">Ton message<textarea data-cf="msg" rows="2" maxlength="1000">${esc(ST.msg || '')}</textarea></label>
+  <button class="p big" data-co="msgsend" data-id="${l.id}">Envoyer</button>
+  ${coach ? '' : '<label class="big co-ph">Envoyer une photo de suivi<input type="file" accept="image/*" data-cf="photo" hidden></label>'}`;
+ shell(`${head('Messages', autre)}${body}`);
+}
+async function chatLoad(o) {
+ CH = await api('msg_liste', { p_lien: o.id }); chatDraw(o);
+ const manque = CH.msgs.filter(m => m.photo && !PH[m.id]);
+ if (!manque.length) return;
+ await Promise.all(manque.map(async m => { const d = await api('msg_photo', { p_id: m.id }).catch(() => null); if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d || '')) PH[m.id] = d; }));
+ if (NAV.at(-1)?.o === o) chatDraw(o);
+}
+SCR.chat = async o => {
+ if (CH?.lien !== o.id) shell(head('Messages') + busy());
+ await chatLoad(o); CH.lien = o.id;
+ // presque en direct, sans déranger la saisie
+ POLL = setInterval(async () => { if (NAV.at(-1)?.o !== o || document.querySelector('#co :focus:is(input,textarea)')) return; const n = await api('msg_liste', { p_lien: o.id }).catch(() => null); if (n && NAV.at(-1)?.o === o && JSON.stringify(n.msgs) !== JSON.stringify(CH.msgs)) { await chatLoad(o).catch(() => {}); CH.lien = o.id; } }, 10000);
+};
+/* Photo réduite avant envoi (1080 px au plus, JPEG) */
+async function photoEnvoi(file, o) {
+ const u = URL.createObjectURL(file);
+ try {
+  const im = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
+  let max = 1080, q = .8, d;
+  do { const r = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * r); cv.height = Math.round(im.height * r); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); d = cv.toDataURL('image/jpeg', q); max = Math.round(max * .8); q = Math.max(.5, q - .08); } while (d.length > 380000);
+  toast('Envoi de la photo…'); await api('msg_envoyer', { p_lien: o.id, p_photo: d }); await draw(); toast('Photo envoyée');
+ } catch (e) { toast(/trop|accès|activée/.test(e?.message || '') ? e.message : 'Envoi impossible, vérifie la photo et la connexion'); }
+ finally { URL.revokeObjectURL(u); }
+}
 const fil = e => `<div class="co-msg co-${e.role}"><small>${e.role === 'coach' ? 'Toi' : 'Élève'} · ${dfr(e.created_at)}</small>${e.kind === 'douleur' ? `<p><b>Douleur : ${esc(e.data?.zone || '')}</b>${e.data?.txt ? ' · ' + esc(e.data.txt) : ''}</p>` : `${e.data?.note ? `<b>${e.data.note === 'revoir' ? 'À revoir' : 'Bien'}</b>` : ''}<p>${esc(e.data?.txt || '')}</p>`}</div>`;
 const setsTxt = x => (x.sets || []).filter(s => s.r).map(s => `${s.kg ? kg(s.kg) : 'PDC'} × ${s.r}`).join(' · ');
 SCR.seance = async o => {
@@ -381,6 +422,7 @@ SCR.mon = async o => {
  ${l.nutri?.kcal || l.nutri?.repas?.length ? `<div class="card"><b>Mon assiette, par ${esc(l.coach)}</b><p>${l.nutri.kcal ? `${esc(l.nutri.kcal)} kcal${l.nutri.p ? ` · ${esc(l.nutri.p)} g de protéines` : ''} par jour` : 'Ta journée type'}</p><button class="big" data-co="assiette" data-id="${l.id}">Voir mon assiette</button></div>` : ''}
  <div class="card"><b>Échanges avec ${esc(l.coach)}</b>${N.map(e => `<div class="co-msg co-${e.role}"><small>${e.role === 'coach' ? esc(l.coach) : 'Toi'} · ${dfr(e.created_at)}</small>${e.data?.note ? `<b>${e.data.note === 'revoir' ? 'À revoir' : 'Bien'}</b>` : ''}<p>${esc(e.data?.txt || '')}</p></div>`).join('') || '<p class="mut">Rien pour l’instant.</p>'}
   <label class="co-f">Répondre<input data-cf="rep" maxlength="300" placeholder="Merci !"></label><button class="big" data-co="rep" data-id="${l.id}">Envoyer</button></div>
+ <button class="big" data-co="chat" data-id="${l.id}">Messages et photos</button>
  <div class="pt-box">${tg(l.repas_ok, 'repas_ok:' + l.id, `${l.coach} voit ma moyenne repas`, 'Calories et protéines sur 7 jours, rien d’autre')}</div>
  <button class="co-link co-red" data-co="quitter" data-id="${l.id}">Ne plus suivre ce coach</button>`, prot);
 };
@@ -441,6 +483,10 @@ document.addEventListener('click', async ev => {
  if (a === 'retry') return draw();
  if (a === 'home') { NAV = [{ scr: 'home', o: {} }]; ST.sh = null; return draw(); }
  if (a === 'tunext' || a === 'tufin') { if (a === 'tunext' && TU < TUTO.length - 1) { TU++; return draw(); } try { localStorage.setItem('tf_coach_tuto', '1'); } catch { } return draw(); }
+ if (a === 'chat') { ST.msg = ''; CH = null; return go('chat', { id: b.dataset.id }); }
+ if (a === 'chatok') { await api('chat_ok', { p_lien: b.dataset.id }); return draw(); }
+ if (a === 'msgsend') { const t = (ST.msg || '').trim(); if (!t) return toast('Écris ton message'); b.disabled = true; try { await api('msg_envoyer', { p_lien: b.dataset.id, p_texte: t }); ST.msg = ''; } finally { b.disabled = false; } return draw(); }
+ if (a === 'msgsup') { if (!confirm('Supprimer ?')) return; await api('msg_suppr', { p_id: +b.dataset.v }); delete PH[b.dataset.v]; return draw(); }
  if (a === 'turevoir') { TU = 0; try { localStorage.removeItem('tf_coach_tuto'); } catch { } return draw(); }
  if (a === 'addeleve') { const P = T?.progs || []; if (!P.length) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 ? go('share', { id: P[0].id }) : go('choisir'); }
  if (a === 'newprog') { ST.p = null; return go('prog', {}); }
@@ -521,6 +567,7 @@ SCR.salle = async o => {
 document.addEventListener('input', e => {
  const t = e.target, cur = NAV.at(-1); if (!t.closest?.('#co')) return;
  if (t.dataset.cf?.startsWith('ne-')) { ST.ne[t.dataset.cf.slice(3)] = t.value; return; }
+ if (t.dataset.cf === 'msg') { ST.msg = t.value; return; }
  if (t.dataset.cf === 'pnom') { ST.p.nom = t.value; ST.dirty = true; }
  else if (t.dataset.cf === 'parSem') { ST.p.parSem = Math.round(num(t.value)) || ''; ST.dirty = true; }
  else if (t.dataset.cf === 'jl') { ST.p.jours[ST.j].l = t.value; ST.dirty = true; }
@@ -546,7 +593,8 @@ document.addEventListener('input', e => {
  else if (t.dataset.cf === 'fnote' && ST.f) ST.f.note = t.value;
 });
 document.addEventListener('change', async e => {
- const t = e.target; if (t.dataset?.cf !== 'lprog') return; const cur = NAV.at(-1), l = lienOf(cur.o.id);
+ const t = e.target; if (t.dataset?.cf === 'photo') { const f = t.files?.[0], o = NAV.at(-1)?.o; t.value = ''; if (f && o) photoEnvoi(f, o); return; }
+ if (t.dataset?.cf !== 'lprog') return; const cur = NAV.at(-1), l = lienOf(cur.o.id);
  try { await api('lien_set', { p_lien: l.id, p_patch: { prog: t.value } }); l.prog = t.value; toast(`${l.nom || 'L’élève'} a maintenant ce programme`); } catch (er) { toast(er.message); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cocode') $('[data-co=peek]')?.click(); if (e.key === 'Escape' && $('#co') && !R) $('#co [data-co=back]')?.click(); });

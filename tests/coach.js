@@ -32,6 +32,12 @@ function coach(f, b, u) {
  if (f === 'peek') { const l = DB.liens.filter(x => x.code === clean(b.p_code) && !x.revoque).sort((a, c) => (a.eleve ? 1 : 0) - (c.eleve ? 1 : 0))[0] || err('code inconnu'); if (l.eleve && l.eleve !== u && l.opts.un) err('code déjà utilisé'); const d = DB.progs.find(p => p.id === l.prog)?.data || {}; return { coach: l.coach_nom, moi: l.coach === u, opts: l.opts, nom: d.nom, jours: (d.jours || []).length, deja: l.eleve === u }; }
  if (f === 'join') { const m = DB.liens.find(x => x.code === clean(b.p_code) && !x.revoque && x.eleve === u); if (m) return m.id; const l = DB.liens.find(x => x.code === clean(b.p_code) && !x.revoque && !x.eleve) || err('code inconnu ou déjà utilisé'); if (l.coach === u) err('c\'est ton propre code'); l.eleve = u; l.eleve_nom = b.p_nom; l.rejoint = now(); return l.id; }
  if (f === 'mes_coachs') return DB.liens.filter(l => l.eleve === u && !l.revoque).map(l => ({ id: l.id, code: l.code, coach: l.coach_nom, opts: l.opts, nutri: l.nutri, repas_ok: l.repas_ok, moi: l.eleve_nom, prog: DB.progs.find(p => p.id === l.prog)?.data || null, events: DB.events.filter(e => e.lien === l.id && ['retour', 'reponse', 'seance', 'douleur'].includes(e.kind)) }));
+ if (f.startsWith('chat') || f.startsWith('msg_')) { DB.chat = DB.chat || {}; DB.msgs = DB.msgs || []; const M = x => { const l = DB.liens.find(y => y.id === x && !y.revoque); return l && (l.coach === u ? 'coach' : l.eleve === u ? 'eleve' : null) || err('accès retiré'); };
+  if (f === 'chat_ok') { M(b.p_lien) === 'eleve' || err('accès refusé'); DB.chat[b.p_lien] = 1; return null; }
+  if (f === 'msg_liste') { M(b.p_lien); return { actif: !!DB.chat[b.p_lien], msgs: DB.msgs.filter(m => m.lien === b.p_lien).map(m => ({ id: m.id, moi: m.par === u, texte: m.texte, photo: !!m.photo, at: m.at })) }; }
+  if (f === 'msg_photo') { const m = DB.msgs.find(x => x.id === b.p_id); M(m.lien); return m.photo; }
+  if (f === 'msg_envoyer') { const r = M(b.p_lien); DB.chat[b.p_lien] || err('messagerie pas encore activée'); if (b.p_photo && r !== 'eleve') err('seul l’élève'); const m = { id: seq++, lien: b.p_lien, par: u, texte: b.p_texte || null, photo: b.p_photo || null, at: now() }; DB.msgs.push(m); return m.id; }
+  if (f === 'msg_suppr') { DB.msgs = DB.msgs.filter(m => !(m.id === b.p_id && m.par === u)); return null; } }
  if (f === 'offre') return { applique: !!DB.regle, max: DB.max ?? null, eleves: DB.liens.filter(l => l.coach === u && l.eleve && !l.revoque).length };
  if (f === 'tableau') { const L = DB.liens.filter(l => l.coach === u && !l.revoque); return { progs: DB.progs.filter(p => p.coach === u && !p.archive).map(p => ({ id: p.id, data: p.data, maj: p.maj })), liens: L.map(l => ({ id: l.id, code: l.code, prog: l.prog, eleve: !!l.eleve, nom: l.eleve_nom, opts: l.opts, suivi: l.suivi, nutri: l.nutri, repas_ok: l.repas_ok, cree: l.cree, rejoint: l.rejoint })), events: DB.events.filter(e => L.some(l => l.id === e.lien)) }; }
  if (f === 'lien_set') { const l = DB.liens.find(x => x.id === b.p_lien && x.coach === u) || err('élève introuvable'); ['suivi', 'nutri', 'prog', 'revoque'].forEach(k => { if (k in b.p_patch) l[k] = b.p_patch[k]; }); return null; }
@@ -235,6 +241,22 @@ async function fakeSupa(route) {
  check('la séance arrive dans l’historique de Lucas (une seule fois)', imp.length === 1 && imp[0][1].kg === 80, JSON.stringify(imp));
  await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(1500);
  check('pas importée deux fois', Object.keys(DOCS.lucas.data.mxml.a).filter(k => k.startsWith('c' + SC.id + 'x')).length === 1);
+
+ console.log('7 bis. Messages et photos');
+ await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(1500); await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(200);
+ await click(L, '.co-card [data-co=mon]'); await click(L, '[data-co=chat]'); await L.waitForTimeout(300);
+ check('l’élève doit confirmer qu’il est majeur', /18 ans ou plus/.test(await co(L))); await shot(L, 'chat0');
+ await click(L, '[data-co=chatok]'); await L.waitForTimeout(300); await L.fill('[data-cf=msg]', 'Voici ma photo'); await click(L, '[data-co=msgsend]'); await L.waitForTimeout(400);
+ await L.setInputFiles('[data-cf=photo]', path.join(__dirname, '..', 'icons', 'icon-192.png')); await L.waitForTimeout(900);
+ check('message et photo envoyés, photo réduite en JPEG', DB.msgs.length === 2 && DB.msgs[1].photo.startsWith('data:image/jpeg;base64,'), JSON.stringify((DB.msgs || []).map(m => (m.texte || m.photo || '').slice(0, 30))));
+ check('photo affichée chez l’élève', !!await L.$('#co .co-b img')); await shot(L, 'chat1');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(400); await click(J, '[data-co=eleve]'); await click(J, '[data-co=chat]'); await J.waitForTimeout(500);
+ check('la coach voit le message et la photo, sans bouton d’envoi de photo', /Voici ma photo/.test(await co(J)) && !!await J.$('#co .co-b img') && !await J.$('[data-cf=photo]') && !await J.$('[data-co=msgsup]')); await shot(J, 'chat2');
+ await J.fill('[data-cf=msg]', 'Belle progression'); await click(J, '[data-co=msgsend]'); await J.waitForTimeout(300);
+ check('la coach répond', DB.msgs.at(-1).texte === 'Belle progression');
+ await click(L, '[data-co=msgsup] >> nth=1'); await L.waitForTimeout(400);
+ check('l’élève supprime sa photo', DB.msgs.length === 2 && !DB.msgs.some(m => m.photo));
+ await click(L, '[data-co=back]'); await click(L, '[data-co=back]').catch(() => {});
 
  console.log('8. Programme modifié puis accès retiré');
  DB.progs[0].data.jours[0].l = 'Jour A · Pecs'; await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(1500); await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(200);
