@@ -23,6 +23,7 @@ let wk = '', OFF = false;
 let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
+let AVIS = null;
 async function fakeSupa(route) {
  if (OFF) return route.abort('internetdisconnected');
  const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
@@ -32,6 +33,9 @@ async function fakeSupa(route) {
  if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
  if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; patches++; return json(DOC.rev); }
  if (f === 'recette') return json({ erreur: 'site' }, 400);
+ if (f === 'tf_avis_publier') { AVIS = { id: 'v1', nom: b.p_nom, etoiles: b.p_etoiles, diff: b.p_diff, texte: b.p_texte, utiles: 0, moi: true }; return json(null); }
+ if (f === 'tf_avis_supprimer') { AVIS = null; return json(null); }
+ if (f === 'tf_avis_liste') { const L = AVIS ? [AVIS] : []; return json({ n: L.length, moy: AVIS?.etoiles ?? null, diff: AVIS?.diff ?? null, mine: AVIS, avis: L }); }
  return json(null);
 }
 
@@ -102,7 +106,12 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
  { const { p, ctx } = await open('2026-12-15T10:00:00', d => famille(d), 'repas');
   await p.click('#app [data-rp=rec][data-id=bolo]'); await p.waitForTimeout(700);
-  check('sans petit appétit : pas d’ajouts proposés', !(await p.$('#rpm .tf-boost'))); await ctx.close(); }
+  check('sans petit appétit : pas d’ajouts proposés', !(await p.$('#rpm .tf-boost')));
+  await p.click('#rpm [data-av=donner]'); await p.click('#rpm [data-av=et][data-v="4"]'); await p.click('#rpm [data-av=diff][data-v="1"]'); await p.fill('#rpm [data-av=txt]', 'Ajoutez du paprika'); await shot(p, 'avis-form', '#rpm [data-av=pub]');
+  await p.click('#rpm [data-av=pub]'); await p.waitForTimeout(500);
+  check('avis publié et affiché', /Ajoutez du paprika/.test(await p.textContent('#avis')) && /1 avis · plutôt Facile/.test(await p.textContent('#avis'))); await shot(p, 'avis-liste', '#rpm [data-av=donner]');
+  await p.click('#rpm [data-av=suppr]'); await p.waitForTimeout(500);
+  check('avis supprimable', /Pas encore d’avis/.test(await p.textContent('#avis'))); await ctx.close(); }
 
  console.log('Profil enfant');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { famille(d); d.mxk = { k1: { name: 'Jade', an: 2022, nogo: ['epice'] } }; }, 'repas');

@@ -2161,3 +2161,14 @@ html.no-motion .tf-in>*,html.no-motion .tf-in .mx-ring .v,html.no-motion .tf-in 
 .co-tu-pts{display:flex;gap:8px;justify-content:center;margin:16px 0}
 .co-tu-pts i{width:8px;height:8px;border-radius:4px;background:currentColor;opacity:.2}
 .co-tu-pts i.on{width:22px;background:var(--pri);opacity:1}
+
+/* Avis sur les recettes */
+.av-st i{font-style:normal;color:currentColor;opacity:.2}.av-st i.on{color:var(--pri);opacity:1}
+.av-sum{margin:0 0 10px}
+.av-it{margin-bottom:10px}.av-h{display:flex;gap:10px;align-items:center}.av-h b{display:block}.av-ph{width:36px;height:36px;border-radius:50%;background:rgba(31,92,71,.15)}
+.av-a,.av-m{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.av-a button,.av-m button{min-height:44px;background:none;border:0;padding:0 8px;color:var(--pri);font-weight:600}
+.av-a button.on{text-decoration:underline}
+.av-pick{display:flex;gap:4px;margin:10px 0}.av-pick button{width:48px;height:48px;font-size:28px;background:none;border:0;padding:0;color:rgba(128,128,128,.45)}.av-pick button.on{color:var(--pri)}
+.av-diff{display:flex;gap:8px;margin-bottom:10px}.av-diff button{flex:1;min-height:44px}.av-diff button.on{background:var(--pri);color:#fff}
+.av-form textarea{width:100%}
