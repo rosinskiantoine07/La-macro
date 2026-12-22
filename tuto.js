@@ -58,10 +58,10 @@
   shell(`<div class="tfu-dim"></div><div class="tfu-wel" role="dialog" aria-modal="true" aria-labelledby="tfuh">
    <img src="icons/icon.svg" width="88" height="88" alt="">
    <h2 id="tfuh">Bienvenue${nm ? ', ' + esc(nm) : ''}</h2>
-   <p>Toque &amp; Forme prépare tes repas de la semaine, ta liste de courses et tes séances. On te montre l’essentiel en 30 secondes.</p>
+   <p>Toque &amp; Forme prépare tes repas de la semaine, ta liste de courses et tes séances.</p>
    <ul>${L.map(([k, t]) => `<li><span>${ico(I[k])}</span>${t}</li>`).join('')}</ul>
-   <button class="p big" data-tu="next">C’est parti</button>
-   <button class="tfu-l" data-tu="skip">Je découvre seul</button>
+   <button class="p big" data-tu="skip">C’est parti</button>
+   <button class="tfu-l" data-tu="next">Visite guidée (30 secondes)</button>
    <small>Tu pourras revoir ce tutoriel dans Objectifs.</small>
   </div>`);
  }

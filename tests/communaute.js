@@ -129,7 +129,9 @@ async function fakeSupa(route) {
  const slot = async k => { await p.click(`#app [data-rg=slot][data-k=${k}]`); await p.waitForTimeout(700); }, N = () => p.$$eval('#rpm .tf-gres li', L => L.length);
  await slot('d2');
  check('planning : mêmes 4 filtres', (await lab('#rpm [data-rg=gsf]')) === F, await lab('#rpm [data-rg=gsf]'));
- check('planning, Toutes : tous les plats sans coupure', (await N()) === total + 2, `${await N()} / ${total + 2}`);
+ check('planning, Toutes : d’abord des suggestions', (await N()) < 25 && !!(await p.$('#rpm [data-rg=gsall]')), await N());
+ await p.click('#rpm [data-rg=gsall]'); await p.waitForTimeout(300);
+ check('planning, Toutes : tous les plats après « Voir tous les plats »', (await N()) === total + 2, `${await N()} / ${total + 2}`);
  if (OUT) await p.screenshot({ path: OUT + '/creneau.png' });
  await p.click('#rpm [data-rg=gsf][data-v=app]'); await p.waitForTimeout(200); check('planning, De l’app : tous les plats de l’app', (await N()) === total, await N());
  await p.click('#rpm [data-rg=gsf][data-v=livre]'); await p.waitForTimeout(200); check('planning, Mon livre : ma recette', (await N()) === 1 && /Mon gratin/.test(await p.textContent('#rpm .tf-gres')));

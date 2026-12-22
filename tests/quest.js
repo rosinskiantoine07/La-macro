@@ -61,6 +61,8 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   await p.waitForSelector('#qz', { timeout: 8000 }).catch(() => {});
   check('le questionnaire s’ouvre', !!(await p.$('#qz'))); await shot(p, 'q1');
   const suiv = async () => { await p.click('[data-qz=suiv]'); await p.waitForTimeout(250); };
+  check('aucune réponse cochée d’avance', !(await p.$('#qz [data-qz=but][aria-pressed=true]')));
+  for (const v of ['cuis', 'cal', 'muscu']) await p.click(`[data-qz=but][data-v=${v}]`);
   await suiv(); await p.click('[data-qz=obj][data-v=perdre]'); await p.click('[data-qz=sex][data-v=h]');
   await p.fill('[data-qzi=age]', '32'); await p.fill('[data-qzi=height]', '178'); await p.fill('[data-qzi=weight]', '84'); await shot(p, 'q2'); await suiv();
   await p.click('[data-qz=pas][data-v=Champignons]'); await suiv(); await p.click('[data-qz=n][data-v="3"]'); await p.click('[data-qz=dur][data-v="30"]'); await shot(p, 'q3'); await suiv();
