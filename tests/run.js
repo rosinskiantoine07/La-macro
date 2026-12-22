@@ -653,8 +653,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
   check('Muscu : page d’accueil en lignes (Mes séances, par muscle, progrès, coach), programme sur la carte', ['Mes séances', 'Séance par muscle', 'Mes progrès', 'Coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : 5 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
-  check('Par muscle : 5 jours, marche inclinée, phrase « fonctionne aussi »', r.days5.length === 5 && r.days5.includes('Pecs + épaules') && /Marche inclinée/.test(r.days5[2]) && r.limit, JSON.stringify(r.days5));
+  check('Programmes : 6 programmes simples et « Plus de programmes »', r.list.join() === 'Débutant,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
+  check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos,Jambes,Épaules,Bras + abdos' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);
   check('programmes simples : pas d’erreur', errs.length === 0, errs.join(' | '));
@@ -669,6 +669,20 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    mk('rskip'); o.i2 = MM.S.mxr.a.i;
    return o; });
   check('Séance : on peut en faire une autre aujourd’hui, dans un programme choisi', r.i0 === 0 && r.has && r.i1 === 1 && r.n === 3 && r.i2 === 0, JSON.stringify(r));
+  await p.close(); }
+
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const bad = [], seen = {};
+   for (const obj of ['perdre', 'muscle', 'prendre', 'forme']) for (const eq of ['salle', 'H', 'P']) for (const n of [2, 3, 4, 5]) for (const niv of ['debutant', 'inter', 'confirme']) for (const pri of ['tout', 'fessiers', 'force']) for (const split of ['equilibre', 'muscle']) {
+    const x = MU.proposer(MU.composer({ obj, eq, n, niv, pri, split })), k = [obj, eq, n, niv, pri, split].join(' ');
+    if (!x || x.jours.length > n || !x.jours.length || (pri === 'tout' && niv === 'debutant' && x.sid !== 'corps3' && x.sid !== 'gras')) bad.push(k + ' → ' + JSON.stringify(x && x.jours));
+    seen[x.sid] = 1; }
+   const m = MU.proposer(MU.composer({ obj: 'muscle', eq: 'salle', n: 4, niv: 'inter', split: 'muscle' }));
+   return { bad: bad.slice(0, 3), nb: bad.length, seen: Object.keys(seen).sort().join(), m: m.jours }; });
+  check('questionnaire : jamais plus de séances que de jours choisis, débutant sur tout le corps', r.nb === 0, r.nb + ' ' + JSON.stringify(r.bad));
+  check('questionnaire : tous les programmes peuvent sortir', r.seen === 'corps3,fess,force,gras,hautbas,masse,muscle5', r.seen);
+  check('« un muscle par jour » à 4 jours : pecs, dos, jambes, épaules', r.m.join() === 'Pecs + triceps,Dos + biceps,Jambes,Épaules + abdos', r.m.join());
   await p.close(); }
 
  console.log('Muscu libre');
