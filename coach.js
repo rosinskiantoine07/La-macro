@@ -129,8 +129,8 @@ SCR.home = async () => {
  if (!tutoVu()) return tutoDraw();
  if (!T) shell(head('Mode coach') + busy());
  let panne = null;
- const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null)]);
- const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
+ const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null), loadFiches()]);
+ const L = t.liens.filter(l => l.eleve), F = (ST.fiches || []).filter(f => !f.rejoint), C = t.liens.filter(l => !l.eleve && !F.some(f => f.lien === l.id));
  // limites de la formule : affichées seulement quand le serveur les applique
  const quota = !of?.applique ? '' : !of.max ? '<div class="co-todo"><b>Ton offre coach est arrêtée</b><span>Tu ne peux plus modifier. Tes élèves gardent leur programme 30 jours après la fin.</span></div>'
   : of.max < 1000 ? `<p class="mut">${of.eleves} élève${of.eleves > 1 ? 's' : ''} sur ${of.max} dans ta formule</p>` : '';
@@ -144,13 +144,14 @@ SCR.home = async () => {
  ${todo.length ? `<div class="card co-prio"><b>À faire en priorité</b>${todo.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow">${esc(b.todo)}</span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
  <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>${ajout}`
    : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">Donne-lui le code d’un programme : il apparaît ici avec ses séances.</p>${ajout}</div>`}
-  ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
+  ${F.length ? `<div class="card co-bil">${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="mut">${f.code ? 'Invité, pas encore dans l’app' : 'Pas encore dans l’app'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
+ ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
  <div class="co-sec"><div class="row co-sh"><h3 class="grow">Mes programmes</h3><button class="co-new" data-co="newprog" aria-label="Nouveau programme">${svg(IC.plus, 18)}<span>Nouveau</span></button></div>${t.progs.length ? `<div class="card co-bil">${t.progs.map(p => `<button class="co-li" data-co="prog" data-id="${p.id}"><span class="grow"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${pls(nbp(p), 'séance')} · ${pls(nbe(p), 'élève')}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">Aucun programme pour l’instant.</p>'}</div>
  <details class="co-det co-regl"><summary>Réglages coach</summary><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les notifications sur l’écran verrouillé viendront avec la version App Store.</p><button class="co-link" data-co="turevoir">Revoir le guide</button></details>`);
 };
 /* Ajouter un élève : il faut un programme, dont on lui donne le code */
-SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
+SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${ST.fiches ? '<button class="p big" data-co="client">Créer sa fiche, sans programme pour l’instant</button>' : ''}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
 
 /* Bilan d'un élève sur 7 jours : séances faites / prévues, progrès, stagnation, douleur, décrochage */
 function bilan(l) {
@@ -251,21 +252,60 @@ SCR.assiette = async o => {
  ${n.mot ? `<div class="co-todo"><b>Le mot de ${esc(l.coach)}</b><span>${esc(n.mot)}</span></div>` : ''}`);
 };
 
+/* ----- Dossier de l'élève : objectif, diète, muscu, coordonnées, en une page ----- */
+// Fiches clients : null tant que le serveur ne les a pas (rien n'est alors montré)
+async function loadFiches() { ST.fiches = await api('fiche_liste').catch(() => null); if (!Array.isArray(ST.fiches)) ST.fiches = null; return ST.fiches; }
+const contact = f => `${f.objectif ? `<p><b>Objectif :</b> ${esc(f.objectif)}</p>` : ''}${f.email ? `<p><a href="mailto:${esc(encodeURIComponent(f.email).replace('%40', '@'))}">${esc(f.email)}</a></p>` : ''}${f.tel ? `<p><a href="tel:${esc(f.tel.replace(/[^0-9+]/g, ''))}">${esc(f.tel)}</a></p>` : ''}${f.notes ? `<p class="mut">${esc(f.notes)}</p>` : ''}`;
+function dossier(l, p, S) {
+ const n = l.nutri || {}, R = n.repas || [], f = ST.fiches?.find(x => x.lien === l.id), sem = S.filter(e => new Date(e.created_at) > Date.now() - 7 * 864e5).length, der = S[0];
+ return `${ST.fiches ? `<div class="card co-dos"><b>Objectif et coordonnées</b>${f ? contact(f) || '<p class="mut">Fiche vide pour l’instant.</p>' : '<p class="mut">Ajoute son objectif, son e-mail, son téléphone et tes notes.</p>'}<button class="big" data-co="client" data-id="${f?.id || ''}" data-lien="${l.id}">${f ? 'Modifier sa fiche' : 'Compléter sa fiche'}</button></div>` : ''}
+ <div class="card co-dos"><b>Sa diète</b>${n.kcal || n.p ? `<p>${n.kcal ? `${esc(n.kcal)} kcal` : ''}${n.kcal && n.p ? ' · ' : ''}${n.p ? `${esc(n.p)} g de protéines` : ''} par jour</p>` : ''}${R.length ? R.map(r => `<div class="pt-li"><span class="grow"><small>${esc(REPAS.find(x => x[0] === r.m)?.[1] || '')}</small>${esc(r.n)}</span><span>${r.k ? esc(r.k) + ' kcal' : ''}</span></div>`).join('') : '<p class="mut">Pas encore de plats choisis.</p>'}<button class="big" data-co="ft" data-v="repas">${R.length || n.kcal ? 'Modifier sa diète' : 'Préparer sa diète'}</button></div>
+ <div class="card co-dos"><b>Sa muscu</b><p>${p ? esc(p.nom || 'Programme') : '<span class="mut">Pas encore de programme.</span>'}</p><p class="mut">${sem} séance${sem > 1 ? 's' : ''} sur 7 jours${der ? ` · dernière ${dfr(der.created_at)}` : ''}</p><button class="big" data-co="ft" data-v="muscu">${p ? 'Voir ses séances, changer de programme' : 'Lui donner un programme'}</button>${p ? `<button class="big" data-co="salle" data-id="${l.id}">Coacher en salle</button>` : ''}</div>
+ <button class="big" data-co="chat" data-id="${l.id}">Messages et photos</button>`;
+}
+/* Fiche client : se remplit sans donner de programme */
+SCR.client = async o => {
+ if (ST.fiches === undefined) await loadFiches();
+ if (!ST.fiches) return shell(head('Fiche client') + '<div class="card"><p>Les fiches clients ne sont pas encore disponibles.</p></div>');
+ const f = ST.fiches.find(x => o.id ? x.id === o.id : o.lien && x.lien === o.lien);
+ if (!ST.fc || ST.fc.o !== o) ST.fc = { o, nom: f?.nom || lienOf(o.lien)?.nom || '', email: f?.email || '', tel: f?.tel || '', objectif: f?.objectif || '', notes: f?.notes || '' };
+ const d = ST.fc, champ = (k, lab, max, attr) => `<label class="co-f">${lab}<input data-cf="fc-${k}" value="${esc(d[k])}" maxlength="${max}" ${attr || ''}></label>`;
+ shell(`${head(f ? f.nom : 'Nouveau client', 'Visible par toi seulement')}
+ ${f?.code ? `<div class="card co-dos"><b>Son code : ${fmtCode(f.code)}</b><p class="mut">À entrer dans l’app : Muscu, puis « J’ai un code coach ».</p><button class="big" data-co="fcsend" data-v="${esc(f.code)}">Lui envoyer le code</button></div>` : ''}
+ ${champ('nom', 'Nom', 60, 'autocomplete="off"')}${champ('objectif', 'Objectif', 200, 'placeholder="Perdre 5 kg avant l’été"')}${champ('email', 'E-mail', 120, 'type="email" autocomplete="off"')}${champ('tel', 'Téléphone', 30, 'type="tel" autocomplete="off"')}
+ <label class="co-f">Notes<textarea data-cf="fc-notes" rows="3" maxlength="2000">${esc(d.notes)}</textarea></label>
+ <p class="mut pt-fine">Ne note que ce que la personne t’a autorisé à garder.</p>
+ <button class="p big" data-co="fcsave">Enregistrer</button>
+ ${f && !f.rejoint && !f.code ? '<button class="big" data-co="fcinvite">L’inviter dans l’app</button><p class="mut pt-fine">Les messages, les photos et son programme s’ouvrent quand la personne a entré son code.</p>' : ''}
+ ${f?.rejoint ? `<button class="big" data-co="eleve" data-id="${f.lien}">Ouvrir son suivi</button>` : ''}
+ ${f ? '<button class="co-link co-red" data-co="fcsuppr">Supprimer la fiche</button>' : ''}`);
+};
+/* Choisir un plat de l'app pour un repas de la diète */
+const platsDe = k => { const m = ST.nd?.repas[k]?.m, petits = m === 'b' || m === 's' ? (window.RP?.PETITS || []).filter(x => x.t === (m === 'b' ? 'pdj' : 'col')).map(x => ({ nom: x.nom, k: x.kcal, p: x.p })) : []; return [...petits, ...(window.RP?.plats?.() || [])]; };
+const platsListe = (k, q) => platsDe(k).filter(x => norm(x.nom).includes(norm(q))).slice(0, 60).map(x => `<button class="co-li" data-co="setplat" data-k="${k}" data-v="${esc(x.nom)}"><span class="grow"><b>${esc(x.nom)}</b><small class="mut">${esc(x.p)} g de protéines</small></span><span class="co-n">${esc(x.k)} kcal</span></button>`).join('') || '<p class="mut">Aucun plat trouvé. Reviens en arrière et écris le tien.</p>';
+SCR.plats = async o => { const l = lienOf(o.id); if (!l || !ST.nd) return back(); shell(`${head('Choisir un plat', REPAS[o.k][1])}<label class="co-f">Chercher<input data-cf="pq" data-k="${o.k}" placeholder="poulet, skyr, porridge…" autocomplete="off" enterkeyhint="search"></label><div class="card co-bil" id="coplist">${platsListe(o.k, '')}</div>`); };
+function poserPlat(r, nom) {
+ const x = platsDe(ST.nd.repas.indexOf(r)).find(y => y.nom === nom); if (!x) return;
+ r.n = x.nom; delete r.id; delete r.c; delete r.base; r.q = ''; r.k = x.k; r.p = x.p;
+ if (x.id) Object.assign(r, { id: x.id, q: String(x.g || ''), c: x.c, base: { g: x.g, k: x.k, p: x.p, c: x.c } });
+}
 /* ----- Fiche élève ----- */
 SCR.eleve = async o => {
  const l = lienOf(o.id); if (!l) return back();
- const tab = ST.ft || 'muscu', E = evOf(l.id), lv = live(l.id), su = suiviOf(l), p = progOf(l.prog)?.data;
+ const tab = ST.ft || 'fiche', E = evOf(l.id), lv = live(l.id), su = suiviOf(l), p = progOf(l.prog)?.data;
  const S = E.filter(e => e.kind === 'seance').reverse();
  const lvTxt = lv ? (() => { const D = E.filter(e => e.id >= (([...E].reverse().find(z => z.kind === 'debut') || lv).id)), last = D.filter(e => e.kind === 'serie').at(-1); return `<div class="card co-livec" aria-live="polite"><div class="row"><span class="co-dot" aria-hidden="true"></span><b class="grow">En séance maintenant</b><small>${ago(D[0]?.created_at || lv.created_at)}</small></div><span>${esc(lv.data?.jour || '')}</span>${last ? `<span>${esc(last.data.ex)} : ${kg(last.data.kg)} kg × ${last.data.r} (série ${last.data.n || ''})</span>` : ''}</div>`; })() : '';
  let body = '';
- if (tab === 'muscu') body = `<button class="p big" data-co="salle" data-id="${l.id}">Coacher en salle (je note pour ${esc(l.nom || 'lui')})</button>
+ const salle = p ? `<button class="p big" data-co="salle" data-id="${l.id}">Coacher en salle (je note pour ${esc(l.nom || 'lui')})</button>` : '';
+ if (tab === 'fiche') { if (ST.fiches === undefined) await loadFiches(); body = dossier(l, p, S); }
+ else if (tab === 'muscu') body = `${salle}
   ${S.map(e => { const r = E.find(z => z.kind === 'retour' && z.data?.seance === e.id); return `<button class="card co-el" data-co="seance" data-e="${e.id}" data-id="${l.id}"><span class="row"><b class="grow">${esc(e.data?.jour || 'Séance')}</b>${r ? `<small class="co-ok">${r.data.note === 'revoir' ? 'À revoir' : 'Bien'}</small>` : '<small class="co-new">À noter</small>'}</span><small class="mut">${dfr(e.created_at)}${e.role === 'coach' ? ' · notée par toi' : ''}${e.data?.ressenti ? ' · ' + RESS[e.data.ressenti] : ''}${e.data?.douleur ? ' · douleur ' + esc(e.data.douleur.toLowerCase()) : ''}</small></button>`; }).join('') || '<p class="mut">Pas encore de séance.</p>'}
-  <label class="co-f">Programme suivi<select data-cf="lprog">${T.progs.map(x => `<option value="${x.id}"${x.id === l.prog ? ' selected' : ''}>${esc(x.data?.nom || 'Programme')}</option>`).join('')}</select></label>`;
+  <label class="co-f">Programme suivi<select data-cf="lprog">${p ? '' : '<option value="" selected disabled>Choisis son programme</option>'}${T.progs.map(x => `<option value="${x.id}"${x.id === l.prog ? ' selected' : ''}>${esc(x.data?.nom || 'Programme')}</option>`).join('')}</select></label>`;
  else if (tab === 'repas') { const n = draftNutri(l), R = E.filter(e => e.kind === 'repas' && e.data?.kcal != null).at(-1), J7 = [...new Map(E.filter(e => e.kind === 'repas' && e.data?.prevus).map(e => [e.data.jour, e])).values()].slice(-7).reverse(), P2 = window.RP?.plats?.() || [];
   body = `${l.repas_ok && J7.length ? `<div class="card"><b>Repas suivis</b>${J7.map(e => `<div class="pt-li"><span class="grow">${e.data.jour === today() ? 'Aujourd’hui' : dfr(e.data.jour + 'T12:00')}</span><b>${+e.data.coches} sur ${+e.data.prevus}</b></div>`).join('')}</div>` : ''}<div class="card"><b>Objectifs par jour</b><div class="co-2"><label class="co-f">Calories<input inputmode="numeric" data-cf="nk" value="${esc(n.kcal || '')}" placeholder="2900"></label><label class="co-f">Protéines (g)<input inputmode="numeric" data-cf="np" value="${esc(n.p || '')}" placeholder="160"></label></div></div>
   <div class="card"><b>Sa journée type</b><p class="mut pt-fine">Choisis un plat de l’app (ses ingrédients pourront aller dans ses courses) ou écris le tien.</p>
   <datalist id="coplats">${P2.map(d => `<option value="${esc(d.nom)}">`).join('')}</datalist>
-  ${REPAS.map(([m, lab], k) => { const r = n.repas[k]; return `<div class="co-meal"><label class="co-f">${lab}<input data-cm="n" data-k="${k}" list="coplats" value="${esc(r.n)}" maxlength="80" autocomplete="off"></label><div class="co-3"><label class="co-f">${r.id ? 'Grammes cuits' : 'Quantité'}<input data-cm="q" data-k="${k}" value="${esc(r.q || '')}" maxlength="80" autocomplete="off" placeholder="${r.id ? '' : '300 g'}"></label><label class="co-f">kcal<input data-cm="k" data-k="${k}" inputmode="numeric" value="${esc(r.k || '')}"></label><label class="co-f">Protéines (g)<input data-cm="p" data-k="${k}" inputmode="numeric" value="${esc(r.p || '')}"></label></div></div>`; }).join('')}
+  ${REPAS.map(([m, lab], k) => { const r = n.repas[k]; return `<div class="co-meal"><label class="co-f">${lab}<input data-cm="n" data-k="${k}" list="coplats" value="${esc(r.n)}" maxlength="80" autocomplete="off"></label><button class="co-link" data-co="plats" data-id="${l.id}" data-k="${k}">Choisir un plat de l’app</button><div class="co-3"><label class="co-f">${r.id ? 'Grammes cuits' : 'Quantité'}<input data-cm="q" data-k="${k}" value="${esc(r.q || '')}" maxlength="80" autocomplete="off" placeholder="${r.id ? '' : '300 g'}"></label><label class="co-f">kcal<input data-cm="k" data-k="${k}" inputmode="numeric" value="${esc(r.k || '')}"></label><label class="co-f">Protéines (g)<input data-cm="p" data-k="${k}" inputmode="numeric" value="${esc(r.p || '')}"></label></div></div>`; }).join('')}
   <p class="co-tot" id="cotot">${totTxt(n)}</p>
   <label class="co-f">Ton mot pour ${esc(l.nom || 'ton élève')}<textarea data-cf="nmot" rows="2" maxlength="300" placeholder="Garde la collation les jours de séance.">${esc(n.mot)}</textarea></label>
   <button class="p big" data-co="savenutri" data-id="${l.id}">Envoyer à ${esc(l.nom || 'l’élève')}</button></div>
@@ -278,7 +318,7 @@ SCR.eleve = async o => {
   <div class="pt-box">${ALERTES.map(([k, lab]) => tg(su[k], 'al:' + k, lab)).join('')}</div><p class="mut pt-fine">Une douleur signalée te prévient toujours.</p></div>
   <button class="co-link co-red" data-co="revoq" data-id="${l.id}" data-el="1">Retirer l’accès à ${esc(l.nom || 'cet élève')}</button>`;
  shell(`${head(l.nom || 'Élève', p ? p.nom : '', `<button class="co-new" data-co="chat" data-id="${l.id}" aria-label="Messages et photos">${svg(IC.msg, 18)}<span>Messages</span></button>`)}${lvTxt}
- <div class="seg co-tabs" role="tablist">${[['muscu', 'Muscu'], ['repas', 'Alimentation'], ['notes', 'Notes'], ['suivi', 'Alertes']].map(([k, lab]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-co="ft" data-v="${k}">${lab}</button>`).join('')}</div>${body}`);
+ <div class="seg co-tabs" role="tablist">${[['fiche', 'Fiche'], ['repas', 'Diète'], ['muscu', 'Muscu'], ['notes', 'Notes'], ['suivi', 'Alertes']].map(([k, lab]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-co="ft" data-v="${k}">${lab}</button>`).join('')}</div>${body}`);
  // presque en direct : on regarde toutes les 10 s tant que la fiche est ouverte
  POLL = setInterval(async () => { if (NAV.at(-1)?.scr !== 'eleve' || document.querySelector('#co :focus:is(input,textarea,select)')) return; const n = await api('events_get', { p_lien: l.id, p_after: Math.max(0, ...E.map(e => e.id)) }).catch(() => null); if (n?.length) { n.forEach(e => T.events.push({ ...e, lien: l.id })); draw(); } }, 10000);
 };
@@ -401,8 +441,8 @@ async function flush() { const q = LS.get('tf_coach_q') || []; if (!q.length) re
 SCR.join = async o => {
  ST.jn = ST.jn || { code: o.code || '', pk: null };
  const j = ST.jn;
- if (j.pk) return shell(`${head('Programme de coach')}<div class="card co-pre"><div class="row"><span class="co-av" aria-hidden="true">${esc((j.pk.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(j.pk.coach || 'Ton coach')}</b><small class="mut">te propose un programme</small></span></div>
-  <h3>${esc(j.pk.nom || 'Programme')}</h3><p class="mut">${j.pk.jours} séance${j.pk.jours > 1 ? 's' : ''}</p>
+ if (j.pk) return shell(`${head('Programme de coach')}<div class="card co-pre"><div class="row"><span class="co-av" aria-hidden="true">${esc((j.pk.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(j.pk.coach || 'Ton coach')}</b><small class="mut">${j.pk.jours ? 'te propose un programme' : 't’invite à le suivre'}</small></span></div>
+  ${j.pk.jours ? `<h3>${esc(j.pk.nom || 'Programme')}</h3><p class="mut">${j.pk.jours} séance${j.pk.jours > 1 ? 's' : ''}</p>` : ''}
   <p class="mut">${j.pk.opts?.voir !== false ? `${esc(j.pk.coach || 'Ton coach')} verra tes séances faites (charges, ressenti, douleurs signalées). ` : ''}Ton poids et tes photos d’évolution restent privés. Tes repas aussi, sauf si tu choisis de les partager. <a href="confidentialite.html">Détails</a></p>${j.pk.opts?.protege !== false ? '<p class="mut">Programme protégé : il ne peut pas être copié ni repartagé.</p>' : ''}</div>
   <button class="p big" data-co="dojoin">Accepter et commencer</button><button class="big" data-co="back">Pas maintenant</button>`);
  shell(`${head('J’ai un code coach')}<label class="co-f">Code<input id="cocode" data-cf="code" value="${esc(j.code)}" autocapitalize="characters" autocomplete="off" placeholder="K7QP-2M" maxlength="9" enterkeyhint="go"></label>
@@ -413,6 +453,7 @@ SCR.mon = async o => {
  const p = l.prog || {}, prot = l.opts?.protege !== false ? `${l.moi || who()} · ${fmtCode(l.code)}` : '', nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, (p.jours || []).length);
  const N = (l.events || []).filter(e => ['retour', 'reponse'].includes(e.kind)).reverse().slice(0, 12);
  shell(`${head(p.nom || 'Mon programme', `Programme de ${l.coach}${prot ? ' · protégé' : ''}`)}
+ ${l.prog ? '' : `<div class="card"><p class="mut">${esc(l.coach)} ne t’a pas encore donné de programme.</p></div>`}
  ${(p.jours || []).map((j, k) => `<div class="card co-jv${k === nx ? ' co-next' : ''}"><div class="row"><b class="grow">${esc(j.l)}</b>${j.avec ? `<small class="co-avec">Avec ${esc(l.coach)}</small>` : ''}${k === nx ? '<small class="co-ok">Prochaine</small>' : ''}</div>
   ${(j.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${esc(x.s)} × ${esc(x.r)}</span></div>`).join('')}
   <button class="${k === nx ? 'p ' : ''}big" data-co="startj" data-id="${l.id}" data-k="${k}">${j.avec ? 'Je la note moi-même' : 'Commencer'}</button></div>`).join('')}
@@ -430,6 +471,7 @@ function carte() {
  if (!M.length) return '';
  return M.map(l => { const p = l.prog || {}, J = p.jours || [], nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, J.length), j = J[nx], r = (l.events || []).filter(e => e.kind === 'retour').at(-1);
   if (l.pause) return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}</small><h3>En pause</h3><p class="mut">L’offre de ton coach est arrêtée. Ton historique reste là, et le programme revient dès qu’il la réactive.</p><div class="bar"><button data-co="mon" data-id="${l.id}">Voir les échanges</button></div></div>`;
+  if (!l.prog) return `<div class="card co-card"><h3>Suivi par ${esc(l.coach)}</h3><p class="mut">Pas encore de programme. Messages et photos sont déjà possibles.</p><button data-co="mon" data-id="${l.id}">Ouvrir</button></div>`;
   return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}${l.opts?.protege !== false ? ' · protégé' : ''}</small><h3>${esc(j?.l || p.nom || 'Programme')}</h3>
   ${j ? `<p class="mut">${esc(p.nom || '')} · ${(j.ex || []).length} exercice${(j.ex || []).length > 1 ? 's' : ''}${j.avec ? ` · séance avec ${esc(l.coach)}` : ''}</p>` : ''}
   ${r ? `<p class="co-rt"><b>${esc(l.coach)} : ${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b> « ${esc(r.data?.txt || '')} »</p>` : ''}
@@ -491,7 +533,7 @@ document.addEventListener('click', async ev => {
  if (a === 'msgsend') { const t = (ST.msg || '').trim(); if (!t) return toast('Écris ton message'); b.disabled = true; try { await api('msg_envoyer', { p_lien: b.dataset.id, p_texte: t }); ST.msg = ''; } finally { b.disabled = false; } return draw(); }
  if (a === 'msgsup') { if (!confirm('Supprimer ?')) return; await api('msg_suppr', { p_id: +b.dataset.v }); delete PH[b.dataset.v]; return draw(); }
  if (a === 'turevoir') { try { localStorage.removeItem('tf_coach_tuto'); } catch { } return draw(); }
- if (a === 'addeleve') { const P = T?.progs || []; if (!P.length) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 ? go('share', { id: P[0].id }) : go('choisir'); }
+ if (a === 'addeleve') { const P = T?.progs || []; if (!P.length && !ST.fiches) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 && !ST.fiches ? go('share', { id: P[0].id }) : go('choisir'); }
  if (a === 'newprog') { ST.p = null; return go('prog', {}); }
  if (a === 'prog') { ST.p = null; return go('prog', { id: b.dataset.id }); }
  if (a === 'jour') { ST.j = +b.dataset.k; return draw(); }
@@ -518,8 +560,19 @@ document.addEventListener('click', async ev => {
   if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + c)); }
  if (a === 'revoq') { const l = lienOf(b.dataset.id); if (!confirm(b.dataset.el ? `Retirer l’accès à ${l?.nom || 'cet élève'} ? Le programme disparaîtra de son téléphone.` : 'Retirer ce code ? Il ne marchera plus.')) return; await api('lien_set', { p_lien: b.dataset.id, p_patch: { revoque: true } }); toast(b.dataset.el ? 'Accès retiré' : 'Code retiré'); await loadT(true); if (b.dataset.el) { NAV = [{ scr: 'home', o: {} }]; } return draw(); }
- if (a === 'eleve') { ST.ft = 'muscu'; return go('eleve', { id: b.dataset.id }); }
+ if (a === 'eleve') { ST.ft = 'fiche'; return go('eleve', { id: b.dataset.id }); }
  if (a === 'ft') { ST.ft = b.dataset.v; return draw(); }
+ if (a === 'plats') return go('plats', { id: b.dataset.id, k: +b.dataset.k });
+ if (a === 'setplat') { poserPlat(ST.nd.repas[+b.dataset.k], b.dataset.v); return back(); }
+ if (a === 'client') { ST.fc = null; return go('client', { id: b.dataset.id || '', lien: b.dataset.lien || '' }); }
+ if (a === 'fcsave') { const d = ST.fc, o = cur.o; if (!d.nom.trim()) return toast('Indique son nom'); b.disabled = true;
+  const id = await api('fiche_save', { p_id: o.id || ST.fiches.find(x => o.lien && x.lien === o.lien)?.id || null, p_data: { nom: d.nom, email: d.email, tel: d.tel, objectif: d.objectif, notes: d.notes, ...(o.lien ? { lien: o.lien } : {}) } });
+  await loadFiches(); o.id = id; toast('Fiche enregistrée'); return draw(); }
+ if (a === 'fcinvite') { b.disabled = true; await api('fiche_inviter', { p_id: cur.o.id, p_coach_nom: coachNom() }); await loadFiches(); TT = 0; return draw(); }
+ if (a === 'fcsend') { const code = b.dataset.v, t = `${coachNom()} t’invite à le suivre sur Toque & Forme. Dans l’app : Muscu › « J’ai un code coach », puis entre le code ${fmtCode(code)}.`, url = `${window.APP_URL || location.origin + location.pathname}#coach=${code}`;
+  if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + fmtCode(code))); }
+ if (a === 'fcsuppr') { if (!confirm('Supprimer cette fiche ? Ses coordonnées, vos messages et ses photos sont effacés, et son accès est retiré.')) return; await api('fiche_suppr', { p_id: cur.o.id }); ST.fc = null; await loadFiches(); await loadT(true); NAV = [{ scr: 'home', o: {} }]; toast('Fiche supprimée'); return draw(); }
  if (a === 'niv') { const l = lienOf(b.dataset.id); l.suivi = { niveau: b.dataset.v }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
  if (a === 'tg' && cur?.scr === 'eleve' && b.dataset.k.startsWith('al:')) { const l = lienOf(cur.o.id), k = b.dataset.k.slice(3), s = suiviOf(l); l.suivi = { ...(l.suivi || {}), niveau: s.niveau, [k]: !s[k] }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
  if (a === 'savenutri') { const l = lienOf(b.dataset.id), d = draftNutri(l), repas = d.repas.filter(r => r.n.trim()).map(r => ({ ...r, n: r.n.trim().slice(0, 80), q: String(r.q || '').trim().slice(0, 80), k: Math.round(num(r.k)) || 0, p: Math.round(num(r.p)) || 0 }));
@@ -571,6 +624,8 @@ document.addEventListener('input', e => {
  const t = e.target, cur = NAV.at(-1); if (!t.closest?.('#co')) return;
  if (t.dataset.cf?.startsWith('ne-')) { ST.ne[t.dataset.cf.slice(3)] = t.value; return; }
  if (t.dataset.cf === 'msg') { ST.msg = t.value; return; }
+ if (t.dataset.cf?.startsWith('fc-') && ST.fc) { ST.fc[t.dataset.cf.slice(3)] = t.value; return; }
+ if (t.dataset.cf === 'pq') { const z = $('#coplist'); if (z) z.innerHTML = platsListe(+t.dataset.k, t.value); return; }
  if (t.dataset.cf === 'pnom') { ST.p.nom = t.value; ST.dirty = true; }
  else if (t.dataset.cf === 'parSem') { ST.p.parSem = Math.round(num(t.value)) || ''; ST.dirty = true; }
  else if (t.dataset.cf === 'jl') { ST.p.jours[ST.j].l = t.value; ST.dirty = true; }

@@ -45,6 +45,11 @@ function coach(f, b, u) {
  if (f === 'event') { const l = DB.liens.find(x => x.id === b.p_lien && !x.revoque) || err('accès retiré'); const r = l.coach === u ? 'coach' : l.eleve === u ? 'eleve' : err('pas autorisé'); if (r === 'coach' && !['retour', 'seance'].includes(b.p_kind)) err('pas autorisé'); if (r === 'eleve' && b.p_kind === 'retour') err('pas autorisé'); if (b.p_kind === 'repas' && !l.repas_ok) err('repas non partagés');
   const e = { id: DB.events.length + 1, lien: l.id, role: r, kind: b.p_kind, data: b.p_data, created_at: now() }; DB.events.push(e); return e.id; }
  if (f === 'events_get') { const l = DB.liens.find(x => x.id === b.p_lien && !x.revoque && (x.coach === u || x.eleve === u)); return l ? DB.events.filter(e => e.lien === l.id && e.id > (b.p_after || 0)).map(({ lien, ...e }) => e) : []; }
+ if (f.startsWith('fiche_') && DB.fiches) { const F = DB.fiches, mine = x => x.coach === u;
+  if (f === 'fiche_liste') return F.filter(mine).map(x => { const l = DB.liens.find(y => y.id === x.lien && !y.revoque); return { ...x, coach: undefined, lien: l?.id || null, rejoint: !!l?.eleve, code: l && !l.eleve ? l.code : null }; });
+  if (f === 'fiche_save') { let x = F.find(y => y.id === b.p_id && mine(y)); if (!x) { x = { id: id(), coach: u, lien: null }; F.push(x); } Object.assign(x, b.p_data, b.p_data.lien ? {} : { lien: x.lien }); return x.id; }
+  if (f === 'fiche_inviter') { const x = F.find(y => y.id === b.p_id && mine(y)) || err('fiche introuvable'); const c = 'FCHE' + (100 + seq++), l = { id: id(), code: c, coach: u, coach_nom: b.p_coach_nom, prog: null, eleve: null, eleve_nom: '', opts: { un: true }, suivi: {}, nutri: {} }; DB.liens.push(l); x.lien = l.id; return c; }
+  if (f === 'fiche_suppr') { const x = F.find(y => y.id === b.p_id && mine(y)); const l = x && DB.liens.find(y => y.id === x.lien); if (l) l.revoque = true; DB.fiches = F.filter(y => y !== x); return null; } }
  err('fonction inconnue ' + f);
 }
 async function fakeSupa(route) {
@@ -180,7 +185,9 @@ async function fakeSupa(route) {
  await shot(J, '07-bilan');
  check('bilan : 1 / 3 et douleur signalée', /1 \/ 3/.test(home) && /Douleur genou/.test(home), home.slice(0, 400));
  check('à faire en priorité : voir la douleur', /Voir la douleur de Lucas/.test(home));
- await click(J, '[data-co=eleve]'); await click(J, '[data-co=seance]');
+ await click(J, '[data-co=eleve]');
+ check('ouvrir un élève : sa fiche (diète, muscu), pas le programme directement', /Sa diète/.test(await co(J)) && /Sa muscu/.test(await co(J)) && !await J.$('[data-cf=lprog]'));
+ await shot(J, '07b-dossier'); await click(J, '[data-co=ft][data-v=muscu]'); await click(J, '[data-co=seance]');
  check('détail : séries, ressenti, douleur', /85 × 8/.test(await co(J)) && /Très dur/.test(await co(J)) && /Douleur genou/.test(await co(J)));
  await shot(J, '08-noter');
  await click(J, '[data-co=phr][data-v="Bravo !"]'); await click(J, '[data-co=sendrt]'); await J.waitForTimeout(300);
@@ -267,6 +274,26 @@ async function fakeSupa(route) {
  check('accès retiré côté serveur', DB.liens[0].revoque === true);
  await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(1500); await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(200);
  check('le programme a disparu chez Lucas', !await L.$('.co-card') && (await L.evaluate(() => localStorage.getItem('tf_coach_m'))) === '[]');
+
+ console.log('Fiches clients et choix d’un plat');
+ DB.fiches = []; await J.evaluate(() => CO.open()); await J.waitForTimeout(500);
+ await click(J, '[data-co=addeleve]'); await click(J, '[data-co=client]');
+ await J.fill('[data-cf=fc-nom]', 'Marie Dupont'); await J.fill('[data-cf=fc-email]', 'marie@exemple.fr'); await J.fill('[data-cf=fc-objectif]', 'Perdre 5 kg'); await click(J, '[data-co=fcsave]'); await J.waitForTimeout(400);
+ check('fiche créée sans programme', DB.fiches.length === 1 && DB.fiches[0].nom === 'Marie Dupont' && !DB.fiches[0].lien);
+ await click(J, '[data-co=fcinvite]'); await J.waitForTimeout(400);
+ check('invitation : un code, sans programme', /FCHE/.test((await co(J)).replace('-', '')), (await co(J)).slice(0, 200));
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(500);
+ check('accueil : la cliente apparaît avant d’entrer dans l’app', /Marie Dupont/.test(await co(J)) && /pas encore dans l’app/.test(await co(J)));
+ const li = DB.liens.find(x => x.code.startsWith('FCHE')); li.eleve = 'lea'; li.eleve_nom = 'Marie'; DB.fiches[0].lien = li.id;
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(500); await click(J, `[data-co=eleve][data-id="${li.id}"]`); await J.waitForTimeout(300);
+ check('sa fiche : coordonnées, objectif, pas de salle sans programme', /marie@exemple.fr/.test(await co(J)) && /Perdre 5 kg/.test(await co(J)) && !await J.$('[data-co=salle]'));
+ await shot(J, '20-dossier-fiche');
+ await click(J, '[data-co=ft][data-v=repas]'); await click(J, '[data-co=plats][data-k="1"]'); await J.fill('[data-cf=pq]', 'poulet'); await J.waitForTimeout(200);
+ await shot(J, '21-choisir-plat');
+ const platN = await J.textContent('#coplist [data-co=setplat] b'); await click(J, '#coplist [data-co=setplat]'); await J.waitForTimeout(300);
+ check('diète : le plat choisi est rempli avec ses calories', (await J.inputValue('[data-cm=n][data-k="1"]')) === platN && +(await J.inputValue('[data-cm=k][data-k="1"]')) > 0, platN);
+ await click(J, '[data-co=savenutri]'); await J.waitForTimeout(300);
+ check('diète envoyée à l’élève', li.nutri?.repas?.[0]?.n === platN, JSON.stringify(li.nutri));
 
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  console.log(`\n${ok} réussis, ${ko} échoués`);

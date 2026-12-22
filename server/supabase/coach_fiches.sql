@@ -95,7 +95,7 @@ declare f record; l record; c text;
 begin
   if auth.uid() is null then raise exception 'non connecté'; end if;
   select * into f from tf_coach_fiche where id = p_id and coach = auth.uid() for update;
-  if f is null then raise exception 'fiche introuvable'; end if;
+  if not found then raise exception 'fiche introuvable'; end if;
   select * into l from tf_coach_liens where id = f.lien and not revoque;
   if found then
     if l.eleve is not null then raise exception 'déjà dans l''app'; end if;
