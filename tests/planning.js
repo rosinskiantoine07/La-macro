@@ -134,7 +134,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
  console.log('Plats ajoutés');
  { const { p, ctx } = await open('2026-12-15T10:00:00', null, 'repas');
   const r = await p.evaluate(() => { const L = RP.PLATS.filter(d => d.tags.includes('maison')); return { n: L.length, neuf: L.filter(d => !['bolo', 'lasagnebol', 'bruschetta', 'pizzawrap', 'wraps', 'fajitas'].includes(d.id)).length, bad: L.filter(d => !(d.kcal > 250) || Object.keys(d.ing).some(n => !RP.ING[n]) || RP.etapes(d.id).length < 3).map(d => d.id) }; });
-  check('35 classiques maison dont 29 nouveaux, chacun avec kcal, ingrédients connus et étapes', r.n === 35 && r.neuf === 29 && !r.bad.length, JSON.stringify(r)); await ctx.close(); }
+  check('51 classiques maison dont 45 nouveaux, chacun avec kcal, ingrédients connus et étapes', r.n === 51 && r.neuf === 45 && !r.bad.length, JSON.stringify(r)); await ctx.close(); }
 
  await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();
