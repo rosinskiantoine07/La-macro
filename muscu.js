@@ -630,8 +630,10 @@ function linked(r, x, k) {
  return `<p class="mut mu-link" data-lk="${k}" data-o='${esc(JSON.stringify(o.map(z => [z.n, KR[z.k] / KR[x.k], z.inc, KN[z.k]])))}'>${linkTxt(base, o.map(z => [z.n, KR[z.k] / KR[x.k], z.inc, KN[z.k]]))}</p>`;
 }
 const linkTxt = (base, o) => base ? `Les autres séances suivent : ${o.map(([n, f, inc, l]) => `${esc(n)} (${l}) ${kg(rnd(base * f, inc))} kg`).join(' · ')}` : 'Mets ta charge ici : les autres séances la suivront.';
+/* Séance suivante : celle qu'on a décalée d'abord, sinon la suivante dans l'ordre */
+const nextDay = r => r.back != null && r.back !== r.i && r.days[r.back] ? r.back : (r.i + 1) % r.days.length;
 function vRoutine(r) {
- const day = DAY(r), dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[(r.i + 1) % r.days.length];
+ const day = DAY(r), dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[nextDay(r)];
  return `<div class="card mu-s mu-r"><div class="mu-top">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
@@ -646,7 +648,7 @@ function vRoutine(r) {
   <div class="row" style="align-items:flex-start">${fig(x.ex, 44, true) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, true)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div>${linked(r, x, k)}</div>`; }).join('')}
  <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
- ${r.days.length > 1 ? `<details class="mu-chg"><summary>Faire une autre séance aujourd’hui</summary><p class="mut" style="font-size:var(--t-s);margin:6px 0">Celle d’aujourd’hui reste dans le programme et reviendra plus tard.</p>${r.days.map((d, k) => k === r.i ? '' : `<button class="s" data-mu="rgo" data-v="${k}">${k + 1}. ${esc(plain(d.n))}</button>`).join('')}</details>` : ''}
+ ${r.days.length > 1 ? `<details class="mu-chg"><summary>Faire une autre séance aujourd’hui</summary><p class="mut" style="font-size:var(--t-s);margin:6px 0">Celle prévue est juste décalée : elle revient à la prochaine séance.</p>${r.days.map((d, k) => k === r.i ? '' : `<button class="s" data-mu="rgo" data-v="${k}">${k + 1}. ${esc(plain(d.n))}</button>`).join('')}</details>` : ''}
  <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
  <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button>${r.days.length > 1 ? '<button class="s" data-mu="rdelday">Retirer cette séance du programme</button>' : ''}<button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
 </div>`;
@@ -690,7 +692,7 @@ function rValidate() {
  day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
   const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
- ops[`mxr.${me()}`] = { ...r, i: (r.i + 1) % r.days.length, base: {}, v: { ...(r.v || {}), [r.i]: (varOf(r) + 1) % VERS.length }, undo: { i: r.i, ids, d: D, v: r.v || {} } };
+ ops[`mxr.${me()}`] = { ...r, i: nextDay(r), back: null, base: {}, v: { ...(r.v || {}), [r.i]: (varOf(r) + 1) % VERS.length }, undo: { i: r.i, ids, d: D, v: r.v || {}, back: r.back ?? null } };
  set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
@@ -1337,10 +1339,10 @@ document.addEventListener('click', e => {
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x }); break; }
   case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
    delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
-  case 'rgo': { const r = RTN(), k = +b.dataset.v; if (r && r.days[k]) set({ [`mxr.${me()}`]: { ...r, i: k, undo: null } }); scrollTo(0, 0); break; }
-  case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: (r.i + 1) % r.days.length, undo: null } }); break; }
-  case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, ...(r.undo.v ? { v: r.undo.v } : {}), undo: null }; set(o); toast('Validation annulée'); break; }
-  case 'rdelday': { const r = RTN(); if (!r || r.days.length < 2) break; const k = r.i, was = r, days = r.days.filter((_, i) => i !== k), v = {};
+  case 'rgo': { const r = RTN(), k = +b.dataset.v; if (r && r.days[k]) set({ [`mxr.${me()}`]: { ...r, i: k, back: r.back ?? r.i, undo: null } }); scrollTo(0, 0); break; }
+  case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: nextDay(r), back: null, undo: null } }); break; }
+  case 'rundo': { const r = RTN(); if (!r?.undo) break; const o = {}; (r.undo.ids || []).forEach(x => { o[`mxml.${me()}.${x}`] = undefined; }); o[`mxr.${me()}`] = { ...r, i: r.undo.i, back: r.undo.back ?? null, ...(r.undo.v ? { v: r.undo.v } : {}), undo: null }; set(o); toast('Validation annulée'); break; }
+  case 'rdelday': { const r = RTN(); if (!r || r.days.length < 2) break; r.back = null; const k = r.i, was = r, days = r.days.filter((_, i) => i !== k), v = {};
    Object.entries(r.v || {}).forEach(([i, x]) => { i = +i; if (i !== k) v[i > k ? i - 1 : i] = x; });
    set({ [`mxr.${me()}`]: { ...r, days, v, i: k % days.length, undo: null } }); Object.keys(RD).forEach(x => delete RD[x]);
    MM()?.toast?.(`${plain(r.days[k].n)} retirée du programme`, { label: 'Annuler', fn: () => { set({ [`mxr.${me()}`]: was }); Object.keys(RD).forEach(x => delete RD[x]); rr(); } }); break; }
