@@ -32,6 +32,7 @@ function coach(f, b, u) {
  if (f === 'peek') { const l = DB.liens.filter(x => x.code === clean(b.p_code) && !x.revoque).sort((a, c) => (a.eleve ? 1 : 0) - (c.eleve ? 1 : 0))[0] || err('code inconnu'); if (l.eleve && l.eleve !== u && l.opts.un) err('code déjà utilisé'); const d = DB.progs.find(p => p.id === l.prog)?.data || {}; return { coach: l.coach_nom, moi: l.coach === u, opts: l.opts, nom: d.nom, jours: (d.jours || []).length, deja: l.eleve === u }; }
  if (f === 'join') { const m = DB.liens.find(x => x.code === clean(b.p_code) && !x.revoque && x.eleve === u); if (m) return m.id; const l = DB.liens.find(x => x.code === clean(b.p_code) && !x.revoque && !x.eleve) || err('code inconnu ou déjà utilisé'); if (l.coach === u) err('c\'est ton propre code'); l.eleve = u; l.eleve_nom = b.p_nom; l.rejoint = now(); return l.id; }
  if (f === 'mes_coachs') return DB.liens.filter(l => l.eleve === u && !l.revoque).map(l => ({ id: l.id, code: l.code, coach: l.coach_nom, opts: l.opts, nutri: l.nutri, repas_ok: l.repas_ok, moi: l.eleve_nom, prog: DB.progs.find(p => p.id === l.prog)?.data || null, events: DB.events.filter(e => e.lien === l.id && ['retour', 'reponse', 'seance', 'douleur'].includes(e.kind)) }));
+ if (f === 'offre') return { applique: !!DB.regle, max: DB.max ?? null, eleves: DB.liens.filter(l => l.coach === u && l.eleve && !l.revoque).length };
  if (f === 'tableau') { const L = DB.liens.filter(l => l.coach === u && !l.revoque); return { progs: DB.progs.filter(p => p.coach === u && !p.archive).map(p => ({ id: p.id, data: p.data, maj: p.maj })), liens: L.map(l => ({ id: l.id, code: l.code, prog: l.prog, eleve: !!l.eleve, nom: l.eleve_nom, opts: l.opts, suivi: l.suivi, nutri: l.nutri, repas_ok: l.repas_ok, cree: l.cree, rejoint: l.rejoint })), events: DB.events.filter(e => L.some(l => l.id === e.lien)) }; }
  if (f === 'lien_set') { const l = DB.liens.find(x => x.id === b.p_lien && x.coach === u) || err('élève introuvable'); ['suivi', 'nutri', 'prog', 'revoque'].forEach(k => { if (k in b.p_patch) l[k] = b.p_patch[k]; }); return null; }
  if (f === 'eleve_set') { const l = DB.liens.find(x => x.id === b.p_lien && x.eleve === u); if (l) { if ('repas_ok' in b.p_patch) l.repas_ok = b.p_patch.repas_ok; if (b.p_patch.quitter) l.revoque = true; } return null; }
@@ -208,7 +209,9 @@ async function fakeSupa(route) {
  check('avec accord : repas cochés envoyés', DB.events.some(e => e.kind === 'repas' && e.data.coches === 1 && e.data.prevus === 2));
  await J.evaluate(() => CO.open()); await J.waitForTimeout(400); await click(J, '[data-co=eleve]'); await click(J, '[data-co=ft][data-v=repas]');
  check('coach : « 1 sur 2 » repas suivis', /Repas suivis/.test(await co(J)) && /1 sur 2/.test(await co(J))); await shot(J, '10c-suivis');
- await click(J, '[data-co=back]'); await shot(J, '10d-accueil'); await click(J, '[data-co=back]');
+ await click(J, '[data-co=back]'); await shot(J, '10d-accueil');
+ check('verrou éteint : aucun quota affiché', !/dans ta formule|arrêtée/.test(await co(J)));
+ DB.regle = 1; DB.max = 10; await J.evaluate(() => CO.open()); await J.waitForTimeout(400); check('quota « 1 élève sur 10 »', /1 élève sur 10 dans ta formule/.test(await co(J))); DB.regle = 0; await click(J, '[data-co=back]');
  await click(L, '[data-co=courses]'); await L.waitForTimeout(500);
  check('« Ajouter à mes courses » : le plat est dans la semaine', await L.evaluate(() => Object.values(MM.S.mxmp || {}).some(w => (w.d || []).length)));
  console.log('7. Coacher en salle');

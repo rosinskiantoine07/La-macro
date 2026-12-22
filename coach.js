@@ -116,12 +116,16 @@ function heroLive(L) {
 }
 SCR.home = async () => {
  shell(head('Mode coach') + busy());
- const t = await loadT(true); const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
+ const [t, of] = await Promise.all([loadT(true), api('offre').catch(() => null)]); const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
+ // limites de la formule : affichées seulement quand le serveur les applique
+ const quota = !of?.applique ? '' : !of.max ? '<div class="co-todo"><b>Ton offre coach est arrêtée</b><span>Tu ne peux plus modifier. Tes élèves gardent leur programme 30 jours après la fin.</span></div>'
+  : of.max < 1000 ? `<p class="mut">${of.eleves} élève${of.eleves > 1 ? 's' : ''} sur ${of.max} dans ta formule</p>` : '';
  const bil = L.map(bilan);
  const aide = `<details class="card co-can"${L.length ? '' : ' open'}><summary><b>Ce que tu fais avec le mode coach</b></summary>
   <ol class="co-steps"><li><b>Crée ton programme</b><small>Exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max.</small></li><li><b>Envoie son code à ton élève</b><small>Il le tape dans « J’ai un code coach ». Le programme arrive dans son app, protégé.</small></li><li><b>Suis-le au quotidien</b><small>Séances en direct, ressenti, douleurs, bilan de la semaine.</small></li></ol>
   <ul class="tf-adv">${['Ses calories, ses protéines et ses repas réglés par toi', 'Ton retour sur chaque séance', 'Coacher en salle : tu notes sa séance', 'Tes élèves ne paient rien'].map(t => `<li>${svg(IC.ok, 18)}<span>${t}</span></li>`).join('')}</ul></details>`;
  shell(`${head('Mode coach', 'Tes élèves, tes programmes', 'Offre coach')}
+ ${quota}
  ${heroLive(L)}
  ${L.length ? '' : aide}
  <div class="co-sec"><h3>Cette semaine</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / Math.max(1, b.prev)))}%"></i></span></span><span class="co-n${b.n < b.prev ? ' co-warn' : ''}">${b.n} / ${b.prev}</span></button>`).join('')}</div>
@@ -360,6 +364,7 @@ SCR.mon = async o => {
 function carte() {
  if (!M.length) return '';
  return M.map(l => { const p = l.prog || {}, J = p.jours || [], nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, J.length), j = J[nx], r = (l.events || []).filter(e => e.kind === 'retour').at(-1);
+  if (l.pause) return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}</small><h3>En pause</h3><p class="mut">L’offre de ton coach est arrêtée. Ton historique reste là, et le programme revient dès qu’il la réactive.</p><div class="bar"><button data-co="mon" data-id="${l.id}">Voir les échanges</button></div></div>`;
   return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}${l.opts?.protege !== false ? ' · protégé' : ''}</small><h3>${esc(j?.l || p.nom || 'Programme')}</h3>
   ${j ? `<p class="mut">${esc(p.nom || '')} · ${(j.ex || []).length} exercice${(j.ex || []).length > 1 ? 's' : ''}${j.avec ? ` · séance avec ${esc(l.coach)}` : ''}</p>` : ''}
   ${r ? `<p class="co-rt"><b>${esc(l.coach)} : ${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b> « ${esc(r.data?.txt || '')} »</p>` : ''}
