@@ -702,7 +702,7 @@ function vSimple(has) {
   <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>`;
  }
  if (PK.more) { PK.open = true; return back('sback', 'Programmes', 'Plus de programmes') + vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${CH}</button></div>`; }
- return `<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag && P.tag !== P.n ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
+ return `<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag && P.tag !== P.n ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="nael"><span class="grow"><b>Nael DC Force +</b><small>Force au développé couché, 2 séances par semaine</small></span><span class="mu-tags"><i>Force</i></span>${CH}</button><button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
 }
 function vPicker(has) {
  const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
@@ -1035,6 +1035,7 @@ function view() {
  /* Quatre tuiles pour aller à l'essentiel ; le reste, plus rare, est rangé dans « Plus » */
  const tl = (at, ic, l) => `<button class="tf-pt" ${at}>${ico(ic, 26)}<b>${l}</b></button>`;
  const pages = `<div class="tf-ptiles mu-tiles">${tl('data-mu="mv" data-v="libre"', '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Mes séances')}${tl('data-mu="mv" data-v="suivi"', '<path d="M4 19h16M7 15l4-5 3 3 5-7"/>', 'Mes progrès')}${tl('data-mu="mv" data-v="progs"', '<rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10h16"/>', 'Programmes')}${tl('data-mu="mmopen"', '<path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/>', 'Par muscle')}</div>
+ <div class="mu-pages"><button data-mu="nael"><span class="grow"><b>Nael DC Force +</b><small>Force au développé couché</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>
  <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
@@ -1278,6 +1279,7 @@ document.addEventListener('click', e => {
  const b = e.target.closest('[data-mu]'); if (!b) return;
  const a = b.dataset.mu, id = b.dataset.id, rr = () => MM()?.rerender?.();
  switch (a) {
+  case 'nael': CY = { g: 'na', ex: '' }; CYO = true; MV = 'cycles'; PK.sid = null; PK.more = false; rr(); scrollTo(0, 0); break;
   case 'cyg': CY = { g: b.dataset.v, ex: CY.ex }; rr(); break;
   case 'cyex': CY.ex = b.dataset.v; rr(); break;
   case 'new': { const t = TPL[b.dataset.t]; open({ isNew: true, p: { up: t.up || 'ok', id: uid(), created: new Date().toISOString(), name: t.name, ex: t.ex, max: 0, pct: t.pct, ref: 0, steps: t.steps.map(s => ({ ...s })), inc: t.inc, rnd: t.rnd, perWeek: t.perWeek, acc: [], i: 0, cyc: 1, res: [], fails: 0 } }); break; }

@@ -688,6 +688,14 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('« un muscle par jour » à 4 jours : pecs, dos, jambes, épaules', r.m.join() === 'Pecs + triceps,Dos + biceps,Jambes,Épaules + abdos', r.m.join());
   await p.close(); }
 
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const app = document.getElementById('app'), o = {}; MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); MM.S.mxr = {}; MM.S.mxml = {}; app.innerHTML = MU.view();
+   o.home = !!app.querySelector('.mu-pages [data-mu=nael]'); app.querySelector('[data-mu=nael]').click(); app.innerHTML = MU.view();
+   o.sum = app.querySelector('.mu-cysum b')?.textContent; o.btn = app.querySelector('[data-mu=new]')?.dataset.t; return o; });
+  check('Nael DC Force + : accessible depuis la page Muscu, cycle prêt à commencer', r.home && r.sum === 'Nael DC Force +' && r.btn === 'nadc', JSON.stringify(r));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
