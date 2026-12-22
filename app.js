@@ -255,7 +255,14 @@ function pastille() {
  if (de == null || de === pastille.x || matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion')) return;
  p.animate([{ transform: `translateX(${de - pastille.x}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.4,.64,1)' });
 }
+/* Ambiance : les couleurs du fond suivent l'heure (matin, journée, soir, nuit) */
+function ambiance() {
+ const h = new Date().getHours(), a = h >= 6 && h < 11 ? 'matin' : h >= 11 && h < 18 ? 'jour' : h >= 18 && h < 22 ? 'soir' : 'nuit', c = document.documentElement;
+ if (c.dataset.am !== a) c.dataset.am = a;
+}
+setInterval(ambiance, 6e4); document.addEventListener('visibilitychange', ambiance);
 function render() {
+ ambiance();
  if (!S) return;
  if (SANTE) return santeScreen();
  if (STRAVA_RET && stravaShown) return stravaScreen();
@@ -659,14 +666,39 @@ function tfFold() {
  d.innerHTML = `<summary><b>Eau${r ? ' et course' : ''}</b><span>${t || (r ? 'Tu cours aujourd’hui ?' : '')}</span></summary>`;
  (w || r).before(d); if (w) d.appendChild(w); if (r) d.appendChild(r);
 }
-function tfFinish() {
- if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
- const n = document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }
- const h = document.querySelector('.mx-hero[data-goal="1"]'); if (!h) return;
- const k = 'tf_goal_' + h.dataset.day; if (localStorage.getItem(k)) return; try { localStorage.setItem(k, '1'); } catch (e) {}
+/* Petites fêtes : ta mascotte passe te féliciter quelques secondes, une fois par jour et par réussite */
+const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion');
+function confettis() {
  const c = document.createElement('div'); c.className = 'tf-conf'; c.setAttribute('aria-hidden', 'true');
  const col = ['#FFC93C', '#1F5C47', '#ff8a5c', '#8de0b4', '#fff'];
  for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
+}
+function fete(cle, titre, txt) {
+ const me = window.MX?.me?.(), A = window.MASC; if (!me || !A) return;
+ const j = new Date(), k = `tf_fete.${me}.${cle}`, d = `${j.getFullYear()}-${j.getMonth() + 1}-${j.getDate()}`;
+ try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (e) { return; }
+ document.querySelector('.tf-fete')?.remove(); const c = A.of(me), b = document.createElement('button'), o = { expr: 'rire' }; if (c.acc && c.acc !== 'non') o.acc = c.acc;
+ b.className = 'tf-fete'; b.innerHTML = `<span aria-hidden="true">${A.pose(c.m, 'victoire', o, 116)}</span><span class="grow" role="status"><b>${titre}</b><small>${txt}</small></span>`;
+ b.onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => b.remove(), 4200);
+ if (!calme()) confettis();
+}
+/* On ne fête que ce qui vient de se passer sous tes yeux, jamais un état déjà atteint à l'ouverture */
+let vu = {};
+function fetes() {
+ const me = window.MX?.me?.(); if (!me || !window.MX?.jourStat) return; if (vu.me !== me) vu = { me };
+ try {
+  const s = !!window.MU?.logsOn?.(new Date().toLocaleDateString('sv-SE'));
+  if (vu.s === false && s) setTimeout(fete, 500, 'seance', 'Séance faite, bravo !', 'Pense à boire et à bien manger derrière.'); vu.s = s;
+  const L = window.RP?.liste?.().items || [], r = L.filter(x => !x.ok).length;
+  if (vu.r === 1 && !r && L.length >= 5 && vu.n === L.length) setTimeout(fete, 300, 'courses', 'Courses terminées !', 'Tout est dans le chariot.'); vu.r = r; vu.n = L.length;
+ } catch (e) {}
+}
+function tfFinish() {
+ fetes();
+ const n = calme() ? null : document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }
+ const h = document.querySelector('.mx-hero[data-goal="1"]'); if (!h) return;
+ const k = 'tf_goal_' + h.dataset.day; if (localStorage.getItem(k)) return; try { localStorage.setItem(k, '1'); } catch (e) {}
+ fete('goal', 'Objectif du jour atteint', 'Tes repas sont pile comme il faut.');
 }
 
