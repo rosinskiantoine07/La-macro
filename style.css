@@ -1568,13 +1568,13 @@ html.th-dark .tf-nosb.on,html:not(.th-light) .tf-nosb.on{color:#F07D92}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:500;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
 @font-face{font-family:"Plus Jakarta Sans";font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
-html.fo-systeme{--fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html.fo-sf{--fu:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html.fo-inter{--fu:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html.fo-nunito{--fu:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html.fo-dmsans{--fu:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"DM Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html.fo-outfit{--fu:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Outfit",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 html.fo-jakarta{--fu:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-.fp-barlow{font-family:Barlow,sans-serif}.fp-systeme{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.fp-inter{font-family:"Inter",sans-serif}.fp-nunito{font-family:"Nunito",sans-serif}.fp-dmsans{font-family:"DM Sans",sans-serif}.fp-outfit{font-family:"Outfit",sans-serif}.fp-jakarta{font-family:"Plus Jakarta Sans",sans-serif}
+.fp-barlow{font-family:Barlow,sans-serif}.fp-sf{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}.fp-inter{font-family:"Inter",sans-serif}.fp-nunito{font-family:"Nunito",sans-serif}.fp-dmsans{font-family:"DM Sans",sans-serif}.fp-outfit{font-family:"Outfit",sans-serif}.fp-jakarta{font-family:"Plus Jakarta Sans",sans-serif}
 .tf-fonts{display:grid;gap:8px}.tf-font{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:10px 12px;border-radius:14px;background:var(--fill);border:2px solid transparent;color:var(--txt)}.tf-font.on{border-color:var(--pri);background:var(--pri2)}.tf-font b{display:block;font-size:var(--t-b)}.tf-font small{color:var(--mut);font-size:var(--t-s)}.tf-fa{font-size:26px;font-weight:700;width:44px;text-align:center;color:var(--pri)}
 /* Repas : « Changer mes plats » et « Ajouter un plat » bien visibles */
 .tf-wkh{display:flex;align-items:center;gap:10px;margin:16px 0 10px}.tf-wkh h3{flex:1;margin:0;font-size:var(--t-l)}.tf-wkh h3 span{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;margin-left:4px;border-radius:999px;background:var(--pri2);color:var(--pri);font-size:var(--t-s);vertical-align:2px}
@@ -2222,3 +2222,10 @@ html.no-motion .tf-in>*,html.no-motion .tf-in .mx-ring .v,html.no-motion .tf-in 
 .co-hd>.grow{min-width:0}.co-hd:not(.co-grand) p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .co-pain p{margin:6px 0 0}
 body:has(#murest) .co-p{padding-top:calc(72px + env(safe-area-inset-top))} /* le minuteur de repos ne cache plus le bouton retour */
+
+/* Écriture ronde par défaut (SF Pro Rounded sur iPhone, Nunito ailleurs), titres moins épais et moins serrés (v279) */
+:root{--fu:ui-rounded,"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;--fd:var(--fu)}
+.fp-ronde{font-family:ui-rounded,"Nunito",sans-serif}
+header h1,.co-grand h2{font-weight:700;letter-spacing:-.01em}
+.tf-focus h3,.tf-phero h3,.tf-now h3,.tf-sph h3,.tf-finf h3,.tf-pfhero h2,.tf-gt b{font-weight:700;letter-spacing:-.01em}
+.qz-b h2,.co-grand h2{letter-spacing:-.01em!important}.qz-big,.av-sum>b{font-weight:700;letter-spacing:-.02em}

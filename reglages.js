@@ -26,13 +26,14 @@ const IC = {
 };
 
 /* Polices au choix (fichiers dans fonts/, licence OFL) : la classe fo-<id> sur <html> change --fu et --fd */
-const POLICES = [['systeme', 'Système iPhone', 'Celle de l’iPhone (SF Pro), par défaut'], ['barlow', 'Barlow', 'Sportive, l’ancienne'], ['inter', 'Inter', 'Nette et neutre'], ['nunito', 'Nunito', 'Ronde et douce'], ['dmsans', 'DM Sans', 'Moderne et légère'], ['outfit', 'Outfit', 'Géométrique, appli de sport'], ['jakarta', 'Plus Jakarta Sans', 'Élégante et chaleureuse']];
+const policeDe = p => !p.font || p.font === 'systeme' ? 'ronde' : p.font; /* « systeme » : ancien réglage par défaut */
+const POLICES = [['ronde', 'Ronde', 'Celle de l’iPhone, en plus douce, par défaut'], ['sf', 'Système iPhone', 'Droite et neutre (SF Pro)'], ['barlow', 'Barlow', 'Sportive, l’ancienne'], ['inter', 'Inter', 'Nette et neutre'], ['nunito', 'Nunito', 'Ronde et légère'], ['dmsans', 'DM Sans', 'Moderne et légère'], ['outfit', 'Outfit', 'Géométrique, appli de sport'], ['jakarta', 'Plus Jakarta Sans', 'Élégante et chaleureuse']];
 /* Applique le thème et les animations (appelé au démarrage, avant le premier affichage) */
 function apply(p = get()) {
  const h = document.documentElement;
  h.classList.toggle('th-dark', p.theme === 'sombre'); h.classList.toggle('th-light', p.theme === 'clair');
  h.classList.toggle('no-motion', p.motion === 'off'); h.classList.toggle('gros', !!p.gros);
- POLICES.forEach(([k]) => h.classList.toggle('fo-' + k, (p.font || 'systeme') === k && k !== 'systeme'));
+ POLICES.forEach(([k]) => h.classList.toggle('fo-' + k, policeDe(p) === k));
  const dark = p.theme === 'sombre' || (p.theme === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
  document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.content = dark ? '#0E1411' : '#F1F2ED'; m.removeAttribute('media'); });
  window.NATIVE?.theme?.(dark);
@@ -90,7 +91,7 @@ function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
  let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Thème</p>${seg('theme', p.theme, [['auto', 'Auto'], ['clair', 'Clair'], ['sombre', 'Sombre']], 'Thème')}<p class="mut" style="font-size:var(--t-s);margin:6px 0 0">Auto suit le réglage de ${APPAREIL()}.</p>
-  <p class="tf-lab">Police d’écriture</p><div class="tf-fonts" role="group" aria-label="Police d’écriture">${POLICES.map(([k, l, d]) => { const on = (p.font || 'systeme') === k; return `<button data-rg="font" data-v="${k}" class="tf-font fp-${k}${on ? ' on' : ''}" aria-pressed="${on}"><span class="tf-fa" aria-hidden="true">Aa</span><span class="grow"><b>${l}</b><small>${d} · 1 850 kcal</small></span></button>`; }).join('')}</div>
+  <p class="tf-lab">Police d’écriture</p><div class="tf-fonts" role="group" aria-label="Police d’écriture">${POLICES.map(([k, l, d]) => { const on = policeDe(p) === k; return `<button data-rg="font" data-v="${k}" class="tf-font fp-${k}${on ? ' on' : ''}" aria-pressed="${on}"><span class="tf-fa" aria-hidden="true">Aa</span><span class="grow"><b>${l}</b><small>${d} · 1 850 kcal</small></span></button>`; }).join('')}</div>
   <p class="tf-lab">Animations</p>${seg('motion', p.motion, [['auto', 'Normales'], ['off', 'Réduites']], 'Animations')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Réduites : les figures d’exercices restent immobiles et les cartes ne glissent plus.</p>
   <p class="tf-lab">Vibrations</p>${seg('vib', p.vib ? '1' : '0', [['1', 'Oui'], ['0', 'Non']], 'Vibrations')}
