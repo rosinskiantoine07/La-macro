@@ -24,14 +24,14 @@ function programme(obj, sp = {}) {
  if (x?.plus && window.AB && !AB.can()) return MU.proposer(MU.composer({ obj: obj === 'perdre' ? obj : 'forme', eq: sp.eq, n: sp.n }));
  return x;
 }
-const NIV = [['debutant', 'Je débute'], ['inter', 'Depuis 6 mois'], ['confirme', '2 ans et plus']];
-const PRI = [['tout', 'Tout le corps'], ['fessiers', 'Fessiers et jambes'], ['force', 'Force']];
-const SPLIT = [['equilibre', 'Haut / Bas (conseillé)'], ['muscle', 'Un muscle par jour']];
+const NIV = [['debutant', 'Je débute'], ['inter', '6 mois et +'], ['confirme', '2 ans et +']];
+const PRI = [['tout', 'Tout le corps'], ['fessiers', 'Fessiers'], ['force', 'Force']];
+const SPLIT = [['equilibre', 'Haut / Bas'], ['muscle', 'Un muscle par jour']];
 const sportDe = q => ({ eq: q.eq, n: q.n, niv: q.niv, pri: q.pri, split: q.split, dur: q.dur });
 
 /* ---------- Questionnaire ---------- */
 let Q = null, back = null;
-const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h ou plus']];
+const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h et +']];
 const etapes = () => ['but', 'obj', 'plat', ...(Q.but.includes('muscu') ? ['sport'] : []), 'plan'];
 function open() {
  const p = P(); back = document.activeElement;
@@ -41,8 +41,10 @@ function open() {
  draw();
 }
 const fermer = () => { $('#qz')?.remove(); Q = null; document.body.style.overflow = ''; back?.focus?.(); };
-const opt = (k, v, t, s, on) => `<button class="qz-opt${on ? ' on' : ''}" data-qz="${k}" data-v="${v}" aria-pressed="${on}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
+const opt = (k, v, t, s, on) => `<button class="qz-opt${on ? ' on' : ''}${k === 'but' ? ' multi' : ''}" data-qz="${k}" data-v="${v}" aria-pressed="${on}"><span><b>${esc(t)}</b>${s ? `<small>${esc(s)}</small>` : ''}</span><i aria-hidden="true"></i></button>`;
 const chips = (k, L, on, lab) => `<p class="qz-lab">${lab}</p><div class="qz-chips" role="group" aria-label="${lab}">${L.map(([v, t]) => `<button data-qz="${k}" data-v="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`).join('')}</div>`;
+/* un seul choix : cases de même largeur, une ligne par question */
+const seg = (k, L, on, lab) => `<p class="qz-lab">${lab}</p><div class="qz-seg" style="--n:${L.length}" role="group" aria-label="${lab}">${L.map(([v, t]) => `<button data-qz="${k}" data-v="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${esc(t)}</button>`).join('')}</div>`;
 const champ = (k, l, v, u) => `<label>${l}<input data-qzi="${k}" inputmode="decimal" value="${esc(v)}" placeholder="${u}" autocomplete="off"></label>`;
 const toi = () => { const n = v => +String(v).replace(',', '.'); return Q.sex && n(Q.age) >= 16 && n(Q.age) <= 100 && n(Q.height) >= 120 && n(Q.height) <= 230 && n(Q.weight) >= 30 && n(Q.weight) <= 300 ? { sex: Q.sex, age: n(Q.age), height: n(Q.height), weight: n(Q.weight), act: +Q.act } : null; };
 const reglages = () => ({ ...toi(), goal: goalDe(Q.obj, Q.r), ...(Q.obj === 'prendre' ? { gr: Q.r } : {}) });
@@ -51,17 +53,17 @@ function draw() {
  if (!Q) return; const E = etapes(), e = E[Math.min(Q.i, E.length - 1)];
  let t = '', h = '', btn = 'Continuer';
  if (e === 'but') { t = 'Tu viens pour quoi ?'; h = '<p class="qz-m">Plusieurs choix possibles.</p>' + BUTS.map(([v, l, s]) => opt('but', v, l, s, Q.but.includes(v))).join(''); }
- else if (e === 'obj') { t = 'Ton objectif'; h = OBJ.map(([v, l]) => opt('obj', v, l, '', Q.obj === v)).join('')
-  + (Q.obj === 'perdre' || Q.obj === 'prendre' ? chips('r', [['doux', 'Doux'], ['normal', 'Normal']], v => Q.r === v, 'Rythme') : '')
-  + chips('sex', [['h', 'Homme'], ['f', 'Femme']], v => Q.sex === v, 'Toi')
+ else if (e === 'obj') { t = 'Ton objectif'; h = `<div class="qz-2">${OBJ.map(([v, l]) => opt('obj', v, l, '', Q.obj === v)).join('')}</div>`
+  + (Q.obj === 'perdre' || Q.obj === 'prendre' ? seg('r', [['doux', 'Doux'], ['normal', 'Normal']], v => Q.r === v, 'Rythme') : '')
+  + seg('sex', [['h', 'Homme'], ['f', 'Femme']], v => Q.sex === v, 'Toi')
   + `<div class="qz-grid">${champ('age', 'Âge', Q.age, 'ans')}${champ('height', 'Taille', Q.height, 'cm')}${champ('weight', 'Poids', Q.weight, 'kg')}</div>`
-  + chips('act', [[1.2, 'Peu actif'], [1.375, 'Un peu de sport'], [1.55, 'Sportif'], [1.725, 'Presque tous les jours']], v => +Q.act === +v, 'Ton activité'); }
+  + seg('act', [[1.2, 'Très peu'], [1.375, 'Un peu'], [1.55, 'Souvent'], [1.725, 'Beaucoup']], v => +Q.act === +v, 'Tu bouges'); }
  else if (e === 'plat') { t = 'Ton assiette'; h = chips('reg', REG, v => Q.nogo.includes(v), 'Régime')
   + chips('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas')
-  + chips('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === +v, 'Temps pour cuisiner'); }
- else if (e === 'sport') { t = 'Ton sport'; h = chips('eq', [['salle', 'En salle'], ['H', 'Maison, haltères'], ['P', 'Sans matériel']], v => Q.eq === v, 'Où ?') + chips('n', [[2, '2'], [3, '3'], [4, '4'], [5, '5 ou plus']], v => Q.n === +v, 'Combien de fois par semaine ?')
-  + chips('dur', SEANCE, v => String(Q.dur) === String(v), 'Combien de temps par séance ?') + chips('niv', NIV, v => Q.niv === v, 'Ton niveau') + chips('pri', PRI, v => Q.pri === v, 'Ta priorité')
-  + (Q.niv !== 'debutant' && Q.pri === 'tout' && (Q.obj === 'muscle' || Q.obj === 'prendre') && Q.n >= 3 && Q.eq === 'salle' ? chips('split', SPLIT, v => Q.split === v, 'Comment tu aimes t’entraîner ?') : ''); btn = 'Voir mon plan'; }
+  + seg('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === +v, 'Temps pour cuisiner'); }
+ else if (e === 'sport') { t = 'Ton sport'; h = seg('eq', [['salle', 'En salle'], ['H', 'Haltères'], ['P', 'Sans matériel']], v => Q.eq === v, 'Ton matériel') + seg('n', [[2, '2'], [3, '3'], [4, '4'], [5, '5 et +']], v => Q.n === +v, 'Séances par semaine')
+  + seg('dur', SEANCE, v => String(Q.dur) === String(v), 'Durée d’une séance') + seg('niv', NIV, v => Q.niv === v, 'Ton niveau') + seg('pri', PRI, v => Q.pri === v, 'Ta priorité')
+  + (Q.niv !== 'debutant' && Q.pri === 'tout' && (Q.obj === 'muscle' || Q.obj === 'prendre') && Q.n >= 3 && Q.eq === 'salle' ? seg('split', SPLIT, v => Q.split === v, 'Comment tu aimes t’entraîner ?') : ''); btn = 'Voir mon plan'; }
  else { t = 'Ton plan est prêt'; h = plan(); btn = 'C’est parti'; }
  if (E[Q.i + 1] === 'plan') btn = 'Voir mon plan';
  const y = $('#qz .qz-b')?.scrollTop || 0, f = document.activeElement?.dataset?.qz, fv = document.activeElement?.dataset?.v;
@@ -79,7 +81,7 @@ function plan() {
  const u = toi(), r = u && window.MX?.calc?.(reglages()), pr = Q.but.includes('muscu') ? programme(Q.obj, sportDe(Q)) : null;
  const L = Q.but.includes('cuis') || Q.but.includes('cal') ? window.RP?.idees?.({ nogo: Q.nogo, non: Q.non }, goalDe(Q.obj, Q.r), Q.temps) || [] : [];
  return (Q.but.includes('cal') ? (r ? `<div class="qz-card hero"><small>Chaque jour</small><b class="qz-big">${r.kcal.toLocaleString('fr-FR')} kcal</b><small>${r.p} g de protéines · ${esc(OBJ.find(x => x[0] === Q.obj)[1].toLowerCase())}${Q.obj === 'perdre' && Q.r === 'doux' ? ' en douceur' : ''}</small></div>` : '<div class="qz-card"><b>Calories à calculer</b><small>Il manque ton sexe, ton âge, ta taille ou ton poids. Tu pourras les donner dans ton profil.</small></div>') : '')
-  + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><small>${pr.jours.map((j, k) => `${k + 1}. ${esc(j)}`).join('<br>')}</small>${Q.dur !== 'full' ? `<small>Séances raccourcies à ${parseInt(Q.dur, 10)} min</small>` : ''}${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
+  + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><details class="qz-det"><summary>Voir les séances</summary>${pr.jours.map((j, k) => `<small>${k + 1}. ${esc(j)}</small>`).join('')}</details>${Q.dur !== 'full' ? `<small>Séances raccourcies à ${parseInt(Q.dur, 10)} min</small>` : ''}${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
   + (L.length ? `<p class="qz-lab">Des plats pour toi</p>${L.map(d => `<div class="qz-meal">${window.DA?.svg ? `<span>${DA.svg(d)}</span>` : ''}<span><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></div>`).join('')}` : '');
 }
 function finir() {
@@ -118,7 +120,7 @@ function dessineC() {
  document.body.insertAdjacentHTML('beforeend', `<div id="qzc"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="qzct">
   <div class="row"><h3 class="grow" id="qzct">Changer d’objectif</h3><button class="tf-x" data-qz="cfin" aria-label="Fermer">×</button></div>
   ${OBJ.map(([v, l]) => opt('cobj', v, l, '', C.obj === v)).join('')}
-  ${C.obj === 'perdre' || C.obj === 'prendre' ? chips('cr', [['doux', 'Doux'], ['normal', 'Normal']], v => C.r === v, 'Rythme') : ''}
+  ${C.obj === 'perdre' || C.obj === 'prendre' ? seg('cr', [['doux', 'Doux'], ['normal', 'Normal']], v => C.r === v, 'Rythme') : ''}
   <div class="qz-card note"><b>Ce qui change</b>${r ? `<small>${p.targets ? `${p.targets.kcal} → ` : ''}${r.kcal} kcal par jour · ${r.p} g de protéines</small>` : ''}${pr ? `<small>Programme proposé : ${esc(pr.nom)}</small>` : ''}<small>Les idées de plats suivent ton objectif</small></div>
   <button class="p big" data-qz="cok">${pr ? 'Appliquer avec ce programme' : 'Appliquer'}</button>
   ${pr ? '<button class="big" data-qz="cgarde">Appliquer et garder mon programme</button>' : ''}</div></div>`);

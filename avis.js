@@ -7,7 +7,7 @@ const rpc = (f, b) => window.RP.pubRpc('tf_avis_' + f, b || {});
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = t => window.MM?.toast?.(t);
 const stars = n => `<span class="av-st" role="img" aria-label="${n} sur 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= Math.round(n) ? 'on' : ''}">★</i>`).join('')}</span>`;
-const ava = m => window.MASC && m && window.MASC.M[m.m] ? window.MASC.rond(m.m, { fond: m.fond, acc: m.acc }, 36) : '<span class="av-ph"></span>';
+const ava = (m, nom) => window.MASC && m && window.MASC.M[m.m] ? window.MASC.rond(m.m, { fond: m.fond, acc: m.acc }, 36) : `<span class="av-ph" aria-hidden="true">${esc((nom || '?')[0].toUpperCase())}</span>`;
 function draw() {
  const el = document.getElementById('avis'); if (!el || el.dataset.plat !== P) return; const c = C[P] || {}, d = c.d;
  const head = '<h4 class="tf-lab">Avis</h4>';
@@ -16,17 +16,17 @@ function draw() {
   const f = c.form;
   el.innerHTML = head + `<div class="card av-form"><b>Ton avis</b>
   <div class="av-pick" role="group" aria-label="Ta note">${[1, 2, 3, 4, 5].map(i => `<button data-av="et" data-v="${i}" class="${i <= f.et ? 'on' : ''}" aria-pressed="${i === f.et}" aria-label="${i} sur 5">★</button>`).join('')}</div>
-  <div class="av-diff" role="group" aria-label="Difficulté">${[1, 2, 3].map(i => `<button data-av="diff" data-v="${i}" class="${f.diff === i ? 'on' : ''}" aria-pressed="${f.diff === i}">${DIFF[i]}</button>`).join('')}</div>
+  <div class="seg av-diff" role="group" aria-label="Difficulté">${[1, 2, 3].map(i => `<button data-av="diff" data-v="${i}" class="${f.diff === i ? 'on' : ''}" aria-pressed="${f.diff === i}">${DIFF[i]}</button>`).join('')}</div>
   <textarea data-av="txt" rows="2" maxlength="200" placeholder="Une astuce ? (facultatif)" aria-label="Une astuce (facultatif)">${esc(f.texte)}</textarea>
   <p class="mut pt-fine">Visible avec ton prénom et ta mascotte. Tu peux le supprimer quand tu veux.</p>
-  <button class="p big" data-av="pub">Publier</button><button class="big" data-av="annule">Annuler</button></div>`; return;
+  <button class="p big" data-av="pub">Publier</button><button class="av-lien" data-av="annule">Annuler</button></div>`; return;
  }
- el.innerHTML = head + (d.n ? `<p class="av-sum">${stars(d.moy)} <b>${String(d.moy).replace('.', ',')}</b> · ${d.n} avis · plutôt ${DIFF[d.diff] || 'Moyen'}</p>` : '<p class="mut">Pas encore d’avis. Sois la première personne à donner le tien.</p>')
-  + d.avis.map(a => `<div class="card av-it"><div class="av-h">${ava(a.masc)}<div class="grow"><b>${esc(a.moi ? 'Toi' : a.nom)}</b>${stars(a.etoiles)}</div><small class="mut">${DIFF[a.diff]}</small></div>
+ el.innerHTML = head + (d.n ? `<div class="av-sum"><b>${String(d.moy).replace('.', ',')}</b><span>${stars(d.moy)}<small>${d.n} avis · plutôt ${DIFF[d.diff] || 'Moyen'}</small></span></div>` : '<p class="mut">Tu l’as cuisiné ? Ton avis sera le premier.</p>')
+  + d.avis.map(a => `<div class="card av-it"><div class="av-h">${ava(a.masc, a.nom)}<div class="grow"><b>${esc(a.moi ? 'Toi' : a.nom)}</b>${stars(a.etoiles)}</div><small class="mut">${DIFF[a.diff]}</small></div>
    ${a.texte ? `<p>${esc(a.texte)}</p>` : ''}
-   <div class="av-a">${a.moi ? '<button data-av="suppr">Supprimer mon avis</button>' : `<button data-av="utile" data-id="${a.id}" class="${a.utile ? 'on' : ''}">Utile${a.utiles ? ` · ${a.utiles}` : ''}</button><button data-av="menu" data-id="${a.id}" aria-expanded="${c.menu === a.id}">Signaler</button>`}</div>
+   <div class="av-a">${a.moi ? '<button data-av="donner">Modifier</button><button class="q" data-av="suppr">Supprimer</button>' : `<button data-av="utile" data-id="${a.id}" class="${a.utile ? 'on' : ''}">Utile${a.utiles ? ` · ${a.utiles}` : ''}</button><button class="q" data-av="menu" data-id="${a.id}" aria-expanded="${c.menu === a.id}">Signaler</button>`}</div>
    ${c.menu === a.id ? `<div class="av-m"><button data-av="signal" data-id="${a.id}">Signaler cet avis</button><button data-av="bloq" data-id="${a.id}">Ne plus voir les avis de ${esc(a.nom)}</button><button data-av="annule">Annuler</button></div>` : ''}</div>`).join('')
-  + `<button class="big" data-av="donner">${d.mine ? 'Modifier mon avis' : 'J’ai cuisiné ce plat, donner mon avis'}</button>`;
+  + (d.mine ? '' : '<button class="big av-don" data-av="donner">Donner mon avis</button>');
 }
 async function load(plat) {
  const c = C[plat] = C[plat] || {}; c.err = false;

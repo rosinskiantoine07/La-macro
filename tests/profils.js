@@ -111,7 +111,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#rpm [data-av=pub]'); await p.waitForTimeout(500);
   check('avis publié et affiché', /Ajoutez du paprika/.test(await p.textContent('#avis')) && /1 avis · plutôt Facile/.test(await p.textContent('#avis'))); await shot(p, 'avis-liste', '#rpm [data-av=donner]');
   await p.click('#rpm [data-av=suppr]'); await p.waitForTimeout(500);
-  check('avis supprimable', /Pas encore d’avis/.test(await p.textContent('#avis'))); await ctx.close(); }
+  check('avis supprimable', /Ton avis sera le premier/.test(await p.textContent('#avis'))); await ctx.close(); }
 
  console.log('Profil enfant');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { famille(d); d.mxk = { k1: { name: 'Jade', an: 2022, nogo: ['epice'] } }; }, 'repas');
