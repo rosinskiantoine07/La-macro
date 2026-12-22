@@ -115,7 +115,9 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  const RPx = window.RP, moi = RPx?.profils?.().find(x => x.id === me);
  if (moi && RPx.GOUTS) h += `<h2>${svg(IC.heart, 18)} Mon alimentation</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Régime de ${esc(moi.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Mon régime">${RPx.GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(moi.id)}" data-v="${t}" class="${moi.nogo.includes(t) ? 'on' : ''}" aria-pressed="${moi.nogo.includes(t)}">${l}</button>`).join('')}</div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p></div>`;
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p>
+  ${RPx.goutsMots(moi)}${RPx.ingListe()}
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les plats avec un aliment que tu n’aimes pas passent en bas de la liste, ceux que tu adores en haut.</p></div>`;
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Grands boutons</p>${seg('gros', p.gros ? '1' : '0', [['0', 'Normaux'], ['1', 'Plus grands']], 'Grands boutons')}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Le texte suit la taille choisie dans les réglages de ${APPAREIL()}, et VoiceOver lit chaque bouton.</p></div>`;

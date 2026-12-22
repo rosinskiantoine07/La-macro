@@ -1072,14 +1072,16 @@ function sheetAdd() {
   <button class="opt ux-opt" data-rp="imp"><span class="oi">${svg(IC.share)}</span><span class="grow"><b>Depuis un lien ou une vidéo</b><small>Colle le lien TikTok, Instagram ou d’une recette</small></span>${svg(IC.chev, 18)}</button>
   ${MM()?.fn ? `<button class="opt ux-opt" data-rp="comm"><span class="oi">${svg(IC.leaf)}</span><span class="grow"><b>Recettes des autres</b><small>Celles que d’autres ont partagées, les plus ajoutées d’abord</small></span>${svg(IC.chev, 18)}</button>` : ''}</div>`;
 }
+const goutsMots = p => `${[['non', 'N’aime pas', 'Ex. champignons, courgettes'], ['aime', 'Adore', 'Ex. poulet, patate douce']].map(([k, l, ph]) => `<p class="tf-lab">${l}</p>
+  <div class="tf-tags">${p[k].map((m, i) => `<span class="tf-tag ${k}">${esc(m)}<button class="tf-x" data-rp="rmgout" data-id="${esc(p.id)}" data-k="${k}" data-i="${i}" aria-label="Retirer ${esc(m)}">${svg(IC.x, 14)}</button></span>`).join('')}</div>
+  <div class="row"><input id="rpg-${k}-${esc(p.id)}" list="rping" placeholder="${ph}" autocomplete="off" enterkeyhint="done" aria-label="${l} (${esc(p.name)})"><button class="p" data-rp="addgout" data-id="${esc(p.id)}" data-k="${k}" aria-label="Ajouter">${svg(IC.plus)}</button></div>`).join('')}`;
+const ingListe = () => `<datalist id="rping">${Object.keys(ING).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 function goutsHTML() {
  const ps = profils(); if (!ps.length) return '';
  return `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}${p.kid ? ` <small class="mut">${p.age} ans</small>` : ''}</h3>
   <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
-  ${[['non', 'N’aime pas', 'Ex. champignons, courgettes'], ['aime', 'Adore', 'Ex. poulet, patate douce']].map(([k, l, ph]) => `<p class="tf-lab">${l}</p>
-  <div class="tf-tags">${p[k].map((m, i) => `<span class="tf-tag ${k}">${esc(m)}<button class="tf-x" data-rp="rmgout" data-id="${esc(p.id)}" data-k="${k}" data-i="${i}" aria-label="Retirer ${esc(m)}">${svg(IC.x, 14)}</button></span>`).join('')}</div>
-  <div class="row"><input id="rpg-${k}-${esc(p.id)}" list="rping" placeholder="${ph}" autocomplete="off" enterkeyhint="done" aria-label="${l} (${esc(p.name)})"><button class="p" data-rp="addgout" data-id="${esc(p.id)}" data-k="${k}" aria-label="Ajouter">${svg(IC.plus)}</button></div>`).join('')}
- </div>`).join('')}<datalist id="rping">${Object.keys(ING).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+  ${goutsMots(p)}
+ </div>`).join('')}${ingListe()}
   <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les plats qui ne plaisent pas passent en bas de la liste, ceux qu’on adore en haut.</p></details>`;
 }
 /* Trois idées de plats selon l'objectif, les goûts et le temps disponible */
@@ -2781,7 +2783,7 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

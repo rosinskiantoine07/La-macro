@@ -113,6 +113,18 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#rpm [data-av=suppr]'); await p.waitForTimeout(500);
   check('avis supprimable', /Ton avis sera le premier/.test(await p.textContent('#avis'))); await ctx.close(); }
 
+ console.log('Réglages › Mon alimentation : ses goûts');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => famille(d), 'repas');
+  await p.evaluate(() => MM.go('reglages')); await p.click('[data-rg=sec][data-v=moi]'); await p.waitForTimeout(600);
+  const me = await p.evaluate(() => MX.me());
+  await p.fill(`#rpg-non-${me}`, 'champignons'); await p.press(`#rpg-non-${me}`, 'Enter'); await p.waitForTimeout(600);
+  await p.fill(`#rpg-aime-${me}`, 'poulet'); await p.click('#app [data-rp=addgout][data-k=aime]'); await p.waitForTimeout(600);
+  check('n’aime pas et adore enregistrés depuis les réglages', String(DOC.data.mxp[me].non) === 'champignons' && String(DOC.data.mxp[me].aime) === 'poulet', JSON.stringify(DOC.data.mxp[me]));
+  check('ils s’affichent sur la page', (await p.$$('#app .tf-tag')).length === 2); await shot(p, 'gouts-reglages', '#app .tf-tags');
+  await p.click('#app [data-rp=rmgout][data-k=non]'); await p.waitForTimeout(600);
+  check('on peut retirer un goût', !(DOC.data.mxp[me].non || []).length);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
  console.log('Profil enfant');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { famille(d); d.mxk = { k1: { name: 'Jade', an: 2022, nogo: ['epice'] } }; }, 'repas');
   const po = await p.evaluate(() => RP.portions('bolo'));
