@@ -62,6 +62,8 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', prog); const t = await nowT(p);
   check('seulement des repas à noter : pas de carte « Maintenant »', !t, t);
   check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.getAttribute('.tf-sr', 'aria-label')) && (await p.$$('.tf-cald button')).length === 7 && (await p.$$('.tf-calh .tf-sr')).length === 1 && !!(await p.$('.tf-cald .tf-calf svg')));
+  const q0 = await p.$eval('.tf-toq', x => x.innerText); check('mascotte : salue par le prénom et dit une phrase', /^(Bonjour|Bonsoir) Antoine\n.{10,}/.test(q0.trim()) && !!(await p.$('.tf-toq svg')), q0);
+  if (+(await p.getAttribute('.tf-toq', 'data-n')) > 1) { await p.click('.tf-toq'); const q1 = await p.$eval('.tf-toq', x => x.innerText); check('mascotte : un appui donne une autre phrase', q1 !== q0, q1); }
   check('l’ancienne carte « Ta journée » et le bouton doublon ont disparu', !(await p.$('.tf-jr')) && !(await p.$('.mx-go')));
   check('eau et course repliées en une ligne', !!(await p.$('.tf-fold')) && !(await p.$eval('.tf-fold', d => d.open)));
   await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#srcel')?.remove());

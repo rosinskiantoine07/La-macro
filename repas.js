@@ -64,8 +64,14 @@ const ING = {
  /* classiques de la maison (repas du soir, plats de famille) */
  'Ravioles': [290, 11, 'Frais'], 'Pilons de poulet': [150, 19, 'Boucherie'], 'Cordon bleu': [230, 14, 'Frais', 100], 'Côtes de porc': [180, 20, 'Boucherie'],
  'Pain naan': [290, 8.5, 'Épicerie', 90], 'Fromage ail et fines herbes': [400, 7, 'Frais'], 'Roquette': [25, 2.6, 'Fruits et légumes'], 'Croûtons': [430, 10, 'Épicerie'],
- 'Röstis (surgelés)': [160, 2.5, 'Frais', 75], 'Base de pinsa': [265, 8, 'Épicerie', 230], 'Chapelure': [390, 12, 'Épicerie']
+ 'Röstis (surgelés)': [160, 2.5, 'Frais', 75], 'Base de pinsa': [265, 8, 'Épicerie', 230], 'Chapelure': [390, 12, 'Épicerie'],
+ /* sans gluten */
+ 'Pâtes sans gluten': [355, 7, 'Épicerie'], 'Pain sans gluten': [250, 4, 'Épicerie'], 'Sauce soja sans gluten (tamari)': [60, 10, 'Épicerie'], 'Polenta': [350, 8, 'Épicerie'], 'Farine de sarrasin': [340, 12, 'Épicerie']
 };
+/* Sans gluten : seuls les ingrédients de l'app qu'on connaît comptent (blé, orge, seigle, avoine et produits qui en contiennent souvent sont exclus) ;
+   un produit ajouté à la main ou scanné, dont on ne connaît pas la composition, ne passe jamais. */
+const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|Pain (?!sans gluten)|Baguette|Chapelure|Farine$|Feuilles de lasagne|Gnocchis|Ravioles|Croûtons|Cordon bleu|Base de pinsa|Rouleau de pâte à pizza|Granola|Flocons d’avoine|Boisson végétale avoine|Barre protéinée|Sauce soja$|Sauce burger|Haché végétal|Frites surgelées|Röstis)/;
+const SANS_GLUTEN = new Set(Object.keys(ING).filter(n => !GLUTEN.test(n)));
 /* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
 const MAC = {
  'Blanc de poulet': [0, 1.5, 150, '1 filet'], 'Escalope de dinde': [0, 1.5, 130, '1 escalope'], 'Bœuf haché 5 %': [0, 5, 125, '1 steak'],
@@ -103,7 +109,8 @@ const MAC = {
  'Lait de soja sans sucre': [0.5, 2, 200, '1 verre'], 'Yaourt au soja nature': [2, 2.3, 125, '1 pot'], 'Graines de chia': [8, 31, 15, '1 c. à s.'],
  'Ravioles': [33, 13, 150, '½ paquet'], 'Pilons de poulet': [0, 8, 250, '2 pilons'], 'Cordon bleu': [16, 12, 100, '1 cordon bleu'], 'Côtes de porc': [0, 11, 150, '1 côte'],
  'Pain naan': [48, 7, 90, '1 naan'], 'Fromage ail et fines herbes': [3, 40, 30, '2 c. à s.'], 'Roquette': [2, 0.7, 30, ''], 'Croûtons': [65, 15, 15, ''],
- 'Röstis (surgelés)': [22, 6.5, 150, '2 röstis'], 'Base de pinsa': [50, 3, 115, '½ base'], 'Chapelure': [72, 5, 15, '']
+ 'Röstis (surgelés)': [22, 6.5, 150, '2 röstis'], 'Base de pinsa': [50, 3, 115, '½ base'], 'Chapelure': [72, 5, 15, ''],
+ 'Pâtes sans gluten': [78, 1.5, 80, ''], 'Pain sans gluten': [45, 5, 60, '2 tranches'], 'Sauce soja sans gluten (tamari)': [5, 0, 15, '1 c. à s.'], 'Polenta': [75, 1.5, 60, ''], 'Farine de sarrasin': [68, 3, 60, '']
 };
 /* Régimes devinés depuis les ingrédients.
    Vegan : rien d'origine animale (viande, poisson, œufs, lait et fromages, miel, beurre…).
@@ -114,7 +121,7 @@ const SUCRE = /miel|(?<!sans )sucre|sirop|confiture|chocolat|dattes|granola|barr
 const nrmR = t => String(t).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const glu100 = n => { if (MAC[n]) return MAC[n][0]; try { const v = v100(n); return v ? v[2] : null; } catch { return null; } };
 /* féculents à index glycémique haut : pas dans les plats « glucides maîtrisés » */
-const IGHAUT = /frites|pain de campagne|pain de mie(?! complet)|baguette|tortillas|gnocchis|galettes de riz|pain a burger|pain pita|pate a pizza/;
+const IGHAUT = /frites|pain de campagne|pain de mie(?! complet)|baguette|tortillas|gnocchis|galettes de riz|pain a burger|pain pita|pate a pizza|pain sans gluten|polenta/;
 function gluOf(ing) { let g = 0; for (const n in ing) { const x = glu100(n); if (x == null) return null; g += x * ing[n] / 100; } return Math.round(g); }
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
@@ -364,7 +371,19 @@ const PLATS = [
  ['toriyakitofu', 'Tofu laqué, riz et edamame', ['vege', 'tendance'], 25, { 'Tofu ferme': 150, 'Riz basmati': 60, 'Edamame (surgelés)': 80, 'Carottes': 60, 'Sauce soja': 15, 'Miel': 8 }],
  ['poivquinoa', 'Poivrons farcis quinoa, pois chiches et feta', ['vege'], 45, { 'Poivrons': 250, 'Quinoa': 50, 'Pois chiches (conserve)': 130, 'Feta': 40, 'Tomates concassées': 100, 'Oignons': 30 }],
  /* Lot de plats connus : maison, monde, soupes, salades, poisson, végé */
- ['blanqpoisson', 'Blanquette de poisson aux légumes et riz', ['poisson', 'maison'], 35, { 'Dos de cabillaud': 170, 'Riz basmati': 60, 'Carottes': 100, 'Champignons de Paris': 80, 'Poireaux': 80, 'Crème légère 7 %': 50 }]
+ ['blanqpoisson', 'Blanquette de poisson aux légumes et riz', ['poisson', 'maison'], 35, { 'Dos de cabillaud': 170, 'Riz basmati': 60, 'Carottes': 100, 'Champignons de Paris': 80, 'Poireaux': 80, 'Crème légère 7 %': 50 }],
+ /* 2026-12-22 : sans gluten */
+ ['sgbolo', 'Pâtes sans gluten à la bolognaise', ['viande', 'pates'], 30, { 'Pâtes sans gluten': 80, 'Bœuf haché 5 %': 130, 'Tomates concassées': 150, 'Carottes': 50, 'Oignons': 40, 'Parmesan': 10 }],
+ ['sgpesto', 'Pâtes sans gluten, poulet et pesto', ['viande', 'pates'], 20, { 'Pâtes sans gluten': 80, 'Blanc de poulet': 160, 'Pesto': 15, 'Tomates': 100 }],
+ ['sgsaumon', 'Pâtes sans gluten au saumon et épinards', ['poisson', 'pates'], 20, { 'Pâtes sans gluten': 80, 'Pavé de saumon': 120, 'Épinards': 120, 'Crème légère 7 %': 40 }],
+ ['sgpatescorail', 'Pâtes sans gluten, sauce lentilles corail et tomate', ['vege', 'pates'], 30, { 'Pâtes sans gluten': 70, 'Lentilles corail': 60, 'Protéines de soja texturées': 15, 'Tomates concassées': 200, 'Carottes': 60, 'Oignons': 40, 'Huile d’olive': 5 }],
+ ['sgpolentaboeuf', 'Polenta crémeuse, bœuf et champignons', ['viande'], 30, { 'Polenta': 60, 'Bœuf haché 5 %': 130, 'Champignons de Paris': 150, 'Tomates concassées': 100, 'Parmesan': 10 }],
+ ['sgpolentacrev', 'Polenta, crevettes à l’ail et courgettes', ['poisson'], 20, { 'Polenta': 60, 'Crevettes décortiquées': 180, 'Courgettes': 200, 'Huile d’olive': 5, 'Parmesan': 10 }],
+ ['sgpolentaratat', 'Polenta, ratatouille et œufs', ['vege'], 40, { 'Polenta': 50, 'Courgettes': 120, 'Aubergines': 100, 'Poivrons': 80, 'Tomates concassées': 120, 'Œufs': 120, 'Parmesan': 10, 'Huile d’olive': 5 }],
+ ['sgwok', 'Wok de poulet, brocoli et tamari', ['viande'], 20, { 'Blanc de poulet': 150, 'Riz basmati': 65, 'Brocoli': 150, 'Carottes': 60, 'Sauce soja sans gluten (tamari)': 15, 'Huile d’olive': 5 }],
+ ['sgtofu', 'Tofu sauté au tamari, légumes et riz complet', ['vege'], 30, { 'Tofu ferme': 150, 'Riz complet': 55, 'Haricots verts': 150, 'Poivrons': 80, 'Sauce soja sans gluten (tamari)': 15, 'Huile d’olive': 5 }],
+ ['sgquinoachili', 'Chili de quinoa aux haricots rouges', ['vege'], 30, { 'Quinoa': 50, 'Haricots rouges (conserve)': 180, 'Maïs (conserve)': 40, 'Tomates concassées': 180, 'Poivrons': 80, 'Oignons': 40, 'Huile d’olive': 5 }],
+ ['sggalette', 'Galettes de sarrasin, jambon, œuf et fromage', ['viande'], 25, { 'Farine de sarrasin': 60, 'Œufs': 120, 'Jambon blanc': 60, 'Fromage râpé': 25, 'Laitue': 80 }]
 ].map(([id, nom, tags, min, ing]) => mkPlat(id, nom, tags, min, ing));
 function mkPlat(id, nom, tags, min, ing, lim = 50) {
  let kcal = 0, p = 0; for (const n in ing) { if (!ING[n]) continue; kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
@@ -373,6 +392,7 @@ function mkPlat(id, nom, tags, min, ing, lim = 50) {
  const ns = Object.keys(ing).map(nrmR), g = gluOf(ing);
  if (ns.length && !t.includes('viande') && !t.includes('poisson') && !ns.some(x => ANIMAL.test(x))) { if (!t.includes('vege')) t.push('vege'); t.push('vegan'); }
  if (ns.length && g != null && g <= lim && ![nrmR(nom), ...ns].some(x => SUCRE.test(x) || IGHAUT.test(x))) t.push('diab');
+ if (ns.length && Object.keys(ing).every(n => SANS_GLUTEN.has(n))) t.push('sg');
  return { id, nom, tags: t, min, ing, kcal, p, g };
 }
 /* Mes plats : mxpl.<id> = { nom, ing: { ingrédient: grammes pour 1 portion }, min } — kcal et protéines calculées, catégories devinées */
@@ -512,6 +532,17 @@ const ETAPES = {
  saumonpatate: ['Préchauffe le four à 200 °C. Coupe les patates douces en cubes, 25 minutes au four.', 'Ajoute les pavés de saumon sur la plaque les 12 dernières minutes.', 'Cuis le brocoli 6 minutes, il doit rester croquant.', 'Répartis dans les boîtes.'],
  boeufchampi: ['Cuis le chou-fleur 15 minutes à l’eau salée et écrase-le en purée.', 'Fais dorer le bœuf haché en l’émiettant.', 'Ajoute les champignons émincés, 8 minutes, puis la crème, sel, poivre.', 'Répartis avec la purée.'],
  poulcorail: ['Fais revenir l’oignon avec 2 c. à c. de curry.', 'Ajoute le poulet en dés, 5 minutes.', 'Verse les lentilles rincées, le lait de coco et 2 verres d’eau, cuis 15 minutes.', 'Ajoute les épinards à la fin, laisse-les fondre.'],
+ sgbolo: ['Fais revenir l’oignon et la carotte râpée 5 minutes.', 'Ajoute le bœuf haché, fais-le dorer en l’émiettant.', 'Verse les tomates, sel, poivre, origan, mijote 15 minutes.', 'Cuis les pâtes sans gluten en surveillant, elles deviennent vite molles. Égoutte, mélange, parsème de parmesan.'],
+ sgpesto: ['Cuis les pâtes sans gluten, garde un peu d’eau de cuisson.', 'Saisis le poulet en dés 6 à 8 minutes, sel et poivre.', 'Coupe les tomates en quartiers.', 'Mélange pâtes, poulet, pesto et un peu d’eau de cuisson.'],
+ sgsaumon: ['Cuis les pâtes sans gluten.', 'Poêle le saumon 4 minutes de chaque côté, puis émiette-le.', 'Fais tomber les épinards dans la même poêle, ajoute la crème, sel et poivre.', 'Mélange le tout.'],
+ sgpatescorail: ['Fais revenir l’oignon et la carotte râpée dans l’huile.', 'Ajoute les lentilles rincées, les protéines de soja, les tomates et deux verres d’eau, mijote 20 minutes.', 'Cuis les pâtes sans gluten.', 'Mélange et sale en fin de cuisson.'],
+ sgpolentaboeuf: ['Fais revenir les champignons émincés 6 minutes.', 'Ajoute le bœuf, fais dorer, puis les tomates, mijote 10 minutes.', 'Verse la polenta en pluie dans 4 fois son volume d’eau salée bouillante, remue 5 minutes.', 'Ajoute le parmesan et sers avec la sauce.'],
+ sgpolentacrev: ['Poêle les courgettes en demi-rondelles 8 minutes dans l’huile.', 'Ajoute les crevettes et de l’ail haché, 4 minutes.', 'Verse la polenta dans 4 fois son volume d’eau salée bouillante, remue 5 minutes, ajoute le parmesan.', 'Répartis dans les boîtes.'],
+ sgpolentaratat: ['Coupe les légumes en dés et fais-les revenir 10 minutes dans l’huile.', 'Ajoute les tomates, mijote 20 minutes.', 'Cuis les œufs 9 minutes, écale-les.', 'Cuis la polenta dans 4 fois son volume d’eau salée, ajoute le parmesan, et sers avec la ratatouille et les œufs.'],
+ sgwok: ['Cuis le riz.', 'Saisis le poulet en lanières à feu vif dans l’huile, 6 minutes.', 'Ajoute brocoli et carottes en petits morceaux, 6 minutes.', 'Verse le tamari, mélange et répartis avec le riz.'],
+ sgtofu: ['Cuis le riz complet (environ 30 minutes).', 'Coupe le tofu en cubes et dore-le 8 minutes dans l’huile.', 'Ajoute les haricots verts cuits à l’eau et les poivrons en lanières, 5 minutes.', 'Verse le tamari et répartis avec le riz.'],
+ sgquinoachili: ['Fais revenir l’oignon et les poivrons dans l’huile.', 'Ajoute cumin, paprika, les tomates, les haricots rincés et le maïs.', 'Ajoute le quinoa rincé et un verre d’eau.', 'Mijote 20 minutes en remuant.'],
+ sggalette: ['Mélange le sarrasin, un des œufs, du sel et assez d’eau pour une pâte fluide. Laisse reposer 10 minutes.', 'Cuis les galettes dans une poêle huilée.', 'Garnis de jambon et fromage, casse un œuf au milieu, couvre 3 minutes.', 'Plie les bords et sers avec la salade.'],
  tikkachouf: ['Coupe le poulet en dés, mélange-le avec le yaourt et 2 c. à c. de garam masala (ou curry), 10 minutes.', 'Râpe ou mixe le chou-fleur en grains (« riz »), poêle-le 6 minutes.', 'Fais revenir l’oignon dans l’huile, ajoute le poulet, 6 minutes, puis les tomates et le lait de coco, 10 minutes.', 'Répartis avec le riz de chou-fleur.'],
  semoulevege: ['Verse sur la semoule le même volume d’eau bouillante salée, couvre 5 minutes.', 'Cuis les œufs 9 minutes (durs), écale-les.', 'Rince les pois chiches et réchauffe-les à la poêle avec l’huile et du cumin.', 'Répartis semoule, pois chiches, œufs en quartiers et feta émiettée.'],
  ravsteak: ['Cuis les ravioles 2 minutes dans l’eau frémissante (ou dore-les 3 minutes à la poêle), égoutte.', 'Cuis les steaks hachés 3 minutes de chaque côté, sel et poivre.', 'Lave la salade, assaisonne avec l’huile, un peu de vinaigre et de moutarde.', 'Sers aussitôt.'],
@@ -610,7 +641,8 @@ const ECHANGES = {
  'Crème fraîche épaisse': ['Crème légère 15 %', 'Yaourt grec 0 %'],
  'Crème légère 15 %': ['Crème légère 7 %', 'Yaourt grec 0 %'],
  'Riz basmati': ['Riz complet', 'Quinoa', 'Boulgour'],
- 'Pâtes': ['Spaghetti complets'],
+ 'Pâtes': ['Spaghetti complets', 'Pâtes sans gluten'],
+ 'Sauce soja': ['Sauce soja sans gluten (tamari)'],
  'Bœuf haché 15 %': ['Bœuf haché 5 %', 'Haché de poulet', 'Haché végétal (soja)'],
  'Bœuf haché 5 %': ['Haché de poulet', 'Haché végétal (soja)'],
  'Frites surgelées au four': ['Pommes de terre', 'Patates douces']
@@ -620,7 +652,7 @@ function echange(d) {
  const ing = {}; let change = false;
  for (const n in d.ing) { const to = n !== d.vk && m[slug(n)], k = to && ING[to] ? to : n; if (k !== n) change = true; ing[k] = (ing[k] || 0) + d.ing[n]; }
  if (!change) return d;
- const tags = d.tags.filter(t => !['leger', 'prot', 'rapide', 'vege', 'vegan', 'diab'].includes(t));
+ const tags = d.tags.filter(t => !['leger', 'prot', 'rapide', 'vege', 'vegan', 'diab', 'sg'].includes(t));
  return { ...d, ...mkPlat(d.id, d.nom, tags, d.min, ing), sw: true, ing0: d.ing };
 }
 function echanges(d) {
@@ -684,7 +716,7 @@ function variante(d, o) {
  if (!d?.vf || !VOPT[d.vf][o] || !d.vopts.includes(o)) return null; if (o === d.v0) return d;
  const id = `${d.id}~${o}`; if (VPLAT.has(id)) return VPLAT.get(id);
  const x = VOPT[d.vf][o], ing = {}; for (const n in d.ing) ing[n === d.vk ? x.ing : n] = d.ing[n];
- const t = d.tags.filter(g => !['viande', 'poisson', 'vege', 'vegan', 'diab', 'leger', 'prot', 'rapide'].includes(g)); t.unshift(o === 'crevettes' ? 'poisson' : o === 'tofu' || o === 'vege' ? 'vege' : 'viande');
+ const t = d.tags.filter(g => !['viande', 'poisson', 'vege', 'vegan', 'diab', 'leger', 'prot', 'rapide', 'sg'].includes(g)); t.unshift(o === 'crevettes' ? 'poisson' : o === 'tofu' || o === 'vege' ? 'vege' : 'viande');
  if (o !== 'crevettes' && d.tags.includes('poisson') && Object.keys(ing).some(n => ING[n]?.[2] === 'Poissonnerie' || n === 'Thon au naturel')) t.push('poisson');
  const v = { ...mkPlat(id, vNom(d, o), t, d.min, ing), vf: d.vf, v0: d.v0, v: o, vk: x.ing, vopts: d.vopts, tpl: d.tpl, base: d.id };
  VPLAT.set(id, v); return v;
@@ -709,7 +741,7 @@ function vDefaut(d, who) {
  for (const o of [d.v0, ...d.vopts.filter(x => x !== d.v0)]) { const v = variante(d, o); if (v && !refus(v, who).length) return v; }
  return d;
 }
-const FILTRES = [['tout', 'Tous'], ['nos', 'Nos recettes'], ['maison', 'Classiques maison'], ['enfants', 'Les enfants aiment'], ['revisite', 'Revisites légères'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+const FILTRES = [['tout', 'Tous'], ['nos', 'Nos recettes'], ['maison', 'Classiques maison'], ['enfants', 'Les enfants aiment'], ['revisite', 'Revisites légères'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['sg', 'Sans gluten'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -798,7 +830,7 @@ const enfants = () => Object.entries(S().mxk || {}).filter(([, k]) => k?.name).m
 const pkey = p => (p.kid ? 'mxk.' : 'mxp.') + p.id;
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
-const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['diabete', 'Diabète'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose'], ['epice', 'Pas épicé']];
+const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['diabete', 'Diabète'], ['gluten', 'Sans gluten'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose'], ['epice', 'Pas épicé']];
 const LAIT = /yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|whey|lait(?! de (coco|soja))|beurre(?! de cacahuete)/;
 const PORC = /porc|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
@@ -807,8 +839,8 @@ const touche = (d, mot) => { const w = nrm(mot).replace(/s$/, ''); if (w.length 
 const halalSemaine = () => { const w = plan()?.who || []; return profils().some(p => w.includes(p.id) && p.nogo.includes('halal')); };
 /* Diabète : seulement les plats « glucides maîtrisés » ; le repas plaisir du week-end reste un écart choisi.
    Petits-déj et collations notés à la main (sans ingrédients) : régime inconnu, jamais bloqués. */
-const regimeOk = (t, d) => t === 'vegan' ? d.perso || d.tags.includes('vegan') : t === 'diabete' ? d.perso || String(d.id).startsWith('pl-') || d.tags.includes('diab') : true;
-const bloque = (p, d) => p.nogo.some(t => t === 'vegan' || t === 'diabete' ? !regimeOk(t, d) : t === 'halal' ? [d.nom, ...Object.keys(d.ing)].some(n => PORC.test(nrm(n))) : t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
+const regimeOk = (t, d) => t === 'vegan' ? d.perso || d.tags.includes('vegan') : t === 'diabete' ? d.perso || String(d.id).startsWith('pl-') || d.tags.includes('diab') : t === 'gluten' ? d.perso || d.tags.includes('sg') : true;
+const bloque = (p, d) => p.nogo.some(t => t === 'vegan' || t === 'diabete' || t === 'gluten' ? !regimeOk(t, d) : t === 'halal' ? [d.nom, ...Object.keys(d.ing)].some(n => PORC.test(nrm(n))) : t === 'vegetarien' ? d.tags.includes('viande') || d.tags.includes('poisson') : t === 'lactose' ? Object.keys(d.ing).some(n => LAIT.test(nrm(n))) : d.tags.includes(t)) || p.non.some(m => touche(d, m));
 const refus = (d, who) => profils().filter(p => who.includes(p.id) && bloque(p, d)).map(p => p.name);
 const fans = (d, who) => profils().filter(p => who.includes(p.id) && p.aime.some(m => touche(d, m))).map(p => p.name);
 /* Planning par défaut : tant qu'on n'a pas choisi « Meal prep » (mxorg.m = 'prep') et qu'aucune semaine de meal prep n'existe, la page Repas est le planning de la semaine. */
@@ -1290,11 +1322,22 @@ function sheet() {
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
-const regBadges = d => { const b = [d.tags.includes('vegan') ? 'Vegan' : '', d.tags.includes('diab') ? 'Glucides maîtrisés' : ''].filter(Boolean); return b.length ? `<span class="tf-regb">${b.map(x => `<i>${x}</i>`).join('')}</span>` : ''; };
+const regBadges = d => { const b = [d.tags.includes('vegan') ? 'Vegan' : '', d.tags.includes('diab') ? 'Glucides maîtrisés' : '', d.tags.includes('sg') ? 'Sans gluten' : ''].filter(Boolean); return b.length ? `<span class="tf-regb">${b.map(x => `<i>${x}</i>`).join('')}</span>` : ''; };
 const REGINFO = {
  diab: 'Glucides maîtrisés : 50 g max la portion, féculents complets ou légumineuses, beaucoup de légumes et pas de sucre ajouté. Ça ne remplace pas les conseils de ton médecin.',
- vegan: '100 % végétal : ni viande, ni poisson, ni œufs, ni produits laitiers, ni miel. Les protéines viennent du soja et des légumineuses.'
+ vegan: '100 % végétal : ni viande, ni poisson, ni œufs, ni produits laitiers, ni miel. Les protéines viennent du soja et des légumineuses.',
+ sg: 'Sans blé, orge, seigle ni avoine. Vérifie les étiquettes (charcuterie, bouillon, moutarde, épices). En cas de maladie cœliaque, demande conseil à ton médecin.'
 };
+/* Produits qui peuvent cacher du gluten selon la marque : on le rappelle sur la fiche d'un plat « sans gluten » */
+const PEUT_GLUTEN = /jambon|lardon|bacon|chorizo|rosette|saucisse|tranches\)|moutarde|pesto|houmous|chocolat|mayonnaise|tofu fumé|tempeh|whey|soja texturées|chips|tamari|sans gluten|polenta|sarrasin|beurre de cacahuète/i;
+const PEUT_ETAPE = [['bouillon', /bouillon/i], ['curry et épices', /curry|épices|garam|tandoori/i], ['moutarde', /moutarde/i], ['sauce soja (à prendre sans gluten)', /sauce soja(?! sans)/i]];
+function avisSG(d, et) {
+ /* seulement quand le sans gluten concerne quelqu'un : un profil du foyer, ou le filtre choisi */
+ if (!d.tags.includes('sg') || !(F === 'sg' || RT.e === 'sg' || GS?.e === 'sg' || profils().some(p => p.nogo.includes('gluten')))) return '';
+ const L = Object.keys(d.ing).filter(n => PEUT_GLUTEN.test(n)).map(n => n.toLowerCase()), t = (et || []).join(' ');
+ for (const [l, re] of PEUT_ETAPE) if (re.test(t) && !L.some(x => x.includes(l))) L.push(l);
+ return L.length ? `<p class="tf-reginfo">Sans gluten : vérifie sur l’étiquette que ça n’en contient pas (${esc(L.join(', '))}).</p>` : '';
+}
 /* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
 let REC = null;
 function besoinPlat(d) {
@@ -1309,6 +1352,7 @@ function recette() {
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p></div>
   <button class="tf-nosb${enNos(d) ? ' on' : ''}" data-rg="nostog" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}">${svg(IC.heart, 18)} ${enNos(d) ? 'Dans nos recettes' : 'Ajouter à nos recettes'}</button>
   ${d.vf ? vChips(d, who, 1) : ''}
+  ${avisSG(d, et)}
   ${echanges(d)}
   <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
   ${parts(d)}
@@ -1336,7 +1380,7 @@ function openRec(id, from) {
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null, IMP = null;
 /* Cuit ou cru : poids cuit → poids cru (riz ×2,6, pâtes ×2,3, viande −25 %…). 1 = pas de différence, le choix n'est pas proposé */
-const CUISSON = [[/\b(cuit|cuite|cuits|cuites|conserve|roti|rotie|grille|grillee|cuisine|puree|compote|surgele)\b/, 1], [/\briz\b/, 2.6], [/\b(pates|spaghetti|tagliatelle|penne|coquillette|macaroni|nouille|lasagne|gnocchi)/, 2.3],
+const CUISSON = [[/^polenta$/, 4], [/\b(cuit|cuite|cuits|cuites|conserve|roti|rotie|grille|grillee|cuisine|puree|compote|surgele)\b/, 1], [/\briz\b/, 2.6], [/\b(pates|spaghetti|tagliatelle|penne|coquillette|macaroni|nouille|lasagne|gnocchi)/, 2.3],
  [/\b(quinoa|boulgour|semoule|couscous|ble|epeautre|sarrasin|orge|millet|polenta)\b/, 2.5], [/\b(lentille|pois chiche|haricot (rouge|blanc|sec)|flageolet|pois casse|feve)/, 2.5], [/\bflocons? d.avoine\b/, 3],
  [/\b(poulet|dinde|boeuf|porc|veau|agneau|canard|steak|hache|escalope|saucisse|merguez|chipolata|filet mignon|cote|roti|lardon|jambon cru|viande)/, 0.75],
  [/\b(saumon|thon frais|cabillaud|colin|merlu|lieu|truite|dorade|bar|sardine|maquereau|crevette|poisson|calamar|moule|gambas)/, 0.8], [/\bchampignon/, 0.6], [/\bepinard/, 0.8],
@@ -1478,7 +1522,7 @@ function sheetNew() {
   <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
-  <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', vegan: 'vegan', diab: 'glucides maîtrisés', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
+  <div class="tf-calc" role="status"><b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}${d.kcal ? ` · ${d.tags.map(t => ({ viande: 'viande', poisson: 'poisson', vege: 'végétarien', vegan: 'vegan', diab: 'glucides maîtrisés', sg: 'sans gluten', pates: 'pâtes', leger: 'léger', prot: 'protéiné' })[t]).filter(Boolean).join(', ')}` : ''}</div>
   <p class="tf-lab">Étapes de la recette (facultatif)</p>
   <ol class="tf-nst">${(NEW.et || []).map((t, i) => `<li><span class="tf-nsn" aria-hidden="true">${i + 1}</span><textarea data-rpi="et" data-i="${i}" rows="2" maxlength="300" placeholder="Ex. Chauffer 3 min à feu moyen" aria-label="Étape ${i + 1}">${esc(t)}</textarea><button type="button" class="tf-x" data-rp="etdel" data-i="${i}" aria-label="Supprimer l’étape ${i + 1}">${svg(IC.x, 16)}</button></li>`).join('')}</ol>
   <button type="button" class="tf-implnk" data-rp="etadd">${svg(IC.plus, 16)} Ajouter une étape</button>
@@ -1998,6 +2042,9 @@ const PETITS = [
  ['tofubr', 'pdj', 'sale', 'Tofu brouillé aux épinards et pain complet', { 'Tofu ferme': 150, 'Épinards': 80, 'Pain complet': 40, 'Huile d’olive': 5 }],
  ['yaosojac', 'col', 'sucre', 'Yaourt au soja et fruits rouges', { 'Yaourt au soja nature': 125, 'Fruits rouges (surgelés)': 80 }],
  ['amnoix', 'col', 'sucre', 'Une poignée d’amandes et de noix', { 'Amandes': 15, 'Noix': 10 }],
+ ['sgtartcac', 'pdj', 'sucre', 'Tartines sans gluten, beurre de cacahuète et banane', { 'Pain sans gluten': 60, 'Beurre de cacahuète': 15, 'Banane': 100, 'Lait de soja sans sucre': 200 }],
+ ['sgtartoeuf', 'pdj', 'sale', 'Tartines sans gluten, œufs et avocat', { 'Pain sans gluten': 60, 'Œufs': 120, 'Avocat': 60 }],
+ ['sgcrepes', 'pdj', 'sucre', 'Crêpes de sarrasin, skyr et fruits rouges', { 'Farine de sarrasin': 40, 'Œufs': 60, 'Skyr': 120, 'Fruits rouges (surgelés)': 80 }],
  ['tofucub', 'col', 'sale', 'Dés de tofu fumé et tomates cerises', { 'Tofu fumé': 80, 'Tomates': 100 }],
  ['porrsoja', 'pdj', 'sucre', 'Porridge au lait de soja, beurre de cacahuète et banane', { 'Flocons d’avoine': 50, 'Lait de soja sans sucre': 250, 'Beurre de cacahuète': 15, 'Banane': 100 }],
  ['skyrnoix', 'pdj', 'sucre', 'Skyr, noix et fruits rouges', { 'Skyr': 200, 'Noix': 15, 'Fruits rouges (surgelés)': 100 }],
@@ -2130,7 +2177,7 @@ const trouve = q => {
  return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => t.includes(x) || (!exact[i] && mots.some(m => proche(x, m)))); };
 };
 /* Envies et régimes, dans Recettes et dans le choix d'un repas */
-const ENVIES = [['leger', 'Léger'], ['prot', 'Protéiné'], ['rapide', 'Rapide'], ['vege', 'Végé'], ['vegan', 'Vegan'], ['diab', 'Diabète']];
+const ENVIES = [['leger', 'Léger'], ['prot', 'Protéiné'], ['rapide', 'Rapide'], ['vege', 'Végé'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['sg', 'Sans gluten']];
 const avecEnvie = (d, e) => !e || d.tags.includes(e);
 const envies = (e, attr) => `<div class="chips tf-rtch tf-envies" role="group" aria-label="Envie ou régime">${ENVIES.map(([k, l]) => `<button data-rg="${attr}" data-v="${k}" class="${e === k ? 'on' : ''}" aria-pressed="${e === k}">${l}</button>`).join('')}</div>`;
 function grilleCard(pl) {
@@ -2579,7 +2626,7 @@ const PLAISIR = [
   ['Fais mariner le poulet en lanières avec paprika, cumin, ail et un filet d’huile (30 minutes si tu as le temps).', 'Enfourne les frites.', 'Saisis le poulet à feu vif 8 à 10 minutes jusqu’à ce qu’il soit bien doré.', 'Sauce blanche : yaourt, mayonnaise, ail, citron, sel.', 'Garnis les pitas chaudes : sauce, salade, tomate, oignon, poulet.']],
  ['carbonara', 'Pâtes carbonara', ['viande', 'pates'], 20, { 'Pâtes': 120, 'Lardons': 80, 'Œufs': 60, 'Parmesan': 30 },
   ['Cuis les pâtes dans beaucoup d’eau salée.', 'Fais dorer les lardons sans matière grasse.', 'Bats les œufs avec le parmesan râpé et beaucoup de poivre.', 'Hors du feu, mélange pâtes, lardons, œufs et une louche d’eau de cuisson jusqu’à ce que ce soit crémeux.']]
-].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('pl-' + id, nom, tags, min, ing); d.tags = tags; d.et = et;
+].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('pl-' + id, nom, tags, min, ing); d.tags = d.tags.includes('sg') ? [...tags, 'sg'] : tags; d.et = et;
  let c = 0, f = 0; for (const n in ing) { c += (MAC[n]?.[0] || 0) * ing[n] / 100; f += (MAC[n]?.[1] || 0) * ing[n] / 100; } d.c = Math.round(c); d.f = Math.round(f); return d; });
 const plzById = id => PLAISIR.find(x => x.id === id);
 /* Le week-end qui vient : ce samedi (ou celui d'hier si on est dimanche) */

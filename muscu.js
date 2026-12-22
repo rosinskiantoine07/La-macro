@@ -79,7 +79,7 @@ const stepTxt = p => p.steps.map(s => `${s.pct} % × ${s.reps}`).join(', ');
 function share(id) {
  const p = prog(id); if (!p) return;
  const tpl = { name: p.name, ex: p.ex, pct: p.pct, steps: p.steps, inc: p.inc, rnd: p.rnd, perWeek: p.perWeek, acc: p.acc || [] };
- const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', prog: tpl })}`;
+ const url = `${window.APP_URL || location.origin + location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', prog: tpl })}`;
  const text = `Mon cycle de force « ${p.name} » (${p.ex}) : référence = ${p.pct} % du max, séances ${stepTxt(p)}${p.inc ? `, +${kg(p.inc)} kg par cycle réussi` : ''}. Ajoute-le dans Toque & Forme avec ton max :`;
  if (navigator.share) return navigator.share({ title: p.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;
@@ -728,7 +728,7 @@ function rValidate() {
  set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
 }
 function rShare(pr) {
- const url = `${location.origin}${location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
+ const url = `${window.APP_URL || location.origin + location.pathname}#muscu-import=${b64({ share: 1, from: window.MX?.who?.() || '', routine: { name: pr.name, g: pr.g, n: pr.n, days: pr.days } })}`;
  const text = `Programme muscu « ${pr.name} » : ${pr.days.map(x => x.n).join(' / ')}. Ouvre le lien pour le suivre dans Toque & Forme :`;
  if (navigator.share) return navigator.share({ title: pr.name, text, url }).catch(() => {});
  location.href = `sms:&body=${encodeURIComponent(text + ' ' + url)}`;

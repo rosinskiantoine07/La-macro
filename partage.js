@@ -13,7 +13,7 @@ const svg = (p, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" 
 const IX = '<path d="M6 6l12 12M18 6 6 18"/>', ISH = '<path d="M12 4v11M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>';
 const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
 const fmt = c => clean(c).replace(/^(.{4})(.+)$/, '$1-$2');
-const lien = c => `${location.origin}${location.pathname}#partage=${clean(c)}`;
+const lien = c => `${window.APP_URL || location.origin + location.pathname}#partage=${clean(c)}`;
 const QUOI = { seance: 'une séance', semaine: 'sa semaine de plats' };
 
 let lastFocus = null, ST = null;
