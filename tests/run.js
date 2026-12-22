@@ -652,7 +652,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    draw(); o.today = (app.querySelector('.mu-r h3')?.textContent || '').trim();
    go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
-  check('Muscu : page d’accueil en lignes (Mes séances, par muscle, programme, progrès, coach)', ['Mes séances', 'Séance par muscle', 'Changer de programme', 'Mes progrès', 'Suivi par un coach'].every(x => r.rows.includes(x)) || ['Mes séances', 'Séance par muscle', 'Choisir un programme', 'Mes progrès', 'Suivi par un coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
+  check('Muscu : page d’accueil en lignes (Mes séances, par muscle, progrès, coach), programme sur la carte', ['Mes séances', 'Séance par muscle', 'Mes progrès', 'Coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
   check('Programmes : 5 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, marche inclinée, phrase « fonctionne aussi »', r.days5.length === 5 && r.days5.includes('Pecs + épaules') && /Marche inclinée/.test(r.days5[2]) && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
@@ -872,7 +872,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
    let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
    return o; });
-  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 4, JSON.stringify(r2));
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 3, JSON.stringify(r2));
   check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
@@ -883,7 +883,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), o = {};
    MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view();
    o.seg = [...app.querySelectorAll('.mu-pages b')].map(b => b.textContent.trim()).join(',');
-   app.querySelector('.mu-pages [data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
+   app.querySelector('[data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
    app.querySelector('[data-mu=smore]').click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
    app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');
    app.querySelector('.mu-back button').click(); app.querySelector('.mu-back button')?.click(); app.innerHTML = MU.view();

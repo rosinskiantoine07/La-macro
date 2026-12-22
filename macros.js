@@ -391,7 +391,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-seg{margin:2px 0 12px}
 .mx-i{flex:none;vertical-align:-3px}.mx-ib{display:inline-flex;align-items:center;justify-content:center;gap:7px}.mx-who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
 .opt .oi{color:var(--pri)}
-.mx-date{margin-bottom:10px}.mx-date b{font-size:var(--t-l)}.mx-date b::first-letter{text-transform:uppercase}
+
 .mx-sum{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:center}
 .mx-ring{position:relative;width:132px;height:132px}.mx-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
 .mx-ring circle{fill:none;stroke-width:12}.mx-ring .t{stroke:rgba(118,118,128,.14)}.mx-ring .v{stroke:#34C759;stroke-linecap:round;transition:stroke-dashoffset .5s ease}.mx-ring .v.over{stroke:var(--mp)}
@@ -541,10 +541,20 @@ function coachNote() {
  const d = c.to - c.from;
  return `<div class="card tf-cnote"><span class="grow"><b>${d < 0 ? 'On baisse' : 'On monte'} de ${fmt(Math.abs(d))} kcal cette semaine</b><br><span class="mut">Ton objectif suit ta dépense réelle : ${fmt(c.to)} kcal par jour.</span></span><button class="s" data-mx="cundo">Annuler</button></div>`;
 }
+/* Les 7 jours de la semaine affichée : un toucher ouvre le jour, vert = journée réussie */
+function weekDays() {
+ const L0 = lundi(day), td = today();
+ return ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((l, i) => {
+  const d = addDays(L0, i); let ok = false;
+  try { ok = d <= td && !!window.MX.reussi(window.MX.jourStat(d)); } catch (e) {}
+  const nom = parseYmd(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return `<button data-mx="dgo" data-d="${d}" class="${d === day ? 'on' : ''}${ok ? ' y' : ''}${d === td ? ' td' : ''}" aria-label="${nom}${ok ? ', journée réussie' : ''}"${d === day ? ' aria-current="date"' : ''}>${l}<b>${parseYmd(d).getDate()}</b></button>`;
+ }).join('');
+}
 function vJour() {
  autoPrep(); autoCoach();
  const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = Math.round(T.kcal) - Math.round(t.kcal), C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
- let h = `<div class="row mx-date"><button class="s" data-mx="dprev" aria-label="Jour précédent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><b class="grow" style="text-align:center">${esc(day === today() ? parseYmd(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : dLabel(day))}</b><button class="s" data-mx="dnext" aria-label="Jour suivant"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div>`;
+ let h = `<div class="card tf-wk"><div class="tf-wkh"><b>${esc(day === today() ? parseYmd(day).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : dLabel(day))}</b><button data-mx="dprev" aria-label="Jour précédent"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg></button><button data-mx="dnext" aria-label="Jour suivant"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5"/></svg></button></div><div class="tf-wkd">${weekDays()}</div></div>`;
  if (T.type) h += `<div class="mx-type"><button class="s ${T.type === 'sport' ? 'on' : ''}" data-mx="dtype" data-v="sport">Jour sport</button><button class="s ${T.type === 'repos' ? 'on' : ''}" data-mx="dtype" data-v="repos">Jour repos</button></div>`;
  if (!P().targets) h += `<div class="ban" style="cursor:pointer" data-mx="sub" data-v="obj"><b>Commence par tes objectifs →</b><br>Calories et macros calculées selon ton âge, ta taille, ton poids et ton activité.</div>`;
  h += `<div class="card mx-hero" data-goal="${pct >= 0.95 && rem > -T.kcal * 0.1 ? 1 : 0}" data-day="${day}"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="--c:${C}"/></svg>
@@ -1681,6 +1691,7 @@ document.addEventListener('click', e => {
  const a = b.dataset.mx, d = dayOf;
  switch (a) {
   case 'sub': if (b.dataset.to === 'mxhealth') OB.sante = true; sub = b.dataset.v; if (MM()?.go) MM().go(sub); else rerender(); if (MM()?.go) { if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); break; } if (b.dataset.to) setTimeout(() => document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: 'smooth' }), 50); else scrollTo(0, 0); break;
+  case 'dgo': day = b.dataset.d; rerender(); break;
   case 'dprev': day = addDays(day, -1); rerender(); break;
   case 'dnext': day = addDays(day, 1); rerender(); break;
   case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || (b.dataset.m === 'x' ? 'alc' : '') }); break;

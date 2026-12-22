@@ -892,8 +892,8 @@ function view() {
  let h = `${rtHead(pl)}<h2 class="sr" hidden>${wkOff(pl.wk) > 0 ? `${wkNom(pl.wk)} : du` : 'Semaine du'} ${per}<small class="mut" style="font-weight:400;margin-left:6px">· cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}</small></h2>${(pr => pr.t ? `<p class="mut tf-wfor">Dans tes courses du ${jourLong(pr.t)}, prévues pour ${pr.weeks.length} semaine${pr.weeks.length > 1 ? 's' : ''}</p>` : '')(periode(pl.wk))}${etapes(pl)}`;
  if (pl.m === 'grille') h += grilleCard(pl);
  else if (!pl.d.length) {
-  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 3 gestes</h3><ol><li>Choisis tes plats, autant que tu veux.</li><li>Ta liste de courses se remplit toute seule.</li><li>Cuisine-les le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li></ol>
-  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-implnk" data-rg="org" data-v="grille">Ou faites votre planning midi et soir, jour par jour</button></div>${addCard()}`;
+  h += `<div class="card tf-empty"><h3>Prépare ta semaine en 4 étapes</h3><ol><li>Choisis tes plats.</li><li>Fais les courses avec la liste toute prête.</li><li>Cuisine le ${window.RG?.get?.().prep === 'sam' ? 'samedi' : 'dimanche'}.</li><li>Mange : tes portions sont prêtes.</li></ol>
+  <button class="p big" data-rp="pick">${svg(IC.plus)} Choisir mes plats</button><button class="tf-implnk" data-rg="org" data-v="grille">Ou fais ton planning midi et soir, jour par jour</button></div>${addCard()}`;
  } else {
   /* Une seule action principale selon l'étape : Acheter → Ma liste, Cuisiner → plan de cuisson */
   const reste = liste().items.filter(x => !x.ok).length, cur = etapeCur(pl);

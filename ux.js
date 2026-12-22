@@ -169,8 +169,7 @@ function accueil() {
   if (d) plat = `<button class="card tf-plat" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-plv">${window.DA ? window.DA.svg(d) : ''}</span><span class="grow"><small>${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}</small><b>${esc(d.nom)}</b><em>${x.kcal} kcal · ${x.p} g de protéines</em></span><i class="tf-plok">${svg(IC.chev || "<path d=\"m9 6 6 6-6 6\"/>", 16)}</i></button>`;
  } catch (e) {}
  const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
- const txt = `${pill}${w.n >= 4 ? '' : ' cette semaine'}`, jours = `<span class="tf-jw" aria-hidden="true">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</span>`;
- const sem = { txt, html: `<span class="tf-bil"><small>${pill}</small>${jours}</span>` };
+ const sem = { txt: `${pill}${w.n >= 4 ? '' : ' cette semaine'}` };
  return { now: carteNow + plat, sem };
 }
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
@@ -182,16 +181,15 @@ function openSheet(html) { back = document.activeElement; $('#uxs').innerHTML = 
 function closeSheet() { $('#uxm').classList.remove('on'); }
 const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
 function quick() {
- // Loi de Hick : peu de choix d'un coup. D'abord tes repas habituels (un toucher), puis 2 actions, le reste replié.
+ // D'abord tes repas habituels (un toucher), puis une liste simple, tout visible.
  window.MX?.iaEtat?.();
  const H = window.MX?.habituels?.() || { L: [] };
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
- const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
- const sport = has('muscu') || !buts() ? `<button class="big" data-ux="qsport">${svg(IC.muscu)} Démarrer ma séance</button>` : '', ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
- plus.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight'));
+ const sport = has('muscu') || !buts(), ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
+ const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, 'Démarrer ma séance', '', 'qsport') : '',
+  row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
- <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>${ia || sport ? `<div class="ux-main" style="margin-top:8px">${ia}${sport}</div>` : ''}
- <details class="ux-more tf-det"><summary>Plus : courses, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
+ ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list">${L.join('')}</div>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';

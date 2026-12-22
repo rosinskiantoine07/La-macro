@@ -74,7 +74,7 @@ async function fakeSupa(route) {
  console.log('1. Julie écrit un programme');
  await tab(J, 'muscu'); await J.click('[data-mu=mv][data-v=seance]').catch(() => {}); await J.waitForTimeout(200);
  check('lien « Mode coach » dans Muscu', !!await J.$('[data-co=open]'));
- await click(J, '[data-co=open]'); await J.waitForSelector('[data-co=newprog]');
+ await click(J, '.mu-more summary'); await click(J, '[data-co=open]'); await J.waitForSelector('[data-co=newprog]');
  check('accueil coach : pas encore d’élève', /Pas encore d’élève/.test(await co(J)));
  await click(J, '[data-co=newprog]');
  await J.fill('[data-cf=pnom]', 'Prise de masse 8 semaines'); await J.fill('[data-cf=jl]', 'Jour A · Push');
@@ -106,7 +106,7 @@ async function fakeSupa(route) {
 
  console.log('3. Lucas entre le code');
  await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(200);
- await click(L, '[data-co=joinopen]'); await L.fill('#cocode', 'zzzzz'); await click(L, '[data-co=peek]'); await L.waitForTimeout(200);
+ await click(L, '.mu-more summary'); await click(L, '[data-co=joinopen]'); await L.fill('#cocode', 'zzzzz'); await click(L, '[data-co=peek]'); await L.waitForTimeout(200);
  check('mauvais code refusé avec un message clair', /Code inconnu/.test(await L.textContent('body')));
  await L.fill('#cocode', code.slice(0, 4) + '-' + code.slice(4)); await click(L, '[data-co=peek]'); await L.waitForTimeout(300);
  check('aperçu : coach, programme et ce qu’il verra', /Julie/.test(await co(L)) && /Prise de masse/.test(await co(L)) && /restent privés/.test(await co(L)));
