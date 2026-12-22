@@ -158,6 +158,7 @@ function foyerProducts() {
 
 /* ---------- Passerelle pour macros.js et drive.js ---------- */
 let tab = LS.get('lm_tab') || 'jour';
+let premierAffichage = true;
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
@@ -264,6 +265,8 @@ function render() {
  pending = false;
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
+ /* Venu seulement pour les repas : l'app s'ouvre sur Repas, pas sur le compteur de calories */
+ if (premierAffichage && window.MX?.ready?.() && window.MX.me?.()) { premierAffichage = false; const p = S?.mxp?.[window.MX.me()]; if (tab === 'jour' && p && !p.targets && Array.isArray(p.but) && p.but.includes('cuis') && !p.but.includes('cal')) tab = 'repas'; }
  let v;
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'decouvrir' ? (window.RP ? RP.decPage() : '') : tab === 'profil' ? profilPage() : tab === 'courses' ? (navTabs().some(x => x[0] === 'courses') ? '' : '<button class="tf-back" data-lm="tab" data-t="repas">‹ Repas</button>') + (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();

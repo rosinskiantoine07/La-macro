@@ -439,9 +439,15 @@ function carte() {
   <div class="bar">${j ? `<button class="p" data-co="startj" data-id="${l.id}" data-k="${nx}">${j.avec ? `Séance avec ${esc(l.coach)}` : 'Commencer'}</button>` : ''}<button data-co="mon" data-id="${l.id}">Voir le programme</button></div></div>`; }).join('');
 }
 // Aujourd'hui : le dernier retour du coach pas encore vu
+function seanceCard() {
+ const auj = new Date().toDateString();
+ return M.map(l => { const J = l.prog?.jours || [], nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, J.length), j = J[nx];
+  if (l.pause || !j || (l.events || []).some(e => e.kind === 'seance' && new Date(e.created_at).toDateString() === auj)) return '';
+  return `<div class="card tf-today"><div class="grow"><small>Ta séance avec le programme de ${esc(l.coach)}</small><b>${esc(j.l)}</b><span>${(j.ex || []).length} exercice${(j.ex || []).length > 1 ? 's' : ''}</span></div><button class="p" data-co="startj" data-id="${l.id}" data-k="${nx}">${j.avec ? 'Noter' : 'Commencer'}</button></div>`; }).join('');
+}
 function jourCard() {
  const vu = LS.get('tf_coach_vu') || {};
- return M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
+ return seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
   return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
 }
 const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>`;

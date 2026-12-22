@@ -32,10 +32,12 @@ const sportDe = q => ({ eq: q.eq, n: q.n, niv: q.niv, pri: q.pri, split: q.split
 /* ---------- Questionnaire ---------- */
 let Q = null, back = null;
 const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h ou plus']];
-const etapes = () => ['but', 'obj', 'plat', ...(Q.but.includes('muscu') ? ['sport'] : []), 'plan'];
+/* seules les questions utiles aux réponses : repas seuls = pas de poids à donner, sport seul = pas de goûts */
+const etapes = () => { const a = v => Q.but.includes(v); return ['but', ...(a('cal') || a('muscu') || !Q.but.length ? ['obj'] : []), ...(a('cuis') || a('cal') || !Q.but.length ? ['plat'] : []), ...(a('muscu') ? ['sport'] : []), 'plan']; };
 function open() {
  const p = P(); back = document.activeElement;
- Q = { i: 0, but: Array.isArray(p.but) ? [...p.but, ...(p.but.includes('cal') ? [] : ['cal'])] : ['cuis', 'cal', 'muscu'], obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
+ const b = (Array.isArray(p.but) ? p.but : []).filter(v => v !== 'course'); if (b.length && p.targets && !b.includes('cal')) b.push('cal'); /* anciens profils : ils suivaient déjà leurs calories */
+ Q = { i: 0, but: b, obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
   nogo: [...(p.nogo || [])], non: [...(p.non || [])], temps: p.temps || 0, eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre', dur: p.sport?.dur || 'full' };
  draw();
@@ -50,7 +52,7 @@ const reglages = () => ({ ...toi(), goal: goalDe(Q.obj, Q.r), ...(Q.obj === 'pre
 function draw() {
  if (!Q) return; const E = etapes(), e = E[Math.min(Q.i, E.length - 1)];
  let t = '', h = '', btn = 'Continuer';
- if (e === 'but') { t = 'Tu viens pour quoi ?'; h = '<p class="qz-m">Plusieurs choix possibles.</p>' + BUTS.map(([v, l, s]) => opt('but', v, l, s, Q.but.includes(v))).join(''); }
+ if (e === 'but') { t = 'Tu viens pour quoi ?'; h = '<p class="qz-m">Plusieurs choix possibles.</p>' + BUTS.map(([v, l, s]) => opt('but', v, l, s, Q.but.includes(v))).join('') + (window.CO && !back?.closest?.('#app') ? '<button class="qz-lien" data-qz="coach">J’ai un code coach</button>' : ''); }
  else if (e === 'obj') { t = 'Ton objectif'; h = OBJ.map(([v, l]) => opt('obj', v, l, '', Q.obj === v)).join('')
   + (Q.obj === 'perdre' || Q.obj === 'prendre' ? chips('r', [['doux', 'Doux'], ['normal', 'Normal']], v => Q.r === v, 'Rythme') : '')
   + chips('sex', [['h', 'Homme'], ['f', 'Femme']], v => Q.sex === v, 'Toi')
@@ -90,12 +92,13 @@ function finir() {
  else save({ ...extra, goal: goalDe(Q.obj, Q.r), ...(u || {}) });
  if (muscu && !window.MU?.actuel?.()) { const pr = programme(Q.obj, sportDe(Q)); if (pr) MU.installer(pr, Q.dur); }
  else if (muscu) window.MU?.duree?.(Q.dur); /* le programme gardé suit aussi le temps choisi */
- marque(); fermer(); window.MM?.go?.('jour');
+ marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') ? 'repas' : 'jour');
 }
 function clic(k, v) {
  const bas = (L, x) => L.includes(x) ? L.filter(y => y !== x) : [...L, x];
  if (k === 'prec') Q.i--;
  else if (k === 'passer') { marque(); return fermer(); }
+ else if (k === 'coach') { marque(); fermer(); return window.CO?.join(); }
  else if (k === 'suiv') { const E = etapes(), e = E[Q.i];
   if (e === 'but' && !Q.but.length) return window.MM?.toast?.('Choisis au moins une réponse');
   if (e === 'obj' && Q.but.includes('cal') && !toi()) return window.MM?.toast?.('Indique Homme ou Femme, ton âge (16 ans et plus), ta taille et ton poids');

@@ -2219,11 +2219,12 @@ function slotSheet() {
  const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
  const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
  const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
+ const suite = L => q || GS.e || GS.all || L.length <= 10 ? bloc('De l’app', L, row) : bloc('Suggestions', L.slice(0, 10), row) + `<button class="big" data-rg="gsall">Voir tous les plats (${L.length})</button>`;
  let res;
  if (f === 'livre') res = bloc('', tri(avec(mesPlats())), row) || vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
  else if (f === 'app') res = bloc('', tri(avec(PLATS.map(echange))), row) || vide('Aucun plat trouvé.');
  else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
- else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + bloc('De l’app', tri(all.filter(x => !enNos(x.d))), row) || vide('Aucun plat trouvé.'); }
+ else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span><button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span>Aussi ${J7[i + 1].toLowerCase()} midi<small>Cuisiné une fois, mangé 2 jours de suite</small></span></label>` : ''}
@@ -2277,8 +2278,9 @@ function remplir() {
  let S1 = mix(pool.filter(leg)), M1 = mix(pool.filter(d => !leg(d))); if (!S1.length) S1 = mix(pool); if (!M1.length) M1 = mix(pool);
  const used = new Set(Object.values(g)), next = (L, j = 0) => { const x = L.find(d => !used.has(d.id)) || L[j % L.length]; used.add(x.id); return x.id; };
  let n = 0;
- for (let i = 0; i < 7; i++) { if (!g['l' + i]) { const id = next(M1, i); g['l' + i] = id; n++; if (i < 6 && !g['l' + (i + 1)]) { g['l' + (i + 1)] = id; n++; i++; } } }
- for (let i = 0; i < 7; i++) if (!g['d' + i]) { g['d' + i] = next(S1, i); n++; }
+ const debut = pl.wk === curWeek() ? (new Date().getDay() + 6) % 7 : 0; /* les jours passés restent vides : rien à acheter pour eux */
+ for (let i = debut; i < 7; i++) { if (!g['l' + i]) { const id = next(M1, i); g['l' + i] = id; n++; if (i < 6 && !g['l' + (i + 1)]) { g['l' + (i + 1)] = id; n++; i++; } } }
+ for (let i = debut; i < 7; i++) if (!g['d' + i]) { g['d' + i] = next(S1, i); n++; }
  if (!n) return MM()?.toast?.('La semaine est déjà complète');
  setG(g, `${n} repas ajoutés${nos ? ' avec vos recettes' : ''} : touche un repas pour le changer`, pl.g);
 }
@@ -2290,6 +2292,7 @@ document.addEventListener('click', e => {
  else if (a === 'two') { if (GS) GS.two = b.checked; }
  else if (a === 'set' && GS) slotSet(b.dataset.id);
  else if (a === 'setpub' && GS) slotPub(b.dataset.id);
+ else if (a === 'gsall' && GS) { GS.all = true; slotDraw(); }
  else if (a === 'gsf' && GS) { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; GS.f = v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gsf][data-v=${v}]`)?.focus(); if (v === 'comm' && !GS.L) slotLoad(); }
  else if (a === 'clr' && GS) { const pl = plan(), g = { ...pl.g }, k = GS.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && GS.two && i < 6 && g['l' + (i + 1)] === id) delete g['l' + (i + 1)]; GS = null; closePick(); setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rec') { const id = b.dataset.id; GS = null; closePick(); openRec(id, 'view'); }

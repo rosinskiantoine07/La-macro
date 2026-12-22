@@ -98,9 +98,9 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(300);
   await p.click('#app [data-rg=fill]'); await p.waitForTimeout(600);
   const g = G(), ids = Object.values(g);
-  check('« Compléter au hasard » remplit les 14 repas', Object.keys(g).length === 14, JSON.stringify(g));
+  check('« Compléter au hasard » remplit à partir d’aujourd’hui (mardi : 12 repas)', Object.keys(g).length === 12 && !g.l0 && !g.d0, JSON.stringify(g));
   check('… avec nos recettes', ids.every(id => NOS.includes(id)), ids.join(','));
-  check('le midi tient 2 jours (lundi = mardi)', g.l0 === g.l1);
+  check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
   check('fiche recette : « Dans nos recettes »', /Dans nos recettes/.test(await p.textContent('#rpm [data-rg=nostog]')));
