@@ -13,7 +13,7 @@
  };
  const ALL = [
   { t: 'jour', sel: 'nav [data-t=jour]', h: 'Aujourd’hui', p: 'Ta <b>semaine</b> en haut : une flamme par jour réussi. En dessous, ton objectif du jour et ce que tu as mangé.' },
-  { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Ton <b>planning</b> de la semaine et les recettes. La recherche accepte les fautes, et sur une recette tu peux <b>échanger un ingrédient</b>.' },
+  { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Ton <b>planning</b> de la semaine et les recettes. Sur une recette, tu peux <b>échanger un ingrédient</b>.' },
   { t: 'repas', sel: '.tf-cart, nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon, avec un budget estimé.' },
   { t: 'jour', sel: 'nav [data-t=decouvrir]', h: 'Découvrir', p: 'Les recettes et les séances des <b>autres Toquis</b>.' },
   { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Ton <b>programme</b> et tes séances. Note tes charges, l’app les augmente quand tu progresses.', si: 'muscu' },

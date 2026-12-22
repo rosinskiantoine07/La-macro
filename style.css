@@ -2352,3 +2352,6 @@ html[data-am=nuit]:not(.th-light) body::before{background:radial-gradient(50% 28
 @keyframes tffete{0%{opacity:0;transform:translateY(40px) scale(.9)}9%{opacity:1;transform:none}92%{opacity:1;transform:none}100%{opacity:0;transform:translateY(20px)}}
 @media (prefers-reduced-motion:reduce){.tf-fete{animation:none}}html.no-motion .tf-fete{animation:none}
 body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+
+/* Remise « à l’année » : toujours lisible, même dans le choix sélectionné */
+.seg button .tf-badge,.seg button.on .tf-badge{color:var(--onp);background:var(--pri)}
