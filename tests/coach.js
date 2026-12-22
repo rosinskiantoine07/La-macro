@@ -180,6 +180,9 @@ async function fakeSupa(route) {
  await J.fill('[data-cm=n][data-k="0"]', 'Skyr et avoine'); await J.fill('[data-cm=k][data-k="0"]', '420'); await J.fill('[data-cm=p][data-k="0"]', '32');
  const plat = await J.evaluate(() => RP.plats()[0]); await J.fill('[data-cm=n][data-k="1"]', plat.nom); await J.fill('[data-cf=nmot]', 'Garde la collation');
  check('plat de l’app : calories remplies seules', await J.$eval('[data-cm=k][data-k="1"]', i => +i.value) === plat.k);
+ await J.fill('[data-cm=q][data-k="1"]', String(plat.g * 2));
+ check('grammes doublés : calories doublées', Math.abs(await J.$eval('[data-cm=k][data-k="1"]', i => +i.value) - 2 * plat.k) <= 1);
+ await J.fill('[data-cm=q][data-k="0"]', '300 g de skyr');
  await shot(J, '09b-assiette-coach'); await click(J, '[data-co=savenutri]'); await J.waitForTimeout(200);
  check('objectifs repas fixés', DB.liens[0].nutri.kcal === 2900 && DB.liens[0].nutri.p === 160);
 
@@ -196,6 +199,16 @@ async function fakeSupa(route) {
  check('élève : ses repas et le mot du coach', /Skyr et avoine/.test(await co(L)) && /Garde la collation/.test(await co(L)));
  await click(L, '[data-co=coche][data-m=b]'); check('repas coché : noté dans le journal', await L.evaluate(() => MX.has(`coach:${CO.M[0].id}:b`)));
  await click(L, '[data-co=coche][data-m=b]'); check('décoché : retiré du journal', !await L.evaluate(() => MX.has(`coach:${CO.M[0].id}:b`)));
+ check('élève : la quantité est affichée', /300 g de skyr/.test(await co(L)));
+ check('suivi des repas non partagé : pas d’option', !await L.$('[data-co=tg][data-k^="coches:"]'));
+ await click(L, '[data-co=back]'); await L.evaluate(() => CO.M[0].id); await L.evaluate(() => document.querySelector('.co-as').click()); await L.waitForTimeout(300);
+ const lienId = DB.liens[0].id; DB.liens[0].repas_ok = true; await L.evaluate(() => { CO.M[0].repas_ok = true; }); await click(L, '[data-co=coche][data-m=b]');
+ check('sans accord : rien envoyé au coach', !DB.events.some(e => e.kind === 'repas' && e.data.prevus));
+ await click(L, '[data-co=tg][data-k^="coches:"]');
+ check('avec accord : repas cochés envoyés', DB.events.some(e => e.kind === 'repas' && e.data.coches === 1 && e.data.prevus === 2));
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(400); await click(J, '[data-co=eleve]'); await click(J, '[data-co=ft][data-v=repas]');
+ check('coach : « 1 sur 2 » repas suivis', /Repas suivis/.test(await co(J)) && /1 sur 2/.test(await co(J))); await shot(J, '10c-suivis');
+ await click(J, '[data-co=back]'); await shot(J, '10d-accueil'); await click(J, '[data-co=back]');
  await click(L, '[data-co=courses]'); await L.waitForTimeout(500);
  check('« Ajouter à mes courses » : le plat est dans la semaine', await L.evaluate(() => Object.values(MM.S.mxmp || {}).some(w => (w.d || []).length)));
  console.log('7. Coacher en salle');
