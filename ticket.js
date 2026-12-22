@@ -88,7 +88,7 @@ function dessiner() {
  const s = $('#tkm .sheet'); if (!s || !TK) return; const y = s.scrollTop;
  if (TK.step === 'photo' || TK.step === 'lecture') {
   const n = aAcheter().length;
-  s.innerHTML = haut('Vérifier avec le ticket') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo le bon de commande de ton drive, ou fais une capture d’écran de la commande. L’app coche ce que tu as reçu parmi tes ${n} article${n > 1 ? 's' : ''} et te dit ce qui manque.</p>
+  s.innerHTML = haut('Vérifier avec le ticket') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo ton ticket de caisse ou le bon de commande de ton drive, ou fais une capture d’écran de la commande. L’app coche ce que tu as reçu parmi tes ${n} article${n > 1 ? 's' : ''} et te dit ce qui manque.</p>
   <ol class="tf-tkhow"><li>Photo bien à plat, tout le texte visible</li><li>Plusieurs photos si le ticket est long</li><li>Tu vérifies avant que rien ne soit coché</li></ol>
   ${TK.step === 'lecture' ? `<div class="tf-tkread" role="status">${esc(TK.msg || 'Lecture…')}</div>`
    : `<label class="p big tf-tkfile">${svg(IC.cam)} Prendre ou choisir les photos<input type="file" id="tkimg" accept="image/*" multiple></label>
@@ -148,7 +148,7 @@ const bouton = () => `<button class="tf-crsb tf-tkb" data-tk="open">${svg(IC.tk,
 document.addEventListener('click', e => {
  if (e.target.id === 'tkm') return fermer();
  const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
- if (a === 'open') ouvrir();
+ if (a === 'open') { if (window.AB && !AB.gate('drive')) return; ouvrir(); } /* lecture du ticket ou du drive : Forme+, comme annoncé sur l'écran d'abonnement */
  else if (!TK) return;
  else if (a === 'close') fermer();
  else if (a === 't') { const x = TK.res[+b.dataset.i]; x.on = !x.on; dessiner(); $(`#tkm [data-tk=t][data-i="${b.dataset.i}"]`)?.focus(); window.FB?.go?.('set'); }

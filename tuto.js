@@ -14,11 +14,11 @@
  const ALL = [
   { t: 'jour', sel: 'nav [data-t=jour]', h: 'Aujourd’hui', p: 'Ta <b>semaine</b> en haut : une flamme par jour réussi. En dessous, ton objectif du jour et ce que tu as mangé.' },
   { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Ton <b>planning</b> de la semaine et les recettes. Sur une recette, tu peux <b>échanger un ingrédient</b>.' },
-  { t: 'repas', sel: '.tf-cart, nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon, avec un budget estimé.' },
+  { t: 'repas', sel: '.tf-cart, nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, par rayon. Après les courses, <b>photographie ton ticket</b> ou ta commande drive : elle se coche (Forme+).' },
   { t: 'jour', sel: 'nav [data-t=decouvrir]', h: 'Découvrir', p: 'Les recettes et les séances des <b>autres Toquis</b>.' },
   { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Ton <b>programme</b> et tes séances. Note tes charges, l’app les augmente quand tu progresses.', si: 'muscu' },
   { t: 'jour', sel: '.lm-who', h: 'Ton profil', p: 'Ton objectif, ton programme et les <b>goûts</b> de chacun. Tout se change ici.' },
-  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment. Il ajoute aussi un repas, un article ou une séance.', btn: 'Terminer' }
+  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment. Il ajoute aussi un repas, un article, une séance, ou lit <b>ton ticket et ton drive</b>.', btn: 'Terminer' }
  ];
  let STEPS = ALL;
  const preparer = () => { STEPS = ALL.filter(s => !s.si || !window.UX?.has || window.UX.has(s.si)); };
