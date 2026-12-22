@@ -191,7 +191,6 @@ function stravaScreen() {
  const r = STRAVA_RET, ok = r.t && /^p[a-z0-9]+$/i.test(r.p || '');
  if (ok && !stDone) { stDone = true; store.setMany({ [`mxst.${r.p}`]: { t: r.t, n: r.n, at: new Date().toISOString(), bad: false } }); }
  const why = { refus: 'Tu as refusé l’accès sur Strava.', scope: 'Coche « Voir les données de tes activités » sur la page Strava.', limite: 'L’appli Strava du foyer n’accepte qu’un compte : augmente sa limite dans les réglages API de Strava.', echange: 'Strava n’a pas validé la connexion : vérifie la clé secrète et l’identifiant dans Cloudflare.' }[r.err] || 'Connexion interrompue, réessaie.';
- if (render.last !== tab) { const a = $('#app'); a.classList.remove('tf-in'); void a.offsetWidth; a.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => a.classList.remove('tf-in'), 700); render.last = tab; }
  document.querySelector('nav')?.remove();
  $('#app').innerHTML = `<div class="card lm-pin"><div class="lm-logo" style="color:${ok ? 'var(--pri)' : '#B4372C'}">${svg(ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M6 6l12 12M18 6 6 18"/>', 48)}</div>
  <h2 class="lm-t">${ok ? 'Strava connecté' : 'Strava non connecté'}</h2>
@@ -246,6 +245,15 @@ function deuxCol(v) {
  [...t.children].forEach(c => (c.matches('.tf-cal,.mx-type,.ban') ? top : c.matches('.mx-hero,.mx-jn') ? L : R).push(c.outerHTML));
  return R.length && L.length ? `${top.join('')}<div class="tf-j2"><div>${L.join('')}</div><div>${R.join('')}</div></div>` : v;
 }
+/* Pastille de l'onglet actif : elle glisse depuis l'onglet précédent */
+function pastille() {
+ const barre = document.querySelector('nav .tf-tabs'), on = barre?.querySelector('button.on'); if (!on) return;
+ const p = document.createElement('i'); p.className = 'tf-pil'; p.setAttribute('aria-hidden', 'true');
+ p.style.cssText = `left:${on.offsetLeft}px;width:${on.offsetWidth}px`; barre.prepend(p);
+ const de = pastille.x; pastille.x = on.offsetLeft;
+ if (de == null || de === pastille.x || matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion')) return;
+ p.animate([{ transform: `translateX(${de - pastille.x}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+}
 function render() {
  if (!S) return;
  if (SANTE) return santeScreen();
@@ -276,11 +284,14 @@ function render() {
  const me0 = window.MX?.ready?.() ? window.MX?.me?.() : '', needOk = me0 && !S?.mxp?.[me0]?.ok;
  if (needOk) { tab = tab === 'reglages' ? 'jour' : tab; v = consentHTML(); }
  const who = window.MX?.who?.();
+ /* Changement d'onglet : les cartes arrivent en cascade, l'anneau et les barres se remplissent */
+ if (render.last !== tab) { const c = $('#app'); c.classList.remove('tf-in'); void c.offsetWidth; c.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => c.classList.remove('tf-in'), 1500); render.last = tab; }
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && window.RP?.liste ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !navTabs().some(x => x[0] === 'courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
+ pastille();
  if (tab === 'decouvrir') window.RP?.decMount?.(); else if (tab === 'profil') {} else if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.QZ?.maybe?.();
  window.TU?.maybe?.(tab);

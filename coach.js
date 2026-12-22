@@ -100,6 +100,7 @@ async function draw() {
  const cur = NAV.at(-1); if (!cur) return; const { scr, o } = cur;
  clearInterval(POLL); POLL = null;
  try { await (SCR[scr] || SCR.home)(o); } catch (e) { shell(head('Coach') + oops(e)); }
+ if (cur !== draw.vu) { draw.vu = cur; const ov = $('#co'); if (ov) ov.scrollTop = 0; }
  setTimeout(() => $('#co .co-p input:not([type=hidden]), #co .co-p button')?.focus?.({ preventScroll: true }), 30);
 }
 
@@ -115,28 +116,29 @@ function heroLive(L) {
   <div class="co-hset">${serie ? `<div><small>${esc(d.ex)}</small><b>${d.kg ? kg(d.kg) + ' kg × ' : ''}${esc(d.r)}</b></div>` : ''}${duree(l.id) ? `<div><small>Durée</small><b>${duree(l.id)} min</b></div>` : ''}</div><button data-co="eleve" data-id="${l.id}">Suivre la séance</button></div>`;
 }
 SCR.home = async () => {
- shell(head('Mode coach') + busy());
- const [t, of] = await Promise.all([loadT(true), api('offre').catch(() => null)]); const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
+ if (!T) shell(head('Mode coach') + busy());
+ let panne = null;
+ const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null)]);
+ const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
  // limites de la formule : affichées seulement quand le serveur les applique
  const quota = !of?.applique ? '' : !of.max ? '<div class="co-todo"><b>Ton offre coach est arrêtée</b><span>Tu ne peux plus modifier. Tes élèves gardent leur programme 30 jours après la fin.</span></div>'
   : of.max < 1000 ? `<p class="mut">${of.eleves} élève${of.eleves > 1 ? 's' : ''} sur ${of.max} dans ta formule</p>` : '';
- const bil = L.map(bilan);
- const aide = `<details class="card co-can"${L.length ? '' : ' open'}><summary><b>Ce que tu fais avec le mode coach</b></summary>
-  <ol class="co-steps"><li><b>Crée ton programme</b><small>Exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max.</small></li><li><b>Envoie son code à ton élève</b><small>Il le tape dans « J’ai un code coach ». Le programme arrive dans son app, protégé.</small></li><li><b>Suis-le au quotidien</b><small>Séances en direct, ressenti, douleurs, bilan de la semaine.</small></li></ol>
-  <ul class="tf-adv">${['Ses calories, ses protéines et ses repas réglés par toi', 'Ton retour sur chaque séance', 'Coacher en salle : tu notes sa séance', 'Tes élèves ne paient rien'].map(t => `<li>${svg(IC.ok, 18)}<span>${t}</span></li>`).join('')}</ul></details>`;
- shell(`${head('Mode coach', 'Tes élèves, tes programmes', 'Offre coach')}
+ const bil = L.map(bilan), nb = bil.reduce((a, b) => a + b.n, 0), pl = (n, m) => `<div><b>${n}</b><small>${m}${n > 1 ? 's' : ''}</small></div>`;
+ shell(`${head('Mode coach', coachNom() ? `Bonjour ${coachNom()}` : 'Tes élèves, tes programmes', 'Offre coach')}
+ ${panne ? oops(panne) : ''}
  ${quota}
+ <div class="card co-stats">${pl(L.length, 'élève')}${pl(t.progs.length, 'programme')}<div><b>${nb}</b><small>séance${nb > 1 ? 's' : ''} sur 7 jours</small></div></div>
+ <div class="co-acts"><button class="p" data-co="addeleve">${svg(IC.plus, 20)}<span>Ajouter un élève</span></button><button data-co="newprog">${svg(IC.plus, 20)}<span>Nouveau programme</span></button></div>
  ${heroLive(L)}
- ${L.length ? '' : aide}
- <div class="co-sec"><h3>Cette semaine</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / Math.max(1, b.prev)))}%"></i></span></span><span class="co-n${b.n < b.prev ? ' co-warn' : ''}">${b.n} / ${b.prev}</span></button>`).join('')}</div>
-  ${bil.some(b => b.todo) ? `<div class="co-todo"><b>À faire en priorité</b><span>${bil.filter(b => b.todo).map(b => esc(b.todo)).join(' · ')}</span></div>` : ''}` : '<p class="mut">Pas encore d’élève. Crée un programme puis envoie son code.</p>'}
+ <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>
+  ${bil.some(b => b.todo) ? `<div class="co-todo"><b>À faire en priorité</b><span>${bil.filter(b => b.todo).map(b => esc(b.todo)).join(' · ')}</span></div>` : ''}` : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">Ton élève tape le code de son programme dans « J’ai un code coach ». Il apparaît ici avec ses séances.</p></div>`}
   ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
- <div class="co-sec"><h3>Mes programmes</h3>${t.progs.map(p => `<button class="card co-el" data-co="prog" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''} · ${L.filter(l => l.prog === p.id).length} élève${L.filter(l => l.prog === p.id).length > 1 ? 's' : ''} · protégé par code</small></button>`).join('')}
-  <button class="p big" data-co="newprog">${svg(IC.plus, 18)} Nouveau programme</button></div>
- ${L.length ? aide : ''}
+ <div class="co-sec"><h3>Mes programmes</h3>${t.progs.map(p => `<button class="card co-el" data-co="prog" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''} · ${L.filter(l => l.prog === p.id).length} élève${L.filter(l => l.prog === p.id).length > 1 ? 's' : ''} · protégé par code</small></button>`).join('') || '<p class="mut">Aucun programme. Crée le premier avec « Nouveau programme ».</p>'}</div>
  <div class="co-sec"><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les vraies notifications sur l’écran verrouillé viendront avec la version App Store.</p></div>`);
 };
+/* Ajouter un élève : il faut un programme, dont on lui donne le code */
+SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
 
 /* Bilan d'un élève sur 7 jours : séances faites / prévues, progrès, stagnation, douleur, décrochage */
 function bilan(l) {
@@ -414,6 +416,7 @@ document.addEventListener('click', async ev => {
  if (a === 'back') { if (cur?.scr === 'run' && R) return toast('Termine ou arrête la séance d’abord'); if (cur?.scr === 'prog' && ST.dirty && !confirm('Quitter sans enregistrer le programme ?')) return; if (cur?.scr === 'prog') ST.p = null; if (cur?.scr === 'join') ST.jn = null; return back(); }
  if (a === 'retry') return draw();
  if (a === 'home') { NAV = [{ scr: 'home', o: {} }]; ST.sh = null; return draw(); }
+ if (a === 'addeleve') { const P = T?.progs || []; if (!P.length) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 ? go('share', { id: P[0].id }) : go('choisir'); }
  if (a === 'newprog') { ST.p = null; return go('prog', {}); }
  if (a === 'prog') { ST.p = null; return go('prog', { id: b.dataset.id }); }
  if (a === 'jour') { ST.j = +b.dataset.k; return draw(); }

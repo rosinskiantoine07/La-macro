@@ -2136,3 +2136,16 @@ body.tf-scr header .lm-hr{display:none}
 /* Accès rapide coach (abonnés coach) */
 .tf-coachq{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--pri);color:#fff;font:700 14px var(--fu);flex:none}
 @media(max-width:400px){header:has(.tf-coachq) h1{font-size:25px}header:has(.tf-coachq) .lm-hr{gap:6px}.tf-coachq{padding:0 11px;font-size:13px}}
+/* Pastille d'onglet qui glisse (app.js, pastille) */
+nav .tf-tabs{position:relative}
+nav .tf-tabs button{position:relative;z-index:1}
+nav .tf-tabs button.on,html.th-dark nav .tf-tabs button.on,html:not(.th-light) nav .tf-tabs button.on{background:transparent;box-shadow:none}
+.tf-pil{position:absolute;top:5px;bottom:5px;border-radius:999px;background:rgba(255,255,255,.75);box-shadow:0 2px 8px rgba(23,40,31,.10);pointer-events:none}
+html.th-dark .tf-pil{background:rgba(255,255,255,.12);box-shadow:none}
+@media (prefers-color-scheme:dark){html:not(.th-light) .tf-pil{background:rgba(255,255,255,.12);box-shadow:none}}
+html.no-motion .tf-in>*,html.no-motion .tf-in .mx-ring .v,html.no-motion .tf-in .mx-bar i,html.no-motion body::before{animation:none!important}
+/* Accueil coach : chiffres et actions */
+.co-stats{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}.co-stats b{display:block;font:800 28px/1.1 var(--fu)}.co-stats small{color:var(--mut);font-size:12px}
+.co-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.co-acts button{min-height:88px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;text-align:center;padding:10px}
+.co-acts button:not(.p){background:var(--glass);border:1px solid var(--glass-bd);color:var(--txt)}
+.co-vide p{margin:6px 0 0}
