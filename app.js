@@ -506,6 +506,14 @@ async function tfInvite() {
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
 const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
 function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
+/* Quitter sans supprimer son compte. Seul dans le foyer, on ne part pas : cela effacerait tout (c'est « Supprimer mon compte »). */
+let quitArm = 0;
+async function tfLeave() {
+ const f = (await trpc('tf_my_foyers'))?.find(x => x.foyer_id === FOYER);
+ if (f && f.membres < 2) return toast('Tu es le seul compte de ce foyer : tu peux te déconnecter, ou supprimer ton compte pour tout effacer');
+ if (Date.now() - quitArm > 6000) { quitArm = Date.now(); return toast('Appuie encore pour quitter. Ton profil reste dans le foyer : supprime-le d’abord pour l’effacer'); }
+ await trpc('tf_leave', { p_foyer: FOYER }); await forget(); LS.del('tf_foyer'); location.reload();
+}
 async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
@@ -545,6 +553,7 @@ document.addEventListener('click', e => {
  else if (a === 'ptinst') partageScreen(LS.get('tf_partage') || '', 'inst');
  else if (a === 'ptlogin') loginScreen(LS.get('tf_partage') ? 'Connecte-toi : ce qu’on t’a partagé s’ouvrira juste après.' : '');
  else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); afterLogin(); } }
+ else if (a === 'tfleave') tfLeave().catch(e => toast('Impossible de quitter le foyer : ' + e.message));
  else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
