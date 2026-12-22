@@ -2181,3 +2181,7 @@ html.no-motion .tf-in>*,html.no-motion .tf-in .mx-ring .v,html.no-motion .tf-in 
 .co-b small{display:block;opacity:.65}.co-b small button{background:none;border:0;padding:6px 4px;color:var(--pri);font-weight:600;font-size:inherit}
 .co-ov .co-ph{display:flex;align-items:center;justify-content:center;cursor:pointer;margin-top:8px;min-height:48px;border-radius:14px;background:rgba(31,92,71,.1);color:var(--pri);font-weight:600}
 .co-ov textarea[data-cf=msg]{width:100%}
+/* Séance du jour : garde son fond vert (le verre des cartes la rendait blanc sur blanc) */
+.card.tf-today{background:linear-gradient(135deg,var(--pri),#2c7a5a);color:var(--onp)}
+@media (prefers-color-scheme:dark){html:not(.th-light) .card.tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC}}
+html.th-dark .card.tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC}
