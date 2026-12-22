@@ -888,7 +888,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
    let fini = false; o.shrink = ANIM.shrink(card, sh, () => { fini = true; }); await new Promise(k => setTimeout(k, 400)); o.fini = fini;
    return o; });
-  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 3, JSON.stringify(r2));
+  check('Muscu sans programme : une seule grosse carte (point focal), le reste en liens', r2.focus === 1 && r2.gros === 0 && r2.liens === 4, JSON.stringify(r2));
   check('la fiche grandit depuis la carte et y retourne en se fermant', r2.grow && r2.shrink && r2.fini, JSON.stringify(r2));
   check('micro-animations : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }

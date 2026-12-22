@@ -2291,7 +2291,7 @@ html.native .tf-oauth, html.native .tf-ou { display: none; }
 .tf-g2:has(input:checked){border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent)}
 /* petit badge « Sans gluten » sur les cartes et la fiche */
 .tf-sgb{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:700;background:color-mix(in srgb,var(--warn,#B4532A) 14%,transparent);color:var(--warn,#B4532A)}
-/* v286 : iPad (portrait dès 740 px, paysage dès 1080 px) : même largeur partout, grilles, fiches centrées */
+/* v288 : iPad (portrait dès 740 px, paysage dès 1080 px) : même largeur partout, grilles, fiches centrées */
 @media (min-width:740px){
  #app,body:has(.tf-j2) #app{max-width:1060px}
  body.tf-scr header{border-bottom:0;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
@@ -2307,7 +2307,7 @@ html.native .tf-oauth, html.native .tf-ou { display: none; }
  #rpm.tf-pg .tf-grid,#rpm.tf-pg .tf-duo{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 }
 @media (min-width:1080px){.tf-plan:has(>.tf-gday){grid-template-columns:repeat(3,1fr)}}
-/* v286 : Muscu simplifiée (liste courte, tuiles, « Plus ») */
+/* v288 : Muscu simplifiée (liste courte, tuiles, « Plus ») */
 .mu-lite .mu-sets,.mu-lite .mu-rb,.mu-lite .mu-link{display:none}.mu-lite .mu-rx{padding:9px 0}.mu-lite .mu-rx .row{align-items:center!important}
 .mu-r .mu-go{margin:2px 0 8px}
 .mu-sais{display:block;width:100%;min-height:44px;background:none!important;border:0!important;box-shadow:none!important;font-weight:600;font-size:var(--t-s);color:var(--pri)}
@@ -2322,3 +2322,9 @@ details.mu-plus{margin:0 0 12px;padding:2px 16px;background:var(--glass);border:
 .mu-tiles .tf-pt:last-child{grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
 .mu-pages .mu-tags i{font-style:normal;font-weight:600;font-size:var(--t-s);color:var(--mut)}
 @media (min-width:740px){#rpm.tf-pg .tf-feed>.tf-feat{align-self:stretch}}
+
+/* App iPhone sans achats ouverts : pas d’entrée vers l’abonnement */
+html.tf-noabo [data-ab="open"] { display: none !important; }
+.tf-kp{border-color:var(--bd)}.tf-kp b,.tf-kp+*{color:var(--txt)}.tf-kp span{color:var(--mut)}
+.tf-ex{border-color:var(--bd)}.tf-ex b{color:var(--pri)}
+.mu-reg .mu-chg summary{font-size:var(--t-s)}
