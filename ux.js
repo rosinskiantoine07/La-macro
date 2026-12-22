@@ -279,7 +279,7 @@ function drawCook() {
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
  <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
- ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}</div>
+ ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
  <div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
@@ -386,6 +386,12 @@ document.addEventListener('click', e => {
  }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
+/* Mode cuisine : un toucher sur la moitié droite passe à l'étape suivante, à gauche à la précédente (comme une story). Les boutons et les minuteurs gardent leur rôle ;
+   le toucher ne termine jamais le plat. */
+document.addEventListener('click', e => {
+ if (!CK || e.target.closest('button, a, input, select, label, .ux-tb, .mug-b, .ux-kh') || !e.target.closest('#uxk.on') || String(window.getSelection?.() || '')) return;
+ const k = Math.max(0, Math.min(CK.s.length - 1, CK.k + (e.clientX > innerWidth / 2 ? 1 : -1))); if (k !== CK.k) { CK.k = k; drawCook(); }
+});
 
 document.addEventListener('change', e => { if (e.target.id === 'mxia' && e.target.files?.length && document.querySelector('#uxt')) closeSheet(); }, true);
 /* Sous le bouton principal d'Aujourd'hui : boisson proposée (petit appétit, but « prendre », après 15 h, ≥ 300 kcal à manger) */

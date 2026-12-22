@@ -92,7 +92,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('6 plats dans nos recettes', Object.values(DOC.data.mxnr || {}).filter(v => v === 1).length === 6, JSON.stringify(DOC.data.mxnr));
   await p.$eval('#rpm .sheet', e => e.scrollTop = 0); await shot(p, '3-nos-recettes');
   await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(300);
-  check('bouton « Nos recettes (6) »', /Nos recettes \(6\)/.test(await p.textContent('#app [data-rg=nos]')));
+  check('bouton « Mon livre (6) »', /Mon livre \(6\)/.test(await p.textContent('#app [data-rg=nos]')));
   await p.click('#app [data-rg=slot][data-k=l2]'); await p.waitForTimeout(400);
   const nos = await p.$$eval('#rpm .tf-gres ul:first-of-type [data-rg=set]', L => L.map(e => e.dataset.id));
   check('en premier dans un repas : nos recettes', nos.length === 6 && nos.includes('rizhache'), nos.join(','));
@@ -104,9 +104,9 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
-  check('fiche recette : « Dans nos recettes »', /Dans nos recettes/.test(await p.textContent('#rpm [data-rg=nostog]')));
+  check('fiche recette : « Dans mon livre »', /Dans mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
   await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300);
-  check('cœur retiré depuis la fiche', /Ajouter à nos recettes/.test(await p.textContent('#rpm [data-rg=nostog]')));
+  check('cœur retiré depuis la fiche', /Ajouter à mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
   await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(600);
   await p.evaluate(() => MM.go('courses')); await p.waitForTimeout(700); await shot(p, '5-liste-courses');
   check('liste de courses remplie depuis le planning', await p.evaluate(() => RP.liste().items.length) > 8);

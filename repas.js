@@ -745,7 +745,7 @@ function vDefaut(d, who) {
  for (const o of [d.v0, ...d.vopts.filter(x => x !== d.v0)]) { const v = variante(d, o); if (v && !refus(v, who).length) return v; }
  return d;
 }
-const FILTRES = [['tout', 'Tous'], ['plaisir', 'Plaisir'], ['nos', 'Nos recettes'], ['maison', 'Classiques maison'], ['enfants', 'Les enfants aiment'], ['revisite', 'Revisites légères'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['sg', 'Sans gluten'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
+const FILTRES = [['tout', 'Tous'], ['plaisir', 'Plaisir'], ['nos', 'Mon livre'], ['maison', 'Classiques maison'], ['enfants', 'Les enfants aiment'], ['revisite', 'Revisites légères'], ['tendance', 'Tendance'], ['vchoix', 'Viande au choix'], ['mine', 'Mes plats'], ['rapide', 'Rapides'], ['cinq', '5 ingrédients max'], ['prot', 'Protéinés'], ['soir', 'Soirs légers'], ['leger', 'Légers'], ['vege', 'Végétariens'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['sg', 'Sans gluten'], ['viande', 'Viande'], ['poisson', 'Poisson'], ['sanspates', 'Sans pâtes']];
 
 /* Semaine préparée : du lundi au vendredi. Le week-end, on prépare la semaine suivante. */
 function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -1334,7 +1334,7 @@ function sheet() {
    <div class="chips" style="flex-wrap:wrap">${FILTRES.filter(x => !BAS.includes(x[0])).map(chip).join('')}</div>
    <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div></details>`; })()}${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
   <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = dispo(d).m.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
-   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
+   <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
@@ -1379,7 +1379,7 @@ function recette() {
  const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
-  <button class="tf-nosb${enNos(d) ? ' on' : ''}" data-rg="nostog" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}">${svg(IC.heart, 18)} ${enNos(d) ? 'Dans nos recettes' : 'Ajouter à nos recettes'}</button>
+  ${d.mine ? '' : `<button class="tf-nosb${enNos(d) ? ' on' : ''}" data-rg="nostog" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}">${svg(IC.heart, 18)} ${enNos(d) ? 'Dans mon livre' : 'Ajouter à mon livre'}</button>`}
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
@@ -2177,7 +2177,9 @@ function prevus(me) {
    Notre planning : on place un plat à chaque midi et chaque soir ; le plat du midi peut couvrir 2 jours (cuisiné une fois). */
 IC.heart = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
 const nosKey = d => baseOf(d.id);
-const enNos = d => { const v = S().mxnr?.[nosKey(d)]; return v === 1 || (!!d.mine && v !== 0); };
+const enNos = d => !!d.mine || S().mxnr?.[nosKey(d)] === 1; // « Mon livre » : les plats créés par le foyer et les plats ajoutés
+/* petit cœur à côté d'un plat déjà dans « Mon livre », partout où on le retrouve */
+const coeur = on => on ? `<span class="tf-lv" role="img" aria-label="Dans mon livre">${svg(IC.heart, 14)}</span>` : '';
 const nosN = () => allPlats().filter(enNos).length;
 const nrmQ = t => nrm(t).replace(/s\b/g, '');
 /* Recherche des plats : une faute de frappe est tolérée (« poult », « carbonnara »), seulement pour un mot qu'aucun plat ne contient tel quel */
@@ -2208,7 +2210,7 @@ function grilleCard(pl) {
   <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
   <button class="tf-pgo" data-rp="go-courses">${svg(IC.cart, 18)} Ma liste · ${reste} à acheter</button></div>
   ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
-  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Nos recettes${n ? ` (${n})` : ''}</button>${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div>
+  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div>
   ${pl.d.length ? `<div class="tf-lnks tf-lrow"><button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button><button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button></div>` : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
 }
@@ -2224,17 +2226,17 @@ function rtHead(pl) {
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
- return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button>${d.mine ? '' : `<button class="tf-rl" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${enNos(d) ? '✓ Livre' : '+ Livre'}</button>`}</div></div>`;
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
  const d = pubPlat(c), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
- return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small>${sgBadge(d)}${placardBadge(d)}</span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
+ return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}${coeur(c.added || c.mine)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small>${sgBadge(d)}${placardBadge(d)}</span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
 }
 function rtView() {
  const q = RT.q, f = RT.f, ok = trouve(q);
  const chips = RTF().map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('');
- const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' || f === 'livre' ? mesPlats().filter(bon) : [], app = f === 'tout' || f === 'app' ? PLATS.map(echange).filter(bon) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? allPlats().filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? PLATS.map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
@@ -2283,15 +2285,15 @@ function slotSheet() {
  const pubs = L => GS.e ? (L || []).filter(c => avecEnvie(pubPlat(c), GS.e)) : L || [];
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
  const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
- const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
- const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
+ const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
+ const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}${coeur(c.added || c.mine)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
  const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
  const suite = L => q || GS.e || GS.all || L.length <= 10 ? bloc('De l’app', L, row) : bloc('Suggestions', L.slice(0, 10), row) + `<button class="big" data-rg="gsall">Voir tous les plats (${L.length})</button>`;
  let res;
- if (f === 'livre') res = bloc('', tri(avec(mesPlats())), row) || vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
+ if (f === 'livre') res = bloc('', tri(avec(allPlats().filter(enNos))), row) || vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
  else if (f === 'app') res = bloc('', tri(avec(PLATS.map(echange))), row) || vide('Aucun plat trouvé.');
  else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
- else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
+ else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Mon livre`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
  if (GS.v) { const b = byId(GS.v); if (b?.vf) {
   s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rg="vback" aria-label="Retour aux plats">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">Quelle viande ?</h3></div><p class="mut" style="margin:4px 0 0">${esc(b.nom)} · ${J7[i].toLowerCase()} ${midi ? 'midi' : 'soir'}</p></div>
   <ul class="tf-lib tf-vch">${b.vopts.map(o => variante(b, o)).filter(Boolean).map(d => { const no = refus(d, who); return `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}">${th(d)}<span class="grow"><b>${esc(VOPT[d.vf][d.v].c)}</b><small class="mut">${esc(d.nom)}<br>${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
@@ -2323,18 +2325,18 @@ async function slotPub(id) {
  g.busy = true; let nid; try { nid = await pubPrend(id, c); } catch (e) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); } g.busy = false;
  if (nid && GS === g) slotSet('u' + nid);
 }
-const gList = (L1, L2, row, t1, q) => `<h4 class="tf-lab">${svg(IC.heart, 14)} ${t1}</h4>${L1.length ? `<ul class="tf-lib">${L1.map(row).join('')}</ul>` : `<p class="mut" style="font-size:var(--t-s);margin:0">${q ? 'Aucune de vos recettes ne correspond.' : 'Pas encore de recettes à vous. Touche « Nos recettes » sur l’écran Repas pour cocher les plats que vous faites souvent.'}</p>`}
+const gList = (L1, L2, row, t1, q) => `<h4 class="tf-lab">${svg(IC.heart, 14)} ${t1}</h4>${L1.length ? `<ul class="tf-lib">${L1.map(row).join('')}</ul>` : `<p class="mut" style="font-size:var(--t-s);margin:0">${q ? 'Aucune recette de ton livre ne correspond.' : 'Ton livre est vide. Touche « Mon livre » sur l’écran Repas pour cocher les plats que vous faites souvent.'}</p>`}
   <h4 class="tf-lab">${q ? 'Autres plats' : 'Toutes les idées'}</h4>${L2.length ? `<ul class="tf-lib">${L2.map(row).join('')}</ul>` : '<p class="mut" style="font-size:var(--t-s);margin:0">Aucun plat trouvé.</p>'}`;
 function openNos() { NR = { q: '' }; if (!$('#rpm')) rgOpen(); nosSheet(); $('#rpm [data-rp=close]')?.focus(); }
 function nosSheet() {
  const s = $('#rpm .sheet'); if (!s || !NR) return;
  const all = allPlats().filter(trouve(NR.q)), L1 = all.filter(enNos), L2 = all.filter(d => !enNos(d)).sort((a, b) => b.tags.includes('maison') - a.tags.includes('maison'));
  const row = d => { const on = enNos(d); return `<li><button data-rg="nr" data-id="${esc(d.id)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.mine ? ' · notre plat' : ''}</small></span><span class="tf-heart${on ? ' on' : ''}" aria-hidden="true">${svg(IC.heart, 20)}</span></button></li>`; };
- s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Nos recettes</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mon livre</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Les plats que vous faites souvent. Ils passent en premier quand tu remplis la semaine. ${L1.length && !NR.q ? `${L1.length} pour l’instant.` : ''}</p>
   <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rgnq" data-rgi="nq" type="search" value="${esc(NR.q)}" placeholder="Chercher : croque, carbonara, pilons…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div></div>
-  <div class="tf-gres">${gList(L1.map(d => d), L2, row, 'Nos recettes', NR.q)}
-  <button class="opt ux-opt tf-addpl" data-rg="nosadd" style="margin-top:12px"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Un plat qui n’est pas dans la liste ?</b><small>Crée-le à la main ou depuis un lien : il arrive dans vos recettes</small></span></button></div>`;
+  <div class="tf-gres">${gList(L1.map(d => d), L2, row, 'Mon livre', NR.q)}
+  <button class="opt ux-opt tf-addpl" data-rg="nosadd" style="margin-top:12px"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Un plat qui n’est pas dans la liste ?</b><small>Crée-le à la main ou depuis un lien : il arrive dans ton livre</small></span></button></div>`;
 }
 function setG(g, msg, avant) {
  const pl = plan(), d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
@@ -2360,7 +2362,7 @@ function remplir() {
  for (let i = debut; i < 7; i++) { if (!g['l' + i]) { const id = next(M1, i); g['l' + i] = id; n++; if (i < 6 && !g['l' + (i + 1)]) { g['l' + (i + 1)] = id; n++; i++; } } }
  for (let i = debut; i < 7; i++) if (!g['d' + i]) { g['d' + i] = next(S1, i); n++; }
  if (!n) return MM()?.toast?.('La semaine est déjà complète');
- setG(g, `${n} repas ajoutés${nos ? ' avec vos recettes' : ''} : touche un repas pour le changer`, pl.g);
+ setG(g, `${n} repas ajoutés${nos ? ' avec les plats de ton livre' : ''} : touche un repas pour le changer`, pl.g);
 }
 document.addEventListener('click', e => {
  const b = e.target.closest('[data-rg]'); if (!b) return;
@@ -2389,7 +2391,8 @@ document.addEventListener('click', e => {
  else if (a === 'fill') remplir();
  else if (a === 'vider') { const pl = plan(); setG({}, 'Semaine effacée', pl.g); }
  else if (a === 'nos') openNos();
- else if (a === 'nr') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d), y = $('#rpm .sheet')?.scrollTop; m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); nosSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(`#rpm [data-rg=nr][data-id="${CSS.escape(d.id)}"]`)?.focus(); m?.toast?.(on ? `Retiré de vos recettes : ${d.nom}` : `Ajouté à vos recettes : ${d.nom}`); }
+ else if (a === 'livre') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); rtDraw(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
+ else if (a === 'nr') { const d = byId(b.dataset.id); if (!d) return; if (d.mine) return m?.toast?.('Tes plats créés restent dans ton livre'); const on = enNos(d), y = $('#rpm .sheet')?.scrollTop; m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); nosSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(`#rpm [data-rg=nr][data-id="${CSS.escape(d.id)}"]`)?.focus(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
  else if (a === 'nostog') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); recette(); $('#rpm [data-rg=nostog]')?.focus(); }
  else if (a === 'nosadd') { NR = null; closePick(); openPick(); ADD = 'livre'; NEW = null; IMP = null; sheetAdd(); $('#rpm [data-rp=new]')?.focus(); }
 });

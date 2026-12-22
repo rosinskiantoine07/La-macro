@@ -124,6 +124,11 @@ async function fakeSupa(route) {
  check('Recettes : 4 filtres', (await lab('#app [data-rg=rtf]')) === F, await lab('#app [data-rg=rtf]'));
  const tout = await p.textContent('#app'); check('Toutes réunit mon livre et les Toquis', /Mon gratin/.test(tout) && /Gratin de mamie/.test(tout));
  await p.click('[data-rg=rtf][data-v=livre]'); await p.waitForTimeout(300); check('Mon livre : seulement mes recettes', (await p.$$('#app .tf-gc')).length === 1);
+  await p.click('[data-rg=rtf][data-v=app]'); await p.waitForTimeout(300); await p.click('#app .tf-gc [data-rg=livre]'); await p.waitForTimeout(300);
+  check('recherche : « + Livre » ajoute un plat de l’app', (await p.textContent('#app .tf-gc [data-rg=livre]')) === '✓ Livre');
+  check('petit cœur sur le plat déjà dans le livre', !!(await p.$('#app .tf-gc:has([data-rg=livre][aria-pressed=true]) .tf-lv')) && !(await p.$('#app .tf-gc:has([data-rg=livre][aria-pressed=false]) .tf-lv')));
+  await p.click('[data-rg=rtf][data-v=livre]'); await p.waitForTimeout(300); check('Mon livre : mes recettes et le plat ajouté', (await p.$$('#app .tf-gc')).length === 2);
+  await p.click('#app .tf-gc [data-rg=livre]'); await p.waitForTimeout(300); check('« ✓ Livre » retire le plat', (await p.$$('#app .tf-gc')).length === 1);
  await p.click('[data-rg=rtf][data-v=app]'); await p.waitForTimeout(300); check('De l’app : ni les miennes ni celles des Toquis', !/Mon gratin|Gratin de mamie/.test(await p.textContent('#app')));
  await p.click('[data-rg=rtab][data-v=plan]'); await p.waitForTimeout(300);
  const slot = async k => { await p.click(`#app [data-rg=slot][data-k=${k}]`); await p.waitForTimeout(700); }, N = () => p.$$eval('#rpm .tf-gres li', L => L.length);

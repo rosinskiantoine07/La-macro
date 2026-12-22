@@ -2362,3 +2362,5 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 /* Coach : dossier de l'élève */
 .co-dos p{margin:6px 0;overflow-wrap:anywhere}.co-dos .big{margin-top:8px}.co-tabs button{padding-left:4px;padding-right:4px}
 .co-dos a{color:var(--pri);font-weight:600}
+.tf-lv{display:inline-flex;margin-left:6px;vertical-align:-2px;color:var(--pri)}.tf-lv svg{width:14px;height:14px;fill:currentColor}
+.ux-kh2{opacity:.75;font-size:var(--t-s);text-align:center;margin:12px 0 0}
