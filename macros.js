@@ -548,7 +548,7 @@ function weekDays() {
   const d = addDays(L0, i); let ok = false;
   try { ok = d <= td && !!window.MX.reussi(window.MX.jourStat(d)); } catch (e) {}
   const nom = parseYmd(d).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  return `<button data-mx="dgo" data-d="${d}" class="${d === day ? 'on' : ''}${ok ? ' y' : ''}${d === td ? ' td' : ''}" aria-label="${nom}${ok ? ', journée réussie' : ''}"${d === day ? ' aria-current="date"' : ''}>${l}<b>${parseYmd(d).getDate()}</b></button>`;
+  return `<button data-mx="dgo" data-d="${d}" class="${d === day ? 'on' : ''}${ok ? ' y' : ''}${d === td ? ' td' : ''}" aria-label="${nom}${ok ? ', journée réussie' : ''}"${d === day ? ' aria-current="date"' : ''}>${l}<b>${parseYmd(d).getDate()}</b><span class="tf-calf" aria-hidden="true">${ok ? window.SR?.flame?.(14) || '' : ''}</span></button>`;
  }).join('');
 }
 function vJour() {

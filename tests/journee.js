@@ -61,7 +61,7 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  console.log('Accueil allégé : Maintenant, plat du jour, mini bilan, repli');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', prog); const t = await nowT(p);
   check('seulement des repas à noter : pas de carte « Maintenant »', !t, t);
-  check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.textContent('.tf-bil')) && (await p.$$('.tf-cald button')).length === 7 && (await p.$$('.tf-sr')).length === 1 && !!(await p.$('.tf-sr .tf-bil')));
+  check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.getAttribute('.tf-sr', 'aria-label')) && (await p.$$('.tf-cald button')).length === 7 && (await p.$$('.tf-calh .tf-sr')).length === 1 && !!(await p.$('.tf-cald .tf-calf svg')));
   check('l’ancienne carte « Ta journée » et le bouton doublon ont disparu', !(await p.$('.tf-jr')) && !(await p.$('.mx-go')));
   check('eau et course repliées en une ligne', !!(await p.$('.tf-fold')) && !(await p.$eval('.tf-fold', d => d.open)));
   await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#srcel')?.remove());
@@ -78,7 +78,7 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   check('2 jours réussis cette semaine (lundi + mardi)', (await p.$$('.tf-cald button.y')).length === 2);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
  { const { p, ctx, errs } = await open('2026-12-15T09:00:00', d => { for (let i = -7; i <= -1; i++) delete d.mxj.a[add('2026-12-15', i)]; d.mxj.a['2026-12-14'] = good('2026-12-14'); });
-  check('semaine ratée : le bilan montre la semaine en cours', /1 jour sur 4/.test(await p.textContent('.tf-bil')));
+  check('semaine ratée : le bilan montre la semaine en cours', /1 jour sur 4/.test(await p.getAttribute('.tf-sr', 'aria-label')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Bilan du lundi : Ta semaine en 30 secondes');

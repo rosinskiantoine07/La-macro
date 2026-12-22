@@ -265,7 +265,7 @@ function render() {
    const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
-   if (wk) { wk.insertAdjacentHTML('beforeend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); v = t.innerHTML; }
+   if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); v = t.innerHTML; }
    const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }

@@ -1119,7 +1119,7 @@ function vChips(d, who, fiche) {
   return `<option value="${o}"${d.v === o ? ' selected' : ''}>${esc(VOPT[d.vf][o].c)}${fiche ? ` · ${v.kcal} kcal · ${v.p} g de protéines` : ''}${no ? ' (ne convient pas)' : ''}</option>`; }).join('')}</select></label>`;
 }
 function sheet() {
- const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(d => !QS || nrm(d.nom).includes(nrm(QS))).filter(d => !MOM || (MOM === 'soir' ? d.tags.includes('soir') || (d.min && d.min <= 20 && d.kcal <= 500) : !d.tags.includes('soir'))).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
+ const who = plan().who, L = (VF ? allPlats().flatMap(d => vMeat(d, VF)) : allPlats()).filter(trouve(QS)).filter(d => !MOM || (MOM === 'soir' ? d.tags.includes('soir') || (d.min && d.min <= 20 && d.kcal <= 500) : !d.tags.includes('soir'))).filter(d => F === 'tout' || (F === 'mine' ? !!d.mine : F === 'nos' ? enNos(d) : F === 'sanspates' ? !d.tags.includes('pates') : F === 'cinq' ? Object.keys(d.ing).length <= 5 : F === 'vchoix' ? !!d.vf : d.tags.includes(F))).map(d => ({ ...d, no: refus(d, who), yes: fans(d, who) })).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || b.yes.length - a.yes.length);
  const mine = allPlats().some(d => d.mine);
  const s = $('#rpm .sheet'); if (!s) return;
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Mes plats de la semaine${SEL.length ? ` · ${SEL.length}` : ''}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
@@ -1955,7 +1955,25 @@ const nosKey = d => baseOf(d.id);
 const enNos = d => { const v = S().mxnr?.[nosKey(d)]; return v === 1 || (!!d.mine && v !== 0); };
 const nosN = () => allPlats().filter(enNos).length;
 const nrmQ = t => nrm(t).replace(/s\b/g, '');
-const trouve = q => { const w = nrmQ(q).split(' ').filter(Boolean); return d => !w.length || w.every(x => nrmQ(d.nom + ' ' + Object.keys(d.ing).join(' ')).includes(x)); };
+/* Recherche des plats : une faute de frappe est tolérée (« poult », « carbonnara »), seulement pour un mot qu'aucun plat ne contient tel quel */
+const fautes = (a, b, max) => { // distance d'édition (lettres inversées = 1 faute)
+ if (Math.abs(a.length - b.length) > max) return max + 1; let p2 = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+ for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; } p2 = p; p = c; }
+ return p[b.length];
+};
+const proche = (x, mot) => { if (x.length < 4) return false; const max = x.length >= 7 ? 2 : 1; return [x.length - 1, x.length, x.length + 1, mot.length].some(n => mot[0] === x[0] && fautes(x, mot.slice(0, n), max) <= max); };
+const platTxt = d => nrmQ(d.nom + ' ' + Object.keys(d.ing).join(' '));
+let VOC = '';
+const trouve = q => {
+ const w = nrmQ(q).split(' ').filter(Boolean); if (!w.length) return () => true;
+ VOC = [...PLATS, ...mesPlats(), ...(RT.L || []).map(pubPlat)].map(platTxt).join(' ');
+ const exact = w.map(x => VOC.includes(x));
+ return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => t.includes(x) || (!exact[i] && mots.some(m => proche(x, m)))); };
+};
+/* Envies et régimes, dans Recettes et dans le choix d'un repas */
+const ENVIES = [['leger', 'Léger'], ['prot', 'Protéiné'], ['rapide', 'Rapide'], ['vege', 'Végé'], ['vegan', 'Vegan'], ['diab', 'Diabète']];
+const avecEnvie = (d, e) => !e || d.tags.includes(e);
+const envies = (e, attr) => `<div class="chips tf-rtch tf-envies" role="group" aria-label="Envie ou régime">${ENVIES.map(([k, l]) => `<button data-rg="${attr}" data-v="${k}" class="${e === k ? 'on' : ''}" aria-pressed="${e === k}">${l}</button>`).join('')}</div>`;
 function grilleCard(pl) {
  const reste = liste().items.filter(x => !x.ok).length, nb = GK.filter(k => pl.g[k]).length, d0 = new Date(pl.wk + 'T12:00'), n = nosN(), auj = ymd(new Date());
  const cell = k => { const id = pl.g[k], d = id && byId(id), i = +k[1], midi = k[0] === 'l', hier = midi && i > 0 && pl.g['l' + (i - 1)] === id;
@@ -1991,19 +2009,22 @@ function rtPub(c) {
 function rtView() {
  const q = RT.q, f = RT.f, ok = trouve(q);
  const chips = RTF().map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('');
- const mine = f === 'tout' || f === 'livre' ? mesPlats().filter(ok) : [], app = f === 'tout' || f === 'app' ? PLATS.filter(ok) : [];
- const pub = f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' || f === 'livre' ? mesPlats().filter(bon) : [], app = f === 'tout' || f === 'app' ? PLATS.filter(bon) : [];
+ const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
  if (f === 'comm' && RT.err) body = `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>`;
  else if (f === 'comm' && RT.L === null) body = '<p class="mut" role="status">Chargement…</p>';
- else if (!body) body = f === 'livre' && !q ? `<div class="card"><h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : '<p class="mut">Aucune recette ne correspond.</p>';
+ else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card"><h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : '<p class="mut">Aucune recette ne correspond.</p>';
  else if (f === 'livre') body += `<button class="big tf-rtmore" data-rg="nosadd">${svg(IC.plus, 18)} Créer une recette</button>`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
- return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${body}`;
+ return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${envies(RT.e, 'rte')}<div id="rtres">${body}</div>`;
 }
 /* Redessine sans perdre le curseur dans la recherche */
-function rtDraw() { const n = document.getElementById('rtq'), foc = n && document.activeElement === n, p = foc ? n.selectionStart : 0; MM()?.rerender?.(); if (foc) { const x = document.getElementById('rtq'); if (x) { x.focus(); x.setSelectionRange(p, p); } } }
+function rtDraw() { /* on ne redessine que les résultats : le clavier reste ouvert pendant qu'on tape */
+ const x = document.getElementById('rtres'); if (!x) { MM()?.rerender?.(); return; }
+ const t = document.createElement('div'); t.innerHTML = rtView(); x.innerHTML = t.querySelector('#rtres').innerHTML;
+}
 const pubCherche = async q => { try { return await pubRpc('tf_pub_liste3', { p_q: q, p_tri: q ? 'top' : 'new', p_periode: 'tout', p_lim: 30 }) || []; } catch (e) { return await pubRpc('tf_pub_liste', { p_q: q, p_tri: 'new', p_lim: 30 }) || []; } };
 /* Recettes des Toquis à mêler aux nôtres : ni les siennes, ni celles déjà dans le livre */
 const pubNeuves = (L, q) => (L || []).filter(c => !c.mine && !c.added && nrmQ(q).split(' ').filter(Boolean).every(w => nrmQ(c.nom + ' ' + Object.keys(c.data?.ing || {}).join(' ')).includes(w)));
@@ -2032,7 +2053,8 @@ function slotSheet() {
  const s = $('#rpm .sheet'); if (!s || !GS) return;
  const pl = plan(), k = GS.k, i = +k[1], midi = k[0] === 'l', cur = pl.g[k] && byId(pl.g[k]), who = pl.who, nx = midi && i < 6 ? 'l' + (i + 1) : null;
  if (GS.two === undefined) GS.two = !!nx && (!pl.g[nx] || (!!cur && pl.g[nx] === cur.id));
- const f = GS.f, q = GS.q, ok = trouve(q), avec = L => L.filter(ok).map(d => ({ d, no: refus(d, who) }));
+ const f = GS.f, q = GS.q, ok = trouve(q), avec = L => L.filter(d => ok(d) && avecEnvie(d, GS.e)).map(d => ({ d, no: refus(d, who) }));
+ const pubs = L => GS.e ? (L || []).filter(c => avecEnvie(pubPlat(c), GS.e)) : L || [];
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
  const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
  const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
@@ -2041,13 +2063,13 @@ function slotSheet() {
  let res;
  if (f === 'livre') res = bloc('', tri(avec(mesPlats())), row) || vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
  else if (f === 'app') res = bloc('', tri(avec(PLATS)), row) || vide('Aucun plat trouvé.');
- else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', GS.L, rowPub) || vide('Aucune recette ne correspond.');
- else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubNeuves(GS.L, q) : [], rowPub) + bloc('De l’app', tri(all.filter(x => !enNos(x.d))), row) || vide('Aucun plat trouvé.'); }
+ else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
+ else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Nos recettes`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + bloc('De l’app', tri(all.filter(x => !enNos(x.d))), row) || vide('Aucun plat trouvé.'); }
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span><button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span>Aussi ${J7[i + 1].toLowerCase()} midi<small>Cuisiné une fois, mangé 2 jours de suite</small></span></label>` : ''}
   <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>
-  <div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div></div>
+  <div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div>
   <div class="tf-gres">${res}</div>`;
 }
 /* Redessine la feuille en gardant la recherche et la position dans la liste */
@@ -2114,6 +2136,8 @@ document.addEventListener('click', e => {
  else if (a === 'rec') { const id = b.dataset.id; GS = null; closePick(); openRec(id, 'view'); }
  else if (a === 'gclr') { const pl = plan(), g = { ...pl.g }, k = b.dataset.k, i = +k[1], id = g[k]; delete g[k]; if (k[0] === 'l' && i < 6 && g['l' + (i + 1)] === id && g['l' + i] === undefined) delete g['l' + (i + 1)]; setG(g, 'Repas retiré', pl.g); }
  else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; RT.n = 40; m?.rerender?.(); window.scrollTo?.({ top: 0 }); if (RT.tab === 'rec' && !RT.L) rtLoad(); }
+ else if (a === 'rte') { RT.e = RT.e === b.dataset.v ? '' : b.dataset.v; RT.n = 40; m?.rerender?.(); }
+ else if (a === 'gse' && GS) { GS.e = GS.e === b.dataset.v ? '' : b.dataset.v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gse][data-v=${b.dataset.v}]`)?.focus(); }
  else if (a === 'rtf') { const v = b.dataset.v; if (v === 'comm' && window.AB && !AB.gate('comm')) return; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }

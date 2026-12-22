@@ -57,7 +57,7 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  const serie = (n, skip = []) => d => { const m = {}; for (let i = -n; i <= -1; i++) if (!skip.includes(i)) { const k = add('2026-12-15', i); m[k] = good(k); } d.mxj.a = m; };
  console.log('Série de 8 jours : paliers 3 et 7');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', serie(8)); await p.waitForTimeout(900);
-  const card = ((await p.textContent('.tf-sr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const card = ((await p.getAttribute('.tf-sr', 'aria-label').catch(() => '')) || '').replace(/\s+/g, ' ');
   check('carte « 8 jours d’affilée » en haut d’Aujourd’hui', /8 jours d’affilée/.test(card), card);
   check('prochain palier : 14 jours (joker)', /Encore 6 jours : Un joker/.test(card), card);
   const t1 = ((await p.textContent('#srcel').catch(() => '')) || '').replace(/\s+/g, ' ');
@@ -77,19 +77,19 @@ const BASE = JSON.parse(JSON.stringify(DOC));
 
  console.log('Un jour raté sans joker : retour à zéro');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', serie(6, [-3])); await p.waitForTimeout(700);
-  const card = ((await p.textContent('.tf-sr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const card = ((await p.getAttribute('.tf-sr', 'aria-label').catch(() => '')) || '').replace(/\s+/g, ' ');
   check('série de 2 jours après le jour raté', /2 jours d’affilée/.test(card), card);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Joker après 14 jours : un jour raté ne casse pas la série');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', serie(16, [-1])); await p.waitForTimeout(700);
-  const card = ((await p.textContent('.tf-sr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const card = ((await p.getAttribute('.tf-sr', 'aria-label').catch(() => '')) || '').replace(/\s+/g, ' ');
   check('15 jours gardés grâce au joker', /15 jours d’affilée/.test(card), card);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Pas de série encore');
  { const { p, ctx, errs } = await open('2026-12-15T08:10:00', d => { d.mxj.a = {}; }); await p.waitForTimeout(500);
-  const card = ((await p.textContent('.tf-sr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  const card = ((await p.getAttribute('.tf-sr', 'aria-label').catch(() => '')) || '').replace(/\s+/g, ' ');
   check('invitation à lancer la série', /Ma série/.test(card) && /Valide 2 cases/.test(card), card);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
