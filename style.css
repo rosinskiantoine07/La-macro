@@ -2351,3 +2351,10 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .tf-dp.ok{font-weight:700;color:var(--onp,#fff);background:var(--pri)}
 
 .tf-addp{flex-wrap:wrap;margin:8px 0 0}.tf-addp:empty{display:none}.tf-addp button{display:inline-flex;align-items:center;gap:4px;min-height:44px}
+/* Ajouter : idées de petit-déjeuner et de collation, et accueil d'Extra */
+.mx-idees{margin-bottom:10px}.mx-idees .seg{margin:6px 0}.mx-idees .mx-fr b,.mx-idees .mx-fr small{white-space:normal}
+.mx-x3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.mx-x3 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;border-radius:16px;font-weight:600}
+.mx-add4.mx-x1{grid-template-columns:1fr}
+.mx-xg summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none}
+.mx-xg summary::-webkit-details-marker{display:none}.mx-xg summary::after{content:"+";font-size:1.3em;font-weight:400}.mx-xg[open] summary::after{content:"−"}

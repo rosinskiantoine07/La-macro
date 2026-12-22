@@ -278,13 +278,13 @@ function render() {
  try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'decouvrir' ? (window.RP ? RP.decPage() : '') : tab === 'profil' ? profilPage() : tab === 'courses' ? (navTabs().some(x => x[0] === 'courses') ? '' : '<button class="tf-back" data-lm="tab" data-t="repas">‹ Repas</button>') + (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.MX?.ready?.()) {
-   /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée, journée type et réglages passent sous le journal */
+   /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée et réglages passent sous le journal */
    const ac = window.UX?.accueil?.();
    const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
    if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); wk.insertAdjacentHTML('afterend', window.UX?.toqui?.() || ''); v = t.innerHTML; }
-   const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || '')) + (window.RP && premierUsage() ? RP.journee() : '');
+   const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || ''));
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
  catch (e) { console.error(e); v = `<div class="card">Oups, un souci d’affichage : ${esc(e.message)}</div>`; }
@@ -654,8 +654,6 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 
 /* Finition : les chiffres comptent, objectif atteint = petits confettis (une fois par jour) */
-/* « Ta journée type » ne sert qu'aux débuts : elle quitte l'accueil après 7 jours d'usage */
-function premierUsage() { const me = window.MX?.me?.(), at = me && window.MM?.S?.mxp?.[me]?.ok?.at, d = at ? new Date(at + 'T12:00').getTime() : 0; return !!d && Date.now() - d < 7 * 864e5; }
 /* Eau et course à pied : repliées en une ligne sur Aujourd'hui */
 let foldOuvert = false; /* reste ouvert après avoir noté un verre d'eau ou une course */
 function tfFold() {

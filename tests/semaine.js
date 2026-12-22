@@ -143,10 +143,22 @@ async function fakeSupa(route) {
  const k1 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, '')), sub = await p.$eval('.mx-jm-l .mx-e small', x => x.textContent);
  check('plat préparé ajouté tout seul : quantité modifiable (1,5 portion)', pc0 === '1' && Math.abs(k1 - k0 * 1.5) <= 2 && /1,5 portions/.test(sub), `${pc0} ${k0}→${k1} ${sub}`);
 
+ console.log('4 ter. Idées au petit-déjeuner et à la collation');
+ { await tab('jour'); await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=s]'); await p.click('#mxs [data-mx=qmeal][data-m=s]'); await p.waitForSelector('#mxl .mx-idees');
+  const n = (await p.$$('#mxl [data-mx=useidee]')).length, nom = await p.textContent('#mxl [data-mx=useidee] b');
+  check('collation : des idées proposées en tête', n === 4, n);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/idees.png' });
+  await p.click('#mxl [data-mx=igout][data-v=sale]'); await p.waitForTimeout(150);
+  const s = await p.textContent('#mxl [data-mx=useidee] b'); check('collation : le choix Salé change les idées', s !== nom, `${nom} / ${s}`);
+  await p.click('#mxl [data-mx=useidee]'); await p.waitForTimeout(400);
+  check('collation : un geste la note dans le journal', (await p.textContent('#app')).includes(s), s); }
  console.log('4 bis. Extra : apéro, soirée, fast food');
  { await tab('jour');
   check('Extra vide : raccourcis bière, vin, whisky-coca, fast food', /Une bière/.test(await p.textContent('.mx-jm-x')) && /Fast food/.test(await p.textContent('.mx-jm-x')));
-  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-cats');
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-x3');
+  check('Extra : trois grands choix et les plus courants, sans longue liste', (await p.$$('#mxl .mx-x3 button')).length === 3 && (await p.$$('#mxl .mx-fr')).length <= 10);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/extra.png' });
+  await p.click('#mxl [data-mx=cat][data-v=alc]'); await p.waitForSelector('#mxs .mx-cats');
   const cats = await p.$$eval('#mxl .mx-h4', l => l.map(x => x.textContent).join('|'));
   check('ajouter un extra : boissons rangées (bières, vins, cocktails, alcools forts)', cats === 'Bières et cidres|Vins et champagne|Cocktails|Alcools forts', cats);
   await p.click('#mxl [data-mx=pick]:has-text("Bière blonde (5 %)")'); await p.waitForSelector('#mxs .mx-sv');
@@ -166,7 +178,7 @@ async function fakeSupa(route) {
   const ng = await p.inputValue('#mxpc'), nk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('nuggets : 6 par défaut (261 kcal)', ng === '6' && /^261 kcal/.test(nk), ng + ' ' + nk);
   await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
-  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-cats'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-x3'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
   const ap = await p.textContent('#mxl'); await p.fill('#mxq', 'brets'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick]'); await p.waitForSelector('#mxs [data-mx=save]');
   const apk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('Chips et apéro : Bret’s, Lay’s, Pringles… une poignée de Bret’s = 162 kcal', /Lay's/.test(ap) && /Pringles/.test(ap) && /^162 kcal/.test(apk), apk);

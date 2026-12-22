@@ -1102,8 +1102,9 @@ function drawSheet() {
  if (SH.mode === 'add') iaEtat();
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
-  ${iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : IA?.why ? `<p class="mx-fine" style="margin:6px 2px 0">Repas en photo (test) : ${esc(IAWHY[IA.why] || 'pas disponible (code : ' + IA.why + ')')}</p>` : ''}
-  <div class="mx-add4"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner</button><button data-mx="create">${ico(I.edit, 20)}Créer</button><button data-mx="quick">${ico(I.bolt, 20)}Rapide</button><button data-mx="dehors">${ico(I.dehors, 20)}Repas dehors</button></div>${SH.q || SH.cat ? '' : dhRecent()}<div id="mxl">${list()}</div>`;
+  ${SH.meal === 'x' ? '' : iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : IA?.why ? `<p class="mx-fine" style="margin:6px 2px 0">Repas en photo (test) : ${esc(IAWHY[IA.why] || 'pas disponible (code : ' + IA.why + ')')}</p>` : ''}
+  ${SH.meal === 'x' ? `<div class="mx-add4 mx-x1"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner un produit</button></div>` : `<div class="mx-add4"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner</button><button data-mx="create">${ico(I.edit, 20)}Créer</button><button data-mx="quick">${ico(I.bolt, 20)}Rapide</button><button data-mx="dehors">${ico(I.dehors, 20)}Repas dehors</button></div>`}
+  ${SH.q || SH.cat || SH.meal !== 'l' && SH.meal !== 'd' ? '' : dhRecent()}<div id="mxl">${list()}</div>`;
  else if (SH.mode === 'scan') {
   s.innerHTML = head('Scanner un code-barres') + `<div class="mx-vid"><video id="mxv" playsinline muted></video></div><div class="mx-st" id="mxst" role="status">Vise le code-barres…</div>
   <div class="row"><input id="mxean" inputmode="numeric" placeholder="Ou tape les chiffres" autocomplete="off"><button class="p" data-mx="ean">Chercher</button></div>
@@ -1143,7 +1144,7 @@ function favBlock(ms) {
  const cur = peek(day).entries.filter(e => e.meal === SH.meal), nm = MN[SH.meal].toLowerCase();
  const save = cur.length ? `<button class="mx-ib mx-favsave" data-mx="savemeal" data-m="${SH.meal}">${ico(I.star, 16)}Mettre ${SH.meal === 's' ? 'mes collations' : 'mon ' + nm} en favori<small>${cur.length} aliment${cur.length > 1 ? 's déjà notés' : ' déjà noté'}</small></button>` : '';
  if (ms.length) return mealRows(ms) + save;
- return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.</p>`}</div>`;
+ return `<div class="mx-h4">Mes repas favoris</div><div class="mx-favnone">${save || `<p class="mut">${SH.meal === 's' ? 'Note une fois tes collations habituelles, puis mets-les en favori avec l’étoile : un seul geste suffira ensuite.' : `Note une fois ton ${nm} habituel (tous ses aliments), puis mets-le en favori avec l’étoile. Ensuite, un seul geste suffit pour le noter.`}</p>`}</div>`;
 }
 /* Extra : apéro, soirée, fast food. Raccourcis quand rien n'est noté. */
 const XQ = [['Bière blonde (5 %)', 'Une bière'], ['Vin rouge (12,5 %)', 'Un verre de vin']];
@@ -1187,12 +1188,26 @@ function mpPick(k, id) {
 }
 function favChips(k) {
  const ms = sortMeals(Object.entries(X.meals || {}).filter(([, m]) => m.k === k), k).slice(0, 2);
- /* Petit-déjeuner et collation vides : une idée à la bonne portion, notée en un geste */
- const id = (k === 'b' || k === 's') && day === today() ? window.RP?.idee?.(k) : null; IDEE[k] = id;
- const ic = id ? `<button class="s mx-chip mx-idee" data-mx="useidee" data-m="${k}" aria-label="Noter l’idée ${esc(id.nom)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}<span>Idée : ${esc(id.nom)}</span><small>${fmt(id.kcal)} kcal · ${fmt(id.p)} g prot.</small></button>` : '';
- return ms.length || ic ? `<div class="mx-jchips">${ms.map(([id, m]) => `<button class="s mx-chip" data-mx="usefav" data-id="${esc(id)}" data-m="${k}" aria-label="Ajouter ${esc(m.name)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}${esc(m.name)}<small>${fmt(totals(m.items).kcal)} kcal</small></button>`).join('')}${ic}</div>` : '';
+ return ms.length ? `<div class="mx-jchips">${ms.map(([id, m]) => `<button class="s mx-chip" data-mx="usefav" data-id="${esc(id)}" data-m="${k}" aria-label="Ajouter ${esc(m.name)} au ${MN[k].toLowerCase()}">${ico(I.plus, 14)}${esc(m.name)}<small>${fmt(totals(m.items).kcal)} kcal</small></button>`).join('')}</div>` : '';
 }
-const IDEE = {};
+/* Idées adaptées à l'objectif, en tête de « Ajouter » pour le petit-déjeuner et la collation */
+let IDEES = [], ITOUR = 0;
+function ideesHTML() {
+ const r = window.RP?.ideesRepas?.(SH.meal, ITOUR); if (!r?.L.length) return ''; IDEES = r.L;
+ const b = (v, n) => `<button data-mx="igout" data-v="${v}" class="${r.st === v ? 'on' : ''}" aria-pressed="${r.st === v}">${n}</button>`;
+ return `<section class="mx-idees" aria-label="Idées"><div class="mx-h4">${SH.meal === 'b' ? 'Idées de petit-déjeuner' : 'Idées de collation'}</div>${r.but ? `<p class="mx-fine">Choisies pour toi : ${r.but}.</p>` : ''}
+ <div class="seg" role="group" aria-label="Sucré ou salé">${b('sucre', 'Sucré')}${b('sale', 'Salé')}</div>
+ ${r.L.map((x, i) => `<button class="mx-fr" data-mx="useidee" data-i="${i}" aria-label="Noter ${esc(x.nom)}"><span><b>${esc(x.nom)}</b><small>${esc(x.dos || 'ta portion')} · ${fmt(x.p)} g de protéines</small></span><span>${fmt(x.kcal)} <small>kcal</small></span></button>`).join('')}
+ <button class="s mx-chip" data-mx="iplus">Autres idées</button></section>`;
+}
+/* Extra : trois grands choix et les plus courants, au lieu de longues listes d'un coup */
+const XTOP = ['Bière blonde (5 %)', 'Vin rouge (12,5 %)', 'Vin blanc sec (12 %)', 'Champagne brut (12 %)', 'Mojito', 'Pizza'];
+function extraHome(fr) {
+ const top = XTOP.map(n => BASE.find(f => f.name === n || f.name.startsWith(n))).filter(Boolean);
+ const rec = X.recent.map(getFood).filter(f => f && (f.drink || f.ff || f.apero)).slice(0, 4), autres = top.filter(f => !rec.includes(f));
+ return `<div class="mx-x3">${CATS.map(([k]) => `<button data-mx="cat" data-v="${k}">${k === 'alc' ? ico(I.glass, 26) : k === 'apero' ? ico(I.chips, 26) : ico(I.burger, 26)}<span>${{ alc: 'Boissons', apero: 'Apéro', ff: 'Fast food' }[k]}</span></button>`).join('')}</div>`
+  + (rec.length ? '<div class="mx-h4">Déjà pris</div>' + rec.map(fr).join('') : '') + '<div class="mx-h4">Les plus courants</div>' + autres.map(fr).join('');
+}
 function useMeal(id, meal) {
  const m = X.meals?.[id]; if (!m) return; undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
  dayOf(day).entries.push(...m.items.map(x => ({ ...JSON.parse(JSON.stringify(x)), id: uid(), meal })));
@@ -1248,7 +1263,9 @@ function list() {
  const star = id => (X.favs || []).includes(id) ? `<span class="mx-star">${ico(I.starF, 13)}</span>` : '';
  const fr = f => f.drink || f.ff ? `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.ff ? f.brand : '', f.servingLabel + (f.drink ? ' · ' + vol(f.serving) : ''), f.per100.al ? 'alcool ' + d1(f.per100.al * f.serving / 100) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${fmt(f.per100.kcal * f.serving / 100)} <small>kcal</small></span></button>`
   : `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.mq && f.pays && !f.pays.includes('F') ? PAYS[f.pays[0]] : '', f.mq && f.mag.length ? 'chez ' + f.mag.slice(0, 2).join(', ') : '', f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`;
- let h = (q ? '' : catBar()) + (corr ? `<p class="mut" role="status">Résultats pour « ${esc(corr)} »</p>` : '') + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + (fs.length ? fs.map(fr).join('') : '<p class="mut">Chargement de la base d’aliments…</p>')).join('');
+ if (!q && !SH.cat && SH.meal === 'x' && !SH.bind) return extraHome(fr);
+ const plie = !q && SH.cat; /* dans une catégorie d'Extra, une famille à la fois */
+ let h = (q ? '' : SH.cat || SH.meal === 'x' ? catBar() : '') + (q || SH.cat ? '' : ideesHTML()) + (corr ? `<p class="mut" role="status">Résultats pour « ${esc(corr)} »</p>` : '') + mh + groups.map(([n, fs], i) => { const l = fs.length ? fs.map(fr).join('') : '<p class="mut">Chargement de la base d’aliments…</p>'; return plie ? `<details class="mx-xg" ${i ? '' : 'open'}><summary class="mx-h4">${esc(n)}</summary>${l}</details>` : `<div class="mx-h4">${esc(n)}</div>` + l; }).join('') + (q || SH.cat || SH.meal === 'x' ? '' : catBar());
  if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
  return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (groups.some(g => /Ciqual|Marques/.test(g[0])) ? `<p class="mx-fine">${SRC_XT}</p>` : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
@@ -1701,7 +1718,7 @@ document.addEventListener('click', e => {
   case 'dgo': day = b.dataset.d; rerender(); break;
   case 'dprev': day = addDays(day, -1); rerender(); break;
   case 'dnext': day = addDays(day, 1); rerender(); break;
-  case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || (b.dataset.m === 'x' ? 'alc' : '') }); break;
+  case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || '' }); break;
   case 'cat': SH.cat = SH.cat === b.dataset.v ? '' : b.dataset.v; { const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
   case 'dsv': { const [l, ml] = SH.food.sv[+b.dataset.i]; SH.pcs = num($('#mxpc')?.value) || SH.pcs || 1; SH.food = { ...SH.food, unit: { g: ml, l } }; SH.byUnit = true; drawSheet(); break; }
   case 'scan': openSheet({ mode: 'scan', meal: SH?.meal || (day === today() ? mealNow() : 'l') }); break;
@@ -1717,7 +1734,7 @@ document.addEventListener('click', e => {
   case 'pc': SH.pcs = Math.max(SH.food?.dp > 1 ? 1 : 0.5, (num($('#mxpc')?.value) || SH.pcs || 1) + +b.dataset.d); drawSheet(); break;
   case 'pcs': SH.pcs = +b.dataset.v; drawSheet(); break;
   case 'dpc': { const r = SH.parts[+b.dataset.i]; r.pcs = Math.max(0, (r.pcs || 0) + +b.dataset.d); r.g = Math.round(r.pcs * r.ug); drawSheet(); break; }
-  case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add' && SH.meal === 'x' && !SH.cat && !SH.q) SH.cat = 'alc'; drawSheet(); break;
+  case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add') { SH.cat = ''; ITOUR = 0; } drawSheet(); break;
   case 'dehors': openSheet({ mode: 'dehors', meal: SH?.meal && SH.meal !== 'x' ? SH.meal : mealNow() }); break;
   case 'dht': SH.t = b.dataset.v; SH.s = 'n'; SH.x = []; drawSheet(); break;
   case 'dhback': SH.t = null; drawSheet(); break;
@@ -1747,7 +1764,11 @@ document.addEventListener('click', e => {
   case 'usefav': useMeal(b.dataset.id, b.dataset.m); break;
   case 'mpj': if (window.AB && !AB.gate('platjour')) break; mpPick(b.dataset.m, b.dataset.id); break;
   case 'mpopen': if (window.AB && !AB.gate('platjour')) break; MPOPEN[b.dataset.m] = 1; rerender(); break;
-  case 'useidee': { const x = IDEE[b.dataset.m]; if (x) window.MX.quick({ meal: b.dataset.m, name: x.nom, kcal: x.kcal, p: x.p, c: x.c, f: x.f, src: x.src }); break; }
+  case 'useidee': { const x = IDEES[+b.dataset.i]; if (!x) break; const meal = SH.meal, d = dayOf(day); undo = { d: day, e: JSON.parse(JSON.stringify(d.entries)) };
+   d.entries.push({ id: uid(), meal, name: x.nom, grams: 100, per100: { kcal: x.kcal, p: x.p, c: x.c, f: x.f }, quick: true, src: x.src });
+   save(); closeSheet(); rerender(); undoToast(`${x.nom} noté · ${MN[meal]}`); window.FB?.go?.('set'); break; }
+  case 'igout': { window.RP?.gout?.(SH.meal, b.dataset.v); ITOUR = 0; const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
+  case 'iplus': { ITOUR++; const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
   case 'editmeal': { const m = X.meals?.[b.dataset.id]; if (!m) break; openSheet({ mode: 'editmeal', id: b.dataset.id, draft: JSON.parse(JSON.stringify(m)), ret: SH }); break; }
   case 'emk': readEditMeal(); SH.draft.k = b.dataset.m; drawSheet(); break;
   case 'emdel': readEditMeal(); SH.draft.items.splice(+b.dataset.i, 1); drawSheet(); break;
@@ -1928,7 +1949,7 @@ window.MX = {
  left: () => { const t = totals(peek(today()).entries), T = targetsFor(today()); return { kcal: Math.round(T.kcal - t.kcal), p: Math.round(T.p - t.p) }; },
  add: m => { day = today(); openSheet({ mode: 'add', meal: m || mealNow(), q: '' }); },
  delEntry: id => { const dd = dayOf(day); if (!dd.entries.some(x => x.id === id)) return; undo = { d: day, e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries = dd.entries.filter(x => x.id !== id); save(); rerender(); undoToast('Supprimé du journal'); },
- /* Ajout en un geste depuis la journée type ou une idée (petit-déjeuner, collation) */
+ /* Ajout en un geste depuis une idée (petit-déjeuner, collation) */
  quick: o => { const dd = dayOf(today()); undo = { d: today(), e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries.push({ id: uid(), meal: o.meal, name: o.name, grams: 100, per100: { kcal: o.kcal, p: o.p, c: o.c, f: o.f }, quick: true, src: o.src }); save(); rerender(); undoToast(`${o.name} noté · ${MN[o.meal]}`); window.FB?.go?.('set'); },
  has: src => peek(today()).entries.some(e => e.src === src),
  unquick: src => { const dd = dayOf(today()); dd.entries = dd.entries.filter(e => e.src !== src); save(); rerender(); },

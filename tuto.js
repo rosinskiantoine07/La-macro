@@ -54,7 +54,7 @@
  function welcome() {
   back = document.activeElement; step = 0; preparer();
   const nm = window.MX?.who?.() || '';
-  const L = [['jour', 'Ton objectif et ta journée type'], ['repas', 'Tes plats pour toute la semaine'], ['courses', 'La liste se remplit toute seule'], ['muscu', 'Un programme muscu qui progresse']].filter(([k]) => k !== 'muscu' || !window.UX?.has || window.UX.has('muscu'));
+  const L = [['jour', 'Ton objectif et ta journée'], ['repas', 'Tes plats pour toute la semaine'], ['courses', 'La liste se remplit toute seule'], ['muscu', 'Un programme muscu qui progresse']].filter(([k]) => k !== 'muscu' || !window.UX?.has || window.UX.has('muscu'));
   shell(`<div class="tfu-dim"></div><div class="tfu-wel" role="dialog" aria-modal="true" aria-labelledby="tfuh">
    <img src="icons/icon.svg" width="88" height="88" alt="">
    <h2 id="tfuh">Bienvenue${nm ? ', ' + esc(nm) : ''}</h2>

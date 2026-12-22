@@ -1172,12 +1172,12 @@ function petitsCard(pl) {
  const mine = prep(mesPetits().filter(x => x.t === t && voir(x))), ide = prep(PETITS.filter(x => x.t === t && voir(x)));
  const add = `<div role="listitem"><button class="tf-pxadd" data-rp="pxadd" aria-expanded="${!!PXF}">${svg(IC.plus, 20)}<span>Ajouter ${t === 'pdj' ? 'mon petit-déj' : 'ma collation'}</span></button></div>`;
  return `<details class="card tf-det" ${fo('px')}><summary><h3>Petits-déj et collations</h3><span class="mut" style="font-size:var(--t-s)">${n ? `${n} choisi${n > 1 ? 's' : ''}` : 'à choisir'}</span></summary>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche ceux que tu veux cette semaine : de quoi en faire 7 jours pour chacun arrive dans ta liste de courses, et ta journée type te les propose. Fais glisser de côté pour en voir plus.</p>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche ceux que tu veux cette semaine : de quoi en faire 7 jours pour chacun arrive dans ta liste de courses, et ils te sont proposés quand tu ajoutes un petit-déjeuner ou une collation. Fais glisser de côté pour en voir plus.</p>
   <div class="seg" role="tablist" aria-label="Petits-déj ou collations" style="margin-top:10px">${[['pdj', 'Petit-déjeuner'], ['col', 'Collations']].map(([v, l]) => { const k = ch.filter(id => petitById(id)?.t === v).length; return `<button role="tab" data-rp="pxt" data-v="${v}" class="${t === v ? 'on' : ''}" aria-selected="${t === v}">${l}${k ? ` · ${k}` : ''}</button>`; }).join('')}</div>
   <div class="chips tf-pxs" role="group" aria-label="Sucré ou salé">${[['tout', 'Tout'], ['sucre', 'Sucré'], ['sale', 'Salé']].map(([v, l]) => `<button data-rp="pxs" data-v="${v}" class="${PXS === v ? 'on' : ''}" aria-pressed="${PXS === v}">${l}</button>`).join('')}</div>
   ${rang(mes, mine, add)}${PXF ? pxForm(t) : ''}
   ${PXS === 'tout' ? rang('Idées sucrées', ide.filter(({ x }) => x.st === 'sucre')) + rang('Idées salées', ide.filter(({ x }) => x.st === 'sale')) : rang(PXS === 'sale' ? 'Idées salées' : 'Idées sucrées', ide)}
-  <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les ${mot}s que tu ajoutes comptent dans ta journée type, mais pas dans la liste de courses (on ne connaît pas leurs ingrédients).</p></details>`;
+  <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les ${mot}s que tu ajoutes te sont proposés en premier, mais ne vont pas dans la liste de courses (on ne connaît pas leurs ingrédients).</p></details>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-pxi]'); if (!i || !PXF) return; PXF[i.dataset.pxi] = i.value.slice(0, 60);
@@ -1714,8 +1714,6 @@ document.addEventListener('click', async e => {
  else if (a === 'c') setPlan({ c: b.dataset.v });
  else if (a === 'l') setPlan({ l: b.dataset.v });
  else if (a === 'jfix') { if (b.dataset.v === 'choix' && window.AB && !AB.gate('platjour')) return; setPlan({ j: b.dataset.v === 'fixe' ? 'fixe' : 'choix' }); }
- else if (a === 'col') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.col`]: b.dataset.v }); }
- else if (a === 'pdj') { const me = window.MX?.me?.(); if (me) m?.setMany?.({ [`mxp.${me}.pdj`]: b.dataset.v }); }
  else if (a === 'ptog') { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id, on = L.includes(id); m?.setMany?.({ [`mxpx.${wk}`]: on ? L.filter(x => x !== id) : [...L, id] }); if (!on) m?.toast?.(`Ajouté à la semaine : ${petitById(id)?.nom}`); setTimeout(() => $(`[data-rp=ptog][data-id="${id}"]`)?.focus(), 60); }
  else if (a === 'wk') { setWeek(b.dataset.v); m?.rerender?.(); setTimeout(() => { const x = $(`[data-rp=wk][data-v="${b.dataset.v}"]`); x?.focus(); x?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' }); }, 60); }
  else if (a === 'pxt') { PXT = b.dataset.v; m?.rerender?.(); }
@@ -1729,8 +1727,6 @@ document.addEventListener('click', async e => {
   m?.toast?.(`Ajouté et choisi pour la semaine : ${f.nom.trim()}`); setTimeout(() => $(`[data-rp=ptog][data-id="${id}"]`)?.focus(), 60); }
  else if (a === 'pxdel') { const id = b.dataset.id, was = S().mxpxu?.[id], wk = plan().wk, L = petitsSem(wk); m?.setMany?.({ [`mxpxu.${id}`]: undefined, [`mxpx.${wk}`]: L.filter(x => x !== id) });
   m?.toast?.('Supprimé', was ? { label: 'Annuler', fn: () => m?.setMany?.({ [`mxpxu.${id}`]: was, [`mxpx.${wk}`]: L }) } : undefined); }
- else if (a === 'jalt') { JOFF[b.dataset.v]++; m?.rerender?.(); setTimeout(() => $(`[data-rp=jalt][data-v="${b.dataset.v}"]`)?.focus(), 60); }
- else if (a === 'jadd') { const r = JROWS[+b.dataset.i]; if (r?.id) window.MX?.quick?.({ meal: r.meal, name: r.nom, ...macro(r.kcal, r.p), src: srcOf(r) }); }
  else if (a === 'cuit') cuisiner(b.dataset.id);
  else if (a === 'fini') ranger();
  else if (a === 'depsave') depSave(document.getElementById('rpdep')?.value);
@@ -2110,12 +2106,9 @@ function dose(x, f) {
 const UN = { 'Œufs': ['œuf', 'œufs'], 'Banane': ['banane', 'bananes'], 'Pomme': ['pomme', 'pommes'], 'Avocat': ['avocat', 'avocats'], 'Tortillas de blé': ['wrap', 'wraps'], 'Galettes de riz': ['galette de riz', 'galettes de riz'], 'Compote sans sucres ajoutés': ['compote', 'compotes'], 'Barre protéinée': ['barre protéinée', 'barres protéinées'], 'Clémentines': ['clémentine', 'clémentines'] };
 const dosage = ing => Object.entries(ing).map(([n, g]) => { const u = ING[n]?.[3]; if (u) { const k = g / u, w = UN[n] || [n.toLowerCase(), n.toLowerCase()]; return `${k === 0.5 ? '½' : String(k).replace('.5', ' ½')} ${k > 1 ? w[1] : w[0]}`; }
  return `${n.replace(/ \(.*\)$/, '').replace(/ 0 %| 70 %/, '').toLowerCase()} ${g} ${/^(Lait|Boisson)/.test(n) ? 'ml' : 'g'}`; }).join(' · ');
-let JOPEN = false;
 const FOLD = new Set();
 const fo = k => `data-fold="${k}" ${FOLD.has(k) ? 'open' : ''}`;
 document.addEventListener('toggle', e => { const k = e.target?.dataset?.fold; if (k) e.target.open ? FOLD.add(k) : FOLD.delete(k); }, true);
-document.addEventListener('toggle', e => { if (e.target?.classList?.contains('tf-jt')) JOPEN = e.target.open; }, true);
-const JOFF = { b: 0, s: 0 }; let JROWS = [];
 const macro = (kcal, p) => { const r = Math.max(0, kcal - p * 4); return { kcal, p, c: Math.round(r * 0.55 / 4), f: Math.round(r * 0.45 / 9) }; };
 /* Choix des idées : d'abord celles choisies pour la semaine, au goût de la personne (sucré / salé, régimes, n'aime pas) */
 function pool(t, st, pf, wk) {
@@ -2123,45 +2116,32 @@ function pool(t, st, pf, wk) {
  const by = L => L.filter(x => x.st === st);
  return by(mine).length ? by(mine) : mine.length ? mine : by(ok).length ? by(ok) : ok.length ? ok : allPetits().filter(x => x.t === t);
 }
-function jcalc() {
- const me = window.MX?.me?.(), prof = S().mxp?.[me]; if (!prof || !window.MX?.isToday?.()) return null;
- const t = window.MX.targetsToday?.() || {}, T = +t.kcal || 0, Pt = +t.p || 0; if (!T) return null;
- const pl = duJour(ymd(new Date()))?.pl || plan(curWeek()), doy = Math.floor(Date.now() / 864e5);
+/* Idées de petit-déjeuner et de collation, à la bonne portion et selon l'objectif : montrées quand on ajoute à ce repas.
+   b = petit-déjeuner, s = collation. tour fait défiler les propositions (« Autres idées »). */
+const BUTS = { cut: 'peu de calories, beaucoup de protéines', slow: 'peu de calories, beaucoup de protéines', bulk: 'riches en protéines pour le muscle', gain: 'plus caloriques pour prendre du poids', keep: 'pour garder ton poids' };
+function ideesRepas(meal, tour = 0, n = 4) {
+ if (meal !== 'b' && meal !== 's') return null;
+ const me = window.MX?.me?.(), prof = S().mxp?.[me] || {}, but = window.MX?.goal?.() || 'keep';
+ const T = +window.MX?.targetsToday?.()?.kcal || 0, pdj = meal === 'b';
+ const st = (pdj ? prof.pdj : prof.col) === 'sale' ? 'sale' : 'sucre';
  const pf = profils().find(x => x.id === me) || { nogo: [], non: [], aime: [], part: 1 };
- const ok = d => courant(d) && !bloque(pf, d);
- let midi = null, soir = null;
- { const x = duJour(ymd(new Date())); if (x && x.pl.who.includes(me)) { midi = x.mi; soir = x.so; } }
- const light = allPlats().filter(d => d.tags.includes('leger') && ok(d)), any = allPlats().filter(ok);
- const row = (lab, nom, kcal, p, note, x) => ({ lab, nom, kcal: Math.round(kcal), p: Math.round(p), note, ...x });
- const rows = [];
- const dm = midi ? byId(midi) : any[doy % any.length], ds = soir ? byId(soir) : light[(doy + 1) % light.length] || any[(doy + 3) % any.length];
- const fs = soir ? soirF(pl, ds) : 1, pm = partOf(pf, dm), ps2 = partOf(pf, ds);
- const lunch = row('Midi', dm.nom, dm.kcal * pm, dm.p * pm, midi ? 'plat préparé' : 'idée'), dinner = row('Soir', ds.nom, ds.kcal * ps2 * fs, ds.p * ps2 * fs, soir ? (fs < 1 ? 'plat préparé, portion légère' : 'plat préparé') : 'idée légère');
- const style = prof.pdj === 'sale' ? 'sale' : 'sucre', cst = prof.col === 'sale' ? 'sale' : 'sucre';
- let rest = T - lunch.kcal - dinner.kcal, restP = Pt - lunch.p - dinner.p;
- const L = pool('pdj', style, pf), b = L[(doy + JOFF.b) % L.length], bf = Math.max(0.7, Math.min(1.5, (rest * 0.55) / b.kcal)), bd = dose(b, bf);
- const brk = row('Petit-déjeuner', b.nom, bd.kcal, bd.p, bf > 1.1 ? 'portion généreuse' : bf < 0.9 ? 'petite portion' : '', { id: b.id, meal: 'b', dos: dosage(bd.ing), alt: L.length > 1 ? 'b' : '' });
- rest -= brk.kcal; restP -= brk.p;
- rows.push(brk, lunch);
- /* Collations : en priorité les plus riches en protéines s'il en manque, sinon les plus légères ; « Autre idée » fait tourner la liste */
- const C0 = [...pool('col', cst, pf)].sort((x, y) => restP > 15 ? y.p / y.kcal - x.p / x.kcal : x.kcal - y.kcal), o = JOFF.s % C0.length, C = [...C0.slice(o), ...C0.slice(0, o)];
- for (const c of C) { if (rest < 120) break; if (c.kcal > rest + 80) continue; rows.push(row('Collation', c.nom, c.kcal, c.p, '', { id: c.id, meal: 's', dos: dosage(c.ing), alt: C0.length > 1 ? 's' : '' })); rest -= c.kcal; restP -= c.p; if (rows.filter(r => r.lab === 'Collation').length >= 2) break; }
- rows.push(dinner);
- return { rows, T, Pt, style, cst };
+ const maigrir = but === 'cut' || but === 'slow', gain = but === 'gain';
+ const part = T * (pdj ? (maigrir ? 0.22 : gain ? 0.28 : 0.25) : (maigrir ? 0.08 : gain ? 0.15 : 0.1));
+ const doser = x => { const f = T ? Math.max(0.7, Math.min(1.5, part / x.kcal)) : 1, d = dose(x, f); return { id: x.id, nom: x.nom, ...macro(d.kcal, d.p), dos: dosage(d.ing), src: `jt:${x.id}` }; };
+ /* Les miennes (ajoutées à la main ou choisies pour la semaine) restent en tête ; le reste est classé selon l'objectif */
+ const choisies = new Set([...petitsSem(curWeek()), ...mesPetits().map(x => x.id)]), tous = pool(pdj ? 'pdj' : 'col', st, pf, 'aucune');
+ const ok = allPetits().filter(x => x.t === (pdj ? 'pdj' : 'col') && x.st === st && !bloque(pf, x));
+ const L = ok.length ? ok : tous, mine = L.filter(x => choisies.has(x.id)).map(doser);
+ let autres = L.filter(x => !choisies.has(x.id)).map(doser);
+ const dens = x => x.p / Math.max(1, x.kcal);
+ if (maigrir) autres.sort((a, b) => dens(b) - dens(a)); else if (but === 'bulk') autres.sort((a, b) => b.p - a.p); else if (gain) autres.sort((a, b) => b.kcal - a.kcal);
+ /* On ne garde que la meilleure moitié pour l'objectif, puis on tourne (chaque jour et à chaque « Autres idées ») */
+ if (but !== 'keep') autres = autres.slice(0, Math.max(n * 2, Math.ceil(autres.length / 2)));
+ const tete = mine.slice(0, 2), k = Math.max(0, n - tete.length), o = autres.length ? (Math.floor(Date.now() / 864e5) + tour * k) % autres.length : 0;
+ return { st, but: T ? BUTS[but] || BUTS.keep : '', L: [...tete, ...[...autres.slice(o), ...autres.slice(0, o)].slice(0, k)] };
 }
-const srcOf = r => `jt:${r.id}`;
-/* Idée pour un repas vide du journal (petit-déjeuner ou collation) */
-function idee(meal) { const j = jcalc(); const r = j?.rows.find(x => x.meal === meal && !window.MX?.has?.(srcOf(x))); return r ? { ...r, ...macro(r.kcal, r.p), src: srcOf(r) } : null; }
-function journee() {
- const j = jcalc(); if (!j) return ''; const { rows, T, Pt, style, cst } = j; JROWS = rows;
- const tk = rows.reduce((a, r) => a + r.kcal, 0), tp = rows.reduce((a, r) => a + r.p, 0);
- return `<details class="card tf-coach tf-det tf-jt" ${JOPEN ? 'open' : ''}><summary><h3>Ta journée type</h3><span class="mut" style="font-size:var(--t-s);margin-right:4px">${tk.toLocaleString('fr-FR')} kcal · ${tp} g de prot.</span></summary><div class="tf-pdjs"><span>Petit-déjeuner</span><div class="seg tf-pdj" role="group" aria-label="Petit-déjeuner"><button data-rp="pdj" data-v="sucre" class="${style === 'sucre' ? 'on' : ''}" aria-pressed="${style === 'sucre'}">Sucré</button><button data-rp="pdj" data-v="sale" class="${style === 'sale' ? 'on' : ''}" aria-pressed="${style === 'sale'}">Salé</button></div>
-  <span>Collations</span><div class="seg tf-pdj" role="group" aria-label="Collations"><button data-rp="col" data-v="sucre" class="${cst === 'sucre' ? 'on' : ''}" aria-pressed="${cst === 'sucre'}">Sucré</button><button data-rp="col" data-v="sale" class="${cst === 'sale' ? 'on' : ''}" aria-pressed="${cst === 'sale'}">Salé</button></div></div>
-  <ul class="tf-day-l">${rows.map((r, i) => { const done = r.id && window.MX?.has?.(srcOf(r));
-   return `<li><small>${r.lab}${r.note ? ` · ${r.note}` : ''}</small><span class="grow">${esc(r.nom)}</span><b>${r.kcal} kcal · ${r.p} g</b>${r.dos ? `<small class="tf-dos">${esc(r.dos)}</small>` : ''}${r.id ? `<span class="tf-jact">${r.alt && !done ? `<button class="s" data-rp="jalt" data-v="${r.alt}" aria-label="Autre idée de ${r.lab.toLowerCase()}">${svg(IC.dice, 16)} Autre idée</button>` : ''}${done ? `<span class="tf-jok">${svg(IC.check, 16)} Noté</span>` : `<button class="s p" data-rp="jadd" data-i="${i}" aria-label="Noter ${esc(r.nom)} dans mon journal">${svg(IC.plus, 16)} Noter</button>`}</span>` : ''}</li>`; }).join('')}</ul>
-  <p class="tf-tot">Total : <b>${tk.toLocaleString('fr-FR')} kcal</b> sur ${Math.round(T).toLocaleString('fr-FR')} · <b>${tp} g</b> de protéines sur ${Math.round(Pt)} g</p>
-  <p class="mut" style="font-size:var(--t-s);margin:4px 0 0">Une idée pour tenir tes objectifs sans réfléchir. Choisis tes petits-déj et collations de la semaine dans Repas : ils arrivent dans ta liste de courses.</p></details>`;
-}
+/* Sucré ou salé, retenu dans le profil */
+function gout(meal, v) { const me = window.MX?.me?.(); if (me) window.MM?.setMany?.({ [`mxp.${me}.${meal === 'b' ? 'pdj' : 'col'}`]: v === 'sale' ? 'sale' : 'sucre' }); }
 
 /* Semaine d'un jour du journal (le lundi), comme curWeek : samedi et dimanche préparent la semaine suivante */
 function weekOf(ds) { const d = new Date(ds + 'T12:00'), w = d.getDay(); d.setDate(d.getDate() + (w === 0 ? 1 : w === 6 ? 2 : 1 - w)); return ymd(d); }
@@ -2792,7 +2772,7 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
