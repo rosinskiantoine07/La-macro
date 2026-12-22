@@ -115,7 +115,24 @@ function heroLive(L) {
  return `<div class="co-hero"><small><i aria-hidden="true"></i>En direct</small><b>${esc(l.nom || 'Élève')} est en séance</b><span>${esc(d.jour || '')}${serie ? ` · série ${esc(d.n)}` : ''}</span>
   <div class="co-hset">${serie ? `<div><small>${esc(d.ex)}</small><b>${d.kg ? kg(d.kg) + ' kg × ' : ''}${esc(d.r)}</b></div>` : ''}${duree(l.id) ? `<div><small>Durée</small><b>${duree(l.id)} min</b></div>` : ''}</div><button data-co="eleve" data-id="${l.id}">Suivre la séance</button></div>`;
 }
+/* Petit guide au premier passage en mode coach */
+const TUTO = [
+ ['Ajoute un élève', 'Écris ou choisis un programme, puis touche « Partager ». Tu obtiens un code. Ton élève le tape dans « J’ai un code coach » et il apparaît sur ton accueil.'],
+ ['Crée un programme', 'Touche « Nouveau programme » : des séances, des exercices, les séries, les reps et le repos. Un exercice manque ? « Créer un exercice », avec ta consigne et ta vidéo.'],
+ ['Photos et messages', 'Ouvre la fiche d’un élève : tu lui écris, et tu vois les photos de suivi qu’il choisit de t’envoyer (majeurs uniquement). Il peut les supprimer quand il veut.']
+];
+const tutoVu = () => { try { return !!localStorage.getItem('tf_coach_tuto'); } catch { return true; } };
+let TU = 0;
+function tutoDraw() {
+ const [t, x] = TUTO[TU];
+ shell(`${head('Bienvenue, coach', `Étape ${TU + 1} sur ${TUTO.length}`)}
+ <div class="card co-tu"><span class="co-tu-n">${TU + 1}</span><h2>${t}</h2><p>${x}</p></div>
+ <div class="co-tu-pts" aria-hidden="true">${TUTO.map((_, i) => `<i class="${i === TU ? 'on' : ''}"></i>`).join('')}</div>
+ <button class="p big" data-co="tunext">${TU === TUTO.length - 1 ? 'Voir mon accueil' : 'Suivant'}</button>
+ <button class="co-link" data-co="tufin">Passer le guide</button>`);
+}
 SCR.home = async () => {
+ if (!tutoVu()) return tutoDraw();
  if (!T) shell(head('Mode coach') + busy());
  let panne = null;
  const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null)]);
@@ -135,7 +152,7 @@ SCR.home = async () => {
   ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
  <div class="co-sec"><h3>Mes programmes</h3>${t.progs.map(p => `<button class="card co-el" data-co="prog" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''} · ${L.filter(l => l.prog === p.id).length} élève${L.filter(l => l.prog === p.id).length > 1 ? 's' : ''} · protégé par code</small></button>`).join('') || '<p class="mut">Aucun programme. Crée le premier avec « Nouveau programme ».</p>'}</div>
  <div class="co-sec"><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
- <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les vraies notifications sur l’écran verrouillé viendront avec la version App Store.</p></div>`);
+ <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les vraies notifications sur l’écran verrouillé viendront avec la version App Store.</p><button class="co-link" data-co="turevoir">Revoir le guide</button></div>`);
 };
 /* Ajouter un élève : il faut un programme, dont on lui donne le code */
 SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
@@ -189,8 +206,15 @@ SCR.prog = async o => {
 };
 SCR.pick = async () => {
  const q = ST.q || '', L = exSearch(q), exists = L.some(x => norm(x) === norm(q));
- shell(`${head('Ajouter un exercice')}<label class="co-f">Cherche un exercice ou un muscle<input id="coq" data-cf="q" value="${esc(q)}" placeholder="pecs, squat, rowing…" autocomplete="off" enterkeyhint="search"></label>
+ shell(`${head('Ajouter un exercice')}<button class="big co-cr" data-co="newex">${svg(IC.plus, 18)} Créer un exercice</button><label class="co-f">Cherche un exercice ou un muscle<input id="coq" data-cf="q" value="${esc(q)}" placeholder="pecs, squat, rowing…" autocomplete="off" enterkeyhint="search"></label>
  <div id="copl">${pickList(q, L, exists)}</div>`);
+};
+SCR.newex = async () => {
+ const e = ST.ne;
+ shell(`${head('Créer un exercice')}<label class="co-f">Nom de l’exercice<input data-cf="ne-n" value="${esc(e.n)}" maxlength="60" placeholder="Ex. Tirage élastique un bras" autocomplete="off"></label>
+ <label class="co-f">Consigne (facultatif)<input data-cf="ne-note" value="${esc(e.note)}" maxlength="200" placeholder="Descente lente, dos plat"></label>
+ <label class="co-f">Lien vidéo (facultatif)<input data-cf="ne-vid" value="${esc(e.vid)}" maxlength="300" inputmode="url" placeholder="https://…" autocomplete="off"></label>
+ <button class="p big" data-co="savex">Créer et ajouter</button>`);
 };
 const pickList = (q, L, exists) => `${q.trim() && !exists ? `<button class="card co-el co-own" data-co="pickown"><b>Ajouter « ${esc(q.trim())} »</b><small class="mut">Ton exercice à toi, avec consigne et vidéo</small></button>` : ''}${L.map(x => `<button class="pt-li co-pk" data-co="pickex" data-v="${esc(x)}">${esc(x)}</button>`).join('') || '<p class="mut">Rien trouvé : écris le nom de ton exercice.</p>'}`;
 
@@ -416,6 +440,8 @@ document.addEventListener('click', async ev => {
  if (a === 'back') { if (cur?.scr === 'run' && R) return toast('Termine ou arrête la séance d’abord'); if (cur?.scr === 'prog' && ST.dirty && !confirm('Quitter sans enregistrer le programme ?')) return; if (cur?.scr === 'prog') ST.p = null; if (cur?.scr === 'join') ST.jn = null; return back(); }
  if (a === 'retry') return draw();
  if (a === 'home') { NAV = [{ scr: 'home', o: {} }]; ST.sh = null; return draw(); }
+ if (a === 'tunext' || a === 'tufin') { if (a === 'tunext' && TU < TUTO.length - 1) { TU++; return draw(); } try { localStorage.setItem('tf_coach_tuto', '1'); } catch { } return draw(); }
+ if (a === 'turevoir') { TU = 0; try { localStorage.removeItem('tf_coach_tuto'); } catch { } return draw(); }
  if (a === 'addeleve') { const P = T?.progs || []; if (!P.length) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 ? go('share', { id: P[0].id }) : go('choisir'); }
  if (a === 'newprog') { ST.p = null; return go('prog', {}); }
  if (a === 'prog') { ST.p = null; return go('prog', { id: b.dataset.id }); }
@@ -424,7 +450,9 @@ document.addEventListener('click', async ev => {
  if (a === 'deljour') { if (!confirm('Retirer cette séance du programme ?')) return; ST.p.jours.splice(ST.j, 1); ST.j = 0; ST.dirty = true; return draw(); }
  if (a === 'avec') { ST.p.jours[ST.j].avec = b.dataset.v === '1'; ST.dirty = true; return draw(); }
  if (a === 'addex') { ST.q = ''; return go('pick'); }
- if (a === 'pickex' || a === 'pickown') { const own = a === 'pickown', n = own ? ST.q.trim() : b.dataset.v; ST.p.jours[ST.j].ex.push({ ex: n, s: 3, r: '10', rest: 90, ...(own ? { own: 1 } : {}) }); ST.dirty = true; return back(); }
+ if (a === 'newex') { ST.ne = { n: (ST.q || '').trim(), note: '', vid: '' }; return go('newex'); }
+ if (a === 'savex') { const x = window.MU?.creerEx?.(ST.ne); if (!x) return toast('Donne un nom à l’exercice'); ST.p.jours[ST.j].ex.push({ ex: x.n, s: 3, r: '10', rest: 90, own: 1, ...(x.note ? { note: x.note } : {}), ...(x.vid ? { vid: x.vid } : {}) }); ST.dirty = true; NAV.pop(); return back(); }
+ if (a === 'pickex' || a === 'pickown') { const n = a === 'pickown' ? ST.q.trim() : b.dataset.v, m = window.MU?.monEx?.(n), own = a === 'pickown' || !!m; ST.p.jours[ST.j].ex.push({ ex: n, s: 3, r: '10', rest: 90, ...(own ? { own: 1 } : {}), ...(m?.note ? { note: m.note } : {}), ...(m?.vid ? { vid: m.vid } : {}) }); ST.dirty = true; return back(); }
  if (a === 'exdel') { ST.p.jours[ST.j].ex.splice(+b.dataset.k, 1); ST.dirty = true; return draw(); }
  if (a === 'exup') { const E = ST.p.jours[ST.j].ex, k = +b.dataset.k; [E[k - 1], E[k]] = [E[k], E[k - 1]]; ST.dirty = true; return draw(); }
  if (a === 'saveprog') {
@@ -492,6 +520,7 @@ SCR.salle = async o => {
 };
 document.addEventListener('input', e => {
  const t = e.target, cur = NAV.at(-1); if (!t.closest?.('#co')) return;
+ if (t.dataset.cf?.startsWith('ne-')) { ST.ne[t.dataset.cf.slice(3)] = t.value; return; }
  if (t.dataset.cf === 'pnom') { ST.p.nom = t.value; ST.dirty = true; }
  else if (t.dataset.cf === 'parSem') { ST.p.parSem = Math.round(num(t.value)) || ''; ST.dirty = true; }
  else if (t.dataset.cf === 'jl') { ST.p.jours[ST.j].l = t.value; ST.dirty = true; }

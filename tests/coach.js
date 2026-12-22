@@ -61,7 +61,7 @@ async function fakeSupa(route) {
  async function phone(who) {
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR' });
   await ctx.route(/supabase\.co/, fakeSupa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
-  await ctx.addInitScript(w => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: w, rt: 'y', exp: Date.now() + 864e5, email: w + '@exemple.fr' })); localStorage.setItem('tf_foyer', 'f-' + w); localStorage.setItem('mx:me', 'a'); if (w === 'julie') localStorage.setItem('tf_coach_offre', '1'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour'); }, who);
+  await ctx.addInitScript(w => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: w, rt: 'y', exp: Date.now() + 864e5, email: w + '@exemple.fr' })); localStorage.setItem('tf_coach_tuto', '1'); localStorage.setItem('tf_foyer', 'f-' + w); localStorage.setItem('mx:me', 'a'); if (w === 'julie') localStorage.setItem('tf_coach_offre', '1'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour'); }, who);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(who + ': ' + e.message)); p.on('dialog', d => d.accept());
   await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(1200);
   return p;
@@ -80,6 +80,10 @@ async function fakeSupa(route) {
  check('accès rapide coach en haut de page', !!await J.$('header .tf-coachq') && !await L.$('header .tf-coachq')); await shot(J, 'coachq');
  await click(J, '.mu-more summary'); await click(J, '[data-co=open]'); await J.waitForSelector('[data-co=newprog]');
  check('accueil coach : pas encore d’élève', /Pas encore d’élève/.test(await co(J)));
+ await J.evaluate(() => localStorage.removeItem('tf_coach_tuto')); await click(J, '[data-co=back]'); await click(J, 'header .tf-coachq');
+ check('premier passage : guide en 3 étapes', /Étape 1 sur 3/.test(await co(J))); await shot(J, 'tuto');
+ await click(J, '[data-co=tunext]'); await click(J, '[data-co=tunext]'); await click(J, '[data-co=tunext]'); await J.waitForSelector('[data-co=newprog]');
+ check('le guide finit sur l’accueil coach', /Mes élèves/.test(await co(J)));
  await click(J, '[data-co=newprog]');
  await J.fill('[data-cf=pnom]', 'Prise de masse 8 semaines'); await J.fill('[data-cf=jl]', 'Jour A · Push');
  await click(J, '[data-co=addex]'); await J.fill('#coq', 'pec'); await J.waitForTimeout(200);
@@ -92,6 +96,9 @@ async function fakeSupa(route) {
  await click(J, '[data-co=pickown]');
  check('exercice perso marqué « créé par toi » avec champ vidéo', /Exercice créé par toi/.test(await co(J)) && !!await J.$('[data-cx=vid]'));
  await J.fill('[data-cx=vid][data-k="1"]', 'https://exemple.fr/demo.mp4'); await shot(J, '01-programme');
+ await click(J, '[data-co=addex]'); await click(J, '[data-co=newex]'); await J.fill('[data-cf=ne-n]', 'Tirage maison'); await J.fill('[data-cf=ne-note]', 'Dos plat'); await J.fill('[data-cf=ne-vid]', 'exemple.fr/t.mp4'); await shot(J, '01-creer'); await click(J, '[data-co=savex]');
+ check('exercice créé en haut de la liste, avec consigne et vidéo', await J.inputValue('[data-cx=note][data-k="2"]') === 'Dos plat' && await J.inputValue('[data-cx=vid][data-k="2"]') === 'https://exemple.fr/t.mp4');
+ await click(J, '[data-co=exdel][data-k="2"]');
  await click(J, '[data-co=addjour]'); await J.fill('[data-cf=jl]', 'Jour B · Jambes'); await click(J, '[data-co=avec][data-v="1"]');
  check('séance « Accompagné » expliquée', /Séance avec Julie/.test(await co(J)));
  await click(J, '[data-co=addex]'); await J.fill('#coq', 'squat'); await J.waitForTimeout(150); await click(J, '[data-co=pickex][data-v="Squat"]');

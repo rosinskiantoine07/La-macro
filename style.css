@@ -2149,3 +2149,15 @@ html.no-motion .tf-in>*,html.no-motion .tf-in .mx-ring .v,html.no-motion .tf-in 
 .co-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.co-acts button{min-height:88px;border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;text-align:center;padding:10px}
 .co-acts button:not(.p){background:var(--glass);border:1px solid var(--glass-bd);color:var(--txt)}
 .co-vide p{margin:6px 0 0}
+
+/* Créer un exercice */
+.mu-lcr,.co-ov .co-cr{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 12px;color:var(--pri)}
+.mu-lvid{display:inline-block;margin:4px 0;color:var(--pri);font-weight:600}
+
+/* Guide coach */
+.co-ov .co-tu{text-align:center;padding:28px 20px}
+.co-ov .co-tu h2{font-size:22px;color:inherit;text-transform:none;letter-spacing:0;margin:14px 0 8px}
+.co-tu-n{display:inline-flex;width:48px;height:48px;border-radius:50%;align-items:center;justify-content:center;background:var(--pri);color:#fff;font-size:20px;font-weight:700}
+.co-tu-pts{display:flex;gap:8px;justify-content:center;margin:16px 0}
+.co-tu-pts i{width:8px;height:8px;border-radius:4px;background:currentColor;opacity:.2}
+.co-tu-pts i.on{width:22px;background:var(--pri);opacity:1}
