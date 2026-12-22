@@ -12,8 +12,8 @@
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
      Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
-     (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 19,99 / 179,99 € (jusqu'à 10 élèves),
-     tf_coach30_{mois,an} 39,99 / 359,99 € (11 à 30), tf_coachx_{mois,an} 69,99 / 629,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
+     (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 14,99 / 134,99 € (jusqu'à 10 élèves),
+     tf_coach30_{mois,an} 24,99 / 224,99 € (11 à 30), tf_coachx_{mois,an} 39,99 / 359,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
    Prix fidélité au mois (idée d'Antoine, 18/12/2026) : tf_solo_mois_f6 8,49 € et tf_solo_mois_f12 6,99 €,
      tf_famille_mois_f6 11,99 € et tf_famille_mois_f12 9,99 €, au même niveau d'abonnement plus bas dans le groupe.
      Apple ne baisse pas le prix tout seul selon l'ancienneté : après 6 mois puis 1 an d'abonnement continu, l'app propose
@@ -114,7 +114,7 @@ function fidLine(k) {
  return `<span class="tf-abpl-f">Plus tu restes, moins tu paies : ${L.map(([n, p]) => `${esc(p.priceString)} après ${n === 12 ? '1 an' : n + ' mois'}`).join(', ')}</span>`;
 }
 /* Aperçu des formules quand l'App Store n'est pas là (web, avant le lancement) : prix prévus, rien à acheter */
-const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [19.99, 179.99], coach30: [39.99, 359.99], coachx: [69.99, 629.99] };
+const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [14.99, 134.99], coach30: [24.99, 224.99], coachx: [39.99, 359.99] };
 function apercu() {
  const an = ST.per === 'an', L = isCoach() ? COACHS : [['gratuit', 'Gratuit', 'Journal, scan, liste de courses, muscu libre'], ...PLANS], pct = Math.floor((1 - PREVU.solo[1] / (PREVU.solo[0] * 12)) * 100);
  return `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${an ? '' : 'on'}" role="radio" aria-checked="${!an}">Au mois</button><button data-ab="per" data-v="an" class="${an ? 'on' : ''}" role="radio" aria-checked="${an}">À l’année <span class="tf-badge">−${pct} %</span></button></div>
