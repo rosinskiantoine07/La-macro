@@ -2229,3 +2229,22 @@ body:has(#murest) .co-p{padding-top:calc(72px + env(safe-area-inset-top))} /* le
 header h1,.co-grand h2{font-weight:700;letter-spacing:-.01em}
 .tf-focus h3,.tf-phero h3,.tf-now h3,.tf-sph h3,.tf-finf h3,.tf-pfhero h2,.tf-gt b{font-weight:700;letter-spacing:-.01em}
 .qz-b h2,.co-grand h2{letter-spacing:-.01em!important}.qz-big,.av-sum>b{font-weight:700;letter-spacing:-.02em}
+
+/* Onglets adoucis : une seule pastille claire qui glisse sur un fond teinté, plus de blocs foncés (v280) */
+:root{--ong:color-mix(in srgb,var(--pri) 9%,transparent);--ongon:#fff}
+html.th-dark{--ong:rgba(255,255,255,.06);--ongon:rgba(127,201,163,.20)}
+@media (prefers-color-scheme:dark){html:not(.th-light){--ong:rgba(255,255,255,.06);--ongon:rgba(127,201,163,.20)}}
+.seg{background:var(--ong)!important;border-radius:28px!important;padding:5px!important;gap:3px!important}
+.seg button{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:44px;font-weight:600;color:color-mix(in srgb,var(--mut) 55%,var(--txt))!important;transition:background-color .25s ease,color .25s ease,transform .3s var(--spring)}
+.seg button.on{background:var(--ongon)!important;color:var(--pri)!important;font-weight:700;box-shadow:0 3px 12px rgba(31,92,71,.13)!important}
+.seg button.on small,.seg button.on span{color:inherit}
+.qz-seg{border-radius:28px;padding:5px;background:var(--ong)}.qz-seg button{border-radius:999px;color:color-mix(in srgb,var(--mut) 55%,var(--txt))}
+.qz-seg button.on{background:var(--ongon);color:var(--pri);font-weight:700;box-shadow:0 3px 12px rgba(31,92,71,.13)}
+nav .tf-tabs button{font-size:min(11.5px,2.95vw);font-weight:600}
+nav .tf-tabs button.on{font-weight:700}
+nav .tf-tabs svg{stroke-linecap:round;stroke-linejoin:round}
+nav .tf-tabs button.on svg{fill:color-mix(in srgb,var(--pri) 20%,transparent)}
+.tf-pil,html.th-dark .tf-pil{background:var(--pri2)!important;box-shadow:none!important}
+button.big{border-radius:999px}
+.tf-chips button{border:0!important;background:var(--ong)!important;color:color-mix(in srgb,var(--mut) 55%,var(--txt))!important;border-radius:999px!important;font-weight:600;box-shadow:none!important}
+.tf-chips button.on{background:var(--pri2)!important;color:var(--pri)!important;font-weight:700}

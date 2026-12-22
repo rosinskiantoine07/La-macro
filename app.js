@@ -213,15 +213,15 @@ function santeScreen() {
 
 /* ---------- Écrans ---------- */
 const IC = {
- jour: '<path d="M5 4h14v16H5z"/><path d="M9 4v16M12.5 9h3.5M12.5 13h3.5"/>',
+ jour: '<path d="M4 11.4 10.4 5.2a2.3 2.3 0 0 1 3.2 0L20 11.4v6.1a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M9.3 15.6c1.6 1.4 3.8 1.4 5.4 0"/>',
  prog: '<path d="M4 19h16"/><path d="M7 16v-5M12 16V7M17 16v-8"/>',
  reg: '<path d="M5 7h8M17 7h2M5 17h2M11 17h8"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M5 12h3M12 12h7"/><circle cx="10" cy="12" r="2.2"/>', scan: '<path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M8 8v8M11 8v8M14 8v8M16.5 8v8"/>',
  drive: '<path d="M4 6h2l2 10h10l2-7H7.2"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/>',
- muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>',
+ muscu: '<rect x="5.4" y="6.5" width="3.6" height="11" rx="1.8"/><rect x="15" y="6.5" width="3.6" height="11" rx="1.8"/><path d="M9 12h6M2.8 10.3v3.4M21.2 10.3v3.4"/>',
  repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
  decouvrir: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
  profil: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
- courses: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ courses: '<path d="M7.6 8h8.8a1.8 1.8 0 0 1 1.8 1.6l.8 8a2.6 2.6 0 0 1-2.6 2.9H7.6A2.6 2.6 0 0 1 5 17.6l.8-8A1.8 1.8 0 0 1 7.6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
  plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
