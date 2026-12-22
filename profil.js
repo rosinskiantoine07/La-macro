@@ -27,16 +27,17 @@ function programme(obj, sp = {}) {
 const NIV = [['debutant', 'Je débute'], ['inter', 'Depuis 6 mois'], ['confirme', '2 ans et plus']];
 const PRI = [['tout', 'Tout le corps'], ['fessiers', 'Fessiers et jambes'], ['force', 'Force']];
 const SPLIT = [['equilibre', 'Haut / Bas (conseillé)'], ['muscle', 'Un muscle par jour']];
-const sportDe = q => ({ eq: q.eq, n: q.n, niv: q.niv, pri: q.pri, split: q.split });
+const sportDe = q => ({ eq: q.eq, n: q.n, niv: q.niv, pri: q.pri, split: q.split, dur: q.dur });
 
 /* ---------- Questionnaire ---------- */
 let Q = null, back = null;
+const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h ou plus']];
 const etapes = () => ['but', 'obj', 'plat', ...(Q.but.includes('muscu') ? ['sport'] : []), 'plan'];
 function open() {
  const p = P(); back = document.activeElement;
  Q = { i: 0, but: Array.isArray(p.but) ? [...p.but, ...(p.but.includes('cal') ? [] : ['cal'])] : ['cuis', 'cal', 'muscu'], obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
-  nogo: [...(p.nogo || [])], non: [...(p.non || [])], temps: p.temps || 0, eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre' };
+  nogo: [...(p.nogo || [])], non: [...(p.non || [])], temps: p.temps || 0, eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre', dur: p.sport?.dur || 'full' };
  draw();
 }
 const fermer = () => { $('#qz')?.remove(); Q = null; document.body.style.overflow = ''; back?.focus?.(); };
@@ -59,7 +60,7 @@ function draw() {
   + chips('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas')
   + chips('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === +v, 'Temps pour cuisiner'); }
  else if (e === 'sport') { t = 'Ton sport'; h = chips('eq', [['salle', 'En salle'], ['H', 'Maison, haltères'], ['P', 'Sans matériel']], v => Q.eq === v, 'Où ?') + chips('n', [[2, '2'], [3, '3'], [4, '4'], [5, '5 ou plus']], v => Q.n === +v, 'Combien de fois par semaine ?')
-  + chips('niv', NIV, v => Q.niv === v, 'Ton niveau') + chips('pri', PRI, v => Q.pri === v, 'Ta priorité')
+  + chips('dur', SEANCE, v => String(Q.dur) === String(v), 'Combien de temps par séance ?') + chips('niv', NIV, v => Q.niv === v, 'Ton niveau') + chips('pri', PRI, v => Q.pri === v, 'Ta priorité')
   + (Q.niv !== 'debutant' && Q.pri === 'tout' && (Q.obj === 'muscle' || Q.obj === 'prendre') && Q.n >= 3 && Q.eq === 'salle' ? chips('split', SPLIT, v => Q.split === v, 'Comment tu aimes t’entraîner ?') : ''); btn = 'Voir mon plan'; }
  else { t = 'Ton plan est prêt'; h = plan(); btn = 'C’est parti'; }
  if (E[Q.i + 1] === 'plan') btn = 'Voir mon plan';
@@ -78,7 +79,7 @@ function plan() {
  const u = toi(), r = u && window.MX?.calc?.(reglages()), pr = Q.but.includes('muscu') ? programme(Q.obj, sportDe(Q)) : null;
  const L = Q.but.includes('cuis') || Q.but.includes('cal') ? window.RP?.idees?.({ nogo: Q.nogo, non: Q.non }, goalDe(Q.obj, Q.r), Q.temps) || [] : [];
  return (Q.but.includes('cal') ? (r ? `<div class="qz-card hero"><small>Chaque jour</small><b class="qz-big">${r.kcal.toLocaleString('fr-FR')} kcal</b><small>${r.p} g de protéines · ${esc(OBJ.find(x => x[0] === Q.obj)[1].toLowerCase())}${Q.obj === 'perdre' && Q.r === 'doux' ? ' en douceur' : ''}</small></div>` : '<div class="qz-card"><b>Calories à calculer</b><small>Il manque ton sexe, ton âge, ta taille ou ton poids. Tu pourras les donner dans ton profil.</small></div>') : '')
-  + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><small>${pr.jours.map((j, k) => `${k + 1}. ${esc(j)}`).join('<br>')}</small>${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
+  + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><small>${pr.jours.map((j, k) => `${k + 1}. ${esc(j)}`).join('<br>')}</small>${Q.dur !== 'full' ? `<small>Séances raccourcies à ${parseInt(Q.dur, 10)} min</small>` : ''}${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
   + (L.length ? `<p class="qz-lab">Des plats pour toi</p>${L.map(d => `<div class="qz-meal">${window.DA?.svg ? `<span>${DA.svg(d)}</span>` : ''}<span><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></div>`).join('')}` : '');
 }
 function finir() {
@@ -87,7 +88,8 @@ function finir() {
  const extra = { but, nogo: Q.nogo, non: Q.non, temps: Q.temps, ...(muscu ? { sport: sportDe(Q) } : {}) };
  if (u && Q.but.includes('cal')) window.MX.applyGoals({ ...reglages(), ...extra });
  else save({ ...extra, goal: goalDe(Q.obj, Q.r), ...(u || {}) });
- if (muscu && !window.MU?.actuel?.()) { const pr = programme(Q.obj, sportDe(Q)); if (pr) MU.installer(pr); }
+ if (muscu && !window.MU?.actuel?.()) { const pr = programme(Q.obj, sportDe(Q)); if (pr) MU.installer(pr, Q.dur); }
+ else if (muscu) window.MU?.duree?.(Q.dur); /* le programme gardé suit aussi le temps choisi */
  marque(); fermer(); window.MM?.go?.('jour');
 }
 function clic(k, v) {
@@ -102,6 +104,7 @@ function clic(k, v) {
  else if (k === 'reg') Q.nogo = bas(Q.nogo, v);
  else if (k === 'pas') { const [l, tag] = PASAIME.find(x => x[0] === v); if (tag) Q.nogo = bas(Q.nogo, tag); else Q.non = bas(Q.non, l); }
  else if (k === 'temps' || k === 'n') Q[k] = +v;
+ else if (k === 'dur') Q.dur = /^\d+$/.test(v) ? +v : v;
  else Q[k] = v;
  draw();
 }
@@ -123,7 +126,7 @@ function dessineC() {
 function appliquer(avecProg) {
  const goal = goalDe(C.obj, C.r), p = P(), o = { goal, ...(C.obj === 'prendre' ? { gr: C.r } : {}) };
  if (window.MX?.calc?.(o)) window.MX.applyGoals(o); else save(o);
- if (avecProg) { const pr = programme(C.obj, p.sport || {}); if (pr) MU.installer(pr); }
+ if (avecProg) { const pr = programme(C.obj, p.sport || {}); if (pr) MU.installer(pr, p.sport?.dur); }
  C = null; $('#qzc')?.remove(); window.MM?.rerender?.(); window.MM?.toast?.('Objectif mis à jour');
 }
 
