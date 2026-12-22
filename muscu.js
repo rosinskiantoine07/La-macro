@@ -659,29 +659,30 @@ function linked(r, x, k) {
 const linkTxt = (base, o) => base ? `Les autres séances suivent : ${o.map(([n, f, inc, l]) => `${esc(n)} (${l}) ${kg(rnd(base * f, inc))} kg`).join(' · ')}` : 'Mets ta charge ici : les autres séances la suivront.';
 /* Séance suivante : celle qu'on a décalée d'abord, sinon la suivante dans l'ordre */
 const nextDay = r => r.back != null && r.back !== r.i && r.days[r.back] ? r.back : (r.i + 1) % r.days.length;
+let SAISIE = false; /* saisie directe des séries, sans le guide */
 let REGO = false; /* réglages de la séance dépliés */
 document.addEventListener('toggle', e => { if (e.target.matches?.('.mu-reg')) REGO = e.target.open; }, true);
 function vRoutine(r) {
  const day = DAY(r), dr = rdraft(r), undoOk = r.undo && r.undo.d === today(), nx = r.days[nextDay(r)];
- return `<div class="card mu-s mu-r"><div class="mu-top">
+ return `<div class="card mu-s mu-r${SAISIE ? '' : ' mu-lite'}"><div class="mu-top">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   </div>
- <details class="mu-reg"${REGO ? ' open' : ''}><summary><span class="grow">Régler la séance</span><em>${(DURS.find(([v]) => String(v) === String(r.dur || 'full')) || DURS[0])[1]} · version ${VERS[varOf(r)]}</em></summary>
-  <p class="mu-lab">Durée</p><div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}" aria-pressed="${String(r.dur || 'full') === String(v)}">${l}</button>`).join('')}</div>
-  <p class="mu-lab">Exercices</p><div class="mu-vers" role="group" aria-label="Version de la séance">${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-label="Version ${l}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices. Ça change tout seul à chaque séance.</small></div></details>
  ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance' : 'Commencer la séance'}</button>
- <p class="mut" style="font-size:var(--t-s);margin:6px 0 4px">Un exercice à la fois, ou remplis directement ci-dessous.</p>
- ${day.ex.some(x => x.inc && typeof advice(x).kg === 'number' && advice(x).kg) ? `<button class="s mu-low ${dr.low ? 'on' : ''}" data-mu="low" aria-pressed="${!!dr.low}">${dr.low ? 'Pas en forme : charges baissées de 10 %, appuie pour annuler' : 'Pas en forme aujourd’hui ? Charges −10 %'}</button>` : ''}
- ${day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : commence léger et note le poids que tu prends. Les 2 dernières reps doivent être dures mais propres.</p>' : ''}
+ ${SAISIE && day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : commence léger et note le poids que tu prends. Les 2 dernières reps doivent être dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
   <div class="row" style="align-items:flex-start">${fig(x.ex, 44, true) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, true)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div>${linked(r, x, k)}</div>`; }).join('')}
- <button class="p big" data-mu="rdone" style="margin-top:12px">Valider la séance</button>
+ ${SAISIE || rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? `<p class="mut mu-next">Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p><button class="p big" data-mu="rdone">Valider la séance</button>` : ''}
+ <button class="mu-sais" data-mu="saisie" aria-pressed="${SAISIE}">${SAISIE ? 'Revenir à la liste simple' : 'Noter mes séries moi-même'}</button>
+ <details class="mu-reg"${REGO ? ' open' : ''}><summary><span class="grow">Modifier la séance</span><em>${(DURS.find(([v]) => String(v) === String(r.dur || 'full')) || DURS[0])[1]} · version ${VERS[varOf(r)]}</em></summary>
+  <p class="mu-lab">Durée</p><div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}" aria-pressed="${String(r.dur || 'full') === String(v)}">${l}</button>`).join('')}</div>
+  <p class="mu-lab">Exercices</p><div class="mu-vers" role="group" aria-label="Version de la séance">${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-label="Version ${l}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices. Ça change tout seul à chaque séance.</small></div>
+ ${day.ex.some(x => x.inc && typeof advice(x).kg === 'number' && advice(x).kg) ? `<button class="s mu-low ${dr.low ? 'on' : ''}" data-mu="low" aria-pressed="${!!dr.low}">${dr.low ? 'Pas en forme : charges baissées de 10 %, appuie pour annuler' : 'Pas en forme aujourd’hui ? Charges −10 %'}</button>` : ''}
  ${r.days.length > 1 ? `<details class="mu-chg"><summary>Faire une autre séance aujourd’hui</summary><p class="mut" style="font-size:var(--t-s);margin:6px 0">Celle prévue est juste décalée : elle revient à la prochaine séance.</p>${r.days.map((d, k) => k === r.i ? '' : `<button class="s" data-mu="rgo" data-v="${k}">${k + 1}. ${esc(plain(d.n))}</button>`).join('')}</details>` : ''}
- <p class="mut mu-next">Ensuite : ${esc(nx.n)}. Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p>
- <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="s" data-mu="rskip">Passer cette séance</button>${r.days.length > 1 ? '<button class="s" data-mu="rdelday">Retirer cette séance du programme</button>' : ''}<button class="s" data-mu="rshare">${ico(I.share, 15)} Partager</button>${undoOk ? `<button class="s" data-mu="rundo">${ico(I.undo, 15)} Annuler la dernière validation</button>` : ''}<button class="s" data-mu="rstop">Arrêter le programme</button></div>
+ <div class="mu-opts"><button data-mu="rskip">Passer cette séance</button>${r.days.length > 1 ? '<button data-mu="rdelday">Retirer cette séance du programme</button>' : ''}<button data-mu="rshare">Partager mon programme</button>${undoOk ? '<button data-mu="rundo">Annuler la dernière validation</button>' : ''}<button data-mu="rstop">Arrêter le programme</button></div></details>
+ <p class="mut mu-next">Prochaine séance : ${esc(nx.n)}</p>
 </div>`;
 }
 /* Page Programmes : une liste courte de programmes simples ; les autres sont rangés dans « Plus de programmes » */
@@ -701,7 +702,7 @@ function vSimple(has) {
   <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>`;
  }
  if (PK.more) { PK.open = true; return back('sback', 'Programmes', 'Plus de programmes') + vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${CH}</button></div>`; }
- return `<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
+ return `<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag && P.tag !== P.n ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
 }
 function vPicker(has) {
  const g = PK.g, run = PK.goal === 'course', spc = PK.goal === 'force' || PK.goal === 'cardio', ns = run ? [2, 3] : Object.keys(PROGS[g]).map(Number), n = ns.includes(PK.n) ? PK.n : run ? 2 : ns[1], pr = makeProg(g, n, PK.eq, PK.goal);
@@ -1030,13 +1031,15 @@ function view() {
  const r = RTN();
  const rd = restDef(), fab = `<button id="mufab" class="big" data-mu="rest" data-s="${rd}" aria-label="Lancer le chrono de repos, ${Math.floor(rd / 60)} min ${p2(rd % 60)}">${ico(I.clock, 20)} Chrono de repos <span>${Math.floor(rd / 60)}:${p2(rd % 60)}</span></button>`;
  const co = window.CO?.carte?.() || '', has = !!(r || ps.length || co), tab = MV || (LIB() ? 'libre' : 'seance');
- const TL = { libre: 'Mes séances', progs: 'Mon programme', suivi: 'Mes progrès', cycles: 'Cycles de force' }, g = tab === 'cycles' ? 'progs' : 'seance';
+ const TL = { libre: 'Mes séances', progs: 'Programmes', suivi: 'Mes progrès', cycles: 'Cycles de force' }, g = tab === 'cycles' ? 'progs' : 'seance';
  const bar = tab === 'progs' && (PK.sid || PK.more) ? '' : TL[tab] ? `<div class="mu-back"><button data-mu="mv" data-v="${g}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${g === 'progs' ? 'Programmes' : 'Muscu'}</button><b>${TL[tab]}</b></div>` : '';
- const pages = `<div class="mu-pages"><button data-mu="mv" data-v="libre"><span class="grow"><b>Mes séances</b><small>Historique, refaire une séance, créer la mienne</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><button data-mu="mmopen"><span class="grow"><b>Séance par muscle</b><small>Choisis 1 ou 2 muscles</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>${has ? `<button data-mu="mv" data-v="progs"><span class="grow"><b>Changer de programme</b><small>Des programmes simples, jour par jour</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>` : ''}<button data-mu="mv" data-v="suivi"><span class="grow"><b>Mes progrès</b><small>Records, courbes, historique</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button><details class="mu-more"><summary><span class="grow"><b>Coach</b><small>${window.AB && !AB.coach ? 'Suivre le programme de ton coach' : 'Suivre un coach ou le devenir'}</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</summary><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details></div>`;
+ /* Quatre tuiles pour aller à l'essentiel ; le reste, plus rare, est rangé dans « Plus » */
+ const tl = (at, ic, l) => `<button class="tf-pt" ${at}>${ico(ic, 26)}<b>${l}</b></button>`;
+ const pages = `<div class="tf-ptiles mu-tiles">${tl('data-mu="mv" data-v="libre"', '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Mes séances')}${tl('data-mu="mv" data-v="suivi"', '<path d="M4 19h16M7 15l4-5 3 3 5-7"/>', 'Mes progrès')}${tl('data-mu="mv" data-v="progs"', '<rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10h16"/>', 'Programmes')}${tl('data-mu="mmopen"', '<path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/>', 'Par muscle')}</div>
+ <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- const liens = `<div class="tf-lnks mu-liens"><details class="mu-act"><summary>${ico(I.plus, 16)} Noter une activité</summary><button data-mu="log">Une perf de muscu</button><button data-mu="vid">Un cours ou une autre activité</button></details><button data-mu="etir">Étirements</button></div>`;
- if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>Un programme simple en 1 minute, ou ta propre séance dans « Mes séances ».</p><button class="big" data-mu="mv" data-v="progs">Commencer</button></div>` : '') + pages + liens;
+ if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') h = vSimple(has);
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -1363,7 +1366,7 @@ document.addEventListener('click', e => {
   case 'sback': if (PK.sid) PK.sid = null; else PK.more = false; rr(); scrollTo(0, 0); break;
   case 'smore': PK.more = true; rr(); scrollTo(0, 0); break;
   case 'sint': PK.intense = b.dataset.v === '1'; rr(); break;
-  case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, { n: PK.sn, intense: PK.intense }); set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full', created: new Date().toISOString() } }); PK.sid = null; MV = 'seance'; toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
+  case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, { n: PK.sn, intense: PK.intense }), dur = /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full'; PK.sid = null; MV = 'seance'; /* avant set, qui redessine */ set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur, created: new Date().toISOString() } }); toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
   case 'mv': MV = b.dataset.v; PK.sid = null; PK.more = false; rr(); scrollTo(0, 0); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
@@ -1375,6 +1378,7 @@ document.addEventListener('click', e => {
   case 'pkdur': PK.dur = b.dataset.v; rr(); break;
   case 'vers': { if (window.AB && !AB.gate('prog')) break; const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, v: { ...(r.v || {}), [r.i]: +b.dataset.v } } }); break; }
   case 'dur': { const r = RTN(); if (r) { const v = b.dataset.v; set({ [`mxr.${me()}`]: { ...r, dur: /^\d+$/.test(v) ? +v : v } }); } break; }
+  case 'saisie': SAISIE = !SAISIE; rr(); break;
   case 'rdone': rValidate(); break;
   case 'go': if (window.AB && !RTN()?.deb && !AB.gate('prog')) break; guideOpen(); break;
   case 'gotoday': MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break;

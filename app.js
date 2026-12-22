@@ -238,7 +238,7 @@ const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Déc
 // Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
 const navTabs = () => { const b = window.UX?.buts?.(); return !b ? NAV0 : !b.includes('muscu') ? [NAV0[0], NAV0[1], ['courses', 'Courses'], NAV0[2]] : !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
 let pending = false, stravaShown = !!STRAVA_RET;
-const WIDE = matchMedia('(min-width: 820px)');
+const WIDE = matchMedia('(min-width: 740px)');
 addEventListener('scroll', () => { const c = document.body.classList; if (scrollY > 64) c.add('tf-scr'); else if (scrollY < 8) c.remove('tf-scr'); }, { passive: true });
 WIDE.addEventListener?.('change', () => render());
 function deuxCol(v) {

@@ -644,15 +644,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); };
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; MM.S.mxr = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
-   draw(); o.rows = [...app.querySelectorAll('.mu-pages b')].map(b => b.textContent);
+   draw(); o.rows = [...app.querySelectorAll('.mu-tiles b,.mu-plus>button')].map(b => b.textContent);
    go('progs'); draw(); o.list = [...app.querySelectorAll('[data-mu=spick] b')].map(b => b.textContent); o.more = !!q('[data-mu=smore]');
    click('[data-mu=spick][data-v=muscle5]'); draw(); o.days5 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent); o.limit = /fonctionne aussi/.test(app.textContent);
    click('[data-mu=sback]'); draw(); click('[data-mu=spick][data-v=gras]'); draw(); o.days6 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent);
    click('[data-mu=sstart]'); const R = MM.S.mxr.a; o.ex = R.days.flatMap(d => d.ex.map(x => x.ex)); o.noInt = !o.days6.some(n => /Intervalles/.test(n));
    draw(); o.today = (app.querySelector('.mu-r h3')?.textContent || '').trim();
+   o.lite = !!q('.mu-lite') && !q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display === 'none'; click('[data-mu=saisie]'); draw(); o.sais = !q('.mu-lite') && !!q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display !== 'none'; click('[data-mu=saisie]'); draw();
    go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
-  check('Muscu : page d’accueil en lignes (Mes séances, par muscle, progrès, coach), programme sur la carte', ['Mes séances', 'Séance par muscle', 'Mes progrès', 'Coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
+  check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
+  check('Muscu : page d’accueil en 4 tuiles (Mes séances, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mes séances', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
   check('Programmes : 6 programmes simples et « Plus de programmes »', r.list.join() === 'Débutant,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos,Jambes,Épaules,Bras + abdos' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
@@ -880,7 +882,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r2 = await p.evaluate(async () => {
    const app = document.getElementById('app'), o = {};
    MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view(); app.querySelector('[data-mu=mv][data-v=seance]')?.click(); app.innerHTML = MU.view();
-   o.focus = app.querySelectorAll('.tf-focus').length; o.gros = app.querySelectorAll('.tf-focus ~ * .p, .mu-qa').length; o.liens = app.querySelectorAll('.tf-lnks button').length;
+   o.focus = app.querySelectorAll('.tf-focus').length; o.gros = app.querySelectorAll('.tf-focus ~ * .p, .mu-qa').length; o.liens = app.querySelectorAll('.mu-tiles button').length;
    const card = document.createElement('div'); card.style.cssText = 'position:fixed;top:100px;left:20px;width:200px;height:60px'; document.body.appendChild(card);
    const sh = document.createElement('div'); sh.style.cssText = 'position:fixed;top:0;left:0;width:390px;height:800px'; document.body.appendChild(sh);
    document.documentElement.classList.remove('no-motion'); o.grow = ANIM.grow(card, sh) && sh.getAnimations().length > 0;
@@ -896,7 +898,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(async () => {
    const app = document.getElementById('app'), o = {};
    MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view();
-   o.seg = [...app.querySelectorAll('.mu-pages b')].map(b => b.textContent.trim()).join(',');
+   o.seg = [...app.querySelectorAll('.mu-tiles b,.mu-plus>button')].map(b => b.textContent.trim()).join(',');
    app.querySelector('[data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
    app.querySelector('[data-mu=smore]').click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
    app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');

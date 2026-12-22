@@ -486,7 +486,7 @@ button svg{vertical-align:-4px}
 .tf-no{display:block;color:var(--warn);font-size:var(--t-s)}
 
 /* iPad et grands écrans : plus de place, liste de courses sur deux colonnes */
-@media (min-width:820px){
+@media (min-width:740px){
  #app{max-width:900px;padding-left:28px;padding-right:28px}
  header{margin:0 -28px;padding-left:28px;padding-right:28px}
  .tf-cols{columns:2;column-gap:14px}.tf-cols .card{break-inside:avoid;display:inline-block;width:100%}
@@ -619,7 +619,7 @@ h4.tf-lab{margin:16px 0 6px}
 @keyframes tfhv{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#tfhave{animation:none}}
 .tf-have{display:block;color:var(--acc,#2F6B4F);font-size:var(--t-s)}
-@media (min-width:820px){#tfhave{left:auto;right:24px;max-width:420px}}
+@media (min-width:740px){#tfhave{left:auto;right:24px;max-width:420px}}
 .tf-det>summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;min-height:32px}
 .tf-det>summary::-webkit-details-marker{display:none}
 .tf-det>summary h3{margin:0;flex:1}
@@ -838,7 +838,7 @@ h2.tf-rgt{font:700 var(--t-l)/1.2 var(--fd);margin:4px 0 10px;color:var(--txt)}
 .tf-plb:active{background:var(--fill)}
 /* iPad : Aujourd'hui sur 2 colonnes */
 .tf-j2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}.tf-j2>div{min-width:0}
-@media (min-width:820px){body:has(.tf-j2) #app{max-width:1100px}}
+@media (min-width:740px){body:has(.tf-j2) #app{max-width:1100px}}
 /* Sombre : la carte « À faire maintenant » reste verte mais foncée, seul son bouton ressort */
 @media (prefers-color-scheme:dark){html:not(.th-light) .tf-today{background:linear-gradient(135deg,#1E4436,#16352A);color:#E8F2EC;border-color:rgba(143,211,176,.22)}
  html:not(.th-light) .tf-today .oi{background:rgba(143,211,176,.16);color:#8FD3B0}
@@ -1040,7 +1040,7 @@ body:has(#mum.on,#uxm.on,#rpm) #toast,body:has(#mum.on,#uxm.on,#rpm) #murest{top
 .tf-pl{flex-wrap:wrap;row-gap:6px}.tf-pl>.tf-plb{flex:1 1 100%}.tf-pl>button.s{margin-left:60px;min-height:44px}
 .tf-ph .tf-pl+.tf-pl{border-top:1px solid var(--bd);padding-top:12px;margin-top:6px}
 .tf-pl .tf-por b{display:inline;font-weight:700}
-@media (min-width:820px){.tf-pl{flex-wrap:nowrap}.tf-pl>.tf-plb{flex:1 1 auto}.tf-pl>button.s{margin-left:0}}
+@media (min-width:740px){.tf-pl{flex-wrap:nowrap}.tf-pl>.tf-plb{flex:1 1 auto}.tf-pl>button.s{margin-left:0}}
 /* Messages toujours en haut de l'écran (comme les notifications iPhone) : ils ne cachent plus le bouton qu'on va toucher ensuite */
 #toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;z-index:60;animation:tftoast .28s cubic-bezier(.2,.9,.3,1.2)}
 body:has(#mxm.on,#drm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
@@ -2262,9 +2262,9 @@ button.big{border-radius:999px}
 .tf-toq.hop .tf-toqb{animation:tqbulle .3s ease both;transform-origin:0 50%}
 @media (prefers-reduced-motion:reduce){.tf-toqm,.tf-toqb{animation:none!important}}
 .mu-reg{margin:0 0 12px;border-radius:22px;background:var(--ong);padding:0 14px}
-.mu-reg summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;font-size:var(--t-s)}.mu-reg summary::-webkit-details-marker{display:none}
-.mu-reg summary em{font-style:normal;font-weight:500;color:var(--mut)}
-.mu-reg summary::after{content:"";width:8px;height:8px;margin:-4px 3px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}.mu-reg[open] summary::after{transform:rotate(225deg);margin-top:4px}
+.mu-reg>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;list-style:none;font-weight:600;font-size:var(--t-s)}.mu-reg>summary::-webkit-details-marker{display:none}
+.mu-reg>summary em{font-style:normal;font-weight:500;color:var(--mut)}
+.mu-reg>summary::after{content:"";width:8px;height:8px;margin:-4px 3px 0;border:solid var(--mut);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}.mu-reg[open]>summary::after{transform:rotate(225deg);margin-top:4px}
 .mu-reg .mu-lab{margin:4px 0 6px}.mu-reg .mu-dur,.mu-reg .mu-vers{margin:0 0 12px;gap:6px}
 .mu-reg .mu-dur button,.mu-reg .mu-vers button{min-height:44px;padding:8px 14px;border-radius:999px;border:0;background:var(--card);color:var(--txt);font-weight:600;font-size:var(--t-s)}
 .mu-reg .mu-dur button.on,.mu-reg .mu-vers button.on{background:var(--pri);color:var(--onp)}
@@ -2291,3 +2291,34 @@ html.native .tf-oauth, html.native .tf-ou { display: none; }
 .tf-g2:has(input:checked){border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent)}
 /* petit badge « Sans gluten » sur les cartes et la fiche */
 .tf-sgb{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:700;background:color-mix(in srgb,var(--warn,#B4532A) 14%,transparent);color:var(--warn,#B4532A)}
+/* v286 : iPad (portrait dès 740 px, paysage dès 1080 px) : même largeur partout, grilles, fiches centrées */
+@media (min-width:740px){
+ #app,body:has(.tf-j2) #app{max-width:1060px}
+ body.tf-scr header{border-bottom:0;box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
+ .tf-plan:has(>.tf-gday){display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:stretch}
+ .tf-plan:has(>.tf-gday)>*{grid-column:1/-1;margin-top:0;margin-bottom:0}.tf-plan>.tf-gday{grid-column:auto!important}
+ .mu-r{display:grid;grid-template-columns:1fr 1fr;gap:0 28px;align-items:start}.mu-r>*{grid-column:1/-1}.mu-r>.mu-rx{grid-column:auto}
+ .mu-pages{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+ #app:has(>.tf-pfhero){display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;align-content:start}
+ #app:has(>.tf-pfhero)>*{grid-column:1/-1;margin-top:0;margin-bottom:0}#app:has(>.tf-pfhero)>.card:not(.tf-pfhero){grid-column:auto}
+ .tf-ptiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+ #rpm:not(.tf-pg),#mxm,#mum,#uxm,#drm,#abm,#tkm,#qzc,.pt-ov,#etr.et-sheet.on{align-items:center!important}
+ #rpm:not(.tf-pg)>.sheet,#mxm>.sheet,#mum>.sheet,#uxm>.sheet,#drm>.sheet,#abm>.sheet,#tkm>.sheet,#qzc>.sheet,.pt-ov>.sheet,#etr.et-sheet>.sheet{border-radius:30px!important;max-height:min(86vh,calc(var(--vvh,100vh) - 24px))}
+ #rpm.tf-pg .tf-grid,#rpm.tf-pg .tf-duo{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+}
+@media (min-width:1080px){.tf-plan:has(>.tf-gday){grid-template-columns:repeat(3,1fr)}}
+/* v286 : Muscu simplifiée (liste courte, tuiles, « Plus ») */
+.mu-lite .mu-sets,.mu-lite .mu-rb,.mu-lite .mu-link{display:none}.mu-lite .mu-rx{padding:9px 0}.mu-lite .mu-rx .row{align-items:center!important}
+.mu-r .mu-go{margin:2px 0 8px}
+.mu-sais{display:block;width:100%;min-height:44px;background:none!important;border:0!important;box-shadow:none!important;font-weight:600;font-size:var(--t-s);color:var(--pri)}
+.mu-r .mu-reg{margin:4px 0 0}.mu-r .mu-next{margin:10px 0 0;text-align:center;font-size:var(--t-s)}
+.mu-opts{display:grid;margin-top:4px}.mu-opts button,.mu-reg .mu-low{width:100%;min-height:46px;padding:8px 0;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;text-align:left;font-weight:500;font-size:var(--t-s);color:var(--txt)}.mu-reg .mu-low{margin:0}.mu-reg .mu-low.on{background:none;color:var(--pri);font-weight:700}
+.mu-reg .mu-chg{margin:0;border-top:1px solid var(--bd)}.mu-reg .mu-chg summary{font-weight:500;color:var(--txt);min-height:46px}.mu-reg .mu-chg .s{background:var(--card);border:0;border-radius:16px;min-height:44px;padding:8px 14px}
+.mu-tiles{margin:14px 0 12px}
+details.mu-plus{margin:0 0 12px;padding:2px 16px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:26px;box-shadow:0 8px 24px rgba(31,92,71,.07)}
+.mu-plus summary{display:flex;align-items:center;min-height:52px;font-weight:600;cursor:pointer;list-style:none;color:var(--txt);text-align:left}.mu-plus summary small{color:var(--mut);font-weight:500;font-size:var(--t-s)}
+.mu-plus>button{display:block;width:100%;min-height:48px;padding:8px 0;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;text-align:left;font-weight:500;color:var(--txt)}
+@media (min-width:740px){.mu-tiles{grid-template-columns:repeat(4,1fr)}#rpm.tf-pg .tf-feed{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:14px;align-items:start}#rpm.tf-pg .tf-feed>*{grid-column:1/-1;margin:0}#rpm.tf-pg .tf-feed>.tf-post{grid-column:auto}.tf-ptiles>*{grid-column:auto!important}}
+.mu-tiles .tf-pt:last-child{grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
+.mu-pages .mu-tags i{font-style:normal;font-weight:600;font-size:var(--t-s);color:var(--mut)}
+@media (min-width:740px){#rpm.tf-pg .tf-feed>.tf-feat{align-self:stretch}}
