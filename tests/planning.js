@@ -69,7 +69,8 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('« Aussi mardi midi » coché par défaut', await p.$eval('#rpm [data-rg=two]', e => e.checked));
   await p.fill('#rggq', 'ravioles'); await p.waitForTimeout(300);
   check('recherche : ravioles trouvées', !!(await p.$('#rpm [data-rg=set][data-id=ravsteak]'))); await shot(p, '2-choisir-lundi-midi');
-  await p.click('#rpm [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(500);
+  await p.click('#rpm [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(400);
+  if (await p.$('#rpm .tf-vch')) { await p.click('#rpm .tf-vch [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(500); }
   check('ravioles lundi et mardi midi (cuisiné une fois)', G().l0 === 'ravsteak' && G().l1 === 'ravsteak', JSON.stringify(G()));
   await p.click('#app [data-rg=slot][data-k=d0]'); await p.waitForTimeout(400);
   check('le soir : pas de case « aussi demain »', !(await p.$('#rpm [data-rg=two]')));

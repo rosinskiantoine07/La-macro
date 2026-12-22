@@ -211,8 +211,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const { p } = await fresh();
   const r = await p.evaluate(() => ({ n: RP.PLATS.length, sansEtapes: RP.PLATS.filter(d => !RP.etapes(d.id).length).map(d => d.id),
    ingInconnu: RP.PLATS.flatMap(d => Object.keys(d.ing).filter(n => !RP.ING[n]).map(n => d.id + ':' + n)),
-   horsBornes: RP.PLATS.filter(d => !d.tags.includes('soir') && (d.kcal < 340 || d.kcal > 720)).map(d => `${d.id} ${d.kcal}`),
-   peuProt: RP.PLATS.filter(d => d.p < (d.tags.includes('soir') ? 20 : 25)).map(d => `${d.id} ${d.p}`), vege: RP.PLATS.filter(d => d.tags.includes('vege')).length,
+   horsBornes: RP.PLATS.filter(d => !d.tags.includes('plaisir') && !d.tags.includes('soir') && (d.kcal < 340 || d.kcal > 720)).map(d => `${d.id} ${d.kcal}`),
+   peuProt: RP.PLATS.filter(d => !d.tags.includes('plaisir') && d.p < (d.tags.includes('soir') ? 20 : 25)).map(d => `${d.id} ${d.p}`), vege: RP.PLATS.filter(d => d.tags.includes('vege')).length,
    ids: new Set(RP.PLATS.map(d => d.id)).size }));
   check('au moins 60 plats', r.n >= 60, r.n);
   check('pas deux plats avec le même identifiant', r.ids === r.n);
@@ -405,8 +405,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
   const pg = await p.evaluate(() => { document.querySelector('#abm')?.remove(); MM.S.mxorg = { m: 'grille' }; delete MM.S.mxmp; document.querySelector('#app').innerHTML = RP.view(); const bt = document.querySelector('#app [data-rg=fill]'); bt?.click(); return [!!bt, RP.plan().d.length]; });
   check('après l’essai : « compléter au hasard » se limite à 2 plats', pg[0] && pg[1] === 2, JSON.stringify(pg));
-  const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.can(), AB.gate('drive'), AB.gate('prog'), AB.gate('muscle'), AB.gate('coach'), AB.gate('plaisir'), AB.gate('platjour')]; });
-  check('après l’essai : drive, programmes, séance par muscle, coach, repas plaisir et plat du jour réservés à Plus', g.every(x => !x), JSON.stringify(g));
+  const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.can(), AB.gate('drive'), AB.gate('prog'), AB.gate('muscle'), AB.gate('coach'), AB.gate('platjour')]; });
+  check('après l’essai : drive, programmes, séance par muscle, coach et plat du jour réservés à Plus', g.every(x => !x), JSON.stringify(g));
   const h = await p.evaluate(() => { const old = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), rec = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), now = new Date().toISOString().slice(0, 10); return [AB.histo([[old, 1], [rec, 2], [now, 3]]).length, AB.histo([[old, 1], [now, 3]]).length, RP.plan().j]; });
   check('après l’essai : courbes sur 30 jours, plats en jours fixes', h[0] === 2 && h[1] === 2 && h[2] === 'fixe', JSON.stringify(h));
   const [cols, buy] = await p.evaluate(() => [[...document.querySelectorAll('#abm .tf-cmp thead th')].slice(1).map(x => x.textContent.trim()), !!document.querySelector('#abm [data-ab=buy]')]);
@@ -1079,6 +1079,30 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('profil vegan : plats avec viande, œufs ou fromage écartés, plats végétaux proposés', r.lea.join() === 'true,true,false,false', r.lea.join());
   check('profil diabète : plats riches en glucides écartés, repas plaisir laissé au choix', r.marc.join() === 'true,false,true,false', r.marc.join());
   check('pas d’erreur JavaScript', !errs.length, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Repas plaisir et fautes de frappe');
+ { const { p, errs } = await fresh();
+  await p.addScriptTag({ path: path.join(ROOT, 'aliments.js') });
+  const r = await p.evaluate(() => {
+   const o = {}, L = RP.PLAISIR, c = RP.curWeek();
+   o.n = L.length; o.dans = L.every(d => RP.PLATS.includes(d) && d.tags.includes('plaisir') && RP.etapes(d.id).length >= 3 && Object.keys(d.ing).every(n => RP.ING[n]));
+   MM.S.mxorg = { m: 'grille' }; MM.S.mxp = { a: { name: 'Antoine', part: 1 } };
+   MM.S[`mxmp`] = { [c]: { g: { d5: 'pl-raclette' }, who: ['a'] } };
+   const g = () => RP.needs(RP.plan()).find(x => /raclette/i.test(x.n))?.g || 0;
+   o.place = RP.plan().g.d5; o.un = g();
+   MM.S.mxp.b = { name: 'Léa', part: 1 }; MM.S.mxp.e = { name: 'Tom', part: 0.5 }; MM.S.mxmp[c].who = ['a', 'b', 'e']; o.trois = g();
+   o.idees = ['cut', 'bulk', 'keep'].flatMap(x => RP.idees({}, x, 0)).filter(d => d.tags.includes('plaisir')).length;
+   o.porc = RP.bloque({ nogo: ['halal'], non: [] }, L.find(d => d.id === 'pl-saucissepuree'));
+   o.typo = ['spagetti', 'mozarela', 'bannane'].map(q => MATCH.corrige(q, () => ['Spaghetti complets', 'Mozzarella light', 'Banane'], 't'));
+   return o; });
+  check('au moins 40 repas plaisir, rangés avec les autres plats, avec leurs étapes', r.n >= 40 && r.dans, r.n);
+  check('repas plaisir placé dans le planning', r.place === 'pl-raclette', r.place);
+  check('courses du repas plaisir : suivent les personnes du foyer', r.un === 200 && r.trois === 500, `${r.un} / ${r.trois}`);
+  check('repas plaisir jamais proposé tout seul', r.idees === 0, r.idees);
+  check('saucisses de porc écartées en halal', r.porc === true);
+  check('fautes de frappe corrigées (spagetti, mozarela, bannane)', r.typo.join() === 'spaghetti,mozzarella,banane', r.typo.join());
+  check('repas plaisir : pas d’erreur JavaScript', !errs.length, errs.join(' | '));
   await p.close(); }
 
  await b.close();

@@ -354,7 +354,23 @@ window.MATCH = (() => {
   return N(String(name || '').replace(/1\s*\/\s*2/g, ' demi ')).replace(/\b\d+\s*x\s*\d+([.,]\d+)?\s*(g|gr|kg|ml|cl|l)\b/g, ' ').replace(/\b\d+([.,]\d+)?\s*(g|gr|grs|kg|ml|cl|l)\b/g, ' ').replace(/\bx\s*\d+\b/g, ' ')
    .split(/\s+/).filter(Boolean).map(w => AB[w] || w).filter(w => !/^\d+$/.test(w)).join(' ').replace(/\s+/g, ' ').trim();
  }
- return { best, rank, clean, expand, norm: N };
+ /* Faute de frappe : « bannane » → « banane ». Seul un mot qu'aucun nom ne contient tel quel est remplacé, par le mot connu le plus proche
+    (même première lettre, 1 faute à partir de 4 lettres, 2 à partir de 7 ; deux lettres inversées = 1 faute). */
+ const distance = (a, b) => { let p2, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) { let v = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, p2[j - 2] + 1); c[j] = v; } p2 = p; p = c; }
+  return p[b.length]; };
+ let VK = '', VOC = null;
+ function corrige(query, noms, cle) {
+  const mots = N(query).split(' ').filter(Boolean); if (!mots.some(w => w.length >= 4)) return '';
+  if (!VOC || VK !== cle) { VOC = new Map(); VK = cle; for (const n of noms()) for (const w of N(n).split(' ')) if (w.length > 2) VOC.set(w, (VOC.get(w) || 0) + 1); }
+  const tout = [...VOC.keys()].join(' '); let change = false;
+  const out = mots.map(w => { if (w.length < 4 || /\d/.test(w) || tout.includes(w.replace(/[sx]$/, ''))) return w;
+   const max = w.length >= 7 ? 2 : 1; let top = null;
+   for (const [v, n] of VOC) { if (v[0] !== w[0] || Math.abs(v.length - w.length) > max) continue; const d = distance(w, v); if (d <= max && (!top || d < top.d || (d === top.d && n > top.n))) top = { v, d, n }; }
+   if (top) change = true; return top ? top.v : w; });
+  return change ? out.join(' ') : '';
+ }
+ return { best, rank, clean, expand, corrige, norm: N };
 })();
 
 /* ---------- Boissons alcoolisées et cocktails (pour 100 ml) ----------

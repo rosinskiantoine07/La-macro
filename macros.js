@@ -1221,7 +1221,7 @@ function runOff(silent) {
   .finally(() => { busy = false; const l = $('#mxl'); if (l && SH) l.innerHTML = list(); });
 }
 function list() {
- const q = norm((SH.q || '').trim()), groups = [], favs = (X.favs || []).map(getFood).filter(Boolean), meals = Object.entries(X.meals || {});
+ let q = norm((SH.q || '').trim()), corr = ''; const groups = [], favs = (X.favs || []).map(getFood).filter(Boolean), meals = Object.entries(X.meals || {});
  let mh = q ? mealRows(meals.filter(([, m]) => norm(m.name).includes(q))) : SH.cat ? '' : favBlock(sortMeals(meals, SH.meal));
  if (!q) {
   if (favs.length) groups.push(['Favoris', favs]);
@@ -1231,11 +1231,13 @@ function list() {
   if (SH.cat) groups.length = 0, groups.push(...catGroups(SH.cat));
   else groups.push(['Aliments courants', BASE.filter(f => !f.hide && !f.drink && !f.ff && !f.apero)]);
  } else {
+  corr = window.MATCH?.corrige?.(SH.q, () => [...BASE, ...Object.values(X.foods), ...(XT ? [...XT.c, ...XT.m] : [])].map(f => f.name + ' ' + (f.brand || '') + ' ' + (f.syn || '')), `${Object.keys(X.foods).length}.${XT ? 1 : 0}`);
+  if (corr) q = norm(corr);
   const w0 = q.split(/[\s'’]+/).filter(Boolean), w1 = w0.filter(x => !/^(de|du|des|d|la|le|les|l|au|aux|a|et|en|avec|a la)$/.test(x)), w = (w1.length ? w1 : w0).map(x => x.length > 3 ? x.replace(/(s|x)$/, '') : x), hit = f => { const s = norm(f.name + ' ' + (f.brand || '') + ' ' + (f.barcode || '') + ' ' + (f.syn || '')); return w.every(x => s.includes(x)); };
   const rk = f => { const n = norm(f.name); return f.brand && norm(f.brand).replace(/[^a-z0-9]/g, '').startsWith(w[0].replace(/[^a-z0-9]/g, '')) ? -1 : n.startsWith(w[0]) ? 0 : n.split(/[^a-z0-9]+/).some(x => x.startsWith(w[0])) ? 1 : 2; };
   const xh = f => w.every(x => f._s.includes(x)), xc = XT ? XT.c.filter(xh).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length) : [], mbc = new Set(Object.values(X.foods).map(f => f.barcode).filter(Boolean)), xm = XT ? XT.m.filter(f => xh(f) && !mbc.has(f.barcode)).map((f, i) => [f, i]).sort((a, b) => rk(a[0]) - rk(b[0]) || a[1] - b[1]).map(a => a[0]) : [];
   if (!XT) xtLoad();
-  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length || xc.length || xm.length ? base0 : (window.MATCH?.rank(SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
+  const mine = Object.values(X.foods).filter(hit), base0 = BASE.filter(f => !f.hide && hit(f)).sort((a, b) => rk(a) - rk(b) || a.name.length - b.name.length), base = base0.length || xc.length || xm.length ? base0 : (window.MATCH?.rank(corr || SH.q, BASE) || []), fh = favs.filter(f => (f.base || f.fp) && hit(f)), fpl = fpFoods().filter(hit);
   if (fpl.length) groups.push(['Produits de votre drive', fpl]);
   if (fh.length) groups.push(['Favoris', fh]);
   if (mine.length) groups.push(['Mes produits', mine]); if (base.length) groups.push(['Aliments courants', base]);
@@ -1246,7 +1248,7 @@ function list() {
  const star = id => (X.favs || []).includes(id) ? `<span class="mx-star">${ico(I.starF, 13)}</span>` : '';
  const fr = f => f.drink || f.ff ? `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.ff ? f.brand : '', f.servingLabel + (f.drink ? ' · ' + vol(f.serving) : ''), f.per100.al ? 'alcool ' + d1(f.per100.al * f.serving / 100) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${fmt(f.per100.kcal * f.serving / 100)} <small>kcal</small></span></button>`
   : `<button class="mx-fr" data-mx="pick" data-f="${esc(f.id)}"><span><b>${star(f.id)}${esc(f.name)}</b><small>${esc([f.fp && !f.exact ? 'valeurs moyennes' : '', f.brand, f.mq && f.pays && !f.pays.includes('F') ? PAYS[f.pays[0]] : '', f.mq && f.mag.length ? 'chez ' + f.mag.slice(0, 2).join(', ') : '', f.serving ? (f.servingLabel || 'portion') + ' · ' + r0(f.serving) + ' g' : ''].filter(Boolean).join(' · '))}</small></span><span>${r0(f.per100.kcal)} <small>kcal/100 g</small></span></button>`;
- let h = (q ? '' : catBar()) + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + (fs.length ? fs.map(fr).join('') : '<p class="mut">Chargement de la base d’aliments…</p>')).join('');
+ let h = (q ? '' : catBar()) + (corr ? `<p class="mut" role="status">Résultats pour « ${esc(corr)} »</p>` : '') + mh + groups.map(([n, fs]) => `<div class="mx-h4">${esc(n)}</div>` + (fs.length ? fs.map(fr).join('') : '<p class="mut">Chargement de la base d’aliments…</p>')).join('');
  if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
  return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (groups.some(g => /Ciqual|Marques/.test(g[0])) ? `<p class="mx-fine">${SRC_XT}</p>` : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
