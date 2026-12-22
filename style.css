@@ -2289,3 +2289,5 @@ html.native .tf-oauth, html.native .tf-ou { display: none; }
 
 /* Midi sur deux jours : la case cochée se voit */
 .tf-g2:has(input:checked){border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent)}
+/* petit badge « Sans gluten » sur les cartes et la fiche */
+.tf-sgb{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:700;background:color-mix(in srgb,var(--warn,#B4532A) 14%,transparent);color:var(--warn,#B4532A)}
