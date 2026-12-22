@@ -56,7 +56,7 @@ async function init() {
  if (!(await n.store.configure(RC_KEY, null))) return;
  ST.off = await n.store.offering(); refresh(await n.store.info());
 }
-function refresh(info) { ST.ent = info?.entitlements?.active?.plus || null; ST.premium = !!ST.ent; MM()?.rerender?.(); }
+function refresh(info) { ST.ent = info?.entitlements?.active?.plus || null; ST.coach = !!info?.entitlements?.active?.coach; ST.premium = !!ST.ent; MM()?.rerender?.(); }
 const pkgOf = (plan, per) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_${per === 'an' ? 'an' : 'mois'}`);
 const fidPkg = (plan, suf) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_mois_${suf}`);
 /* Abonné au mois depuis assez longtemps pour un prix fidélité plus bas que le sien : { pk, mois } ou null */
@@ -151,7 +151,7 @@ function sheet() {
    <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
     <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
     <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div></details>`
-  : `${apercu()}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
+  : `${apercu()}${isCoach() && !RC_KEY ? `<button class="p big tf-cta" data-ab="coachtest">${coachOk() ? 'Ouvrir le mode coach' : 'Activer le mode coach'}</button>` : ''}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
 }
 function open() {
  if ($('#abm')) return; ST.open = true;
@@ -167,6 +167,7 @@ document.addEventListener('click', async e => {
  const a = b.dataset.ab, n = N(), m = MM();
  if (a === 'open') open();
  else if (a === 'close') close();
+ else if (a === 'coachtest') { localStorage.setItem('tf_coach_offre', '1'); close(); m?.rerender?.(); window.CO?.open?.(); }
  else if (a === 'plan') { ST.plan = b.dataset.v; sheet(); }
  else if (a === 'qui') { ST.plan = b.dataset.v === 'coach' ? 'coach10' : 'solo'; sheet(); }
  else if (a === 'per') { ST.per = b.dataset.v; sheet(); }
@@ -185,6 +186,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm')) close(); });
 
-window.AB = { card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
+/* Mode coach : réservé à la formule Coach. Tant que l'abonnement n'est pas branché, on l'active à la main depuis l'écran d'abonnement. */
+const coachOk = () => RC_KEY ? !!ST.coach : !!(localStorage.getItem('tf_coach_offre') || localStorage.getItem('tf_coach_on'));
+window.AB = { get coach() { return coachOk(); }, card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

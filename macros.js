@@ -1917,6 +1917,7 @@ window.MX = {
  /* Ajout en un geste depuis la journée type ou une idée (petit-déjeuner, collation) */
  quick: o => { const dd = dayOf(today()); undo = { d: today(), e: JSON.parse(JSON.stringify(dd.entries)) }; dd.entries.push({ id: uid(), meal: o.meal, name: o.name, grams: 100, per100: { kcal: o.kcal, p: o.p, c: o.c, f: o.f }, quick: true, src: o.src }); save(); rerender(); undoToast(`${o.name} noté · ${MN[o.meal]}`); window.FB?.go?.('set'); },
  has: src => peek(today()).entries.some(e => e.src === src),
+ unquick: src => { const dd = dayOf(today()); dd.entries = dd.entries.filter(e => e.src !== src); save(); rerender(); },
  /* Repas en photo : vrai quand le serveur l'a activé pour ce compte ; iaPick = bouton photo (champ #mxia) */
  iaOk, iaPick, iaEtat, iaPhoto,
  jourStat: d => jourStat(d || today()), semaines, reussi: s => reussi(s),

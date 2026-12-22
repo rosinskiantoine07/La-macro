@@ -105,20 +105,30 @@ async function draw() {
 
 /* ================= Coach ================= */
 const SCR = {};
+const TEINTES = ['#C96F4A', '#4A6FA5', '#8A6BB0', '#2F8264', '#B5862B'];
+const rond = (nom, i) => `<span class="co-pav" style="background:${TEINTES[i % TEINTES.length]}" aria-hidden="true">${esc((nom || 'É')[0].toUpperCase())}</span>`;
+function heroLive(L) {
+ const l = L.find(x => live(x.id)); if (!l) return '';
+ const e = live(l.id), d = e.data || {}, serie = e.kind === 'serie';
+ return `<div class="co-hero"><small><i aria-hidden="true"></i>En direct</small><b>${esc(l.nom || 'Élève')} est en séance</b><span>${esc(d.jour || '')}${serie ? ` · série ${esc(d.n)}` : ''}</span>
+  ${serie ? `<div class="co-hset"><div><small>${esc(d.ex)}</small><b>${d.kg ? kg(d.kg) + ' kg × ' : ''}${esc(d.r)}</b></div></div>` : ''}<button data-co="eleve" data-id="${l.id}">Suivre la séance</button></div>`;
+}
 SCR.home = async () => {
  shell(head('Mode coach') + busy());
  const t = await loadT(true); const L = t.liens.filter(l => l.eleve), C = t.liens.filter(l => !l.eleve);
  const bil = L.map(bilan);
+ const aide = `<details class="card co-can"${L.length ? '' : ' open'}><summary><b>Ce que tu fais avec le mode coach</b></summary>
+  <ol class="co-steps"><li><b>Crée ton programme</b><small>Exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max.</small></li><li><b>Envoie son code à ton élève</b><small>Il le tape dans « J’ai un code coach ». Le programme arrive dans son app, protégé.</small></li><li><b>Suis-le au quotidien</b><small>Séances en direct, ressenti, douleurs, bilan de la semaine.</small></li></ol>
+  <ul class="tf-adv">${['Ses calories, ses protéines et ses repas réglés par toi', 'Ton retour sur chaque séance', 'Coacher en salle : tu notes sa séance', 'Tes élèves ne paient rien'].map(t => `<li>${svg(IC.ok, 18)}<span>${t}</span></li>`).join('')}</ul></details>`;
  shell(`${head('Mode coach', 'Tes élèves, tes programmes')}
- <details class="card co-can"${L.length ? '' : ' open'}><summary><b>Ce que tu peux faire avec le mode coach</b></summary>
-  <ol class="co-steps"><li><b>Crée un programme</b><small>Exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max, séance seul ou accompagné.</small></li><li><b>Envoie son code à ton élève</b><small>Il le tape dans « J’ai un code coach ». Le programme arrive dans son app, protégé : pas de copie, pas de partage.</small></li><li><b>Suis-le au quotidien</b><small>Séances en direct série par série, ressenti, douleurs et notes, bilan de la semaine avec les priorités.</small></li></ol>
-  <ul class="tf-adv">${['Ton retour sur chaque séance : Bien ou À revoir, avec un mot', 'Ses calories et ses protéines réglées par toi, sa moyenne de repas s’il l’accepte', 'Coacher en salle : tu notes sa séance, elle arrive dans son historique', 'Alertes réglables : douleur, séance manquée, charge qui stagne', 'Tes élèves ne paient rien'].map(t => `<li>${svg(IC.ok, 18)}<span>${t}</span></li>`).join('')}</ul></details>
- <div class="co-sec"><h3>Bilan de la semaine</h3>${L.length ? `<div class="card co-bil">${bil.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow"><b>${esc(b.l.nom || 'Élève')}</b><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / Math.max(1, b.prev)))}%"></i></span><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small></span><span class="co-n${b.n < b.prev ? ' co-warn' : ''}">${b.n} / ${b.prev}</span></button>`).join('')}
-  ${bil.some(b => b.todo) ? `<div class="co-todo"><b>À faire en priorité</b><span>${bil.filter(b => b.todo).map(b => esc(b.todo)).join(' · ')}</span></div>` : ''}</div>` : '<p class="mut">Pas encore d’élève. Crée un programme puis envoie son code.</p>'}</div>
- <div class="co-sec"><h3>Mes élèves</h3>${L.map(l => { const lv = live(l.id); return `<button class="card co-el" data-co="eleve" data-id="${l.id}"><span class="row"><b class="grow">${esc(l.nom || 'Élève')}</b>${lv ? '<span class="co-live">En séance</span>' : ''}</span><small class="mut">${esc(progOf(l.prog)?.data?.nom || 'Sans programme')} · ${esc(derniere(l.id))}</small></button>`; }).join('') || '<p class="mut">Aucun élève pour l’instant.</p>'}
+ ${heroLive(L)}
+ ${L.length ? '' : aide}
+ <div class="co-sec"><h3>Cette semaine</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / Math.max(1, b.prev)))}%"></i></span></span><span class="co-n${b.n < b.prev ? ' co-warn' : ''}">${b.n} / ${b.prev}</span></button>`).join('')}</div>
+  ${bil.some(b => b.todo) ? `<div class="co-todo"><b>À faire en priorité</b><span>${bil.filter(b => b.todo).map(b => esc(b.todo)).join(' · ')}</span></div>` : ''}` : '<p class="mut">Pas encore d’élève. Crée un programme puis envoie son code.</p>'}
   ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
  <div class="co-sec"><h3>Mes programmes</h3>${t.progs.map(p => `<button class="card co-el" data-co="prog" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''} · ${L.filter(l => l.prog === p.id).length} élève${L.filter(l => l.prog === p.id).length > 1 ? 's' : ''}</small></button>`).join('')}
   <button class="p big" data-co="newprog">${svg(IC.plus, 18)} Nouveau programme</button></div>
+ ${L.length ? aide : ''}
  <div class="co-sec"><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les vraies notifications sur l’écran verrouillé viendront avec la version App Store.</p></div>`);
 };
@@ -189,6 +199,25 @@ SCR.share = async o => {
  <button class="p big" data-co="mkcode"${s.busy ? ' disabled' : ''}>${s.busy ? 'Préparation…' : 'Créer le code'}</button>`);
 };
 
+/* ----- Programme alimentaire ----- */
+const REPAS = [['b', 'Petit-déjeuner'], ['l', 'Déjeuner'], ['s', 'Collation'], ['d', 'Dîner']];
+function draftNutri(l) {
+ if (ST.nd?.id !== l.id) { const n = l.nutri || {}; ST.nd = { id: l.id, kcal: n.kcal || '', p: n.p || '', mot: n.mot || '', repas: REPAS.map(([m]) => { const r = (n.repas || []).find(x => x.m === m); return r ? { ...r } : { m, n: '', k: '', p: '' }; }) }; }
+ return ST.nd;
+}
+const somme = (L, k) => L.reduce((a, r) => a + (r.n ? num(r[k]) : 0), 0);
+const totTxt = n => somme(n.repas, 'k') ? `Total de la journée : ${somme(n.repas, 'k')} kcal · ${somme(n.repas, 'p')} g de protéines` : '';
+const srcRepas = (l, m) => `coach:${l.id}:${m}`;
+SCR.assiette = async o => {
+ const l = M.find(z => z.id === o.id); if (!l) return back();
+ const n = l.nutri || {}, R = n.repas || [], cible = +n.kcal || somme(R, 'k'), T = window.MX?.targetsToday?.(), left = window.MX?.left?.(), mange = T && left ? Math.max(0, Math.round(T.kcal - left.kcal)) : 0;
+ shell(`${head('Mon assiette', `Préparée par ${l.coach}`)}
+ ${cible ? `<div class="co-hero"><small>Aujourd’hui</small><b>${mange} sur ${cible} kcal</b><span>${n.p ? `Objectif : ${esc(n.p)} g de protéines` : ''}</span><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * mange / cible))}%"></i></span></div>` : ''}
+ ${R.length ? `<div class="card">${R.map(r => { const on = window.MX?.has?.(srcRepas(l, r.m)); return `<button class="co-li" data-co="coche" data-id="${l.id}" data-m="${esc(r.m)}" role="checkbox" aria-checked="${!!on}"><span class="co-chk${on ? ' on' : ''}" aria-hidden="true">${on ? svg(IC.ok, 14) : ''}</span><span class="grow"><small class="mut">${esc(REPAS.find(x => x[0] === r.m)?.[1] || '')}</small><b>${esc(r.n)}</b></span><span class="co-n">${r.k ? esc(r.k) + ' kcal' : ''}</span></button>`; }).join('')}</div><p class="mut pt-fine">Coche un repas : il est noté dans ton journal.</p>` : ''}
+ ${R.some(r => r.id) ? `<button class="p big" data-co="courses" data-id="${l.id}">${svg(IC.plus, 18)} Ajouter à mes courses</button>` : ''}
+ ${n.mot ? `<div class="co-todo"><b>Le mot de ${esc(l.coach)}</b><span>${esc(n.mot)}</span></div>` : ''}`);
+};
+
 /* ----- Fiche élève ----- */
 SCR.eleve = async o => {
  const l = lienOf(o.id); if (!l) return back();
@@ -199,10 +228,17 @@ SCR.eleve = async o => {
  if (tab === 'muscu') body = `<button class="p big" data-co="salle" data-id="${l.id}">Coacher en salle (je note pour ${esc(l.nom || 'lui')})</button>
   ${S.map(e => { const r = E.find(z => z.kind === 'retour' && z.data?.seance === e.id); return `<button class="card co-el" data-co="seance" data-e="${e.id}" data-id="${l.id}"><span class="row"><b class="grow">${esc(e.data?.jour || 'Séance')}</b>${r ? `<small class="co-ok">${r.data.note === 'revoir' ? 'À revoir' : 'Bien'}</small>` : '<small class="co-new">À noter</small>'}</span><small class="mut">${dfr(e.created_at)}${e.role === 'coach' ? ' · notée par toi' : ''}${e.data?.ressenti ? ' · ' + RESS[e.data.ressenti] : ''}${e.data?.douleur ? ' · douleur ' + esc(e.data.douleur.toLowerCase()) : ''}</small></button>`; }).join('') || '<p class="mut">Pas encore de séance.</p>'}
   <label class="co-f">Programme suivi<select data-cf="lprog">${T.progs.map(x => `<option value="${x.id}"${x.id === l.prog ? ' selected' : ''}>${esc(x.data?.nom || 'Programme')}</option>`).join('')}</select></label>`;
- else if (tab === 'repas') { const n = l.nutri || {}, R = E.filter(e => e.kind === 'repas').at(-1);
-  body = `<div class="card"><b>Objectifs par jour</b><div class="co-2"><label class="co-f">Calories<input inputmode="numeric" data-cf="nk" value="${esc(n.kcal || '')}" placeholder="2900"></label><label class="co-f">Protéines (g)<input inputmode="numeric" data-cf="np" value="${esc(n.p || '')}" placeholder="160"></label></div><p class="mut pt-fine">${esc(l.nom || 'Ton élève')} les verra « fixés par ${esc(coachNom())} » dans son journal.</p><button class="p big" data-co="savenutri" data-id="${l.id}">Enregistrer</button></div>
+ else if (tab === 'repas') { const n = draftNutri(l), R = E.filter(e => e.kind === 'repas').at(-1), P2 = window.RP?.plats?.() || [];
+  body = `<div class="card"><b>Objectifs par jour</b><div class="co-2"><label class="co-f">Calories<input inputmode="numeric" data-cf="nk" value="${esc(n.kcal || '')}" placeholder="2900"></label><label class="co-f">Protéines (g)<input inputmode="numeric" data-cf="np" value="${esc(n.p || '')}" placeholder="160"></label></div></div>
+  <div class="card"><b>Sa journée type</b><p class="mut pt-fine">Choisis un plat de l’app (ses ingrédients pourront aller dans ses courses) ou écris le tien.</p>
+  <datalist id="coplats">${P2.map(d => `<option value="${esc(d.nom)}">`).join('')}</datalist>
+  ${REPAS.map(([m, lab], k) => { const r = n.repas[k]; return `<div class="co-meal"><label class="co-f">${lab}<input data-cm="n" data-k="${k}" list="coplats" value="${esc(r.n)}" maxlength="80" autocomplete="off"></label><div class="co-2"><label class="co-f">kcal<input data-cm="k" data-k="${k}" inputmode="numeric" value="${esc(r.k || '')}"></label><label class="co-f">Protéines (g)<input data-cm="p" data-k="${k}" inputmode="numeric" value="${esc(r.p || '')}"></label></div></div>`; }).join('')}
+  <p class="co-tot" id="cotot">${totTxt(n)}</p>
+  <label class="co-f">Ton mot pour ${esc(l.nom || 'ton élève')}<textarea data-cf="nmot" rows="2" maxlength="300" placeholder="Garde la collation les jours de séance.">${esc(n.mot)}</textarea></label>
+  <button class="p big" data-co="savenutri" data-id="${l.id}">Envoyer à ${esc(l.nom || 'l’élève')}</button></div>
   <button class="big" data-co="semaine">Lui envoyer une semaine de plats</button>
   <div class="card"><div class="row"><span class="grow">${esc(l.nom || 'Ton élève')} partage son suivi repas</span><b>${l.repas_ok ? 'Oui' : 'Non'}</b></div><p class="mut pt-fine">${l.repas_ok ? (R ? `Sur 7 jours : ${R.data.kcal} kcal et ${R.data.p} g de protéines en moyenne (${ago(R.created_at)}).` : 'La première moyenne arrive à sa prochaine ouverture de l’app.') : 'C’est l’élève qui choisit de partager ou non, dans « Mon coach ».'}</p></div>`; }
+ 
  else if (tab === 'notes') { const N = E.filter(e => ['retour', 'reponse', 'douleur'].includes(e.kind)).reverse();
   body = `<label class="co-f">Un mot pour ${esc(l.nom || 'ton élève')}<textarea data-cf="mot" rows="3" maxlength="600"></textarea></label><button class="p big" data-co="mot" data-id="${l.id}">Envoyer</button>${N.map(fil).join('') || '<p class="mut">Pas encore d’échange.</p>'}`; }
  else body = `<div class="card"><b>Suivi de ${esc(l.nom || 'l’élève')}</b><div class="seg co-niv" role="radiogroup" aria-label="Niveau de suivi">${Object.entries(NIV).map(([k, [lab]]) => `<button role="radio" aria-checked="${su.niveau === k}" class="${su.niveau === k ? 'on' : ''}" data-co="niv" data-v="${k}" data-id="${l.id}">${lab}</button>`).join('')}</div><p class="mut pt-fine">${esc(NIV[su.niveau][1])}</p>
@@ -304,7 +340,7 @@ SCR.mon = async o => {
  ${(p.jours || []).map((j, k) => `<div class="card co-jv${k === nx ? ' co-next' : ''}"><div class="row"><b class="grow">${esc(j.l)}</b>${j.avec ? `<small class="co-avec">Avec ${esc(l.coach)}</small>` : ''}${k === nx ? '<small class="co-ok">Prochaine</small>' : ''}</div>
   ${(j.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${esc(x.s)} × ${esc(x.r)}</span></div>`).join('')}
   <button class="${k === nx ? 'p ' : ''}big" data-co="startj" data-id="${l.id}" data-k="${k}">${j.avec ? 'Je la note moi-même' : 'Commencer'}</button></div>`).join('')}
- ${l.nutri?.kcal ? `<div class="card"><b>Objectifs repas de ${esc(l.coach)}</b><p>${l.nutri.kcal} kcal${l.nutri.p ? ` · ${l.nutri.p} g de protéines` : ''} par jour, déjà dans ton journal.</p></div>` : ''}
+ ${l.nutri?.kcal || l.nutri?.repas?.length ? `<div class="card"><b>Mon assiette, par ${esc(l.coach)}</b><p>${l.nutri.kcal ? `${esc(l.nutri.kcal)} kcal${l.nutri.p ? ` · ${esc(l.nutri.p)} g de protéines` : ''} par jour` : 'Ta journée type'}</p><button class="big" data-co="assiette" data-id="${l.id}">Voir mon assiette</button></div>` : ''}
  <div class="card"><b>Échanges avec ${esc(l.coach)}</b>${N.map(e => `<div class="co-msg co-${e.role}"><small>${e.role === 'coach' ? esc(l.coach) : 'Toi'} · ${dfr(e.created_at)}</small>${e.data?.note ? `<b>${e.data.note === 'revoir' ? 'À revoir' : 'Bien'}</b>` : ''}<p>${esc(e.data?.txt || '')}</p></div>`).join('') || '<p class="mut">Rien pour l’instant.</p>'}
   <label class="co-f">Répondre<input data-cf="rep" maxlength="300" placeholder="Merci !"></label><button class="big" data-co="rep" data-id="${l.id}">Envoyer</button></div>
  <div class="pt-box">${tg(l.repas_ok, 'repas_ok:' + l.id, `${l.coach} voit ma moyenne repas`, 'Calories et protéines sur 7 jours, rien d’autre')}</div>
@@ -324,10 +360,10 @@ function carte() {
 // Aujourd'hui : le dernier retour du coach pas encore vu
 function jourCard() {
  const vu = LS.get('tf_coach_vu') || {};
- return M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
+ return M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
   return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
 }
-const liens = () => `<button data-co="open">Mode coach</button><button data-co="joinopen">J’ai un code coach</button>`;
+const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>`;
 // objectifs repas fixés par le coach (le plus récent l'emporte)
 const obj = () => { const l = [...M].reverse().find(z => z.nutri?.kcal); return l ? { kcal: +l.nutri.kcal, p: +l.nutri.p || 0, coach: l.coach } : null; };
 
@@ -393,7 +429,13 @@ document.addEventListener('click', async ev => {
  if (a === 'ft') { ST.ft = b.dataset.v; return draw(); }
  if (a === 'niv') { const l = lienOf(b.dataset.id); l.suivi = { niveau: b.dataset.v }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
  if (a === 'tg' && cur?.scr === 'eleve' && b.dataset.k.startsWith('al:')) { const l = lienOf(cur.o.id), k = b.dataset.k.slice(3), s = suiviOf(l); l.suivi = { ...(l.suivi || {}), niveau: s.niveau, [k]: !s[k] }; draw(); return api('lien_set', { p_lien: l.id, p_patch: { suivi: l.suivi } }); }
- if (a === 'savenutri') { const l = lienOf(b.dataset.id), n = { kcal: Math.round(num($('[data-cf=nk]')?.value)) || 0, p: Math.round(num($('[data-cf=np]')?.value)) || 0 }; await api('lien_set', { p_lien: l.id, p_patch: { nutri: n } }); l.nutri = n; toast(n.kcal ? 'Objectifs envoyés' : 'Objectifs retirés'); return draw(); }
+ if (a === 'savenutri') { const l = lienOf(b.dataset.id), d = draftNutri(l), repas = d.repas.filter(r => r.n.trim()).map(r => ({ ...r, n: r.n.trim().slice(0, 80), k: Math.round(num(r.k)) || 0, p: Math.round(num(r.p)) || 0 }));
+  const n = { kcal: Math.round(num(d.kcal)) || 0, p: Math.round(num(d.p)) || 0, ...(repas.length ? { repas } : {}), ...(d.mot.trim() ? { mot: d.mot.trim().slice(0, 300) } : {}) };
+  await api('lien_set', { p_lien: l.id, p_patch: { nutri: n } }); l.nutri = n; ST.nd = null; toast(n.kcal || repas.length ? 'Envoyé' : 'Programme alimentaire retiré'); return draw(); }
+ if (a === 'assiette') { if (!$('#co')) NAV = []; return go('assiette', { id: b.dataset.id }); }
+ if (a === 'coche') { const l = M.find(z => z.id === b.dataset.id), r = l?.nutri?.repas?.find(x => x.m === b.dataset.m); if (!r) return; const src = srcRepas(l, r.m);
+  if (window.MX?.has?.(src)) window.MX.unquick(src); else window.MX?.quick?.({ meal: r.m, name: r.n, kcal: +r.k || 0, p: +r.p || 0, c: +r.c || 0, f: +r.f || 0, src }); return draw(); }
+ if (a === 'courses') { const l = M.find(z => z.id === b.dataset.id), plats = (l?.nutri?.repas || []).filter(r => r.id).map(r => ({ id: r.id })); if (!plats.length) return; fermer(); return window.RP?.importSemaine?.({ plats }, null, l.coach); }
  if (a === 'semaine') { if (window.RP?.shareWeek) { fermer(); return RP.shareWeek(); } return toast('Choisis d’abord tes plats dans Repas'); }
  if (a === 'mot') { const t = $('[data-cf=mot]')?.value.trim(); if (!t) return; await api('event', { p_lien: b.dataset.id, p_kind: 'retour', p_data: { txt: t } }); toast('Envoyé'); await loadT(true); return draw(); }
  if (a === 'seance') { return go('seance', { id: b.dataset.id, e: b.dataset.e }); }
@@ -439,6 +481,12 @@ document.addEventListener('input', e => {
  else if (t.dataset.cx) { ST.p.jours[ST.j].ex[+t.dataset.k][t.dataset.cx] = t.value; ST.dirty = true; }
  else if (t.dataset.cf === 'q') { ST.q = t.value; const L = exSearch(t.value); $('#copl').innerHTML = pickList(t.value, L, L.some(x => norm(x) === norm(t.value))); }
  else if (t.dataset.cf === 'nom') LS.set('tf_coach_nom', t.value.trim().slice(0, 40));
+ else if (t.dataset.cf === 'nk' && ST.nd) ST.nd.kcal = t.value;
+ else if (t.dataset.cf === 'np' && ST.nd) ST.nd.p = t.value;
+ else if (t.dataset.cf === 'nmot' && ST.nd) ST.nd.mot = t.value;
+ else if (t.dataset.cm && ST.nd) { const r = ST.nd.repas[+t.dataset.k]; r[t.dataset.cm] = t.value;
+  if (t.dataset.cm === 'n') { const d = window.RP?.plats?.().find(x => norm(x.nom) === norm(t.value)); if (d) { Object.assign(r, { id: d.id, k: d.k, p: d.p, c: d.c }); ['k', 'p'].forEach(k => { const i = $(`#co [data-cm=${k}][data-k="${t.dataset.k}"]`); if (i) i.value = d[k]; }); } else if (r.id) { delete r.id; delete r.c; } }
+  const tot = $('#cotot'); if (tot) tot.textContent = totTxt(ST.nd); }
  else if (t.dataset.cr && R) { R.ex[R.i][t.dataset.cr] = t.value; saveR(); }
  else if (t.dataset.cf === 'code' && ST.jn) ST.jn.code = t.value;
  else if (t.dataset.cf === 'rtxt' && ST.rt) ST.rt.txt = t.value;

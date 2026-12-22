@@ -60,7 +60,7 @@ async function fakeSupa(route) {
  async function phone(who) {
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, serviceWorkers: 'block', locale: 'fr-FR' });
   await ctx.route(/supabase\.co/, fakeSupa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
-  await ctx.addInitScript(w => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: w, rt: 'y', exp: Date.now() + 864e5, email: w + '@exemple.fr' })); localStorage.setItem('tf_foyer', 'f-' + w); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour'); }, who);
+  await ctx.addInitScript(w => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: w, rt: 'y', exp: Date.now() + 864e5, email: w + '@exemple.fr' })); localStorage.setItem('tf_foyer', 'f-' + w); localStorage.setItem('mx:me', 'a'); if (w === 'julie') localStorage.setItem('tf_coach_offre', '1'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour'); }, who);
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(who + ': ' + e.message)); p.on('dialog', d => d.accept());
   await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(1200);
   return p;
@@ -71,6 +71,8 @@ async function fakeSupa(route) {
  const click = async (p, s) => { await p.click(s); await p.waitForTimeout(250); };
  const J = await phone('julie'), L = await phone('lucas');
 
+ await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(200);
+ check('sans la formule Coach, pas de « Mode coach »', !await L.$('[data-co=open]') && !!await L.$('[data-co=joinopen]'));
  console.log('1. Julie écrit un programme');
  await tab(J, 'muscu'); await J.click('[data-mu=mv][data-v=seance]').catch(() => {}); await J.waitForTimeout(200);
  check('lien « Mode coach » dans Muscu', !!await J.$('[data-co=open]'));
@@ -174,7 +176,11 @@ async function fakeSupa(route) {
  await click(J, '[data-co=tg][data-k="al:serie"]'); await J.waitForTimeout(200);
  await shot(J, '09-alertes');
  check('alerte coupée une par une', DB.liens[0].suivi.serie === false, JSON.stringify(DB.liens[0].suivi));
- await click(J, '[data-co=ft][data-v=repas]'); await J.fill('[data-cf=nk]', '2900'); await J.fill('[data-cf=np]', '160'); await click(J, '[data-co=savenutri]'); await J.waitForTimeout(200);
+ await click(J, '[data-co=ft][data-v=repas]'); await J.fill('[data-cf=nk]', '2900'); await J.fill('[data-cf=np]', '160');
+ await J.fill('[data-cm=n][data-k="0"]', 'Skyr et avoine'); await J.fill('[data-cm=k][data-k="0"]', '420'); await J.fill('[data-cm=p][data-k="0"]', '32');
+ const plat = await J.evaluate(() => RP.plats()[0]); await J.fill('[data-cm=n][data-k="1"]', plat.nom); await J.fill('[data-cf=nmot]', 'Garde la collation');
+ check('plat de l’app : calories remplies seules', await J.$eval('[data-cm=k][data-k="1"]', i => +i.value) === plat.k);
+ await shot(J, '09b-assiette-coach'); await click(J, '[data-co=savenutri]'); await J.waitForTimeout(200);
  check('objectifs repas fixés', DB.liens[0].nutri.kcal === 2900 && DB.liens[0].nutri.p === 160);
 
  console.log('6. Lucas voit le retour et les objectifs');
@@ -186,6 +192,12 @@ async function fakeSupa(route) {
  await click(L, '.co-jr [data-co=vu]'); await L.waitForTimeout(200);
  check('« Merci ! » répond au coach et range la carte', DB.events.some(e => e.kind === 'reponse') && !await L.$('.co-jr'));
 
+ await click(L, '.co-as'); await L.waitForSelector('[data-co=coche]'); await shot(L, '10b-assiette');
+ check('élève : ses repas et le mot du coach', /Skyr et avoine/.test(await co(L)) && /Garde la collation/.test(await co(L)));
+ await click(L, '[data-co=coche][data-m=b]'); check('repas coché : noté dans le journal', await L.evaluate(() => MX.has(`coach:${CO.M[0].id}:b`)));
+ await click(L, '[data-co=coche][data-m=b]'); check('décoché : retiré du journal', !await L.evaluate(() => MX.has(`coach:${CO.M[0].id}:b`)));
+ await click(L, '[data-co=courses]'); await L.waitForTimeout(500);
+ check('« Ajouter à mes courses » : le plat est dans la semaine', await L.evaluate(() => Object.values(MM.S.mxmp || {}).some(w => (w.d || []).length)));
  console.log('7. Coacher en salle');
  await J.evaluate(() => CO.open()); await J.waitForTimeout(400); await click(J, '[data-co=eleve]'); await click(J, '[data-co=salle]');
  check('choix de la séance, Jour B prévue avec Julie', /prévue avec toi/.test(await co(J)));

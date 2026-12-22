@@ -2110,3 +2110,15 @@ body.tf-scr header .lm-hr{display:none}
 .qz-b h2{font-size:26px!important;text-transform:none!important;letter-spacing:0!important;color:var(--txt)!important}
 #qzc .sheet{width:100%;max-width:480px;box-sizing:border-box;background:var(--bg);color:var(--txt);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}#qzc .sheet>*{flex:none}#qzc{z-index:60}
 [data-fold=gout] summary h3{white-space:nowrap}[data-fold=gout] summary>span{font-size:12px!important;text-align:right}
+
+/* Mode coach : en direct, élèves, programme alimentaire (v263) */
+.co-hero{border-radius:24px;padding:18px;margin:0 0 18px;color:#fff;background:radial-gradient(120% 140% at 100% 0,#2F8264,#1F5C47 45%,#123B2D);display:flex;flex-direction:column;gap:6px}
+.co-hero>small{display:flex;align-items:center;gap:7px;font-weight:700}.co-hero>small i{width:8px;height:8px;border-radius:50%;background:#FF7A59}
+.co-hero>b{font:700 23px var(--fd)}.co-hero>span{font-size:var(--t-s);opacity:.9}
+.co-hset div{background:#ffffff1f;border-radius:14px;padding:9px 12px}.co-hset small{display:block;font-size:var(--t-xs);color:#CDE6DA}
+.co-hero button{background:#fff;color:#1F5C47;border:0;margin-top:6px;min-height:46px;font-weight:700}
+.co-hero .co-bar{background:#ffffff33}.co-hero .co-bar i{background:#fff}
+.co-pav{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.co-li em.co-live{font-style:normal;margin-left:4px}
+.co-meal{border-top:1px solid var(--bd);padding-top:10px}.co-tot{font-weight:700;font-size:var(--t-s);margin:0 0 10px}
+.co-chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--bd);display:flex;align-items:center;justify-content:center;flex:none;color:var(--onp)}.co-chk.on{background:var(--pri);border-color:var(--pri)}
