@@ -14,7 +14,7 @@ const OBJ = [['perdre', 'Perdre du poids'], ['muscle', 'Prendre du muscle'], ['p
 const objDe = g => g === 'cut' || g === 'slow' ? 'perdre' : g === 'bulk' ? 'muscle' : g === 'gain' ? 'prendre' : 'forme';
 const goalDe = (o, r) => o === 'perdre' ? (r === 'normal' ? 'cut' : 'slow') : o === 'muscle' ? 'bulk' : o === 'prendre' ? 'gain' : 'keep';
 const BUTS = [['cuis', 'Préparer les repas de la maison', 'Planning, liste de courses, budget'], ['cal', 'Suivre ce que je mange', 'Calories et protéines'], ['muscu', 'Faire du sport', 'Programme et séances']];
-const REG = [['vegetarien', 'Végé'], ['vegan', 'Vegan'], ['halal', 'Halal'], ['diabete', 'Diabète'], ['lactose', 'Sans lactose']];
+const REG = [['vegetarien', 'Végé'], ['vegan', 'Vegan'], ['halal', 'Halal'], ['diabete', 'Diabète'], ['gluten', 'Sans gluten'], ['lactose', 'Sans lactose']];
 const PASAIME = [['Poisson', 'poisson'], ['Pâtes', 'pates'], ['Épicé', 'epice'], ['Champignons'], ['Courgettes'], ['Oignons']];
 
 /* Programme conseillé selon l'objectif, le niveau, la priorité, le lieu et le nombre de séances (règles dans muscu.js) */

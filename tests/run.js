@@ -1011,6 +1011,22 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('partage : aucune erreur côté réception', B.errs.length === 0, B.errs.join(' | '));
   await B.p.close(); }
 
+ console.log('Sans gluten');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const P = RP.PLATS, by = id => P.find(x => x.id === id) || RP.PETITS.find(x => x.id === id), sg = d => d.tags.includes('sg');
+   MM.S.mxp = { a: { name: 'Léa', part: 1, nogo: ['gluten'] } };
+   const pf = RP.profils()[0], B = d => RP.bloque(pf, d);
+   return { n: P.filter(sg).length, faux: [...P, ...RP.PETITS, ...RP.PLAISIR].filter(d => sg(d) && Object.keys(d.ing).some(n => /^(pâtes$|spaghetti|semoule|boulgour|tortillas|pain (?!sans)|baguette|chapelure|farine$|gnocchis|ravioles|flocons|granola|sauce soja$)/i.test(n))).map(d => d.id),
+    b: [B(by('bolo')), B(by('sgbolo')), B(by('teriyaki')), B(by('xporridge')), B(by('saumon'))], gouts: RP.GOUTS.map(g => g[0]).includes('gluten') };
+  });
+  check('au moins 60 plats sans gluten', r.n >= 60, r.n);
+  check('sans gluten : aucun ingrédient à blé ou avoine', !r.faux.length, r.faux.join(', '));
+  check('profil sans gluten : pâtes, sauce soja classique et porridge écartés', r.b.join() === 'true,false,true,true,true', r.b.join());
+  check('« Sans gluten » dans les régimes de chacun', r.gouts);
+  check('pas d’erreur JavaScript', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Régimes : végétarien, vegan, diabète');
  { const { p, errs } = await fresh();
   const r = await p.evaluate(() => {
