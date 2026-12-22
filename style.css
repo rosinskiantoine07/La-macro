@@ -2264,3 +2264,6 @@ html.th-dark .card.tf-today{background:linear-gradient(135deg,#1E4436,#16352A);c
 
 /* App iPhone : connexion Apple / Google pas encore branchée en natif, on ne montre que le code e-mail */
 html.native .tf-oauth, html.native .tf-ou { display: none; }
+
+/* Midi sur deux jours : la case cochée se voit */
+.tf-g2:has(input:checked){border:2px solid var(--pri);background:color-mix(in srgb,var(--pri) 10%,transparent)}
