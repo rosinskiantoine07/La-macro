@@ -2133,3 +2133,6 @@ body.tf-scr header .lm-hr{display:none}
 .co-hset{display:flex;gap:8px}.co-hset div{flex:1}.co-hset div:first-child{flex:1.7}.co-hset b{display:block}
 .co-ov .co-todo{background:color-mix(in srgb,var(--warn) 12%,var(--card));border-radius:22px;padding:13px 16px}
 .co-3{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:end}.co-3 input{min-width:0}
+/* Accès rapide coach (abonnés coach) */
+.tf-coachq{min-height:44px;padding:0 14px;border-radius:999px;border:0;background:var(--pri);color:#fff;font:700 14px var(--fu);flex:none}
+@media(max-width:400px){header:has(.tf-coachq) h1{font-size:25px}header:has(.tf-coachq) .lm-hr{gap:6px}.tf-coachq{padding:0 11px;font-size:13px}}

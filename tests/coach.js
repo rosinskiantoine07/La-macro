@@ -77,6 +77,7 @@ async function fakeSupa(route) {
  console.log('1. Julie écrit un programme');
  await tab(J, 'muscu'); await J.click('[data-mu=mv][data-v=seance]').catch(() => {}); await J.waitForTimeout(200);
  check('lien « Mode coach » dans Muscu', !!await J.$('[data-co=open]'));
+ check('accès rapide coach en haut de page', !!await J.$('header .tf-coachq') && !await L.$('header .tf-coachq')); await shot(J, 'coachq');
  await click(J, '.mu-more summary'); await click(J, '[data-co=open]'); await J.waitForSelector('[data-co=newprog]');
  check('accueil coach : pas encore d’élève', /Pas encore d’élève/.test(await co(J)));
  await click(J, '[data-co=newprog]');
