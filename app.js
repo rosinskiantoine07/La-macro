@@ -95,7 +95,7 @@ async function supaStore(code, cb, api = codeApi(code)) {
  const pull = async () => {
   if (busy || flushing) return;
   if (Q.length && !(await flush())) return;
-  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); return null; });
+  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); else if (/accès refusé/.test(e.message)) location.reload(); return null; });
   if (!r) return; setOffline(false);
   if (r.rev !== rev && !Q.length && !busy) { d = r.data; rev = r.rev; keep(); cb(structuredClone(d)); }
  };
@@ -470,8 +470,8 @@ async function afterLogin(msg) {
  try {
   const inv = LS.get('tf_join'); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
   const L = await trpc('tf_my_foyers');
-  if (!L?.length) return foyerScreen(msg);
-  if (!L.some(f => f.foyer_id === FOYER)) { FOYER = L[0].foyer_id; LS.set('tf_foyer', FOYER); }
+  if (!L?.length) { await forget(); FOYER = null; LS.del('tf_foyer'); return foyerScreen(msg); }
+  if (!L.some(f => f.foyer_id === FOYER)) { await forget(); FOYER = L[0].foyer_id; LS.set('tf_foyer', FOYER); }
   await connectTF(FOYER);
  } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } $('#app').innerHTML = `<div class="card lm-pin"><p>Connexion impossible : vérifie le réseau.</p><button class="p big" data-lm="tfretry">Réessayer</button></div>`; }
 }
@@ -514,6 +514,28 @@ async function tfLeave() {
  if (Date.now() - quitArm > 6000) { quitArm = Date.now(); return toast('Appuie encore pour quitter. Ton profil reste dans le foyer : supprime-le d’abord pour l’effacer'); }
  await trpc('tf_leave', { p_foyer: FOYER }); await forget(); LS.del('tf_foyer'); location.reload();
 }
+/* Comptes du foyer : le responsable peut en retirer un (server/supabase/membres.sql) et effacer un profil resté là */
+let kickArm = '';
+async function tfMembres() {
+ const L = await trpc('tf_membres_liste', { p_foyer: FOYER }), boss = L.some(x => x.moi && x.role === 'owner');
+ const e = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+ const P = boss ? Object.entries(S.mxp || {}).filter(([id]) => id !== window.MX?.me?.()) : [];
+ const li = (nom, btn) => `<div class="mx-kv"><span style="min-width:0;overflow-wrap:anywhere">${nom}</span>${btn}</div>`;
+ document.getElementById('tfm')?.remove();
+ document.body.insertAdjacentHTML('beforeend', `<div id="tfm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfmt">
+  <div class="mx-top"><div class="row"><button class="tf-x" data-lm="tfmclose" aria-label="Fermer">×</button><h3 class="grow" id="tfmt" style="margin:0">Comptes du foyer</h3></div></div>
+  ${L.map(x => li(`${e(x.email)}${x.moi ? ' (toi)' : ''}${x.role === 'owner' ? ' · responsable' : ''}`, boss && !x.moi ? `<button class="s" data-lm="tfkick" data-u="${e(x.user_id)}">Retirer</button>` : '')).join('')}
+  ${boss ? '<p class="mut" style="font-size:var(--t-s)">Retirer un compte lui ferme le foyer et annule les invitations en cours. Son profil reste : efface-le ci-dessous si tu veux.</p>' : '<p class="mut" style="font-size:var(--t-s)">Seul le responsable du foyer peut retirer un compte.</p>'}
+  ${P.length ? `<p class="tf-lab">Autres profils</p>${P.map(([id, p]) => li(e(p?.name || 'Profil'), `<button class="s" data-lm="tfprofil" data-u="${e(id)}">Effacer</button>`)).join('')}` : ''}</div></div>`);
+}
+async function tfKick(u) {
+ if (kickArm !== u) { kickArm = u; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour retirer ce compte du foyer'); }
+ kickArm = ''; await trpc('tf_retirer', { p_foyer: FOYER, p_user: u }); toast('Compte retiré du foyer'); await tfMembres();
+}
+async function tfProfil(id) {
+ if (kickArm !== id) { kickArm = id; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour effacer ce profil et toutes ses données. Impossible à annuler'); }
+ kickArm = ''; window.MX?.effacerProfil?.(id); toast('Profil effacé'); await tfMembres();
+}
 async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
@@ -554,6 +576,10 @@ document.addEventListener('click', e => {
  else if (a === 'ptlogin') loginScreen(LS.get('tf_partage') ? 'Connecte-toi : ce qu’on t’a partagé s’ouvrira juste après.' : '');
  else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); afterLogin(); } }
  else if (a === 'tfleave') tfLeave().catch(e => toast('Impossible de quitter le foyer : ' + e.message));
+ else if (a === 'tfmembres') tfMembres().catch(e => toast(/tf_membres_liste|404/.test(e.message) ? 'Bientôt disponible' : 'Impossible pour le moment : ' + e.message));
+ else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
+ else if (a === 'tfkick') tfKick(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
+ else if (a === 'tfprofil') tfProfil(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
  else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));

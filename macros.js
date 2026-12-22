@@ -1049,6 +1049,7 @@ function vFoyer() {
    : `<div class="mx-kv"><span>Nom du foyer</span><b>${esc(fy.nom || 'Sans nom')}</b></div><p class="mx-fine" style="margin-top:0">Seul${bn ? ` ${esc(bn)},` : ''} le responsable du foyer, peut le renommer.</p>`}
   <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${kids.length ? ` · ${kids.length} enfant${kids.length > 1 ? 's' : ''}` : ''} · connecté avec ${esc(T.email)}</span><button class="s mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter</button></div>
   <p class="mx-fine">L’invitation est valable 7 jours. La personne se connecte avec son e-mail, puis crée son profil : chacun garde son journal.</p>
+  <button class="tf-implnk" data-lm="tfmembres">Voir les comptes du foyer</button>
   <p class="tf-lab">Enfants sans compte</p><p class="mx-fine" style="margin-top:0">Tu règles tout pour eux : prénom, âge, part dans les plats et goûts.</p>
   <div class="tf-lnks tf-lrow">${kids.map(k => `<button data-mx="kid" data-id="${esc(k.id)}">Modifier ${esc(k.name)} · ${k.age} ans</button>`).join('')}<button data-mx="kid">Ajouter un enfant</button></div>
   <button class="s" data-lm="logout" style="color:var(--mut)">Se déconnecter</button> <button class="s" data-lm="tfleave" style="color:var(--mut)">Quitter le foyer</button></div>`; }
@@ -1797,9 +1798,7 @@ document.addEventListener('click', e => {
   case 'delp': {
    if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 4000); return toast('Appuie encore pour tout effacer : profil, journal, pesées, séances et liens Strava / Santé de ce profil, ici et dans le foyer'); }
    // Suppression complète (exigée par Apple, règle 5.1.1) : toutes les données synchronisées du profil + celles de ce téléphone
-   delArm = null; const S0 = MM()?.S || {}, gone = {};
-   Object.keys(S0).filter(k => /^mx[a-z]*$/.test(k) && S0[k] && typeof S0[k] === 'object' && me in S0[k]).forEach(k => { gone[`${k}.${me}`] = undefined; });
-   gone[`mxp.${me}`] = undefined; MM()?.setMany?.(gone);
+   delArm = null; effacerProfil(me);
    try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(ME_K); } catch (e) {}
    me = ''; closeSheet(); rerender(); scrollTo(0, 0); toast('Profil et données supprimés'); break; }
   case 'hksync': NATIVE?.health.sync(me).then(v => { if (v) { toast('Apple Santé à jour'); rerender(); } }).catch(() => toast('Apple Santé n’a pas répondu : vérifie l’accès dans Réglages → Santé → Accès aux données')); break;
@@ -1821,6 +1820,12 @@ document.addEventListener('click', e => {
 function prompt0(t) { toast('Copie impossible ici : texte sélectionné ci-dessous'); const p = document.querySelector('.mx-pre'); if (p) { const r = document.createRange(); r.selectNodeContents(p); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } }
 function undoToast(m) { toast(m); const t = document.getElementById('toast'); if (t && undo) { const u = document.createElement('button'); u.textContent = 'Annuler'; u.dataset.mx = 'undo'; u.style.cssText = 'float:right;margin:-6px -4px -6px 8px;padding:6px 10px;background:rgba(255,255,255,.18);color:#fff'; t.appendChild(u); } }
 let qT = 0, stT = 0;
+/* Toutes les données synchronisées d'un profil (le sien, ou un profil resté après le départ d'un compte) */
+function effacerProfil(id) {
+ const S0 = MM()?.S || {}, gone = {};
+ Object.keys(S0).filter(k => /^mx[a-z]*$/.test(k) && S0[k] && typeof S0[k] === 'object' && id in S0[k]).forEach(k => { gone[`${k}.${id}`] = undefined; });
+ gone[`mxp.${id}`] = undefined; MM()?.setMany?.(gone);
+}
 function savePortions() { if (!P() || !G) return; setProfile(me, { ...P(), starch: { ...G.starch }, part: G.part }); }
 document.addEventListener('input', e => {
  const t = e.target;
@@ -1900,6 +1905,7 @@ function semaines(extraToday) {
 
 const SRC_XT = 'Sources : table Ciqual 2025 de l’Anses (Licence Ouverte Etalab) et Open Food Facts (licence ODbL), produits les plus scannés en France et dans les pays voisins.';
 window.MX = {
+ effacerProfil,
  xtLoad, get xt() { return XT; },
  view, after, dishNut, nutOf, prodKey, packW, offSearch, offProduct, fpFoods, etiq, offToFood, codeVars, found, get data() { return X; },
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
