@@ -2562,12 +2562,20 @@ function postMini(c, i) {
  return `<article class="tf-mini"><div class="tf-mim" style="background:${bg}">${img}</div><div class="tf-min"><b>${esc(c.nom)}</b><small>${c.pseudo ? '@' + esc(c.pseudo) + ' · ' : ''}${d.p} g prot.</small><div class="tf-mac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter</button><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 16)}</button></div></div></article>`;
 }
 const pubCarte = () => window.AB?.pubs?.() ? `<aside class="tf-pubf" aria-label="Publicité"><small>Publicité</small><h3>Toque & Forme+</h3><p>Plats illimités, plan de cuisson, tous les programmes, et plus aucune publicité.</p><button class="p" data-ab="open">Voir les offres</button></aside>` : '';
-/* Exemple d'encart partenaire : aucun accord signé, lien simple sans affiliation, rien n'est choisi d'après les données de la personne */
-const pubPart = () => window.AB?.pubs?.() ? `<aside class="tf-pubf tf-pubp" aria-label="Publicité, exemple d’encart"><small>Publicité · exemple d’encart partenaire</small><h3>Decathlon</h3><p>Le matériel de sport pour tes séances : haltères, tapis, élastiques.</p><a class="tf-publ" href="https://www.decathlon.fr/" target="_blank" rel="noopener noreferrer sponsored">Voir sur decathlon.fr</a></aside>` : '';
+/* Exemples d'encarts partenaires, en alternance : aucun accord signé, liens simples sans affiliation, rien n'est choisi d'après les données de la personne */
+const PARTENAIRES = [
+ ['Decathlon', 'Le matériel de sport pour tes séances : haltères, tapis, élastiques.', 'https://www.decathlon.fr/', 'decathlon.fr'],
+ ['Basic-Fit', 'Une salle près de chez toi pour suivre ton programme.', 'https://www.basic-fit.com/fr-fr/', 'basic-fit.com'],
+ ['Fitness Park', 'Machines et poids libres pour tes séances.', 'https://www.fitnesspark.fr/', 'fitnesspark.fr'],
+ ['Moulinex Cookeo', 'Un appareil de cuisson pour préparer tes repas de la semaine.', 'https://www.moulinex.fr/', 'moulinex.fr']
+];
+let partTour = Math.floor(Math.random() * PARTENAIRES.length);
+const pubPart = n => { if (!window.AB?.pubs?.()) return ''; const [nom, txt, url, site] = PARTENAIRES[(partTour + n) % PARTENAIRES.length];
+ return `<aside class="tf-pubf tf-pubp" aria-label="Publicité, exemple d’encart"><small>Publicité · exemple d’encart partenaire</small><h3>${nom}</h3><p>${txt}</p><a class="tf-publ" href="${url}" target="_blank" rel="noopener noreferrer sponsored">Voir sur ${site}</a></aside>`; };
 function feedHtml(L) {
  let out = '', minis = '', feat = false; const flush = () => { if (minis) { out += `<div class="tf-duo">${minis}</div>`; minis = ''; } };
- L.forEach((c, i) => { if (i === 1 || i === 5 || (i > 5 && i % 8 === 5)) { flush(); out += i === 1 ? pubCarte() : pubPart(); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
- flush(); if (L.length === 1) out += pubCarte(); if (L.length <= 5) out += pubPart(); return out;
+ L.forEach((c, i) => { if (i === 1 || i === 5 || (i > 5 && i % 8 === 5)) { flush(); out += i === 1 ? pubCarte() : pubPart((i - 5) / 8); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
+ flush(); if (L.length === 1) out += pubCarte(); if (L.length <= 5) out += pubPart(0); return out;
 }
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
