@@ -1331,7 +1331,7 @@ function sheet() {
    <label class="tf-vsel tf-vfr"><span>Par viande</span><select data-rpc="vf" aria-label="Montrer les plats avec une viande">${[['', 'Toutes les viandes'], ...VFS].map(([k, l]) => `<option value="${k}"${VF === k ? ' selected' : ''}>${l}${k ? ` (${allPlats().flatMap(d => vMeat(d, k)).length} plats)` : ''}</option>`).join('')}</select></label>
    <div class="chips" style="flex-wrap:wrap">${FILTRES.filter(x => !BAS.includes(x[0])).map(chip).join('')}</div>
    <div class="row tf-rand"><button data-rp="rand" data-v="tout">${svg(IC.dice, 18)} Au hasard</button><button data-rp="rand" data-v="mine" ${mine ? '' : 'disabled'}>${svg(IC.dice, 18)} Au hasard dans mes plats</button></div></details>`; })()}${REGINFO[F] ? `<p class="tf-reginfo">${REGINFO[F]}</p>` : ''}
-  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = besoinPlat(d).manque.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
+  <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = dispo(d).m.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
@@ -1357,8 +1357,19 @@ function avisSG(d, et) {
 let REC = null;
 function besoinPlat(d) {
  const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
- const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, have = st[slug(nom)]?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
+ const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[slug(nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
+}
+/* Badge « placard » là où l'on choisit un plat. Les fonds de placard (huile, moutarde, sauce soja) ne bloquent pas. */
+const BASIQUES = new Set(['Huile d’olive', 'Moutarde', 'Sauce soja', 'Sauce soja sans gluten (tamari)']);
+function dispo(d) {
+ const b = besoinPlat(d), tot = b.rows.filter(r => !BASIQUES.has(r.nom)).length, m = b.manque.filter(r => !BASIQUES.has(r.nom));
+ return { tot, m, base: b.manque.filter(r => BASIQUES.has(r.nom)) };
+}
+function placardBadge(d) {
+ if (!d?.ing || !Object.keys(stock()).length) return '';
+ const { tot, m } = dispo(d); if (!tot) return '';
+ return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : m.length <= 2 && m.length < tot ? `<span class="tf-dp">Il manque ${m.length}</span>` : '';
 }
 function recette() {
  const s = $('#rpm .sheet'), d = byId(REC?.id); if (!s || !d) return;
@@ -1369,7 +1380,7 @@ function recette() {
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
-  <div class="tf-dispo ${b.manque.length ? 'w' : 'ok'}" role="status">${b.manque.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat.`}</div>
+  <div class="tf-dispo ${dispo(d).m.length ? 'w' : 'ok'}" role="status">${dispo(d).m.length ? `${svg(IC.cart, 18)} Il manque ${b.manque.length} ingrédient${b.manque.length > 1 ? 's' : ''} au placard : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))}.` : `${svg(IC.check, 18)} Tu as tout au placard pour ce plat${b.manque.length ? ` (vérifie juste : ${esc(b.manque.map(r => r.nom.toLowerCase()).join(', '))})` : ''}.`}</div>
   ${parts(d)}
   ${boostCard(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
@@ -2220,12 +2231,12 @@ function rtHead(pl) {
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
- return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${sgBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div></div>`;
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
  const d = pubPlat(c), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
- return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small>${sgBadge(d)}</span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
+ return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small>${sgBadge(d)}${placardBadge(d)}</span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
 }
 function rtView() {
  const q = RT.q, f = RT.f, ok = trouve(q);
@@ -2278,8 +2289,8 @@ function slotSheet() {
  const pubs = L => GS.e ? (L || []).filter(c => avecEnvie(pubPlat(c), GS.e)) : L || [];
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
  const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
- const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
- const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
+ const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
+ const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
  const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
  const suite = L => q || GS.e || GS.all || L.length <= 10 ? bloc('De l’app', L, row) : bloc('Suggestions', L.slice(0, 10), row) + `<button class="big" data-rg="gsall">Voir tous les plats (${L.length})</button>`;
  let res;
@@ -2783,7 +2794,7 @@ function importSemaine(data, wk, de) {
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
-window.RP = { ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plaisir: plzGet, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, journee, idee, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

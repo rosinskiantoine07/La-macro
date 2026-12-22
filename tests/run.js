@@ -1015,6 +1015,26 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('partage : aucune erreur côté réception', B.errs.length === 0, B.errs.join(' | '));
   await B.p.close(); }
 
+ console.log('Badge placard');
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   MM.S.mxp = { a: { name: 'Antoine', part: 1 } };
+   const d = RP.PLATS.find(x => x.id === 'curry'), slug = n => n.toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), txt = () => RP.placardBadge(d).replace(/<[^>]*>/g, '').trim();
+   const st = L => MM.S.mxst = Object.fromEntries(L.map(n => [slug(n), { n, g: 5000 }]));
+   const ing = Object.keys(d.ing), sans = ing.filter(n => n !== 'Huile d’olive'), o = {};
+   MM.S.mxst = {}; o.vide = txt();
+   st(sans); o.tout = txt();
+   st(sans.slice(1)); o.un = txt();
+   st(sans.slice(3)); o.trois = txt();
+   st(sans); MM.S.mxst[slug(sans[0])] = { n: sans[0], g: 1, u: 1 }; o.sansQte = txt();
+   return o; });
+  check('badge placard : rien quand le placard est vide', r.vide === '', r.vide);
+  check('badge « Tout au placard », l’huile ne bloque pas', r.tout === 'Tout au placard', r.tout);
+  check('badge « Il manque 1 », rien au-delà de 2', r.un === 'Il manque 1' && r.trois === '', `${r.un} / ${r.trois}`);
+  check('article noté sans quantité : compté comme présent', r.sansQte === 'Tout au placard', r.sansQte);
+  check('badge placard : aucune erreur', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Sans gluten');
  { const { p, errs } = await fresh();
   const r = await p.evaluate(() => {
