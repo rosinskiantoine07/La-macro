@@ -406,8 +406,8 @@ SCR.join = async o => {
  const j = ST.jn;
  if (j.pk) return shell(`${head('Programme de coach')}<div class="card co-pre"><div class="row"><span class="co-av" aria-hidden="true">${esc((j.pk.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(j.pk.coach || 'Ton coach')}</b><small class="mut">te propose un programme</small></span></div>
   <h3>${esc(j.pk.nom || 'Programme')}</h3><p class="mut">${j.pk.jours} séance${j.pk.jours > 1 ? 's' : ''}</p>
-  <p class="mut">${j.pk.opts?.voir !== false ? `${esc(j.pk.coach || 'Ton coach')} verra tes séances faites (charges, ressenti). ` : ''}Ton poids, tes repas et tes photos restent privés.</p>${j.pk.opts?.protege !== false ? '<p class="mut">Programme protégé : il ne peut pas être copié ni repartagé.</p>' : ''}</div>
-  <button class="p big" data-co="dojoin">Commencer ce programme</button><button class="big" data-co="back">Pas maintenant</button>`);
+  <p class="mut">${j.pk.opts?.voir !== false ? `${esc(j.pk.coach || 'Ton coach')} verra tes séances faites (charges, ressenti, douleurs signalées). ` : ''}Ton poids et tes photos d’évolution restent privés. Tes repas aussi, sauf si tu choisis de les partager. <a href="confidentialite.html">Détails</a></p>${j.pk.opts?.protege !== false ? '<p class="mut">Programme protégé : il ne peut pas être copié ni repartagé.</p>' : ''}</div>
+  <button class="p big" data-co="dojoin">Accepter et commencer</button><button class="big" data-co="back">Pas maintenant</button>`);
  shell(`${head('J’ai un code coach')}<label class="co-f">Code<input id="cocode" data-cf="code" value="${esc(j.code)}" autocapitalize="characters" autocomplete="off" placeholder="K7QP-2M" maxlength="9" enterkeyhint="go"></label>
  <button class="p big" data-co="peek">Continuer</button><p class="mut pt-fine">Ton coach te donne ce code. Il faut être connecté à ton compte Toque & Forme.</p>`);
 };
