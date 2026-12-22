@@ -400,9 +400,11 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const e = await p.evaluate(() => [AB.gate('scan'), AB.gate('prog'), AB.gate('plats', 9), AB.essaiJours(), !!MM.S.tfessai, !!document.querySelector('#abm')]);
   check('essai : 14 jours de toute l’app, sans carte', e[0] && e[1] && e[2] && e[3] === 14 && e[4] && !e[5], JSON.stringify(e));
   await p.evaluate(() => { MM.S.tfessai = new Date(Date.now() - 15 * 864e5).toISOString(); });
-  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 3), AB.gate('plats', 4)]; o.push(!!document.querySelector('#abm')); return o; });
-  check('après l’essai : 3 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
-  check('au 4e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
+  check('après l’essai : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
+  check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
+  const pg = await p.evaluate(() => { document.querySelector('#abm')?.remove(); MM.S.mxorg = { m: 'grille' }; delete MM.S.mxmp; document.querySelector('#app').innerHTML = RP.view(); const bt = document.querySelector('#app [data-rg=fill]'); bt?.click(); return [!!bt, RP.plan().d.length]; });
+  check('après l’essai : « compléter au hasard » se limite à 2 plats', pg[0] && pg[1] === 2, JSON.stringify(pg));
   const g = await p.evaluate(() => { document.querySelector('#abm')?.remove(); return [AB.can(), AB.gate('drive'), AB.gate('prog'), AB.gate('muscle'), AB.gate('coach'), AB.gate('plaisir'), AB.gate('platjour')]; });
   check('après l’essai : drive, programmes, séance par muscle, coach, repas plaisir et plat du jour réservés à Plus', g.every(x => !x), JSON.stringify(g));
   const h = await p.evaluate(() => { const old = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10), rec = new Date(Date.now() - 5 * 864e5).toISOString().slice(0, 10), now = new Date().toISOString().slice(0, 10); return [AB.histo([[old, 1], [rec, 2], [now, 3]]).length, AB.histo([[old, 1], [now, 3]]).length, RP.plan().j]; });

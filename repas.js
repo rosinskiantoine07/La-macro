@@ -2327,6 +2327,8 @@ function nosSheet() {
 }
 function setG(g, msg, avant) {
  const pl = plan(), d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
+ /* gratuit : la limite de plats vaut aussi pour le planning (annuler, sans message, reste permis) */
+ if (msg && window.AB && d.some(x => !pl.d.includes(x)) && !AB.gate('plats', d.length)) return;
  MM()?.setMany?.({ [`mxmp.${pl.wk}`]: { ...(S().mxmp?.[pl.wk] || {}), who: pl.who, g, d, k: pl.k.filter(x => d.includes(x)) } });
  if (msg) MM()?.toast?.(msg, avant ? { label: 'Annuler', fn: () => setG(avant) } : undefined);
 }
@@ -2336,6 +2338,11 @@ function remplir() {
  if (!pool.length) pool = allPlats().filter(ok);
  const leg = d => d.tags.includes('soir') || d.tags.includes('rapide');
  let S1 = mix(pool.filter(leg)), M1 = mix(pool.filter(d => !leg(d))); if (!S1.length) S1 = mix(pool); if (!M1.length) M1 = mix(pool);
+ if (window.AB && !AB.can()) { /* gratuit : la semaine se remplit avec les plats autorisés */
+  const keep = [...new Set(Object.values(g))].map(byId).filter(Boolean);
+  for (const d of [...M1, ...S1]) if (keep.length < AB.LIMITS.plats && !keep.includes(d)) keep.push(d);
+  M1 = S1 = keep;
+ }
  const used = new Set(Object.values(g)), next = (L, j = 0) => { const x = L.find(d => !used.has(d.id)) || L[j % L.length]; used.add(x.id); return x.id; };
  let n = 0;
  const debut = pl.wk === curWeek() ? (new Date().getDay() + 6) % 7 : 0; /* les jours passés restent vides : rien à acheter pour eux */
@@ -2756,7 +2763,9 @@ function importSemaine(data, wk, de) {
   const nid = Date.now().toString(36) + i; ops[`mxpl.${nid}`] = { ...o, src: de ? `Partagé par ${String(de).slice(0, 40)}` : 'Partagé' }; ids.push('u' + nid);
  });
  if (!ids.length) return MM()?.toast?.('Aucun plat à ajouter');
- const w = /^\d{4}-\d\d-\d\d$/.test(wk || '') ? wk : curWeek(), pl = plan(w), d = [...pl.d, ...ids.filter(x => !pl.d.includes(x))];
+ const w = /^\d{4}-\d\d-\d\d$/.test(wk || '') ? wk : curWeek(), pl = plan(w);
+ let d = [...pl.d, ...ids.filter(x => !pl.d.includes(x))];
+ if (window.AB && !AB.can() && d.length > Math.max(pl.d.length, AB.LIMITS.plats)) { AB.gate('plats', d.length); d = d.slice(0, Math.max(pl.d.length, AB.LIMITS.plats)); ids.length = d.length; }
  ops[`mxmp.${w}`] = { d, c: pl.c, l: pl.l, who: pl.who, k: pl.k };
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
  MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
