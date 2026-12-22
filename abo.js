@@ -154,7 +154,7 @@ function sheet() {
   : `${apercu()}${isCoach() && !RC_KEY ? `<button class="p big tf-cta" data-ab="coachtest">${coachOk() ? 'Ouvrir le mode coach' : 'Activer le mode coach'}</button>` : ''}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
 }
 function open() {
- if ($('#abm')) return; ST.open = true;
+ if (masque() || $('#abm')) return; ST.open = true;
  document.body.insertAdjacentHTML('beforeend', `<div id="abm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="abt"></div></div>`);
  sheet(); $('#abm [data-ab=close]')?.focus();
 }
@@ -188,6 +188,9 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm'))
 
 /* Mode coach : réservé à la formule Coach. Tant que l'abonnement n'est pas branché, on l'active à la main depuis l'écran d'abonnement. */
 const coachOk = () => RC_KEY ? !!ST.coach : !!(localStorage.getItem('tf_coach_offre') || localStorage.getItem('tf_coach_on'));
+// App iPhone tant que les achats ne sont pas ouverts : ni écran ni bouton d'abonnement (Apple refuse un écran qui ne vend rien)
+const masque = () => !!window.NATIVE && !RC_KEY;
+if (masque()) document.documentElement.classList.add('tf-noabo');
 window.AB = { get coach() { return coachOk(); }, card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -98,9 +98,11 @@ async function fetchRec(url) {
  const j = await r.json().catch(() => ({})); if (!r.ok || j.erreur) throw new Error(j.erreur || 'http ' + r.status); return j;
 }
 /* Photo (capture d'écran) de la description : lecture du texte sur le téléphone (Tesseract, comme pour le drive) */
+// adresses complètes : le lecteur tourne à part (worker) et doit retrouver ses fichiers
+const ocrLocal = () => { const d = new URL('vendor/tesseract/', location.href).href; return { workerPath: d + 'worker.min.js', corePath: d, langPath: d, workerBlobURL: false }; };
 function loadOCR() {
  if (window.Tesseract) return Promise.resolve();
- return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); });
+ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/tesseract/tesseract.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); });
 }
 async function prep(file) {
  const bmp = await createImageBitmap(file), sc = bmp.width < 1400 ? Math.min(2, 1400 / bmp.width) : 1, c = document.createElement('canvas');
@@ -113,7 +115,7 @@ async function prep(file) {
 }
 async function ocr(files, onStep) {
  onStep?.('Préparation du lecteur (la 1re fois peut prendre 20 s)…'); await loadOCR();
- let cur = 0; const w = await Tesseract.createWorker('fra', 1, { logger: m => { if (m.status === 'recognizing text') onStep?.(`Lecture de la photo${files.length > 1 ? ` ${cur}/${files.length}` : ''}… ${Math.round(m.progress * 100)} %`); } });
+ let cur = 0; const w = await Tesseract.createWorker('fra', 1, { ...ocrLocal(), logger: m => { if (m.status === 'recognizing text') onStep?.(`Lecture de la photo${files.length > 1 ? ` ${cur}/${files.length}` : ''}… ${Math.round(m.progress * 100)} %`); } });
  let txt = '';
  try { for (const f of files) { cur++; const r = await w.recognize(await prep(f)); txt += '\n' + r.data.text; } } finally { await w.terminate(); }
  // lignes de l'interface TikTok (likes, « Voir la traduction », heure…) retirées
