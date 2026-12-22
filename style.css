@@ -1415,7 +1415,7 @@ html.th-dark .card{box-shadow:0 10px 30px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,
 .mx-jn .mx-jm,.mx-jn .mx-jm:first-of-type{background:none!important;border:0;border-top:1px solid var(--bd);border-radius:0;margin:0;padding:10px 0;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
 .mx-jn .mx-jt+.mx-jm{border-top:0}
 .mx-jn .mx-jm.now{box-shadow:none!important}
-.mx-jm.vide .mx-jchips:not(.mx-mpj),.mx-jm.vide [data-mx=copy],.mx-jm .mx-idee,.mx-jm-x.vide{display:none!important}
+.mx-jm.vide .mx-jchips:not(.mx-mpj):not(.mx-mpj *),.mx-jm.vide [data-mx=copy],.mx-jm .mx-idee,.mx-jm-x.vide{display:none!important}
 .mx-jdot{width:10px;height:10px;min-height:0;align-self:center;border-radius:50%}
 .mx-jtt b{font:600 var(--t-b)/1.25 var(--fu)}
 /* Animations à l'arrivée sur l'onglet */
@@ -2051,3 +2051,5 @@ html.th-dark .tf-pfb{background:rgba(255,255,255,.14)!important;color:#fff!impor
 .tf-ob>div{padding:2px 0 16px}
 .tf-bil .tf-jw span::before{display:none}
 .tf-bil .tf-jw span{height:30px;font-size:12px;background:var(--fill)}.tf-bil .tf-jw span.f{opacity:.75}
+
+.mu-chg{margin:10px 0 0}.mu-chg summary{cursor:pointer;font-weight:600;color:var(--g,#1F8A5B);padding:8px 0;min-height:44px;display:flex;align-items:center}.mu-chg .s{display:block;width:100%;text-align:left;margin:4px 0}

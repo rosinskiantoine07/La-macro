@@ -146,7 +146,7 @@ async function fakeSupa(route) {
  console.log('4 bis. Extra : apéro, soirée, fast food');
  { await tab('jour');
   check('Extra vide : raccourcis bière, vin, whisky-coca, fast food', /Une bière/.test(await p.textContent('.mx-jm-x')) && /Fast food/.test(await p.textContent('.mx-jm-x')));
-  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats');
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-cats');
   const cats = await p.$$eval('#mxl .mx-h4', l => l.map(x => x.textContent).join('|'));
   check('ajouter un extra : boissons rangées (bières, vins, cocktails, alcools forts)', cats === 'Bières et cidres|Vins et champagne|Cocktails|Alcools forts', cats);
   await p.click('#mxl [data-mx=pick]:has-text("Bière blonde (5 %)")'); await p.waitForSelector('#mxs .mx-sv');
@@ -166,7 +166,7 @@ async function fakeSupa(route) {
   const ng = await p.inputValue('#mxpc'), nk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('nuggets : 6 par défaut (261 kcal)', ng === '6' && /^261 kcal/.test(nk), ng + ' ' + nk);
   await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
-  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-cats'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
   const ap = await p.textContent('#mxl'); await p.fill('#mxq', 'brets'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick]'); await p.waitForSelector('#mxs [data-mx=save]');
   const apk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('Chips et apéro : Bret’s, Lay’s, Pringles… une poignée de Bret’s = 162 kcal', /Lay's/.test(ap) && /Pringles/.test(ap) && /^162 kcal/.test(apk), apk);
@@ -178,14 +178,14 @@ async function fakeSupa(route) {
 
  console.log('5. Séance de muscu libre');
  await tab('muscu');
- await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
+ if (await p.$('.mu-back button')) await p.click('.mu-back button'); if (await p.$('[data-mu=mv][data-v=libre]')) await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]');
  await p.fill('[data-lq]', 'squat'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
  await p.fill('[data-li=kg][data-k="0"]', '60'); await p.fill('[data-li=r][data-k="0"]', '8').catch(() => {});
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
- await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(500);
+ await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(500); if (await p.$('#etr.on [data-et=close]')) { await p.click('#etr [data-et=close] >> nth=0'); await p.waitForTimeout(300); }
  const ml = Object.values(DOC.data.mxml?.a || {});
  check('séance libre enregistrée sur le serveur (2 séries à 60 kg)', ml.length === 1 && ml[0].sets === 2 && ml[0].kg === 60, JSON.stringify(ml));
 
@@ -223,10 +223,10 @@ async function fakeSupa(route) {
  check('hors ligne : rien n’est perdu en rechargeant', /Bananes/.test(await txt()) && await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('tf_q:'))));
  for (const t of ['jour', 'repas', 'muscu', 'courses']) { await tab(t); }
  check('hors ligne : tous les onglets s’ouvrent', /Courses/.test(await p.textContent('header h1')));
- await tab('muscu'); await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
+ await tab('muscu'); if (await p.$('.mu-back button')) await p.click('.mu-back button'); if (await p.$('[data-mu=mv][data-v=libre]')) await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]'); await p.fill('[data-lq]', 'pompes'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
- await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300);
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300); if (await p.$('#etr.on [data-et=close]')) { await p.click('#etr [data-et=close] >> nth=0'); await p.waitForTimeout(300); }
  check('hors ligne : une séance de muscu s’enregistre quand même', /Séance enregistrée|record/i.test(await p.textContent('#toast')), await p.textContent('#toast'));
  OFF = false; await ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event('online')));
  await p.waitForTimeout(1500);

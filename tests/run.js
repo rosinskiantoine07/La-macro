@@ -660,6 +660,16 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('programmes simples : pas d’erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
+  { const { p, errs } = await fresh();
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'); MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); MM.S.mxml = {}; MM.S.mxr = {}; window.confirm = () => true;
+   const o = {}, mk = (m, v) => { const b = document.createElement('button'); b.dataset.mu = m; if (v != null) b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
+   mk('mv', 'progs'); app.innerHTML = MU.view(); mk('spick', 'corps3'); app.innerHTML = MU.view(); mk('sstart'); app.innerHTML = MU.view();
+   o.i0 = MM.S.mxr.a.i; o.has = !!app.querySelector('[data-mu=rgo]'); mk('rgo', 1); o.i1 = MM.S.mxr.a.i; app.innerHTML = MU.view(); o.n = MM.S.mxr.a.days.length;
+   return o; });
+  check('Séance : on peut en faire une autre aujourd’hui, dans un programme choisi', r.i0 === 0 && r.has && r.i1 === 1 && r.n === 3, JSON.stringify(r));
+  await p.close(); }
+
  console.log('Muscu libre');
  { const { p, errs } = await fresh();
   await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
