@@ -19,6 +19,7 @@ function cible() {
   const els = [...app.children].filter(e => !e.matches('header,nav'));
   const b = [...app.querySelectorAll('.mu-back button,.tf-back,[data-rp="cv"][data-v="liste"]')].find(visible); if (b) return { els, go: () => b.click() };
   let t = ''; try { t = localStorage.getItem('lm_tab') || ''; } catch (e) {}
+   if (document.querySelector(`nav [data-t="${t}"]`)) return null; // un onglet du bas n'a pas de parent
   return PARENT[t] && window.MM?.go ? { els, go: () => window.MM.go(PARENT[t]) } : null;
 }
 const pose = (els, x, anim) => els.forEach(e => { e.style.transition = anim && !calme() ? 'transform .24s cubic-bezier(.2,.8,.2,1)' : 'none'; e.style.transform = x ? `translate3d(${x}px,0,0)` : ''; });

@@ -11,13 +11,17 @@
   courses: '<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
   muscu: '<path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/>'
  };
- const STEPS = [
-  { t: 'jour', sel: 'nav [data-t=jour]', h: 'Aujourd’hui', p: 'Ton objectif du jour en calories et protéines, et une <b>journée type</b> pour l’atteindre : petit-déjeuner, plats, collations. Rien à calculer.' },
-  { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Choisis <b>tes plats</b> de la semaine, autant que tu veux. Tu cuisines le dimanche, l’app répartit les repas et calcule la portion de chacun.' },
-  { t: 'courses', sel: 'nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon. Coche, puis « Courses terminées » : tout part au placard.' },
-  { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Réponds à <b>4 questions</b> : ton programme est prêt. Note tes charges, l’app les augmente quand tu progresses.' },
-  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment avec le bouton rond <b>+</b>. Il ajoute aussi un repas, un article, ton poids ou lance ta séance. Ton <b>prénom</b> en haut ouvre progrès, objectifs et réglages.', btn: 'Choisir mes plats' }
+ const ALL = [
+  { t: 'jour', sel: 'nav [data-t=jour]', h: 'Aujourd’hui', p: 'Ta <b>semaine</b> en haut : une flamme par jour réussi. En dessous, ton objectif du jour et ce que tu as mangé.' },
+  { t: 'repas', sel: 'nav [data-t=repas]', h: 'Repas', p: 'Ton <b>planning</b> de la semaine et les recettes. La recherche accepte les fautes, et sur une recette tu peux <b>échanger un ingrédient</b>.' },
+  { t: 'repas', sel: '.tf-cart, nav [data-t=courses]', h: 'Courses', p: 'Ta liste se remplit <b>toute seule</b>, rangée par rayon, avec un budget estimé.' },
+  { t: 'jour', sel: 'nav [data-t=decouvrir]', h: 'Découvrir', p: 'Les recettes et les séances des <b>autres Toquis</b>.' },
+  { t: 'muscu', sel: 'nav [data-t=muscu]', h: 'Muscu', p: 'Ton <b>programme</b> et tes séances. Note tes charges, l’app les augmente quand tu progresses.', si: 'muscu' },
+  { t: 'jour', sel: '.lm-who', h: 'Ton profil', p: 'Ton objectif, ton programme et les <b>goûts</b> de chacun. Tout se change ici.' },
+  { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment. Il ajoute aussi un repas, un article ou une séance.', btn: 'Terminer' }
  ];
+ let STEPS = ALL;
+ const preparer = () => { STEPS = ALL.filter(s => !s.si || !window.UX?.has || window.UX.has(s.si)); };
  const KEY = () => 'tf_tuto.' + (window.MX?.me?.() || '');
  const seen = () => { try { return !!localStorage.getItem(KEY()); } catch (e) { return true; } };
  const mark = () => { try { localStorage.setItem(KEY(), '1'); } catch (e) {} };
@@ -48,9 +52,9 @@
  }
 
  function welcome() {
-  back = document.activeElement; step = 0;
+  back = document.activeElement; step = 0; preparer();
   const nm = window.MX?.who?.() || '';
-  const L = [['jour', 'Ton objectif et ta journée type'], ['repas', 'Tes plats pour toute la semaine'], ['courses', 'La liste se remplit toute seule'], ['muscu', 'Un programme muscu qui progresse']];
+  const L = [['jour', 'Ton objectif et ta journée type'], ['repas', 'Tes plats pour toute la semaine'], ['courses', 'La liste se remplit toute seule'], ['muscu', 'Un programme muscu qui progresse']].filter(([k]) => k !== 'muscu' || !window.UX?.has || window.UX.has('muscu'));
   shell(`<div class="tfu-dim"></div><div class="tfu-wel" role="dialog" aria-modal="true" aria-labelledby="tfuh">
    <img src="icons/icon.svg" width="88" height="88" alt="">
    <h2 id="tfuh">Bienvenue${nm ? ', ' + esc(nm) : ''}</h2>

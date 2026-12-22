@@ -1395,7 +1395,10 @@ document.addEventListener('input', e => {
  }
 });
 
-window.MU = { musLabel: q => musOf(q)?.[0] || '', exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+window.MU = {
+ proposer: (sid, eq) => { const P = SIMPLE[sid]; if (!P) return null; const e = (P.eqs || ['salle', 'H', 'P']).includes(eq) ? eq : (P.eqs || ['salle'])[0]; return { sid, eq: e, plus: P.plus, nom: simpleProg(sid, e, false).name, sub: P.sub }; },
+ installer: (sid, eq) => { if (!SIMPLE[sid] || !me()) return; set({ [`mxr.${me()}`]: { ...simpleProg(sid, eq, false), id: uid(), i: 0, dur: 'full', created: new Date().toISOString() } }); },
+ actuel: () => RTN()?.name || '', musLabel: q => musOf(q)?.[0] || '', exAll: () => exAll(), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = libSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
  semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
   const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));

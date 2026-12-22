@@ -1899,6 +1899,10 @@ window.MX = {
  /* tous les aliments connus de l'app : mes produits (scannés, créés), produits du foyer, aliments courants */
  catalog: () => [...Object.values(X?.foods || {}), ...fpFoods(), ...BASE, ...(XT?.c || [])],
  appetit: () => !!P()?.app,
+  profil: () => P(),
+  /* Objectifs depuis le questionnaire ou le profil : null s'il manque sexe, âge, taille ou poids */
+  calc: o => { const g = { act: 1.375, split: 'auto', ...(P() || {}), ...o }; if (!g.sex || !g.age || !g.height || !g.weight) return null; const lw = Object.entries(X?.weights || {}).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1]; if (!o.weight && lw) g.weight = +lw; return compute(g); },
+  applyGoals: o => { const r = window.MX.calc(o); if (!r || !P()) return; setProfile(me, JSON.parse(JSON.stringify({ starch: defStarch(), ...P(), split: 'auto', ...o, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (o.weight && !X.weights[today()]) { X.weights[today()] = o.weight; save(); } G = null; },
  /* Marge de la semaine : calories sous l'objectif sur les jours déjà bien suivis (lundi à hier) */
  reserve: () => { try { syncIn(); } catch (e) {} if (!P()?.targets) return null; const td = today(), L0 = lundi(td); let marge = 0, jours = 0;
   for (let i = 0; i < 7; i++) { const d = addDays(L0, i); if (d >= td) break; const es = peek(d).entries; if (new Set(es.filter(e => e.meal !== 'x').map(e => e.meal)).size < 2) continue; jours++; marge += targetsFor(d).kcal - totals(es).kcal; }
