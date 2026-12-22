@@ -2360,3 +2360,5 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .tf-pubf{border-radius:22px;padding:14px 16px 16px;border:1.5px solid var(--pri);background:var(--pri2)}
 .tf-pubf small{font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .tf-pubf h3{margin:4px 0 2px}.tf-pubf p{margin:0 0 10px;font-size:var(--t-s)}
+.tf-pubf.tf-pubp{border-color:var(--bd);background:var(--card)}
+.tf-publ{display:inline-block;min-height:44px;line-height:44px;font-weight:700;color:var(--pri)}

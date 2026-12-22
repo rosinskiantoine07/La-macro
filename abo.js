@@ -10,7 +10,7 @@
      Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
-     Pas de Duo. Pas d'annonceurs : en gratuit, seuls des encarts Forme+ dans Découvrir. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
+     Pas de Duo. En gratuit, des encarts « Publicité » (Forme+, partenaires) dans Découvrir, sans régie ni pistage. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
      (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 14,99 / 134,99 € (jusqu'à 10 élèves),
      tf_coach30_{mois,an} 24,99 / 224,99 € (11 à 30), tf_coachx_{mois,an} 39,99 / 359,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
