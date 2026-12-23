@@ -61,6 +61,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('premier profil : Toqui par défaut (jaune)', (await p.innerHTML('.lm-who')).includes('#FFE66B'));
   await shot(p, 'masc-1-entete');
   await p.click('.lm-who'); await p.waitForSelector('.tf-pfhero');
+  check('page Profil : 3 chiffres et niveau', (await p.$$eval('.tf-nv3 b', l => l.map(x => x.textContent))).every(x => /^\d+$/.test(x)) && (await p.$$('.tf-nv3 b')).length === 3 && /Niveau \d/.test(await p.textContent('.tf-nv')));
   check('page Profil : grande mascotte + bouton', !!(await p.$('.tf-pfhero .tf-masc')) && !!(await p.$('[data-ux=masc]')));
   await shot(p, 'masc-2-menu');
   await p.click('[data-ux=masc]'); await p.waitForSelector('#uxs .ux-mgrid');

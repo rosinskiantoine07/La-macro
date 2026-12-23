@@ -1933,6 +1933,13 @@ function semaines(extraToday) {
  }
  return { cur, n, suite };
 }
+/* Totaux depuis le début du journal : jours réussis et semaines tenues (gardés 1 min) */
+let TOT = null;
+function totaux() {
+ const td = today(), ds = Object.keys(X?.days || {}).filter(k => k <= td && peek(k).entries.length).sort(), k = me + td + ds.length; if (TOT && TOT.k === k && Date.now() - TOT.t < 6e4) return TOT;
+ const w = {}; let jours = 0; if (ds.length) for (let d = ds[0], i = 0; d <= td && i < 1500; d = addDays(d, 1), i++) if (reussi(jourStat(d))) { jours++; const l = lundi(d); w[l] = (w[l] || 0) + 1; }
+ return TOT = { k, t: Date.now(), jours, semaines: Object.values(w).filter(n => n >= 4).length };
+}
 
 const SRC_XT = 'Sources : table Ciqual 2025 de l’Anses (Licence Ouverte Etalab) et Open Food Facts (licence ODbL), produits les plus scannés en France et dans les pays voisins.';
 window.MX = {
@@ -1963,7 +1970,7 @@ window.MX = {
  unquick: src => { const dd = dayOf(today()); dd.entries = dd.entries.filter(e => e.src !== src); save(); rerender(); },
  /* Repas en photo : vrai quand le serveur l'a activé pour ce compte ; iaPick = bouton photo (champ #mxia) */
  iaOk, iaPick, iaEtat, iaPhoto,
- jourStat: d => jourStat(d || today()), semaines, reussi: s => reussi(s),
+ jourStat: d => jourStat(d || today()), semaines, totaux, reussi: s => reussi(s),
  /* meilleure idée pour finir ses protéines (aliments déjà mangés) */
  sug: () => { const t = totals(peek(today()).entries), T = targetsFor(today()), x = sugList(t, T)[0]; return x ? { id: x.f.id, name: x.f.name, g: r0(x.g), q: sugQty(x), p: r0(x.p), kcal: fmt(x.k) } : null; },
  prenom: () => (P()?.name || '').split(' ')[0],

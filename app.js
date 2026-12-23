@@ -226,11 +226,23 @@ const IC = {
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
 const svg = (d, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/* Niveau : 1 point par séance et par plat cuisiné, 2 par semaine tenue. Chaque niveau demande 5 points de plus que le précédent. Uniquement de vrais chiffres, visibles de toi seul. */
+const GRADES = ['Apprenti', 'Commis', 'Demi-chef', 'Chef de partie', 'Second', 'Chef', 'Grand chef', 'Chef étoilé'];
+function niveau(pid) {
+ const s = window.MU?.total?.() || 0, c = window.RP?.cuisines?.(pid) || 0, t = window.MX?.totaux?.() || { jours: 0, semaines: 0 }, pts = s + c + 2 * t.semaines;
+ let n = 1, bas = 0; while (pts >= bas + 5 * n) { bas += 5 * n; n++; }
+ const de = 5 * n; return { s, c, t, pts, n, fait: pts - bas, de, reste: de - (pts - bas), nom: GRADES[Math.min(n, GRADES.length) - 1] };
+}
+function niveauHTML(pid) {
+ const v = niveau(pid), pl = (n, a, b) => `<span><b>${n}</b>${n > 1 ? b : a}</span>`, mu = window.UX?.has?.('muscu') ?? true;
+ return `<div class="tf-nv3">${mu || v.s ? pl(v.s, 'séance', 'séances') : pl(v.t.jours, 'jour réussi', 'jours réussis')}${pl(v.c, 'plat cuisiné', 'plats cuisinés')}${pl(v.t.semaines, 'semaine tenue', 'semaines tenues')}</div>
+ <details class="tf-nv"><summary><span class="tf-nvl"><b>Niveau ${v.n} · ${v.nom}</b><small>${v.fait} / ${v.de}</small></span><span class="tf-nvb" role="img" aria-label="${v.fait} points sur ${v.de}"><i style="width:${v.fait / v.de * 100}%"></i></span><small>Encore ${v.reste} point${v.reste > 1 ? 's' : ''} pour le niveau ${v.n + 1}</small></summary><p>Une séance ou un plat cuisiné : 1 point. Une semaine tenue (4 jours réussis) : 2 points. Toi seul vois ton niveau.</p></details>`;
+}
 /* Onglet Profil : ta mascotte, ton nom, et l'accès à tout ce qui te concerne */
 function profilPage() {
  const pid = window.MX?.me?.(), nom = window.MX?.who?.() || '', m = window.MASC && pid ? MASC.img(pid, 96, MASC.humeur()) : '';
  const t = (tb, l, ic) => `<button class="tf-pt" data-lm="tab" data-t="${tb}">${svg(IC[ic] || IC.obj, 26)}<b>${l}</b></button>`;
- return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2><div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Changer de mascotte</button><button class="tf-pfb" data-rp="monprofil">Mon profil public</button></div></div>
+ return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2>${pid ? niveauHTML(pid) : ''}<div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Ma mascotte</button><button class="tf-pfb" data-rp="monprofil">Profil public</button></div></div>
  ${window.QZ?.cartes?.() || ''}<div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${t('reglages', 'Réglages', 'reg')}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button>${window.AB && !AB.card?.().includes('actif') ? `<button class="tf-pt" data-ab="open">${svg('<path d="m12 4 2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z"/>', 26)}<b>Forme+</b></button>` : ''}</div>`;
 }
 const TITLES = { jour: 'Aujourd’hui', decouvrir: 'Découvrir', profil: 'Profil', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
