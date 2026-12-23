@@ -82,6 +82,15 @@ async function fakeSupa(route) {
  // ticket illisible
  await p.click('[data-tk=open]'); await p.evaluate(() => TK.analyser('E.LECLERC\nTotal 12,00 €')); check('photo illisible : message clair', /Aucun produit lu/.test(await p.textContent('#tkm')));
  await p.click('#tkm [data-tk=close]'); check('fermer', !(await p.$('#tkm')));
+ // photo : scanner, puis les articles retrouvés se cochent un à un ; rien dans la liste avant validation
+ { const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
+  const lire = async () => { await p.evaluate(() => { RI.ocr = () => new Promise(r => { window.__fin = r; }); TK.ouvrir(); }); await p.setInputFiles('#tkimg', { name: 't.png', mimeType: 'image/png', buffer: png }); };
+  await lire(); check('photo : cadre et balayage pendant la lecture', !!(await p.$('#tkm .tf-scl')));
+  const avant = await p.evaluate(() => RP.liste().items.filter(x => x.ok).length); await p.evaluate(n => __fin(n.toUpperCase() + ' 500G 2,30 €'), enlever[0]);
+  await p.waitForSelector('#tkm .tf-tkvol li'); check('articles retrouvés montrés, rien de coché dans la liste', avant === await p.evaluate(() => RP.liste().items.filter(x => x.ok).length));
+  await p.waitForSelector('#tkm [data-tk=ok]', { timeout: 3000 }); check('puis le détail à valider', true); await p.click('#tkm [data-tk=close]');
+  await p.evaluate(() => document.documentElement.classList.add('no-motion')); await lire(); await p.evaluate(n => __fin(n.toUpperCase() + ' 500G 2,30 €'), enlever[0]); await p.waitForTimeout(50);
+  check('animations réduites : détail tout de suite', !!(await p.$('#tkm [data-tk=ok]'))); await p.click('#tkm [data-tk=close]'); await p.evaluate(() => document.documentElement.classList.remove('no-motion')); }
  // ligne « Indisponible » seule et partie « Produits indisponibles »
  const L = await p.evaluate(() => TK.lignes('Riz basmati 1kg 2,10 €\nIndisponible\nOignons jaunes 1 kg 1,20 €\nProduits non disponibles :\nCrème fraîche 20 cl\nProduits livrés\nCarottes 1 kg'));
  check('« Indisponible » seul ne vise que la ligne au-dessus', L.find(x => /riz/i.test(x.t))?.abs && !L.find(x => /oignon/i.test(x.t))?.abs, JSON.stringify(L));

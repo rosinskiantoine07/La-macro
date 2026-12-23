@@ -342,6 +342,9 @@ function pinScreen(msg) {
  </div>`;
 }
 
+// Ouverture : l'animation est en CSS par-dessus l'app qui démarre dessous ; on la retire dès qu'elle est finie
+$('#ouv')?.addEventListener('animationend', e => { if (e.target.id === 'ouv') { e.target.remove(); document.documentElement.classList.remove('ouv'); } });
+
 /* Nouveau foyer (sans Menu Maison) : même format, Menu Maison le complétera s'il est ouvert un jour avec ce code */
 const genCode = () => { const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', r = crypto.getRandomValues(new Uint8Array(12)); return [...r].map(x => A[x % A.length]).join(''); };
 async function createFoyer() {
@@ -414,13 +417,24 @@ function loginScreen(msg) {
 function otpScreen(msg) {
  welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Il peut mettre une minute à arriver : regarde aussi dans les indésirables et l’onglet Promotions.</p>
   <label class="mut" for="tfotp">Code reçu par e-mail</label>
-  <input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" placeholder="123456">
-  ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
+  <div class="tf-otp" id="tfotpb"><div class="tf-otpc" aria-hidden="true"></div><input id="tfotp" inputmode="numeric" autocomplete="one-time-code" enterkeyhint="done" maxlength="14"></div>
+  <p class="lm-err" id="tfotpe" role="alert">${msg ? esc(msg) : ''}</p>
   <label class="tf-chk tf-keep"><input type="checkbox" id="tfkeep" ${LS.get('tf_keep') !== '0' ? 'checked' : ''}> Rester connecté sur cet appareil</label>
   <button class="p big" data-lm="tfverify">Me connecter</button>
   <button class="big" data-lm="tfresend" style="margin-top:8px" disabled>Renvoyer un code</button>
   <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
- setTimeout(() => $('#tfotp')?.focus(), 50); resendTick();
+ cases(); setTimeout(() => $('#tfotp')?.focus(), 50); resendTick();
+}
+/* Cases du code : un seul champ (invisible) par-dessus, pour garder le remplissage automatique et le collage ; une case de plus si le code est plus long */
+function cases() {
+ const c = $('#tfotpb .tf-otpc'), i = $('#tfotp'); if (!c || !i) return; const v = i.value.replace(/\D/g, ''), n = Math.max(6, v.length);
+ c.innerHTML = Array.from({ length: n }, (_, k) => `<span class="${v[k] ? 'plein' : k === v.length ? 'ici' : ''}">${v[k] || ''}</span>`).join('');
+}
+let OTPV = false;
+function otpFaux(msg, vider) {
+ const b = $('#tfotpb'); if (!b) return otpScreen(msg);
+ $('#tfotpe').textContent = msg; b.classList.remove('faux'); void b.offsetWidth; b.classList.add('faux'); window.FB?.go?.('set');
+ if (vider) setTimeout(() => { const i = $('#tfotp'); if (i && b.isConnected && b.classList.contains('faux')) { i.value = ''; b.classList.remove('faux'); cases(); i.focus(); } }, 900);
 }
 /* « Renvoyer un code » : le serveur n'accepte qu'un envoi par minute */
 let SENT_AT = 0, RTIMER = null;
@@ -441,9 +455,14 @@ async function tfSend() {
  try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfVerify() {
- const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpScreen('Tape le code complet reçu par e-mail.');
+ const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpFaux('Tape le code complet reçu par e-mail.');
+ if (OTPV) return; OTPV = true; const bt = $('[data-lm=tfverify]'), b = $('#tfotpb'); if (bt) { bt.disabled = true; bt.textContent = 'Vérification…'; }
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
- try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); afterLogin(); } catch (e) { otpScreen('Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».'); }
+ try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); }
+ catch (e) { OTPV = false; if (bt) { bt.disabled = false; bt.textContent = 'Me connecter'; } const net = e instanceof TypeError || navigator.onLine === false; return otpFaux(net ? 'Pas de connexion : vérifie le réseau et réessaie.' : 'Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».', !net); }
+ OTPV = false; $('#tfotpe') && ($('#tfotpe').textContent = ''); b?.classList.remove('faux'); b?.classList.add('juste'); if (b && window.SCAN) b.insertAdjacentHTML('beforeend', SCAN.COCHE); window.FB?.go?.('done');
+ if (b?.isConnected) await new Promise(r => setTimeout(r, calme() ? 250 : 750));
+ afterLogin();
 }
 /* Connexion Apple / Google (Supabase Auth) : on part chez Apple ou Google, puis on revient ici avec la session dans l'adresse (#access_token=…). */
 const PROV = { apple: 'Apple', google: 'Google' };
@@ -591,8 +610,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
-document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); if (e.target.value.length >= 6) tfVerify(); });
-document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; });
+document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); cases(); if (e.target.value.length >= 6) tfVerify(); });
+document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; $('#tfotpb')?.classList.remove('faux'); cases(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('DOMContentLoaded', () => {

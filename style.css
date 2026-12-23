@@ -2369,3 +2369,48 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 /* Questionnaire : poids visé et date */
 .qz-suit{margin:8px 2px;font-size:var(--t-s)}
 .qz-grid.qz-cible{grid-template-columns:1fr 1.5fr}.qz-cible input{max-width:100%;min-width:0}.qz-lab small{font-weight:400;color:var(--mut)}
+
+/* Scanner : cadre qui se pose sur la photo, ligne qui balaie, coche finale */
+.tf-sc{display:grid;place-items:center;margin:10px 0 12px}.tf-scp{position:relative;max-width:100%;padding:8px}
+.tf-scp img{display:block;max-width:100%;min-width:120px;min-height:90px;max-height:min(300px,38vh);max-height:min(300px,38dvh);border-radius:18px;object-fit:cover}
+.tf-scc{position:absolute;inset:0;animation:tfscc .6s cubic-bezier(.2,.85,.25,1) backwards}
+.tf-scc b{position:absolute;width:30px;height:30px;border:3.5px solid var(--pri);border-radius:0}
+.tf-scc b:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:20px}.tf-scc b:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:20px}
+.tf-scc b:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:20px}.tf-scc b:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:20px}
+.tf-scl{position:absolute;inset:8px;border-radius:18px;overflow:hidden}
+.tf-scl i{position:absolute;inset:0;border-bottom:3px solid #A8F0CB;background:linear-gradient(to bottom,transparent 45%,rgba(127,230,178,.42));filter:drop-shadow(0 0 7px rgba(127,230,178,.9));animation:tfscl 1.7s cubic-bezier(.45,0,.55,1) .35s infinite backwards}
+@keyframes tfscl{0%{transform:translateY(-100%)}88%,100%{transform:translateY(calc(0% + 4px))}}
+@keyframes tfscc{from{transform:scale(1.12);opacity:0}}
+.tf-scok{position:absolute;right:-4px;bottom:-4px;width:34px;height:34px;border-radius:50%;background:var(--pri);color:var(--onp,#fff);display:grid;place-items:center;box-shadow:0 0 0 3px var(--card);animation:scpop .4s cubic-bezier(.3,1.5,.5,1) backwards}
+.tf-scok svg{width:20px;height:20px}.tf-scok path{stroke-dasharray:1;animation:tftrait .35s ease-out .15s backwards}
+.tf-sc.fini .tf-scok{animation-delay:.9s}.tf-sc.fini .tf-scok path{animation-delay:1.05s}.tf-sc.fini img{max-height:min(200px,26vh)}.tf-sc.fini .tf-scc{animation:none}
+@keyframes scpop{from{transform:scale(0);opacity:0}}@keyframes tftrait{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.mx-iaph{position:relative;flex:none;display:block}.mx-iaph .mx-iaimg{display:block}.mx-iaph .tf-scok{width:28px;height:28px}.mx-iaph .tf-scok svg{width:16px;height:16px}
+.tf-tkvol{list-style:none;margin:12px 0 4px;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tf-tkvol li{display:flex;align-items:center;gap:7px;padding:6px 13px 6px 7px;border-radius:99px;background:var(--fill);font-size:var(--t-s);font-weight:600;animation:tfvol .45s cubic-bezier(.2,.85,.25,1) var(--d) backwards}
+.tf-tkvol li:not(:has(.tf-tkc)){padding-left:13px;color:var(--mut)}
+.tf-tkvol .tf-tkc{margin:0;background:var(--pri);border-color:var(--pri);color:var(--onp,#fff);animation:scpop .3s cubic-bezier(.3,1.5,.5,1) calc(var(--d) + .3s) backwards}
+@keyframes tfvol{from{transform:translateY(-110px) scale(.4);opacity:0}}
+.tf-tkbar i{transform-origin:left;animation:tfbar .7s cubic-bezier(.2,.85,.25,1) backwards}@keyframes tfbar{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.tf-scl i{animation:none;border:0;background:rgba(127,230,178,.16);filter:none}.tf-scc,.tf-scok,.tf-scok path,.tf-tkbar i{animation:none!important}}
+html.no-motion .tf-scl i{animation:none!important;border:0;background:rgba(127,230,178,.16);filter:none}html.no-motion :is(.tf-scc,.tf-scok,.tf-scok path,.tf-tkbar i){animation:none!important}
+.tf-tksum .mx-bar .mx-f{background:var(--pri)}
+
+/* Code reçu par e-mail : une case par chiffre, rouge qui tremble si faux, vert avec une coche si juste */
+.tf-otp{position:relative;margin:8px auto 12px;max-width:380px}
+.lm-wel .tf-otp input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:2.2em}
+.tf-otp input::selection{background:transparent}
+.tf-otpc{display:flex;gap:8px}.tf-otpc span{flex:1 1 0;min-width:0;height:58px;border-radius:16px;border:1.5px solid var(--bd);background:var(--card);display:grid;place-items:center;font:700 26px/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt);transition:border-color .2s,background-color .2s,color .2s}
+.tf-otpc .plein{border-color:color-mix(in srgb,var(--pri) 45%,var(--bd))}.tf-otp:focus-within .ici{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 20%,transparent)}
+.tf-otp.faux .tf-otpc{animation:tfnon .42s ease-in-out}.tf-otp.faux .tf-otpc span{border-color:#D0452F;color:#C0392B;background:color-mix(in srgb,#D0452F 10%,var(--card))}
+html.th-dark .tf-otp.faux .tf-otpc span{color:#F08A7E;border-color:#F08A7E}@media (prefers-color-scheme:dark){html:not(.th-light) .tf-otp.faux .tf-otpc span{color:#F08A7E;border-color:#F08A7E}}
+.tf-otp.juste .tf-otpc span{border-color:var(--pri);background:color-mix(in srgb,var(--pri) 14%,var(--card));color:var(--pri)}.tf-otp.juste .tf-scok{right:-8px;bottom:-10px}
+@keyframes tfnon{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.lm-err:empty{display:none}
+@media (prefers-reduced-motion:reduce){.tf-otp.faux .tf-otpc{animation:none}}html.no-motion .tf-otp.faux .tf-otpc{animation:none!important}
+
+/* Ouverture : Toqui arrive d'un bond, puis laisse la place (environ 1 s, l'app se charge dessous et reste utilisable) */
+#ouv{display:none}
+html.ouv #ouv{position:fixed;inset:0;z-index:200;display:grid;place-content:center;justify-items:center;gap:10px;background:var(--bg);pointer-events:none;animation:ouvfin .28s ease-in .85s both}
+#ouv img{animation:ouvbond .55s cubic-bezier(.3,1.45,.5,1) both;transform-origin:50% 90%}#ouv b{font:700 24px/1 var(--fd);color:var(--pri);animation:ouvnom .3s ease-out .3s both}
+@keyframes ouvbond{from{transform:translateY(46vh) scale(.8) rotate(-10deg)}}@keyframes ouvnom{from{opacity:0;transform:translateY(8px)}}@keyframes ouvfin{to{opacity:0;transform:scale(1.06);visibility:hidden}}

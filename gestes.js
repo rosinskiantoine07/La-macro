@@ -51,4 +51,18 @@ document.addEventListener('click', e => {
   const h = e.target.closest?.('.sheet .mx-top'); if (!h || e.target.closest('button,a,input,select,textarea,label,summary,[role="button"]')) return;
   const s = h.closest('.sheet'); if (s.scrollTop > 40) s.scrollTo({ top: 0, behavior: calme() ? 'auto' : 'smooth' });
 });
+
+/* ---------- Scanner : photo cadrée et balayée pendant la lecture, puis chaque élément rejoint sa ligne ----------
+   Purement visuel : tout est déjà affiché et utilisable, un toucher arrête l'animation. */
+const COCHE = '<span class="tf-scok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>';
+const cadre = (src, fini) => `<div class="tf-sc${fini ? ' fini' : ''}"><div class="tf-scp"><img src="${src}" alt="Ta photo">${fini ? COCHE : '<span class="tf-scl" aria-hidden="true"><i></i></span>'}<i class="tf-scc" aria-hidden="true"><b></b><b></b><b></b><b></b></i></div></div>`;
+function envol(boite, photo, lignes, fin) {
+ const L = [...lignes], de = photo?.getBoundingClientRect(); if (calme() || !boite?.animate || !de?.width || !L.length) return fin?.();
+ const pas = Math.min(150, 1000 / L.length), H = innerHeight, A = [];
+ L.forEach((l, i) => { const r = l.getBoundingClientRect(); if (r.top > H) return;
+  A.push(l.animate([{ transform: `translate(${de.left + de.width / 2 - r.left - r.width / 2}px,${de.top + de.height / 2 - r.top - r.height / 2}px) scale(.18)`, opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }], { duration: 480, delay: 120 + i * pas, easing: 'cubic-bezier(.2,.85,.25,1)', fill: 'backwards' })); });
+ const stop = () => A.forEach(a => a.finish()); boite.addEventListener('pointerdown', stop, { once: true, capture: true });
+ Promise.allSettled(A.map(a => a.finished)).then(() => { boite.removeEventListener('pointerdown', stop, true); fin?.(); });
+}
+window.SCAN = { cadre, envol, calme, COCHE };
 })();
