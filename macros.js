@@ -979,7 +979,10 @@ const SPLITS = [['auto', 'Conseillé (le plus simple)'], ['bal', 'Équilibré'],
 function compute(p, fixed) {
  const bmr = 10 * p.weight + 6.25 * p.height - 5 * p.age + (p.sex === 'h' ? 5 : -161), tdee = bmr * p.act;
  const g = GOALS.find(x => x[0] === p.goal) || GOALS[2], floor = p.sex === 'h' ? 1500 : 1200;
- let kcal = fixed || Math.round(tdee * (1 + gPct(p, g)) / 10) * 10, floored = false; if (!fixed && kcal < floor) { kcal = floor; floored = true; }
+ /* Objectif daté (questionnaire) : le déficit ou le surplus vient du rythme à tenir, 1 kg ≈ 7 700 kcal. Ignoré si l'objectif a changé ou si la date est passée. */
+ const c = p.cible, date = c && c.goal === p.goal && c.v > 0 && c.date >= new Date().toISOString().slice(0, 10);
+ const vise = date ? tdee + (p.goal === 'gain' ? 1 : -1) * Math.min(1, c.v) * 1100 : tdee * (1 + gPct(p, g));
+ let kcal = fixed || Math.round(vise / 10) * 10, floored = false; if (!fixed && kcal < floor) { kcal = floor; floored = true; }
  let P, C, F;
  if (p.split === 'custom' && fixed) { P = p.cp; F = p.cf; C = Math.max(0, (kcal - P * 4 - F * 9) / 4); }
  else if (p.split === 'custom') { P = p.cp; C = p.cc; F = p.cf; kcal = Math.round(P * 4 + C * 4 + F * 9); floored = false; }

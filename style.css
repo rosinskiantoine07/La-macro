@@ -2364,3 +2364,6 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .co-dos a{color:var(--pri);font-weight:600}
 .tf-lv{display:inline-flex;margin-left:6px;vertical-align:-2px;color:var(--pri)}.tf-lv svg{width:14px;height:14px;fill:currentColor}
 .ux-kh2{opacity:.75;font-size:var(--t-s);text-align:center;margin:12px 0 0}
+
+/* Questionnaire : poids visé et date */
+.qz-grid.qz-cible{grid-template-columns:1fr 1.5fr}.qz-cible input{max-width:100%;min-width:0}.qz-lab small{font-weight:400;color:var(--mut)}
