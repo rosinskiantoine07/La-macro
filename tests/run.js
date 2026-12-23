@@ -428,6 +428,23 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('les abréviations du ticket sont développées pour la recherche en ligne', ex === 'yaourt nature brasse', ex);
   await p.close(); }
 
+ console.log('Poids visé : date estimée');
+ { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.goto(url);
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>';
+   const iso = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+   localStorage.clear(); localStorage.setItem('mx:me', 'a'); localStorage.setItem('mx:v1:a', JSON.stringify({}));
+   window.MM = { standalone: true, S: { mxp: { a: { name: 'A', part: 1 } } }, setMany(o) { for (const k in o) { const [r, i] = k.split('.'); (MM.S[r] = MM.S[r] || {})[i] = o[k]; } }, toast() {}, sync() {}, rerender() {} };
+   window.W = [28, 21, 14, 7, 0].map((n, i) => [iso(n), 80 - i * 0.5]); });
+  for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
+  const voir = async cible => p.evaluate(cible => { if (cible) MM.S.mxp.a.cible = { kg: cible, date: '' }; MM.S.mxw = { a: { w: Object.fromEntries(W), m: {} } }; MX.sync?.(); document.getElementById('app').innerHTML = MX.view('prog'); return document.querySelector('.mx-cible')?.textContent.replace(/\s+/g, ' ') || ''; }, cible);
+  const champ = await voir(0), date = await voir(75), loin = await voir(85);
+  check('sans poids visé : un champ facultatif', /facultatif/.test(champ), champ);
+  check('perte de 0,5 kg par semaine vers 75 kg : une date, annoncée comme estimation', /Vers le \d+ /.test(date) && /Estimation/.test(date) && /0,5 kg par semaine/.test(date), date);
+  check('objectif à l’opposé de la tendance : pas de date', /Pas de date pour l’instant/.test(loin), loin);
+  check('pas d’erreur JS (poids visé)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  console.log('Scan : produits introuvables');
  { const p = await b.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.route(/openfoodfacts\.org/, r => { const u = r.request().url();

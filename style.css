@@ -2459,3 +2459,11 @@ body .mx-hero .mx-rt span{font-size:11.5px;font-size:min(calc(13*var(--u)),8.6cq
 .tf-mot .tf-toqb b{padding-right:30px}.tf-mot .tf-motx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none!important;border:0!important;box-shadow:none!important;color:var(--mut)}
 .tf-motb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tf-motb .tf-chip{min-height:40px}
 @media (min-width:740px){.tf-mot{max-width:620px}}
+
+/* Cocher plusieurs aliments d'affilée ; poids visé dans Progrès */
+.mx-plus1{flex:none;width:44px;height:44px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--bd);color:var(--txt)}
+.mx-plus1.on{background:var(--pri);border-color:transparent;color:var(--onp)}
+#mxmulti{position:sticky;bottom:0;z-index:2}
+.mx-mbar{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:18px;background:var(--card);border:1px solid var(--bd);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.mx-mbar p{flex:1;min-width:0;margin:0}.mx-mbar b,.mx-mbar small{display:block}.mx-mbar small{color:var(--mut)}.mx-mbar em{font-style:normal;font-weight:600;color:var(--txt);white-space:nowrap}.mx-mbar em::before{content:'· '}
+.mx-cible{margin-top:12px;padding-top:12px;border-top:1px solid var(--bd)}.mx-cible p{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px}.mx-est1 b,.mx-est1 small{display:block}.mx-est1 small{color:var(--mut)}

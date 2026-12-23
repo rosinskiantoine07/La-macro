@@ -193,6 +193,26 @@ async function fakeSupa(route) {
   check('l’alcool part avec le journal partagé (autres appareils)', /"al":3\.9/.test(sent), sent.slice(0, 200));
  }
 
+ console.log('4 quinquies. Cocher plusieurs aliments, poids visé');
+ { await tab('jour'); await p.click('.mx-jm-b [data-mx=add]'); await p.waitForSelector('#mxq');
+  const n0 = await p.$$eval('.mx-jm-b .mx-e', l => l.length);
+  await p.fill('#mxq', 'skyr'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=plus] >> nth=0');
+  await p.fill('#mxq', 'banane'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=plus] >> nth=0'); await p.waitForTimeout(150);
+  const bar = (await p.textContent('#mxmulti')).replace(/\s+/g, ' ');
+  check('deux aliments cochés d’affilée, la liste reste ouverte', /2 ajoutés/.test(bar) && !!(await p.$('#mxm.on #mxq')), bar);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/multi.png' });
+  await p.click('#mxl [data-mx=plus].on >> nth=0'); await p.waitForTimeout(150);
+  check('toucher la coche retire l’aliment', /1 ajouté ·/.test(await p.textContent('#mxmulti')));
+  await p.click('#mxl [data-mx=pick] >> nth=0'); await p.waitForSelector('#mxs [data-mx=save]'); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(200);
+  check('après la quantité, retour à la liste', !!(await p.$('#mxm.on #mxq')) && /2 ajoutés/.test(await p.textContent('#mxmulti')));
+  await p.click('#mxmulti [data-mx=close]'); await p.waitForTimeout(250);
+  check('« Terminé » : tout est dans le journal', (await p.$$eval('.mx-jm-b .mx-e', l => l.length)) === n0 + 2);
+  await p.evaluate(() => { document.querySelectorAll('#toast').forEach(x => x.classList.remove('on')); window.MM.go('prog'); }); await p.waitForSelector('#mxcib');
+  await p.fill('#mxcib', '74'); await p.click('[data-mx=cible]'); await p.waitForTimeout(250);
+  const c = (await p.textContent('.mx-cible')).replace(/\s+/g, ' ');
+  check('poids visé noté, sans date tant qu’il manque des pesées', /74,0 kg/.test(c) && /4 pesées/.test(c), c);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/prog.png', fullPage: true }); }
+
  console.log('5. Séance de muscu libre');
  await tab('muscu');
  if (await p.$('.mu-back button')) await p.click('.mu-back button'); if (await p.$('[data-mu=mv][data-v=libre]')) await p.click('[data-mu=mv][data-v=libre]');
