@@ -101,7 +101,9 @@ async function fakeSupa(route) {
  // Découvrir, Suivre, séances
  await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(600);
  await p.evaluate(() => document.querySelector('[data-rp=dec]')?.click()); await p.waitForTimeout(600);
+ check('Découvrir : mot de Toqui, sans le mot banni', /Bienvenue chez les Toquis/.test(await p.textContent('.tf-mot')) && !/communaut/i.test(await p.textContent('.tf-mot')));
  if (OUT) await p.screenshot({ path: OUT + '/decouvrir.png' });
+ await p.click('[data-rp=motx]'); check('mot de Toqui rangé pour de bon', !(await p.$('.tf-mot')) && await p.evaluate(() => Object.keys(localStorage).some(k => /^tf_motdec\../.test(k))));
  check('Découvrir : recettes et séances mélangées', (await p.$$('#rpm .tf-post')).length === 2 && /Pecs \+ épaules/.test(await p.textContent('#rpm')) && /Gratin de mamie/.test(await p.textContent('#rpm')));
  await p.click('#rpm [data-rp=dtab][data-v=seance]'); await p.waitForTimeout(300);
  check('filtre Séances', (await p.$$('#rpm .tf-post')).length === 1);

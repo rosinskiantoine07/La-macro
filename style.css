@@ -2453,3 +2453,9 @@ body .mx-hero .mx-rt span{font-size:11.5px;font-size:min(calc(13*var(--u)),8.6cq
 @media (max-width:380px){body .mx-hero .mx-sum{grid-template-columns:124px minmax(0,1fr)}body .mx-hero .mx-ring{width:124px;height:124px}}
 /* Texte agrandi ou écran étroit : anneau au-dessus, plus grand, et les barres sur toute la largeur */
 @container (max-width:18em){body .mx-hero .mx-sum{grid-template-columns:minmax(0,1fr);justify-items:center}body .mx-hero .mx-ring{width:clamp(150px,calc(150*var(--u)),210px);height:clamp(150px,calc(150*var(--u)),210px)}body .mx-hero .mx-eq,body .mx-hero .mx-sum>:last-child:not(.mx-ring){width:100%}}
+
+/* Découvrir : le mot de Toqui */
+.tf-mot{display:flex;align-items:center;gap:6px;margin:10px 0 16px;color:var(--txt)}.tf-mot .tf-toqm{width:92px}.tf-mot .tf-toqm svg{width:92px}
+.tf-mot .tf-toqb b{padding-right:30px}.tf-mot .tf-motx{position:absolute;top:2px;right:2px;width:44px;height:44px;padding:0;display:grid;place-items:center;background:none!important;border:0!important;box-shadow:none!important;color:var(--mut)}
+.tf-motb{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.tf-motb .tf-chip{min-height:40px}
+@media (min-width:740px){.tf-mot{max-width:620px}}

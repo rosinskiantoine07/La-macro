@@ -1689,6 +1689,9 @@ document.addEventListener('click', async e => {
  else if (a === 'ptab') { PF.tab = b.dataset.v; sheetProf(); }
  else if (a === 'scopy') sCopy(b.dataset.id, b.dataset.p);
  else if (a === 'dec') (MM()?.go ? MM().go('decouvrir') : openDec());
+ else if (a === 'motx') { try { localStorage.setItem(motCle(), '1'); } catch (e) {} b.closest('.tf-mot')?.remove(); }
+ else if (a === 'motrec') { RT.tab = 'rec'; RT.f = 'livre'; m?.go?.('repas'); setTimeout(() => document.querySelector('#app [data-rg=nosadd]')?.click(), 250); }
+ else if (a === 'motsea') m?.go?.('muscu');
  else if (a === 'dtab') { DEC.tab = b.dataset.v; DEC.fl = {}; loadDec(); }
  else if (a === 'dtri') { DEC.tri = b.dataset.v; loadDec(); }
  else if (a === 'dfo') { DEC.fo = !DEC.fo; sheetDec(); }
@@ -2593,6 +2596,13 @@ function feedHtml(L) {
  L.forEach((c, i) => { if (i === 1 || i === 5 || (i > 5 && i % 8 === 5)) { flush(); out += i === 1 ? pubCarte() : pubPart((i - 5) / 8); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
  flush(); if (L.length === 1) out += pubCarte(); if (L.length <= 5) out += pubPart(0); return out;
 }
+/* Mot de Toqui en haut de Découvrir : l'app est nouvelle, on invite à partager. « × » le range pour de bon sur ce téléphone. */
+const motCle = () => `tf_motdec.${window.MX?.me?.() || ''}`;
+function motToqui() {
+ let vu = ''; try { vu = localStorage.getItem(motCle()) || ''; } catch (e) {}
+ if (vu || DEC.tab !== 'tout' || DEC.q || !window.MASC?.pose) return '';
+ return `<section class="tf-mot" aria-label="Un mot de Toqui"><span class="tf-toqm" aria-hidden="true">${MASC.pose('toqui', 'salut', {}, 104)}</span><div class="tf-toqb"><button class="tf-motx" data-rp="motx" aria-label="Masquer ce message">${svg(IC.x, 16)}</button><b>Bienvenue ${GENS.chez} !</b><span>L’app est toute neuve et la bande se forme tout juste. Ajoute tes recettes et tes séances, elles donneront des idées aux autres. Merci d’être là dès le début, je te garde une place à table !</span><div class="tf-motb"><button class="tf-chip" data-rp="motrec">Ma recette</button><button class="tf-chip" data-rp="motsea">Ma séance</button></div></div></section>`;
+}
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
  if (PF) return sheetProf();
@@ -2602,6 +2612,7 @@ function sheetDec() {
   <div class="tf-srch">${svg(IC.search, 18)}<input id="rpdq" type="search" placeholder="Chercher un nom ou un pseudo" value="${esc(DEC.q)}" autocomplete="off" aria-label="Chercher un nom ou un pseudo"></div>
   ${sto.length ? `<div class="tf-sto" role="list" aria-label="Tes abonnements">${sto.map(c => `<button class="tf-st" role="listitem" data-rp="pfview" data-u="${esc(c.auteur)}"><span class="tf-ring"><span class="tf-ava">${avaOf(c.pseudo || '?')}</span></span><small>${esc(c.pseudo || '')}</small></button>`).join('')}</div>` : ''}
   <div class="tf-chips" role="group" aria-label="Contenu">${[['tout', 'Pour toi'], ['recette', 'Recettes'], ['seance', 'Séances'], ['abos', 'Abonnements']].map(([k, l]) => ch('dtab', k, l, DEC.tab === k)).join('')}</div>
+  ${motToqui()}
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
