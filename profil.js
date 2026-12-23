@@ -17,6 +17,10 @@ const BUTS = [['cuis', 'Préparer les repas de la maison', 'Planning, liste de c
 const REG = [['vegetarien', 'Végé'], ['vegan', 'Vegan'], ['halal', 'Halal'], ['diabete', 'Diabète'], ['gluten', 'Sans gluten'], ['lactose', 'Sans lactose']];
 const PASAIME = [['Poisson', 'poisson'], ['Pâtes', 'pates'], ['Épicé', 'epice'], ['Champignons'], ['Courgettes'], ['Oignons']];
 
+/* Allergies : les aliments correspondants rejoignent « non » (les plats qui les contiennent sont écartés) */
+const ALLERG = [['Œufs', ['œuf', 'mayonnaise', 'omelette']], ['Arachide', ['cacahuète']], ['Fruits à coque', ['amandes', 'noix', 'noisette', 'cajou', 'pistache', 'pesto', 'granola']], ['Crustacés', ['crevettes']], ['Poisson', ['poisson', 'saumon', 'cabillaud', 'thon', 'colin', 'truite']], ['Soja', ['soja', 'tofu', 'tempeh', 'edamame']]];
+const AIME = ['Poulet', 'Bœuf', 'Saumon', 'Pâtes', 'Riz', 'Curry', 'Wok', 'Salade'];
+
 /* ---------- Objectif avec une date (mariage, vacances…) ---------- */
 const EVT = [['mariage', 'Mariage', 'le mariage'], ['vacances', 'Vacances', 'les vacances'], ['ete', 'Été', 'l’été'], ['autre', 'Autre', 'ta date']];
 const num = v => +String(v ?? '').replace(',', '.') || 0;
@@ -66,7 +70,7 @@ function open() {
  Q = { i: 0, but: b, obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
   cible: p.cible?.kg || '', date: p.cible?.date >= iso(Date.now()) ? p.cible.date : '', evt: p.cible?.evt || '',
-  nogo: [...(p.nogo || [])], non: [...(p.non || [])], temps: p.temps || 0, eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre', dur: p.sport?.dur || 'full' };
+  nogo: [...(p.nogo || [])], non: [...(p.non || [])], aime: [...(p.aime || [])], temps: p.temps || 0, eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre', dur: p.sport?.dur || 'full' };
  draw();
 }
 const fermer = () => { $('#qz')?.remove(); Q = null; document.body.style.overflow = ''; back?.focus?.(); };
@@ -103,6 +107,8 @@ function draw() {
   + seg('act', [[1.2, 'Très peu'], [1.375, 'Un peu'], [1.55, 'Souvent'], [1.725, 'Beaucoup']], v => +Q.act === +v, 'Tu bouges') + bloc(); }
  else if (e === 'plat') { t = 'Ton assiette'; h = chips('reg', REG, v => Q.nogo.includes(v), 'Régime')
   + chips('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas')
+  + chips('all', ALLERG.map(([l]) => [l, l]), v => ALLERG.find(x => x[0] === v)[1].every(m => Q.non.includes(m)), 'Allergies') + '<p class="qz-m">On écarte les plats qui les contiennent. Vérifie quand même les étiquettes.</p>'
+  + chips('aim', AIME.map(l => [l, l]), v => Q.aime.includes(v), 'Tu adores')
   + seg('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === +v, 'Temps pour cuisiner'); }
  else if (e === 'sport') { t = 'Ton sport'; h = seg('eq', [['salle', 'En salle'], ['H', 'Haltères'], ['P', 'Sans matériel']], v => Q.eq === v, 'Ton matériel') + seg('n', [[2, '2'], [3, '3'], [4, '4'], [5, '5 et +']], v => Q.n === +v, 'Séances par semaine')
   + seg('dur', SEANCE, v => String(Q.dur) === String(v), 'Durée d’une séance') + seg('niv', NIV, v => Q.niv === v, 'Ton niveau') + seg('pri', PRI, v => Q.pri === v, 'Ta priorité')
@@ -122,7 +128,7 @@ function draw() {
 }
 function plan() {
  const u = toi(), r = u && window.MX?.calc?.(reglages()), pr = Q.but.includes('muscu') ? programme(Q.obj, sportDe(Q)) : null;
- const L = Q.but.includes('cuis') || Q.but.includes('cal') ? window.RP?.idees?.({ nogo: Q.nogo, non: Q.non }, butQ().goal, Q.temps) || [] : [];
+ const L = Q.but.includes('cuis') || Q.but.includes('cal') ? window.RP?.idees?.({ nogo: Q.nogo, non: Q.non, aime: Q.aime }, butQ().goal, Q.temps) || [] : [];
  return carteCible() + (Q.but.includes('cal') ? (r ? `<div class="qz-card hero"><small>Chaque jour</small><b class="qz-big">${r.kcal.toLocaleString('fr-FR')} kcal</b><small>${r.p} g de protéines · ${esc(OBJ.find(x => x[0] === Q.obj)[1].toLowerCase())}${butQ().goal === 'slow' ? ' en douceur' : ''}</small></div>` : '<div class="qz-card"><b>Calories à calculer</b><small>Il manque ton sexe, ton âge, ta taille ou ton poids. Tu pourras les donner dans ton profil.</small></div>') : '')
   + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><details class="qz-det"><summary>Voir les séances</summary>${pr.jours.map((j, k) => `<small>${k + 1}. ${esc(j)}</small>`).join('')}</details>${Q.dur !== 'full' ? `<small>Séances raccourcies à ${parseInt(Q.dur, 10)} min</small>` : ''}${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
   + (Q.but.includes('cal') && r && butQ().cible?.date ? `<p class="mut qz-suit">Tes parts dans les plats suivent ces calories (réglage « Auto »).${pr && butQ().goal === 'cut' ? ' La date est serrée : 15 min de marche inclinée s’ajoutent à la fin des séances de muscu, sans séance en plus.' : ''}</p>` : '')
@@ -131,7 +137,7 @@ function plan() {
 function finir() {
  const u = toi(), muscu = Q.but.includes('muscu');
  const but = [...Q.but, ...((P().but || []).includes('course') ? ['course'] : [])];
- const extra = { but, nogo: Q.nogo, non: Q.non, temps: Q.temps, ...(muscu ? { sport: sportDe(Q) } : {}) };
+ const extra = { but, nogo: Q.nogo, non: Q.non, aime: Q.aime, temps: Q.temps, ...(muscu ? { sport: sportDe(Q) } : {}) };
  /* avec une date, la part des plats suit les calories (« Auto ») */
  if (u && Q.but.includes('cal')) window.MX.applyGoals({ ...reglages(), ...extra, ...(butQ().cible?.date ? { part: 'auto' } : {}) });
  else save({ ...extra, ...butQ(), ...(u || {}) });
@@ -152,6 +158,8 @@ function clic(k, v) {
  else if (k === 'but') Q.but = bas(Q.but, v);
  else if (k === 'reg') Q.nogo = bas(Q.nogo, v);
  else if (k === 'pas') { const [l, tag] = PASAIME.find(x => x[0] === v); if (tag) Q.nogo = bas(Q.nogo, tag); else Q.non = bas(Q.non, l); }
+ else if (k === 'all') { const mots = ALLERG.find(x => x[0] === v)[1], tous = mots.every(m => Q.non.includes(m)); Q.non = Q.non.filter(x => !mots.includes(x)); if (!tous) Q.non.push(...mots); }
+ else if (k === 'aim') Q.aime = bas(Q.aime, v);
  else if (k === 'temps' || k === 'n') Q[k] = +v;
  else if (k === 'dur') Q.dur = /^\d+$/.test(v) ? +v : v;
  else Q[k] = v;

@@ -839,7 +839,7 @@ const LAIT = /yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cott
 const PORC = /porc|saucisses de (toulouse|strasbourg)|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
 /* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */
-const touche = (d, mot) => { const w = nrm(mot).replace(/s$/, ''); if (w.length < 3) return false; return [d.nom, ...Object.keys(d.ing)].some(x => nrm(x).includes(w)); };
+const touche = (d, mot) => { const w = nrm(mot).replace(/s$/, ''); if (w.length < 3) return false; return [d.nom, ...Object.keys(d.ing)].some(x => ` ${nrm(x)}`.includes(` ${w}`)); }; // début de mot : « œuf » ne doit pas écarter le bœuf
 const halalSemaine = () => { const w = plan()?.who || []; return profils().some(p => w.includes(p.id) && p.nogo.includes('halal')); };
 /* Diabète : seulement les plats « glucides maîtrisés » ; le repas plaisir du week-end reste un écart choisi.
    Petits-déj et collations notés à la main (sans ingrédients) : régime inconnu, jamais bloqués. */
@@ -973,7 +973,7 @@ function liste(w) {
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
  return { pl, pr, chk, items: [...auto, ...man] };
 }
-const texte = items => ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+const texte = items => ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}${detOf(x.n).m ? ` (${detOf(x.n).m})` : ''}${detOf(x.n).u ? ' ❗urgent' : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
 /* Prix moyens en supermarché (France, fin 2026), en € par kg (ou par litre) : [bas (premier prix, promo), haut (bio, grandes marques) : la fourchette prend 70 % de l’écart], et taille du plus petit paquet courant en g */
 const PRIX = {
@@ -1090,7 +1090,7 @@ function goutsHTML() {
 /* Trois idées de plats selon l'objectif, les goûts et le temps disponible */
 function idees(p, goal, temps) {
  const q = { nogo: p.nogo || [], non: p.non || [] }, tag = goal === 'cut' || goal === 'slow' ? 'leger' : goal === 'bulk' || goal === 'gain' ? 'prot' : 'rapide';
- const ok = PLATS.filter(d => courant(d) && !bloque(q, d) && (!temps || (d.min && d.min <= temps))), L = [...ok.filter(d => d.tags.includes(tag)), ...ok.filter(d => !d.tags.includes(tag))];
+ const ok = PLATS.filter(d => courant(d) && !bloque(q, d) && (!temps || (d.min && d.min <= temps))), fan = d => +(p.aime || []).some(m => touche(d, m)), L = [...ok.filter(d => d.tags.includes(tag)), ...ok.filter(d => !d.tags.includes(tag))].sort((a, b) => fan(b) - fan(a));
  const out = [], vu = new Set(); for (const d of L) { const k = Object.keys(d.ing)[0]; if (vu.has(k)) continue; vu.add(k); out.push(d); if (out.length === 3) break; }
  return out;
 }
@@ -1185,6 +1185,43 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('[data-pxi]')) { e.preventDefault(); const n = { nom: '#pxf-k', kcal: '#pxf-p' }[e.target.dataset.pxi]; if (n) $(n)?.focus(); else $('[data-rp=pxsave]')?.click(); } });
 
+/* Image d'un ingrédient ou d'un article : un emoji choisi d'après le nom (dessiné par le téléphone, aucun fichier à charger) */
+const EMOJIS = [['🥜', /cacahuete|arachide/], ['🥥', /coco/], ['🧃', /jus |compote/], ['🧻', /papier|essuie|sopalin|mouchoir|couche/], ['🧴', /shampo|gel douche|savon|creme solaire|deodorant/], ['🪥', /dentifrice|brosse a dent/], ['🧽', /lessive|vaisselle|eponge|javel|nettoyant|poubelle/],
+ ['🍅', /tomate/], ['🥔', /pommes? de terre|patate(?!s? douce)|frites?\b/], ['🍠', /patates? douces?/], ['🌶️', /epice|piment|curry|paprika|cumin|harissa/], ['🧅', /oignon|echalote/], ['🧄', /\bail\b/], ['🥕', /carotte/], ['🥦', /brocoli|chou/], ['🥒', /courgette|concombre|cornichon/], ['🫑', /poivron/], ['🍆', /aubergine/], ['🍄', /champignon/], ['🥬', /salade|laitue|epinard|roquette|mache/], ['🫛', /haricots? verts?|petits pois|edamame/], ['🌽', /mais\b/], ['🫘', /lentille|pois chiche|haricot|pois casse|soja/], ['🥑', /avocat/],
+ ['🍌', /banane/], ['🍎', /pomme/], ['🍊', /clementine|orange|mandarine/], ['🍋', /citron/], ['🍓', /fraise|fruits? rouges|framboise/], ['🫐', /myrtille/], ['🍇', /raisin|datte/], ['🍐', /poire/], ['🥝', /kiwi/], ['🌰', /amande|noix|noisette|pistache|cajou|granola/],
+ ['🍗', /poulet|dinde|volaille|cuisse/], ['🌭', /saucisse|merguez/], ['🥓', /bacon|lardon|jambon|chorizo|rosette|allumette/], ['🥩', /boeuf|porc|veau|agneau|steak|viande|hache|filet mignon/], ['🦐', /crevette|gambas|crustace/], ['🐟', /saumon|cabillaud|thon|poisson|colin|sardine|truite/],
+ ['🥚', /oeuf/], ['🧈', /beurre/], ['🧀', /fromage|feta|mozza|emmental|parmesan|cheddar|comte|ricotta|reblochon|chevre|cottage/], ['🥛', /\blait|yaourt|skyr|creme|boisson vegetale|whey/], ['🥖', /baguette|pain de campagne/], ['🍞', /pain|biscotte|brioche/], ['🫓', /tortilla|wrap|galette|pate a pizza|pate brisee/], ['🍝', /pates|spaghetti|lasagne|gnocchi|nouille/], ['🍚', /riz|semoule|quinoa|boulgour/], ['🥣', /avoine|cereale|muesli/], ['🌾', /farine/],
+ ['🫒', /huile|olive/], ['🍯', /miel|confiture|sirop/], ['🧂', /\bsel\b|poivre/], ['🥫', /conserve|sauce|pesto|moutarde|mayo|ketchup|houmous|bouillon/], ['🍫', /chocolat|barre/], ['🍪', /biscuit|gateau/], ['🍬', /sucre|bonbon/], ['☕', /cafe/], ['🫖', /\bthe\b|tisane/], ['🍷', /vin\b/], ['🍺', /biere/], ['💧', /\beau\b/], ['🥤', /soda|coca|limonade/], ['🍦', /glace/], ['🍕', /pizza/], ['🥗', /tofu|tempeh/]];
+function emo(nom) { const t = slug(nom).replace(/-/g, ' '); return EMOJIS.find(([, re]) => re.test(t))?.[0] || '🛒'; }
+/* Précisions d'un article, gardées d'une liste à l'autre : mxld.<nom> = { m: marque, u: urgent } */
+const detOf = n => S().mxld?.[slug(n)] || {};
+const enListe = () => { try { return localStorage.getItem('tf_liste') === 'l'; } catch { return false; } };
+/* « Tu as peut-être besoin » : ce que tu rachètes souvent d'abord, puis les basiques ; rien de ce qui est déjà sur la liste ou à la maison */
+const PANIER_TYPE = ['Lait', 'Œufs', 'Pain', 'Beurre', 'Bananes', 'Café', 'Papier toilette', 'Huile d’olive', 'Yaourts', 'Tomates', 'Eau', 'Liquide vaisselle'];
+function peutEtre(items) {
+ const n = {}; Object.values(S().mxhc || {}).forEach(c => Object.values(c?.i || {}).forEach(x => { if (x?.n) n[x.n] = (n[x.n] || 0) + 1; }));
+ const pris = new Set([...items.map(x => slug(x.n)), ...Object.values(stock()).filter(x => x?.g > 0).map(x => slug(x.n || ''))]);
+ const L = [...Object.keys(n).sort((a, b) => n[b] - n[a]), ...PANIER_TYPE].filter(x => { const k = slug(x); if (pris.has(k)) return false; pris.add(k); return true; }).slice(0, 8);
+ return L.length ? `<div class="tf-besoin"><h3>Tu as peut-être besoin</h3><div>${L.map(x => `<button data-rp="addp" data-v="${esc(x)}" aria-label="Ajouter ${esc(x)}"><i aria-hidden="true">${emo(x)}</i><span>${esc(x)}</span></button>`).join('')}</div></div>` : '';
+}
+/* Fiche « précisions » d'un article : quantité, marque, urgent */
+let DET = null;
+const fermerDet = () => { document.getElementById('rpdet')?.remove(); DET = null; };
+function ouvrirDet(k) {
+ const x = liste().items.find(y => y.k === k); if (!x) return; fermerDet(); const d = detOf(x.n); DET = { k, id: x.id, n: x.n, u: !!d.u };
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpdet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpdett">
+  <div class="row"><h3 class="grow" id="rpdett">${emo(x.n)} ${esc(x.n)}</h3><button class="tf-x" data-rp="detx" aria-label="Fermer">${svg(IC.x, 18)}</button></div>
+  ${x.id ? `<label class="tf-lab" for="rpdq">Quantité</label><input id="rpdq" value="${esc(x.q)}" placeholder="Ex. 2, 500 g, 1 pack" maxlength="20" autocomplete="off">` : `<p class="mut">Quantité calculée d’après tes plats : ${esc(x.q)}</p>`}
+  <label class="tf-lab" for="rpdm">Marque ou précision</label><input id="rpdm" value="${esc(d.m || '')}" placeholder="Ex. bio, sans lactose, une marque" maxlength="40" autocomplete="off">
+  <button class="big tf-urg${DET.u ? ' on' : ''}" data-rp="urg" aria-pressed="${DET.u}">❗ Urgent</button>
+  <button class="p big" data-rp="detok">Enregistrer</button></div></div>`);
+}
+function garderDet() {
+ if (!DET) return; const m = (document.getElementById('rpdm')?.value || '').trim(), q = document.getElementById('rpdq')?.value.trim(), o = { [`mxld.${slug(DET.n)}`]: m || DET.u ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}) } : undefined };
+ if (DET.id && q != null) o[`mxl.${DET.id}.q`] = q;
+ fermerDet(); MM()?.setMany?.(o); MM()?.rerender?.();
+}
+
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
 const SHUT = new Set(['_bud']), ZOPEN = new Set(); let ZEDIT = null;
@@ -1228,10 +1265,12 @@ function courses() {
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card"><p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const row = x => `<li class="${x.ok ? 'ok' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${esc(x.n)}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
-  h += '<div class="tf-cols">' + ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); if (!L.length) return '';
+ else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${tuiles ? `<i class="tf-emo" aria-hidden="true">${emo(x.n)}</i>` : ''}${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
+  h += `<div class="${tuiles ? 'tf-tuiles' : 'tf-cols'}">` + ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok).sort((p, q) => urg(q) - urg(p)); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
+ h += peutEtre(items);
+ opt += `<button class="tf-implnk" data-rp="vue">${enListe() ? 'Afficher en grosses tuiles' : 'Afficher en liste simple'}</button>`;
  if (rest && window.TK) opt += TK.bouton();
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  if (rest) opt += `<div class="row tf-acts"><button class="big tf-share grow" data-rp="share">${svg(IC.share)} Partager</button><button class="big grow" data-rp="cv" data-v="drive">${svg(IC.cart)} Mon drive</button></div>`;
@@ -1364,10 +1403,10 @@ function besoinPlat(d) {
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
 }
 /* Badge « placard » là où l'on choisit un plat. Les fonds de placard (huile, moutarde, sauce soja) ne bloquent pas. */
-const BASIQUES = new Set(['Huile d’olive', 'Moutarde', 'Sauce soja', 'Sauce soja sans gluten (tamari)']);
+const BESOINS_BASE = new Set(['Huile d’olive', 'Moutarde', 'Sauce soja', 'Sauce soja sans gluten (tamari)']);
 function dispo(d) {
- const b = besoinPlat(d), tot = b.rows.filter(r => !BASIQUES.has(r.nom)).length, m = b.manque.filter(r => !BASIQUES.has(r.nom));
- return { tot, m, base: b.manque.filter(r => BASIQUES.has(r.nom)) };
+ const b = besoinPlat(d), tot = b.rows.filter(r => !BESOINS_BASE.has(r.nom)).length, m = b.manque.filter(r => !BESOINS_BASE.has(r.nom));
+ return { tot, m, base: b.manque.filter(r => BESOINS_BASE.has(r.nom)) };
 }
 function placardBadge(d) {
  if (!d?.ing || !Object.keys(stock()).length) return '';
@@ -1387,7 +1426,7 @@ function recette() {
   ${parts(d)}
   ${boostCard(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
-  <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
+  <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><i class="tf-emo" aria-hidden="true">${emo(r.nom)}</i><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${d.mine ? '' : `<div id="avis" data-plat="${esc(d.id)}"></div>`}
   ${REC.from === 'view' && orgG() ? `<button class="p big" data-rg="mnu" data-id="${esc(d.id)}" style="position:sticky;bottom:0;margin-top:12px">${svg(IC.plus)} Ajouter au menu</button>` : ''}
@@ -1760,6 +1799,11 @@ document.addEventListener('click', async e => {
   SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}${d.vf ? ' (viande au choix)' : ''}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
+ else if (a === 'det') ouvrirDet(b.dataset.k);
+ else if (a === 'detx') fermerDet();
+ else if (a === 'urg') { if (DET) { DET.u = !DET.u; b.classList.toggle('on', DET.u); b.setAttribute('aria-pressed', DET.u); } }
+ else if (a === 'detok') garderDet();
+ else if (a === 'vue') { try { localStorage.setItem('tf_liste', enListe() ? 't' : 'l'); } catch {} m?.rerender?.(); }
  else if (a === 'cookplan') { if (window.AB && !AB.gate('cuisson')) return; const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
@@ -1825,6 +1869,7 @@ function ranger() {
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
+ items.filter(x => x.ok && detOf(x.n).u).forEach(x => { o[`mxld.${slug(x.n)}.u`] = undefined; });
  Object.assign(o, histoAdd(items.filter(x => x.ok && x.id).map(x => ({ n: x.n, q: x.q })), 'liste'));
  o[`mxlc.${periode(weekKey()).key}`] = undefined; MM()?.setMany?.(o); MM()?.toast?.('Rangé au placard');
 }
