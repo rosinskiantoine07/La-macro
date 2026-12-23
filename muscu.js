@@ -622,10 +622,24 @@ function guideOpen() { const r = RTN(); if (!r) return; const dr = rdraft(r), da
  else { k = dr.ex.findIndex(q => q.rs.some(v => !v)); if (k < 0) k = 0; j = Math.max(0, dr.ex[k].rs.findIndex(v => !v)); }
  GD = { k, j, t0: GD?.t0 || Date.now() }; clearInterval(GT); GT = setInterval(() => { const e = $('#mugt'); if (e && GD) { const s = Math.floor((Date.now() - GD.t0) / 1000); e.textContent = `${Math.floor(s / 60)}:${p2(s % 60)}`; } }, 1000); guideSet(); $('#mug').classList.add('on'); document.body.style.overflow = 'hidden'; guideDraw(); }
 let GT = null;
-function guideClose() { clearInterval(GT); GD = null; $('#mug').classList.remove('on'); document.body.style.overflow = ''; MM()?.rerender?.(); }
+function guideClose() { if ($('#murest.full')) stopRest(); clearInterval(GT); GD = null; $('#mug').classList.remove('on'); document.body.style.overflow = ''; MM()?.rerender?.(); }
 function guideSet() { const r = RTN(), x = DAY(r).ex[GD.k], q = rdraft(r).ex[GD.k]; GD.kg = num(q.kg) || (typeof q.kg === 'number' ? q.kg : 0); GD.reps = num(q.rs[GD.j]) || repTarget(x, GD.j); }
 /* largeur du champ = longueur du nombre (122,5 tient sans défiler) */
 const gw = v => `${Math.max(1.6, String(v).replace(/,/g, '').length * 0.95 + (/,/.test(String(v)) ? 0.45 : 0) + 0.2)}ch`;
+/* Blessure ou douleur signalée (facultatif, mxp.<id>.bobo) : un rappel sur les exercices qui sollicitent la zone */
+const BOBO = [['epaule', 'Épaule', 'ton épaule', /militaire|developpe|elevation|dips|pompes|arnold|menton|piquee|tirage vertical|traction/], ['dos', 'Dos', 'ton dos', /souleve|roumain|rowing barre|good morning|squat|superman/],
+ ['genou', 'Genou', 'ton genou', /squat|fente|leg ext|presse a cuisses|step-up|saut|burpee|chaise/], ['poignet', 'Poignet', 'ton poignet', /pompes|developpe couche|curl barre|planche$|mountain|burpee/]];
+const bobos = () => window.MX?.profil?.()?.bobo;
+const setBobo = v => { MM()?.setMany?.({ [`mxp.${me()}.bobo`]: v }); };
+const boboChips = () => BOBO.map(([k, l]) => { const on = (bobos() || []).includes(k); return `<button data-mu="bobo" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('');
+const boboWarn = ex => { const z = BOBO.filter(([k, , , re]) => (bobos() || []).includes(k) && re.test(norm(ex))).map(b => b[2]); return z.length ? `<p class="mug-warn" role="note">Attention à ${z.join(' et ')} : vas-y léger et arrête si ça fait mal. Tu peux passer cet exercice.</p>` : ''; };
+const muscles = ex => MUS.filter(([l, , re]) => l !== 'les bras' && l !== 'le cardio' && re.test(norm(ex))).map(([l]) => l.replace(/^les? /, ''));
+/* La même série la dernière fois, à côté de la saisie */
+function prevSet(x, j) {
+ const l = lastRt(x.ex, x.k); if (!l) return '';
+ const r = l.rs[j] ?? l.rs[l.rs.length - 1], w = num(l.ks?.[j] ?? l.kg);
+ return r ? `<p class="mug-prev">Dernière fois <b>${esc(r)}${x.u === 's' ? ' s' : ' reps'}${x.inc && w ? ` × ${kg(w)} kg` : ''}</b></p>` : '';
+}
 function guideDraw() {
  const r = RTN(); if (!r || !GD) return guideClose(); const day = DAY(r), el = $('#mug');
  if (GD.end) { const done = rdraft(r).ex.filter(q => q.rs.some(v => num(v))).length;
@@ -637,8 +651,9 @@ function guideDraw() {
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
- <div class="mug-c">${fig(x.ex, 190, true) ? `<div class="mug-fig">${fig(x.ex, 190, true)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+ <div class="mug-c">${bobos() === undefined && !GD.k && !GD.j ? `<div class="mug-bobo"><span>Une blessure ? <small>facultatif</small></span><div>${boboChips()}<button data-mu="bobo" data-v="">Aucune</button></div></div>` : ''}${!(bobos() === undefined && !GD.k && !GD.j) && fig(x.ex, 140, true) ? `<div class="mug-fig">${fig(x.ex, 140, true)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}${boboWarn(x.ex)}<p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
+  ${prevSet(x, GD.j)}
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
   <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><label class="mug-v"><input id="mugrp" data-gi="reps" style="width:${gw(GD.reps)}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="${GD.reps}" aria-label="${tSec ? 'Secondes' : 'Répétitions'}, tape la valeur ou utilise moins et plus"></label><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
   ${a.txt ? `<p class="mug-tip">${esc(a.txt)}</p>` : x.inc ? '<p class="mug-tip">Première fois : commence léger et note le poids que tu prends. Les 2 dernières reps doivent être dures mais propres.</p>' : ''}
@@ -651,11 +666,11 @@ function guideNext(rest) {
  if (day.circuit) {
   let wait = x.r; GD.k++; if (GD.k >= day.ex.length) { GD.k = 0; GD.j++; wait = day.rr; }
   if (GD.j >= 3) { GD.end = true; stopRest(); return guideDraw(); }
-  if (rest) startRest(wait, false, GD.k === 0 ? 'Fin du tour' : 'Change'); guideSet(); return guideDraw();
+  guideSet(); guideDraw(); if (rest) startRest(wait, false, GD.k === 0 ? 'Fin du tour' : 'Change'); return;
  }
  if (GD.j + 1 < x.s) GD.j++; else { GD.k++; GD.j = 0; }
  if (GD.k >= day.ex.length) { GD.end = true; stopRest(); return guideDraw(); }
- if (rest) startRest(x.r); guideSet(); guideDraw();
+ guideSet(); guideDraw(); if (rest) startRest(x.k ? x.r : Math.min(x.r, 120)); // 2 min au plus, sauf programmes de force
 }
 
 /* Sous la charge de départ : les charges des autres séances, recalculées en direct */
@@ -688,6 +703,7 @@ function vRoutine(r) {
  <button class="mu-sais" data-mu="saisie" aria-pressed="${SAISIE}">${SAISIE ? 'Revenir à la liste simple' : 'Noter mes séries moi-même'}</button>
  <details class="mu-reg"${REGO ? ' open' : ''}><summary><span class="grow">Modifier la séance</span><em>${(DURS.find(([v]) => String(v) === String(r.dur || 'full')) || DURS[0])[1]} · version ${VERS[varOf(r)]}</em></summary>
   <p class="mu-lab">Durée</p><div class="mu-dur">${DURS.map(([v, l]) => `<button data-mu="dur" data-v="${v}" class="${String(r.dur || 'full') === String(v) ? 'on' : ''}" aria-pressed="${String(r.dur || 'full') === String(v)}">${l}</button>`).join('')}</div>
+  <p class="mu-lab">Une blessure ? <small>facultatif</small></p><div class="mu-dur mu-bobo" role="group" aria-label="Blessure ou douleur">${boboChips()}</div>
   <p class="mu-lab">Exercices</p><div class="mu-vers" role="group" aria-label="Version de la séance">${VERS.map((l, i) => `<button data-mu="vers" data-v="${i}" class="${varOf(r) === i ? 'on' : ''}" aria-label="Version ${l}" aria-pressed="${varOf(r) === i}">${l}</button>`).join('')}<small>Mêmes muscles, autres exercices. Ça change tout seul à chaque séance.</small></div>
  ${day.ex.some(x => x.inc && typeof advice(x).kg === 'number' && advice(x).kg) ? `<button class="s mu-low ${dr.low ? 'on' : ''}" data-mu="low" aria-pressed="${!!dr.low}">${dr.low ? 'Pas en forme : charges baissées de 10 %, appuie pour annuler' : 'Pas en forme aujourd’hui ? Charges −10 %'}</button>` : ''}
  ${r.days.length > 1 ? `<details class="mu-chg"><summary>Faire une autre séance aujourd’hui</summary><p class="mut" style="font-size:var(--t-s);margin:6px 0">Celle prévue est juste décalée : elle revient à la prochaine séance.</p>${r.days.map((d, k) => k === r.i ? '' : `<button class="s" data-mu="rgo" data-v="${k}">${k + 1}. ${esc(plain(d.n))}</button>`).join('')}</details>` : ''}
@@ -1180,7 +1196,11 @@ const restSave = s => { try { localStorage.setItem('mxrest', String(s)); } catch
 const restLab = s => s < 60 ? `${s} s` : s % 60 ? `${Math.floor(s / 60)} min ${s % 60}` : `${s / 60} min`;
 function startRest(s, soft, lab) {
  if (soft && RT) return; clearInterval(RT?.iv); const end = Date.now() + s * 1000;
- let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"><span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button></div>'); el = $('#murest'); }
+ let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"></div>'); el = $('#murest'); }
+ el.classList.toggle('full', !!GD && !soft);
+ if (GD && !soft) { const d = DAY(RTN()), x = d.ex[GD.k];
+  el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
+ } else el.innerHTML = '<span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button>';
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
@@ -1428,6 +1448,8 @@ document.addEventListener('click', e => {
   case 'del': { const was = S()?.mxml?.[me()]?.[id]; set({ [`mxml.${me()}.${id}`]: undefined }); if (was) MM()?.toast?.('Perf supprimée', { label: 'Annuler', fn: () => set({ [`mxml.${me()}.${id}`]: was }) }); break; }
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
+  case 'rest20': if (RT) { RT.end += 20000; tick(); window.NATIVE?.restAt(RT.end, `${RT.lab} terminé : à toi !`); } break;
+  case 'bobo': { const v = b.dataset.v, l = bobos() || []; setBobo(!v ? [] : l.includes(v) ? l.filter(y => y !== v) : [...l, v]); if (GD) guideDraw(); else MM()?.rerender?.(); break; }
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
   case 'restm30': if (RT) { RT.end = Math.max(Date.now() + 1000, RT.end - 30000); tick(); } break;
   case 'restgo': { const s = +b.dataset.s || 180; restSave(s); startRest(s); rr(); break; }
