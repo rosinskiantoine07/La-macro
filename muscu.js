@@ -1050,6 +1050,66 @@ setInterval(() => { const e = $('#mult'); if (!e) return; const L = LIB(); if (!
 
 /* kcal d'une course : environ 1 kcal par kg et par km, un peu plus en allant vite, un peu moins en marchant */
 const runKcal = (km, mi) => { if (!km || !mi) return 0; const w = window.MX?.poids?.() || 70, al = mi / km; return Math.round(w * km * (al < 5 ? 1.1 : al < 7 ? 1.0 : 0.9)); };
+/* ---------- Ta semaine : les séances des 7 prochains jours, à déplacer d'un jour à l'autre ---------- */
+const SEMDEF = { 2: [0, 3], 3: [0, 2, 4], 4: [0, 1, 3, 4], 5: [0, 1, 2, 3, 4], 6: [0, 1, 2, 3, 4, 5] };
+let SEMOUVERT = false, SEMSEL = null;
+const semProf = () => S().mxp?.[me()]?.sport || {};
+const semDans = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+function semaine(r) {
+ const sp = semProf(), jours = sp.jours?.length ? sp.jours : SEMDEF[Math.min(6, Math.max(2, r.days.length))] || SEMDEF[3];
+ const debut = sp.debut > today() ? sp.debut : '', fait = !!logs().find(e => e.d === today() && !e.imp);
+ let p = 0;
+ const L = Array.from({ length: 7 }, (_, n) => { const d = semDans(n), iso = ymd(d), wd = (d.getDay() + 6) % 7;
+  const libre = !(debut && iso < debut) && !(n === 0 && fait), s = libre && jours.includes(wd);
+  return { d, iso, wd, n, libre, fait: n === 0 && fait, di: s ? (r.i + p++) % r.days.length : null }; });
+ return { jours, debut, L };
+}
+function vSemaine(r) {
+ if (!r?.days?.length) return '';
+ const { debut, L } = semaine(r), court = d => d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '');
+ const departs = [0, 1, ((8 - new Date().getDay()) % 7) || 7].filter((n, i, a) => a.indexOf(n) === i);
+ return `<details class="card sem"${SEMOUVERT ? ' open' : ''}><summary><span class="grow"><b>Ta semaine</b><small>${debut ? `Début ${esc(fdl(debut))}` : 'Touche pour voir et déplacer'}</small></span><span class="sem-pts" aria-hidden="true">${L.map(x => `<i class="${x.di != null ? 'on' : ''}">${court(x.d)[0].toUpperCase()}</i>`).join('')}</span></summary>
+  <p class="mut sem-aide">Touche une séance puis un autre jour, ou fais-la glisser.</p>
+  <ol>${L.map(x => `<li data-wd="${x.wd}" class="${x.libre ? '' : 'non'}"><span class="sem-j">${court(x.d)}<b>${x.d.getDate()}</b></span>${x.di != null
+   ? `<button class="sem-bloc${SEMSEL === x.wd ? ' sel' : ''}" data-sem="bloc" data-wd="${x.wd}" aria-pressed="${SEMSEL === x.wd}"><b>${esc(plain(r.days[x.di].n))}</b><small>${r.days[x.di].ex.length} exercices</small></button>`
+   : `<button class="sem-vide" data-sem="vide" data-wd="${x.wd}"${x.libre ? '' : ' disabled'}>${x.fait ? 'Séance faite' : x.libre ? (SEMSEL != null ? 'Mettre ici' : 'Repos') : 'Pas encore commencé'}</button>`}</li>`).join('')}</ol>
+  <p class="mu-lab">Commencer le</p><div class="mu-dur">${departs.map(n => { const v = ymd(semDans(n)), on = (debut || today()) === v; return `<button data-sem="debut" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}">${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : 'Lundi'}</button>`; }).join('')}</div></details>`;
+}
+/* Déplace la séance du jour « de » vers le jour « vers » : chaque bloc garde son nom (les séances du programme sont réordonnées) */
+function semDeplacer(de, vers) {
+ const r = RTN(); if (!r || de === vers) return;
+ const { jours, L } = semaine(r), a = L.find(x => x.wd === de), b = L.find(x => x.wd === vers);
+ if (a?.di == null || !b?.libre) return;
+ const avant = L.filter(x => x.di != null), ordre = new Map(avant.map(x => [x.wd, x.di]));
+ let nj = jours;
+ if (b.di != null) { ordre.set(de, b.di); ordre.set(vers, a.di); }
+ else { nj = [...jours.filter(w => w !== de), vers].sort(); ordre.delete(de); ordre.set(vers, a.di); }
+ const suite = L.filter(x => ordre.has(x.wd)).map(x => ordre.get(x.wd)), N = r.days.length, days = r.days.slice();
+ if (suite.length <= N) suite.forEach((di, p) => { days[(r.i + p) % N] = r.days[di]; });
+ else if (b.di != null) { days[a.di] = r.days[b.di]; days[b.di] = r.days[a.di]; }
+ Object.keys(RD).forEach(k => delete RD[k]);
+ set({ [`mxp.${me()}.sport.jours`]: nj, [`mxr.${me()}`]: { ...r, days, back: null, undo: null } });
+}
+let SEMG = null;
+document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.sem-bloc'); if (b) SEMG = { b, wd: +b.dataset.wd, x: e.clientX, y: e.clientY, on: false }; });
+document.addEventListener('pointermove', e => { if (!SEMG) return; const dy = e.clientY - SEMG.y;
+ if (!SEMG.on && Math.hypot(e.clientX - SEMG.x, dy) < 8) return;
+ SEMG.on = true; SEMG.b.classList.add('glisse'); SEMG.b.style.transform = `translate(${e.clientX - SEMG.x}px,${dy}px)`; });
+const semFin = e => { const g = SEMG; SEMG = null; if (!g?.on) return;
+ g.b.style.pointerEvents = 'none'; const li = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.sem li');
+ g.b.style.cssText = ''; g.b.classList.remove('glisse'); g.b.dataset.glisse = '1'; setTimeout(() => delete g.b.dataset.glisse, 50);
+ if (li && e.type === 'pointerup') { SEMSEL = null; semDeplacer(g.wd, +li.dataset.wd); MM()?.rerender?.(); } };
+document.addEventListener('pointerup', semFin); document.addEventListener('pointercancel', semFin);
+document.addEventListener('toggle', e => { if (e.target.matches?.('.sem')) SEMOUVERT = e.target.open; }, true);
+document.addEventListener('click', e => {
+ const b = e.target.closest?.('[data-sem]'); if (!b || b.dataset.glisse) return;
+ const k = b.dataset.sem, wd = +b.dataset.wd;
+ if (k === 'debut') set({ [`mxp.${me()}.sport.debut`]: b.dataset.v });
+ else if (SEMSEL == null) { if (k === 'bloc') SEMSEL = wd; else return; }
+ else { const de = SEMSEL; SEMSEL = null; semDeplacer(de, wd); }
+ MM()?.rerender?.();
+});
+
 function view() {
  if (!me() || !window.MX?.ready?.()) return window.MX ? MX.view('jour') : '';
  const ps = progs(), L = logs();
@@ -1065,7 +1125,7 @@ function view() {
  <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- if (tab === 'seance') h = co + vImport() + (r ? vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
+ if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') h = vSimple(has);
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
