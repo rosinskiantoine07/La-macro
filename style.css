@@ -2443,3 +2443,13 @@ html.ouv #ouv{position:fixed;inset:0;z-index:200;display:grid;place-content:cent
 html.th-dark .tf-rgl .tf-dang{color:#FF8A80}@media (prefers-color-scheme:dark){html:not(.th-light) .tf-rgl .tf-dang{color:#FF8A80}}
 @media (max-width:560px){.tf-rap:has(>.oi){grid-template-columns:42px 1fr auto;row-gap:6px}.tf-rap:has(>.oi) input[type=time]{grid-column:2;grid-row:2;justify-self:start}.tf-rap:has(>.oi) .oi{grid-row:1/3}.tf-rap:has(>.oi) button.s{grid-column:3;grid-row:1/3}}
 @media (max-width:739px){.tf-ptiles .tf-pt:nth-last-child(2):nth-child(odd){grid-column:1/-1;min-height:72px;flex-direction:row}}
+
+/* Anneau des calories : le texte est dimensionné d'après l'anneau, il reste dans le cercle même avec 4 chiffres et le texte agrandi */
+body .mx-hero .mx-sum{grid-template-columns:136px minmax(0,1fr)}
+body .mx-hero .mx-ring{width:136px;height:136px;container-type:inline-size}
+body .mx-hero .mx-ring circle{stroke-width:10}
+body .mx-hero .mx-rt b{font-size:28px;font-size:min(calc(32*var(--u)),21.5cqw);white-space:nowrap}
+body .mx-hero .mx-rt span{font-size:11.5px;font-size:min(calc(13*var(--u)),8.6cqw);white-space:nowrap}
+@media (max-width:380px){body .mx-hero .mx-sum{grid-template-columns:124px minmax(0,1fr)}body .mx-hero .mx-ring{width:124px;height:124px}}
+/* Texte agrandi ou écran étroit : anneau au-dessus, plus grand, et les barres sur toute la largeur */
+@container (max-width:18em){body .mx-hero .mx-sum{grid-template-columns:minmax(0,1fr);justify-items:center}body .mx-hero .mx-ring{width:clamp(150px,calc(150*var(--u)),210px);height:clamp(150px,calc(150*var(--u)),210px)}body .mx-hero .mx-eq,body .mx-hero .mx-sum>:last-child:not(.mx-ring){width:100%}}
