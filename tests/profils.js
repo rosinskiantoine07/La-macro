@@ -171,6 +171,14 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('profil : objectif daté enregistré, calories calées sur le rythme', moi.cible?.date === '2027-06-12' && moi.cible.kg === 74 && moi.goal === 'slow' && moi.targets.kcal > 1500, JSON.stringify({ c: moi.cible, g: moi.goal, t: moi.targets }));
   const carte = await p.evaluate(() => QZ.cartes());
   check('profil : la carte Objectif rappelle la date et les semaines restantes', /74 kg pour le mariage/.test(carte) && /encore 26 semaines/.test(carte), carte.slice(0, 300));
+  await p.evaluate(() => AB.open());
+  const abo = await p.textContent('#abm .sheet'); await shot(p, 'abo-objectif');
+  check('abonnement : « 74 kg d’ici le 12 juin 2027 »', /74 kg d’ici le 12 juin 2027/.test(abo), abo.slice(0, 300));
+  await p.click('#abm [data-ab=qui][data-v=coach]');
+  check('abonnement coach : pas d’objectif de poids', !(await p.$('#abm .tf-but')));
+  await p.evaluate(() => { AB.open(); document.querySelector('#abm').remove(); MX.profil().cible.date = '2026-12-01'; AB.open(); });
+  await p.click('#abm [data-ab=qui][data-v=moi]').catch(() => {});
+  check('abonnement : rien quand la date est passée', !(await p.$('#abm .tf-but')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);

@@ -132,6 +132,13 @@ function planCard(k, l, d) {
   ${an ? `<span class="tf-abpl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-abpl-e tf-abpl-e2">Sans engagement, arrête quand tu veux</span>`}
   ${!an ? fidLine(k) : ''}${lance(pr) ? `<span class="tf-abpl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
 }
+/* Objectif daté du profil, rappelé sur l'écran d'abonnement. Rien si la date est passée, l'objectif a changé ou la date ne permet pas d'y arriver. */
+function but() {
+ const p = window.MX?.profil?.(), c = p?.cible; if (!c?.date || c.goal !== p.goal) return '';
+ const d = new Date(c.date + 'T12:00'), sem = (d - Date.now()) / 6048e5;
+ if (!(sem > 0) || Math.abs(c.kg0 - c.kg) > c.v * sem * 1.05 + 0.5) return '';
+ return `<p class="tf-but"><small>Ton objectif</small><b>${String(c.kg).replace('.', ',')} kg d’ici le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ')}</b></p>`;
+}
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
  const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product, c = on ? calc(ST.plan) : null;
@@ -140,6 +147,7 @@ function sheet() {
  s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
   <div class="seg tf-qui" role="radiogroup" aria-label="Pour qui"><button data-ab="qui" data-v="moi" class="${isCoach() ? '' : 'on'}" role="radio" aria-checked="${!isCoach()}">Pour moi ou ma famille</button><button data-ab="qui" data-v="coach" class="${isCoach() ? 'on' : ''}" role="radio" aria-checked="${isCoach()}">Je suis coach</button></div>
   <p class="tf-sub">${isCoach() ? 'Suis tes élèves en salle et à la maison : programmes, retours, alimentation. Eux ne paient rien.' : 'Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.'}</p>
+  ${isCoach() ? '' : but()}
   ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : RC_KEY && !ST.premium ? `<p class="ban" style="margin:6px 0 10px">${j ? `Ton essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app, sans carte bancaire.` : `Tes ${ESSAI_J} jours d’essai sont finis. Le journal, la liste de courses et la muscu libre restent gratuits.`}</p>` : ''}
   ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
    <div class="tf-abpls" role="radiogroup" aria-label="Formule">${(isCoach() ? COACHS : PLANS).map(p => planCard(...p)).join('')}</div>

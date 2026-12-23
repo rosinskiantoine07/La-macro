@@ -533,6 +533,7 @@ button svg{vertical-align:-4px}
 .tf-legal{color:var(--mut);font-size:var(--t-xs);margin:10px 2px 14px}.tf-legal a{color:var(--pri)}
 .tf-qui{margin:6px 0 10px}.tf-qui button{min-height:44px}
 .tf-sub{margin:4px 2px 14px;color:var(--mut);font-size:var(--t-s)}
+.tf-but{display:flex;flex-direction:column;gap:2px;margin:0 2px 14px}.tf-but small{color:var(--mut);font-size:var(--t-s)}.tf-but b{color:var(--pri);font:700 calc(20*var(--u))/1.25 var(--fd)}
 .tf-per button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px}
 .tf-badge{background:var(--pri);color:var(--onp);font:700 var(--t-xs)/1 var(--fb,inherit);padding:4px 7px;border-radius:99px}
 .tf-abpls{display:grid;gap:10px;margin:14px 0 14px}
