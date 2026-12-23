@@ -171,6 +171,16 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('profil : objectif daté enregistré, calories calées sur le rythme', moi.cible?.date === '2027-06-12' && moi.cible.kg === 74 && moi.goal === 'slow' && moi.targets.kcal > 1500, JSON.stringify({ c: moi.cible, g: moi.goal, t: moi.targets }));
   const carte = await p.evaluate(() => QZ.cartes());
   check('profil : la carte Objectif rappelle la date et les semaines restantes', /74 kg pour le mariage/.test(carte) && /encore 26 semaines/.test(carte), carte.slice(0, 300));
+  check('avec une date, la part des plats passe sur « Auto »', moi.part === 'auto', JSON.stringify(moi.part));
+  const seance = () => p.evaluate(() => { MM.go('muscu'); return new Promise(r => setTimeout(() => r(document.querySelector('.mu-r')?.textContent || ''), 600)); });
+  await p.evaluate(() => MU.installer(MU.composer({ obj: 'perdre', eq: 'salle', n: 3 }), 'full'));
+  const doux = await seance();
+  await p.evaluate(() => { const m = MX.profil(); MM.setMany({ 'mxp.a.goal': 'cut', 'mxp.a.cible': { ...m.cible, goal: 'cut' } }); });
+  const serre = await seance(); await shot(p, 'muscu-marche');
+  check('date serrée : marche inclinée à la fin de la séance, pas sinon', !/marche/i.test(doux) && /marche (inclinée|rapide)/i.test(serre), JSON.stringify({ doux: doux.slice(0, 200), serre: serre.slice(0, 400) }));
+  await p.evaluate(() => MM.setMany({ 'mxp.a.cible.date': '2026-12-01' }));
+  check('date passée : la marche disparaît', !/marche/i.test(await seance()));
+  await p.evaluate(() => { MM.setMany({ 'mxp.a.goal': 'slow', 'mxp.a.cible': { ...MX.profil().cible, goal: 'slow', date: '2027-06-12' } }); MM.go('jour'); });
   await p.evaluate(() => AB.open());
   const abo = await p.textContent('#abm .sheet'); await shot(p, 'abo-objectif');
   check('abonnement : « 74 kg d’ici le 12 juin 2027 »', /74 kg d’ici le 12 juin 2027/.test(abo), abo.slice(0, 300));

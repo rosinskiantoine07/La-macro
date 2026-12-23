@@ -204,7 +204,7 @@ const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] 
  return { name: `${nm} · ${n} séances/sem.${home ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g, n, eq, days: k.map(x => structuredClone(src[x])) }; };
 let PK = { g: 'h', n: 3, eq: 'salle', open: false, sid: null, more: false, intense: false };
 const RTN = () => S().mxr?.[me()] || null;
-const tgtOf = x => `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
+const tgtOf = x => x.u === 's' && x.lo >= 300 && x.lo === x.hi && x.s === 1 ? `${x.lo / 60} min` : `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
 function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
 /* Programmes de force : un même mouvement a plusieurs types de séance (volume, léger, record...). La première séance du programme
    où il apparaît sert de départ : les autres types en découlent (léger = 80 %, record = 110 %...). Changer la charge de départ
@@ -303,20 +303,30 @@ function spreadDups(pr) {
 /* Mots simples pour les programmes déjà enregistrés avec les anciens noms anglais */
 const PLAIN = [[/^Push( B)? · /, 'Poussée$1 · '], [/^Pull( B)? · /, 'Tirage$1 · '], [/^Legs( B)? · jambes/, 'Jambes$1 · cuisses'], [/^Full body/, 'Corps entier'], [/^PPL × 2/, 'Poussée, tirage, jambes × 2'], [/^PPL \+ Haut \/ Bas/, 'Poussée, tirage, jambes + haut / bas'], [/^PPL\b/, 'Poussée, tirage, jambes']];
 const plain = n => PLAIN.reduce((t, [a, b]) => t.replace(a, b), String(n || ''));
+/* Objectif daté serré (perdre du poids à rythme normal) : un peu de marche à la fin des séances de muscu, sans séance en plus.
+   Rien sur les jours qui ont déjà marche ou cardio, les programmes course / cardio, les circuits et les séances de moins de 30 min. */
+function marcheFin(r, ex) {
+ const p = window.MX?.profil?.() || {}, c = p.cible, d = r.dur || 'full';
+ if (p.goal !== 'cut' || c?.goal !== 'cut' || !(c.date >= new Date().toISOString().slice(0, 10))) return null;
+ if (['cardio', 'course'].includes(r.goal) || (d !== 'full' && !(+d >= 30)) || ex.some(x => x.u === 's' && x.lo >= 300)) return null;
+ const min = d === 'full' ? 15 : 10;
+ return { ...CF((r.eq || 'salle') === 'salle' ? 'Tapis en marche inclinée' : 'Marche rapide ou course', 1, min * 60, 60, `${min} min, tu peux parler`), fin: min };
+}
 function DAY(r) {
  const v = varOf(r), base0 = { ...r.days[r.i], n: plain(r.days[r.i].n) }, base = v ? { ...base0, ex: versionEx(base0.ex, v, r.eq) } : base0;
  const d = r.dur || 'full', ex = base.ex.map((x, oi) => ({ ...x, oi }));
- if (d === 'full') return { n: base.n, ex, est: estSec(ex) };
+ const m = marcheFin(r, ex), avec = e => m ? [...e, m] : e;
+ if (d === 'full') return { n: base.n, ex: avec(ex), est: estSec(avec(ex)) };
  if (d === '20i') { // circuit : 3 tours, 40 s d'effort, 20 s pour changer, 1 min entre les tours
   const st = ex.slice(0, 6).map(x => ({ ...x, s: 3, r: 20, ...(x.u === 's' ? { lo: Math.min(x.lo, 30), hi: Math.min(x.hi, 40) } : {}) }));
   return { n: base.n, ex: st, circuit: true, rr: 60, est: 3 * st.length * 60 + 120 };
  }
- const T = d * 60; let e = ex.map(x => ({ ...x }));
+ const T = d * 60 - (m ? m.fin * 60 : 0); let e = ex.map(x => ({ ...x }));
  if (estSec(e) > T) e.forEach(x => { x.r = Math.max(45, Math.round(x.r * 0.75 / 15) * 15); });
  for (let g = 0; estSec(e) > T && g < 30; g++) { const big = [...e].reverse().find(x => x.s > 2); if (big) big.s--; else if (e.length > 3) e.pop(); else break; }
- return { n: base.n, ex: e, est: estSec(e) };
+ return { n: base.n, ex: avec(e), est: estSec(avec(e)) };
 }
-const dkey = r => `${r.id}:${r.i}:${r.dur || 'full'}:${varOf(r)}`;
+const dkey = r => `${r.id}:${r.i}:${r.dur || 'full'}:${varOf(r)}:${marcheFin(r, r.days[r.i].ex) ? 'm' : ''}`;
 const RD = {};
 function rdraft(r) {
  const k = dkey(r); if (RD[k]) return RD[k];
@@ -668,7 +678,7 @@ function vRoutine(r) {
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   </div>
- ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.length} exercice${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
+ ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.filter(x => !x.fin).length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length} exercice${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance' : 'Commencer la séance'}</button>
  ${SAISIE && day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : commence léger et note le poids que tu prends. Les 2 dernières reps doivent être dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
@@ -1398,7 +1408,7 @@ document.addEventListener('click', e => {
   case 'gback': GD.end = false; GD.vu = 0; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
   case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); const exs = DAY(r).ex.filter((x, k) => rdraft(r).ex[k].rs.some(v => num(v))).map(x => x.ex), dn = DAY(r).n; rValidate(); guideClose(); etirOffer(exs, dn); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
-  case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x }); break; }
+  case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x, lib: x.fin ? 1 : 0 }); break; }
   case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
    delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rgo': { const r = RTN(), k = +b.dataset.v; if (r && r.days[k]) set({ [`mxr.${me()}`]: { ...r, i: k, back: r.back ?? r.i, undo: null } }); scrollTo(0, 0); break; }

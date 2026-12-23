@@ -2367,4 +2367,5 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .ux-kh2{opacity:.75;font-size:var(--t-s);text-align:center;margin:12px 0 0}
 
 /* Questionnaire : poids visé et date */
+.qz-suit{margin:8px 2px;font-size:var(--t-s)}
 .qz-grid.qz-cible{grid-template-columns:1fr 1.5fr}.qz-cible input{max-width:100%;min-width:0}.qz-lab small{font-weight:400;color:var(--mut)}
