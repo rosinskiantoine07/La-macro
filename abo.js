@@ -10,7 +10,7 @@
      Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
-     Pas de Duo. En gratuit, des encarts « Publicité » (Forme+, partenaires) dans Découvrir, sans régie ni pistage. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
+     Pas de Duo. En gratuit, des encarts « Publicité » (Forme+) et « Sponsorisé » (partenaires) dans Découvrir et Courses, sans régie ni pistage. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
      (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 14,99 / 134,99 € (jusqu'à 10 élèves),
      tf_coach30_{mois,an} 24,99 / 224,99 € (11 à 30), tf_coachx_{mois,an} 39,99 / 359,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
@@ -116,7 +116,7 @@ function fidLine(k) {
 /* Aperçu des formules quand l'App Store n'est pas là (web, avant le lancement) : prix prévus, rien à acheter */
 const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [14.99, 134.99], coach30: [24.99, 224.99], coachx: [39.99, 359.99] };
 function apercu() {
- const an = ST.per === 'an', L = isCoach() ? COACHS : [['gratuit', 'Gratuit', 'Journal, scan, liste de courses, muscu libre'], ...PLANS], pct = Math.floor((1 - PREVU.solo[1] / (PREVU.solo[0] * 12)) * 100);
+ const an = ST.per === 'an', L = isCoach() ? COACHS : [['gratuit', 'Gratuit', 'Journal, scan, liste de courses, muscu libre'], ...PLANS], ref = PREVU[isCoach() ? 'coach10' : 'solo'], pct = Math.floor((1 - ref[1] / (ref[0] * 12)) * 100);
  return `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${an ? '' : 'on'}" role="radio" aria-checked="${!an}">Au mois</button><button data-ab="per" data-v="an" class="${an ? 'on' : ''}" role="radio" aria-checked="${an}">À l’année <span class="tf-badge">−${pct} %</span></button></div>
   <div class="tf-abpls" role="radiogroup" aria-label="Formule">${L.map(([k, l, d]) => { const p = PREVU[k], on = ST.plan === k || (k === 'gratuit' && ST.plan === 'gratuit');
    return `<button class="tf-abpl${on ? ' on' : ''}" data-ab="plan" data-v="${k}" role="radio" aria-checked="${on}">${k === 'solo' ? '<span class="tf-abpl-b">Conseillé</span>' : ''}<span class="tf-abpl-r" aria-hidden="true"></span><span class="tf-abpl-n">${l}</span><span class="tf-abpl-d">${d}</span>
@@ -171,9 +171,12 @@ function close() { $('#abm')?.remove(); ST.open = false; ST.why = ''; }
 function gate(k, n) { if (can()) return true; if (k === 'plats' && (n ?? 0) <= LIMITS.plats) return true; ST.why = WHY[k] || ''; if (ST.plan === 'solo' && k === 'foyer') ST.plan = 'famille'; open(); sheet(); return false; }
 
 document.addEventListener('click', async e => {
- const b = e.target.closest('[data-ab]'); if (!b) { if (e.target.id === 'abm') close(); return; }
+ const b = e.target.closest('[data-ab]'); if (!b) { if (e.target.id === 'abm') close(); if (e.target.id === 'stm') tipFermer(); return; }
  const a = b.dataset.ab, n = N(), m = MM();
  if (a === 'open') open();
+ else if (a === 'soutien') tipOpen();
+ else if (a === 'tipclose') tipFermer();
+ else if (a === 'tip') tipBuy(b.dataset.v);
  else if (a === 'close') close();
  else if (a === 'coachtest') { localStorage.setItem('tf_coach_offre', '1'); close(); m?.rerender?.(); window.CO?.open?.(); }
  else if (a === 'plan') { ST.plan = b.dataset.v; sheet(); }
@@ -192,13 +195,40 @@ document.addEventListener('click', async e => {
   ST.busy = false; if (ST.open) sheet();
  }
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#abm')) close(); tipFermer(); } });
+
+/* « Soutenir l'app » : merci facultatif, achat unique Apple (consommables tf_merci_1/2/3 à créer dans App Store Connect).
+   Ne débloque rien. Sur le web, les montants sont montrés mais rien n'est à payer (Apple : aucun autre moyen de paiement). */
+const MERCIS = [['tf_merci_1', 'Un café', '1,99 €'], ['tf_merci_2', 'Un repas', '4,99 €'], ['tf_merci_3', 'Un grand merci', '9,99 €']];
+let TIPS = [], tipBusy = false;
+const tipFermer = () => $('#stm')?.remove();
+function tipSheet() {
+ const s = $('#stm .sheet'); if (!s) return;
+ const on = !!(N() && RC_KEY);
+ s.innerHTML = `<div class="row"><h3 class="grow" id="stt">Soutenir l’app</h3><button class="tf-x" data-ab="tipclose" aria-label="Fermer">${svg(XX)}</button></div>
+  <p>Toque & Forme est faite par une petite équipe. Si elle t’aide, tu peux donner un coup de pouce, une seule fois, quand tu veux.</p>
+  ${MERCIS.map(([id, l, prix]) => { const pr = TIPS.find(x => x.identifier === id); return `<button class="big tf-tip" data-ab="tip" data-v="${id}" ${on && pr && !tipBusy ? '' : 'disabled'}><span class="grow">${l}</span><b>${esc(pr?.priceString || prix)}</b></button>`; }).join('')}
+  <p class="mut" style="font-size:var(--t-s)">${on ? 'Paiement unique par Apple. Cela ne débloque rien : c’est juste un merci.' : 'Le paiement s’ouvrira avec l’app iPhone. Rien à payer pour le moment.'}</p>`;
+}
+async function tipOpen() {
+ if (masque() || $('#stm')) return;
+ document.body.insertAdjacentHTML('beforeend', `<div id="stm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="stt"></div></div>`);
+ tipSheet(); $('#stm [data-ab=tipclose]')?.focus();
+ if (N() && RC_KEY) { TIPS = await N().store.tips(MERCIS.map(x => x[0])); tipSheet(); }
+}
+async function tipBuy(id) {
+ const pr = TIPS.find(x => x.identifier === id); if (!pr || tipBusy) return;
+ tipBusy = true; tipSheet();
+ try { await N().store.tip(pr); tipFermer(); MM()?.toast?.('Merci beaucoup, ça nous aide vraiment !'); }
+ catch (er) { if (!er?.userCancelled && !/cancel/i.test(er?.message || '')) MM()?.toast?.('Paiement non abouti : rien n’a été prélevé'); }
+ tipBusy = false; tipSheet();
+}
 
 /* Mode coach : réservé à la formule Coach. Tant que l'abonnement n'est pas branché, on l'active à la main depuis l'écran d'abonnement. */
 const coachOk = () => RC_KEY ? !!ST.coach : !!(localStorage.getItem('tf_coach_offre') || localStorage.getItem('tf_coach_on'));
 // App iPhone tant que les achats ne sont pas ouverts : ni écran ni bouton d'abonnement (Apple refuse un écran qui ne vend rien)
 const masque = () => !!window.NATIVE && !RC_KEY;
 if (masque()) document.documentElement.classList.add('tf-noabo');
-window.AB = { get coach() { return coachOk(); }, pubs: () => !masque() && !coachOk() && !window.SR?.gift?.() && (!RC_KEY || !can()), card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
+window.AB = { get soutien() { return !masque(); }, get coach() { return coachOk(); }, pubs: () => !masque() && (!RC_KEY || (!coachOk() && !can())), /* tant que rien ne se vend, tout le monde les voit (coach compris) */ card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

@@ -984,8 +984,8 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .tf-pxr{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tf-pxr::-webkit-scrollbar{display:none}
 .tf-pxr>div{flex:0 0 auto;scroll-snap-align:start}
-.tf-pxc{position:relative;width:min(46vw,172px);height:100%}
-.tf-pxc>button[data-rp=ptog]{width:100%;height:100%;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:18px;background:var(--glass);border:1px solid var(--bd);box-shadow:var(--glass-sh,none);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.tf-pxc{position:relative;width:min(46vw,172px);height:100%;display:flex;flex-direction:column}
+.tf-pxc>button[data-rp=ptog]{width:100%;flex:1 0 auto;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:18px;background:var(--glass);border:1px solid var(--bd);box-shadow:var(--glass-sh,none);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
 .tf-pxc.on>button[data-rp=ptog]{border-color:var(--pri);background:var(--pri2)}
 .tf-pxc b{font-weight:600;line-height:1.25}.tf-pxc>button>b{flex:1;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .tf-pxc .tf-ck{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--bd);display:grid;place-items:center;flex:none}
@@ -1261,6 +1261,9 @@ html.bl-open{overflow:hidden}
 .co-notif{margin-top:10px}.co-notif .co-link{display:inline;margin:0;padding:6px 4px;min-height:0}
 .co-rv{display:flex;flex-direction:column;gap:2px;padding:8px 0 0}.co-rv .co-link{margin:0;align-self:flex-start;padding:8px 0}
 .co-h{font-weight:700;min-width:46px;font-variant-numeric:tabular-nums}
+.co-dm{display:flex;flex-direction:column;gap:6px}
+.co-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}.co-slots button{min-height:48px;font-weight:700;font-variant-numeric:tabular-nums}
+.co-pl .row{align-items:flex-end}.co-pl .co-ic{margin-bottom:10px}
 .co-cal .row{align-items:center;text-align:center;margin-bottom:8px}
 .co-cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
 .co-cg>span{font-size:var(--t-xs);color:var(--mut);padding:2px 0}
@@ -2314,7 +2317,9 @@ details.mu-plus{margin:0 0 12px;padding:2px 16px;background:var(--glass);border:
 .mu-plus summary{display:flex;align-items:center;min-height:52px;font-weight:600;cursor:pointer;list-style:none;color:var(--txt);text-align:left}.mu-plus summary small{color:var(--mut);font-weight:500;font-size:var(--t-s)}
 .mu-plus>button{display:block;width:100%;min-height:48px;padding:8px 0;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;text-align:left;font-weight:500;color:var(--txt)}
 @media (min-width:740px){.mu-tiles{grid-template-columns:repeat(4,1fr)}#rpm.tf-pg .tf-feed{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:14px;align-items:start}#rpm.tf-pg .tf-feed>*{grid-column:1/-1;margin:0}#rpm.tf-pg .tf-feed>.tf-post{grid-column:auto}.tf-ptiles>*{grid-column:auto!important}}
-.mu-tiles .tf-pt:last-child{grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
+/* les 4 tuiles restent identiques : 2 × 2, puis 4 en ligne sur grand écran */
+.tf-ptiles.mu-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:740px){.tf-ptiles.mu-tiles{grid-template-columns:repeat(4,1fr)}}
+.tf-ptiles.mu-tiles .tf-pt:nth-child(n){grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
 .mu-pages .mu-tags i{font-style:normal;font-weight:600;font-size:var(--t-s);color:var(--mut)}
 @media (min-width:740px){#rpm.tf-pg .tf-feed>.tf-feat{align-self:stretch}}
 
@@ -2356,6 +2361,7 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .tf-pubf small{font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .tf-pubf h3{margin:4px 0 2px}.tf-pubf p{margin:0 0 10px;font-size:var(--t-s)}
 .tf-pubf.tf-pubp{border-color:var(--bd);background:var(--card)}
+.tf-tip{display:flex;align-items:center;width:100%;margin-bottom:10px;text-align:left}
 .tf-publ{display:inline-block;min-height:44px;line-height:44px;font-weight:700;color:var(--pri)}
 /* placard : « Tout au placard » / « Il manque 1 » là où l'on choisit un plat */
 .tf-dp{display:inline-flex;align-items:center;gap:3px;margin:4px 4px 0 0;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent)}
@@ -2504,6 +2510,7 @@ body .mx-hero .mx-rt span{font-size:11.5px;font-size:min(calc(13*var(--u)),8.6cq
 .tf-tuiles .tf-det1{top:0;left:0}
 .tf-det1{background:none;border:0;color:var(--mut);font-size:var(--t-l);min-width:32px}
 .tf-ia{display:block;flex:none;line-height:0}.tf-ia .ia{width:100%;height:100%}.tf-tuiles .tf-ia{width:52px;height:52px;margin-bottom:4px}
+.tf-ok .tf-ia{width:32px;height:32px}.tf-ok .tf-list label span{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .tf-tuiles .tf-list li.urgent{box-shadow:0 0 0 2px #D9480F}
 .tf-urgl{color:#D9480F;font-weight:700}.tf-mq{color:var(--mut);font-weight:400}
 .tf-ing li{grid-template-columns:auto minmax(0,1fr) auto;align-items:center}.tf-ing .tf-ia{width:36px;height:36px;grid-row:span 2}.tf-ing li small{grid-column:2/-1}
@@ -2622,3 +2629,33 @@ html body .sheet:not(.tf-pg *),html body .sheet .mx-top{background:var(--card)}
 @keyframes tqloupe{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}
 @keyframes tqdanse{0%,50%,100%{transform:none}25%{transform:translate(-6px,-12px) rotate(-12deg)}75%{transform:translate(6px,-12px) rotate(12deg)}}
 html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!important}
+/* Créer son programme, programme sur mesure, carnet */
+.mu-qzt{margin:8px 0 14px}
+.mu-pgd{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.mu-pgd button{flex:none;min-height:44px;padding:8px 14px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--txt);font:inherit}
+.mu-pgd button.on{background:var(--pri);border-color:var(--pri);color:var(--onp);font-weight:600}
+.mu-pgx{border:1px solid var(--bd);border-radius:16px;background:var(--card);padding:10px 12px 0;margin-bottom:8px}
+.mu-pgx .row{gap:8px;align-items:center}
+.mu-why{padding-left:18px;margin:6px 0 12px;font-size:var(--t-s)}.mu-why li{margin-bottom:6px}
+.mu-vol{list-style:none;margin:4px 0 8px;padding:0}.mu-vol li{display:flex;justify-content:space-between;padding:4px 0;font-size:var(--t-s)}
+.mu-prev{font-size:var(--t-s);margin:0 0 6px}
+.mu-mois .mu-lst{margin:6px 0 0}
+.mu-pgx .mu-3{grid-template-columns:1fr 1fr 1.4fr}.mu-pgx select{padding-right:22px;padding-left:8px}
+.mu-pd li>span:last-child{white-space:nowrap}
+
+/* Séance guidée : l'animation reste toujours visible au-dessus de la charge et des reps, le reste défile dessous */
+#mug .mug-in>.mug-fig{flex:none;margin:12px 0 0}#mug .mug-in>.mug-fig .fig3{width:min(72vw,29vh,300px)}#mug .mug-in>.mug-fig~.mug-c{justify-content:flex-start}
+.mug-c .mug-bobo{margin:14px 0 0}
+.mug-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.mug-l h2,.mug-l .mug-s{margin:0}.mug-l .mug-mus{margin:0}
+.mug-l .mug-dots{margin:0;gap:6px;flex-wrap:wrap}.mug-l .mug-dots i{width:28px;height:28px;font-size:var(--t-s)}
+@media (max-height:780px){#mug .mug-in>.mug-fig .fig3{width:min(72vw,25vh,300px)}#mug .mug-st button{width:54px;height:54px}#mug .mug-f{padding:7px 0}#mug .mug-b .p{padding:14px}}
+
+/* v336 : en changeant de filtre dans Repas, la page ne bouge plus, quel que soit le nombre de plats.
+   La fiche de choix garde la même hauteur, et l'onglet Recettes garde assez de place sous les filtres. */
+#rpm:not(.tf-pg)>.sheet:has(>.tf-gres),#rpm:not(.tf-pg)>.sheet:has(>.tf-vch){height:min(86vh,calc(var(--vvh,100vh) - 24px))}
+#rtres{min-height:calc(100vh - 160px)}
+/* Coach, messagerie : le dernier message tient sur une ligne */
+.co-boite .co-li>.grow{min-width:0}.co-boite .co-ap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* recette d'un dessert protéiné, sous sa carte */
+.tf-pxc>button.tf-pxrec{min-height:44px;margin-top:6px;font-size:var(--t-s);font-weight:600;color:var(--pri);background:none;border:0;box-shadow:none}
