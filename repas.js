@@ -1275,6 +1275,7 @@ function courses() {
  if (items.some(x => x.ok)) h += `<button class="p big" data-rp="fini" style="margin-bottom:12px">${svg(IC.check)} Courses terminées : ranger au placard</button>`;
  if (rest) opt += `<div class="row tf-acts"><button class="big tf-share grow" data-rp="share">${svg(IC.share)} Partager</button><button class="big grow" data-rp="cv" data-v="drive">${svg(IC.cart)} Mon drive</button></div>`;
  else opt += `<div class="tf-lnks"><button data-rp="cv" data-v="drive">${svg(IC.cart, 16)} Mon drive</button></div>`;
+ h += pubSpon('courses'); // en bas de la liste, après les articles et les boutons
  return h.replace('<!--OPT-->', `<details class="tf-crsm"${CRSM ? ' open' : ''}><summary aria-label="Semaine, jour des courses, budget, partager, mon drive"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="18" cy="12" r="1.7"/></svg></summary><div class="tf-crsmp">${opt}</div></details>`);
 }
 function placard() {
@@ -2626,20 +2627,20 @@ function postMini(c, i) {
  return `<article class="tf-mini"><div class="tf-mim" style="background:${bg}">${img}</div><div class="tf-min"><b>${esc(c.nom)}</b><small>${c.pseudo ? '@' + esc(c.pseudo) + ' · ' : ''}${d.p} g prot.</small><div class="tf-mac"><button class="p" data-rp="cadd" data-id="${c.id}">Ajouter</button><button class="tf-flag" data-rp="crep2" data-id="${c.id}" aria-label="Signaler">${svg(IC.flag || IC.x, 16)}</button></div></div></article>`;
 }
 const pubCarte = () => window.AB?.pubs?.() ? `<aside class="tf-pubf" aria-label="Publicité"><small>Publicité</small><h3>Toque & Forme+</h3><p>Plats illimités, plan de cuisson, tous les programmes, et plus aucune publicité.</p><button class="p" data-ab="open">Voir les offres</button></aside>` : '';
-/* Exemples d'encarts partenaires, en alternance : aucun accord signé, liens simples sans affiliation, rien n'est choisi d'après les données de la personne */
-const PARTENAIRES = [
- ['Decathlon', 'Le matériel de sport pour tes séances : haltères, tapis, élastiques.', 'https://www.decathlon.fr/', 'decathlon.fr'],
- ['Basic-Fit', 'Une salle près de chez toi pour suivre ton programme.', 'https://www.basic-fit.com/fr-fr/', 'basic-fit.com'],
- ['Fitness Park', 'Machines et poids libres pour tes séances.', 'https://www.fitnesspark.fr/', 'fitnesspark.fr'],
- ['Moulinex Cookeo', 'Un appareil de cuisson pour préparer tes repas de la semaine.', 'https://www.moulinex.fr/', 'moulinex.fr']
-];
-let partTour = Math.floor(Math.random() * PARTENAIRES.length);
-const pubPart = n => { if (!window.AB?.pubs?.()) return ''; const [nom, txt, url, site] = PARTENAIRES[(partTour + n) % PARTENAIRES.length];
- return `<aside class="tf-pubf tf-pubp" aria-label="Publicité, exemple d’encart"><small>Publicité · exemple d’encart partenaire</small><h3>${nom}</h3><p>${txt}</p><a class="tf-publ" href="${url}" target="_blank" rel="noopener noreferrer sponsored">Voir sur ${site}</a></aside>`; };
+/* Encarts « Sponsorisé » (gratuit seulement) : un emplacement sur Découvrir, un sur Courses, deux marques différentes, vendus en direct au forfait.
+   Sans régie ni suivi : le même encart pour tout le monde, rien n'est choisi d'après le profil, la liste ou le journal.
+   Tant qu'aucun accord n'est signé : aucun nom ni logo de vraie marque, seulement l'emplacement libre. Avec un partenaire, remplacer nom, txt, url, lien. */
+const SPONSORS = {
+ decouvrir: { nom: 'Ta marque de sport ici', txt: 'Un partenaire qui équipe tes séances : haltères, tapis, élastiques.' },
+ courses: { nom: 'Ta marque alimentaire ici', txt: 'Un partenaire pour tes repas : son produit présenté en une phrase.' }
+};
+const pubSpon = place => { if (!window.AB?.pubs?.()) return ''; const x = SPONSORS[place]; if (!x) return '';
+ const url = x.url || 'mailto:toqueforme@gmail.com?subject=Partenariat%20Toque%20%26%20Forme';
+ return `<aside class="tf-pubf tf-pubp" aria-label="Contenu sponsorisé${x.url ? '' : ', emplacement libre'}"><small>Sponsorisé${x.url ? '' : ' · emplacement libre'}</small><h3>${x.nom}</h3><p>${x.txt}</p><a class="tf-publ" href="${url}"${x.url ? ' target="_blank" rel="noopener noreferrer sponsored"' : ''}>${x.lien || 'Devenir partenaire'}</a></aside>`; };
 function feedHtml(L) {
  let out = '', minis = '', feat = false; const flush = () => { if (minis) { out += `<div class="tf-duo">${minis}</div>`; minis = ''; } };
- L.forEach((c, i) => { if (i === 1 || i === 5 || (i > 5 && i % 8 === 5)) { flush(); out += i === 1 ? pubCarte() : pubPart((i - 5) / 8); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
- flush(); if (L.length === 1) out += pubCarte(); if (L.length <= 5) out += pubPart(0); return out;
+ L.forEach((c, i) => { if (i === 1 || i === 5) { flush(); out += i === 1 ? pubCarte() : pubSpon('decouvrir'); } if (c.kind === 'seance') { flush(); out += postSeance(c, i); } else if (!feat) { feat = true; out += postFeat(c, i); } else minis += postMini(c, i); });
+ flush(); if (L.length === 1) out += pubCarte(); if (L.length <= 5) out += pubSpon('decouvrir'); return out;
 }
 /* Mot de Toqui en haut de Découvrir : l'app est nouvelle, on invite à partager. « × » le range pour de bon sur ce téléphone. */
 const motCle = () => `tf_motdec.${window.MX?.me?.() || ''}`;
