@@ -2649,3 +2649,5 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
    La fiche de choix garde la même hauteur, et l'onglet Recettes garde assez de place sous les filtres. */
 #rpm:not(.tf-pg)>.sheet:has(>.tf-gres),#rpm:not(.tf-pg)>.sheet:has(>.tf-vch){height:min(86vh,calc(var(--vvh,100vh) - 24px))}
 #rtres{min-height:calc(100vh - 160px)}
+/* Coach, messagerie : le dernier message tient sur une ligne */
+.co-boite .co-li>.grow{min-width:0}.co-boite .co-ap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

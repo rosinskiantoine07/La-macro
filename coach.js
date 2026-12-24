@@ -125,6 +125,19 @@ const tutoVu = () => { try { return !!localStorage.getItem('tf_coach_tuto'); } c
 const tutoDraw = () => shell(`${head('Bienvenue, coach', 'Tout tient en trois gestes', '', true)}
  <div class="card co-tu">${TUTO.map(([ic, t, x]) => `<div class="co-tu-l"><span class="co-tu-n" aria-hidden="true">${svg(IC[ic], 22)}</span><span class="grow"><b>${t}</b><small class="mut">${x}</small></span></div>`).join('')}</div>
  <button class="p big" data-co="tufin">C’est parti</button>`);
+/* Messagerie : une conversation par élève, avec son dernier message (« À répondre » quand il vient de l'élève) */
+function apercu(c) {
+ if (!c) return ['Ouvrir la conversation', false];
+ if (!c.actif) return ['Pas encore activée par ton élève', false];
+ const m = c.msgs.at(-1); if (!m) return ['Aucun message', false];
+ const t = m.texte || (m.photo ? 'Photo' : '');
+ return [m.moi ? `Toi : ${t}` : `À répondre : ${t}`, !m.moi];
+}
+const boite = (L, F) => `<div class="co-sec co-boite"><h3>Messagerie</h3>${L.length || F.length ? `<div class="card co-bil">${L.map((l, i) => { const [t, neuf] = apercu(ST.ap?.[l.id]); return `<button class="co-li" data-co="chat" data-id="${l.id}">${rond(l.nom, i)}<span class="grow"><b>${esc(l.nom || 'Élève')}</b><small class="co-ap ${neuf ? 'co-warn' : 'mut'}" data-ap="${l.id}">${esc(t)}</small></span>${svg(IC.msg, 18)}</button>`; }).join('')}${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="co-ap mut">${f.code ? 'S’ouvre quand le code est entré dans l’app' : 'À inviter pour pouvoir écrire'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">La conversation avec chaque élève apparaîtra ici.</p>'}</div>`;
+async function apercus(L) {
+ await Promise.all(L.map(async l => { const c = await api('msg_liste', { p_lien: l.id }).catch(() => null); if (!c?.msgs) return;
+  (ST.ap = ST.ap || {})[l.id] = c; const el = $(`#co [data-ap="${l.id}"]`); if (!el) return; const [t, neuf] = apercu(c); el.textContent = t; el.className = `co-ap ${neuf ? 'co-warn' : 'mut'}`; }));
+}
 SCR.home = async () => {
  if (!tutoVu()) return tutoDraw();
  if (!T) shell(head('Mode coach') + busy());
@@ -142,6 +155,7 @@ SCR.home = async () => {
  ${quota}
  ${heroLive(L)}
  ${todo.length ? `<div class="card co-prio"><b>À faire en priorité</b>${todo.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow">${esc(b.todo)}</span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
+ ${boite(L, F)}
  ${agendaBloc()}
  <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>${ajout}`
    : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">${ST.fiches ? 'Ajoute-le avec son nom. Tu pourras l’inviter et lui donner un programme ensuite.' : 'Donne-lui le code d’un programme : il apparaît ici avec ses séances.'}</p>${ajout}</div>`}
@@ -150,6 +164,7 @@ SCR.home = async () => {
  <div class="co-sec"><div class="row co-sh"><h3 class="grow">Mes programmes</h3><button class="co-new" data-co="newprog" aria-label="Nouveau programme">${svg(IC.plus, 18)}<span>Nouveau</span></button></div>${t.progs.length ? `<div class="card co-bil">${t.progs.map(p => `<button class="co-li" data-co="prog" data-id="${p.id}"><span class="grow"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${pls(nbp(p), 'séance')} · ${pls(nbe(p), 'élève')}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">Aucun programme pour l’instant.</p>'}</div>
  <details class="co-det co-regl"><summary>Réglages coach</summary><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les notifications sur l’écran verrouillé viendront avec la version App Store.</p><button class="co-link" data-co="turevoir">Revoir le guide</button></details>`);
+ apercus(L);
 };
 /* Envoyer un programme à un nouvel élève : on choisit lequel, puis on lui donne son code */
 SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);

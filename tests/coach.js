@@ -264,6 +264,9 @@ async function fakeSupa(route) {
  check('la coach voit le message et la photo, sans bouton d’envoi de photo', /Voici ma photo/.test(await co(J)) && !!await J.$('#co .co-b img') && !await J.$('[data-cf=photo]') && !await J.$('[data-co=msgsup]')); await shot(J, 'chat2');
  await J.fill('[data-cf=msg]', 'Belle progression'); await click(J, '[data-co=msgsend]'); await J.waitForTimeout(300);
  check('la coach répond', DB.msgs.at(-1).texte === 'Belle progression');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(700);
+ check('accueil coach : messagerie avec le dernier message de chaque élève', /Toi : Belle progression/.test(await J.$eval('.co-boite', e => e.textContent)));
+ await shot(J, '19-messagerie'); await click(J, '.co-boite [data-co=chat]'); await J.waitForTimeout(400);
  await click(L, '[data-co=msgsup] >> nth=1'); await L.waitForTimeout(400);
  check('l’élève supprime sa photo', DB.msgs.length === 2 && !DB.msgs.some(m => m.photo));
  await click(L, '[data-co=back]'); await click(L, '[data-co=back]').catch(() => {});
