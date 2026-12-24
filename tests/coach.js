@@ -27,6 +27,7 @@ const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function coach(f, b, u) {
  const err = m => { const e = new Error(m); e.sql = 1; throw e; };
  if (f === 'rdv_liste') return (DB.rdv || []).filter(r => r.coach === u && !r.annule).sort((a, c) => (a.jour + a.heure).localeCompare(c.jour + c.heure));
+ if (f === 'rdv_mes') return (DB.rdv || []).filter(r => !r.annule && DB.liens.some(l => l.id === r.lien && l.eleve === u && !l.revoque)).map(r => ({ id: r.id, lien: r.lien, coach: DB.liens.find(l => l.id === r.lien).coach_nom, jour: r.jour, heure: r.heure, duree: +r.duree, lieu: r.lieu }));
  if (f === 'rdv_save') { DB.rdv = DB.rdv || []; let r = DB.rdv.find(x => x.id === b.p_id && x.coach === u); if (b.p_id && !r) err('rendez-vous introuvable'); if (b.p_data.annule) { r.annule = true; return r.id; } if (!r) { r = { id: id(), coach: u }; DB.rdv.push(r); } Object.assign(r, b.p_data, { lien: b.p_data.lien || null, fiche: b.p_data.fiche || null }); return r.id; }
  if (f === 'prog_save') { if (!b.p_id) { const p = { id: id(), coach: u, data: b.p_data, archive: false, maj: now() }; DB.progs.push(p); return p.id; } const p = DB.progs.find(x => x.id === b.p_id && x.coach === u) || err('programme introuvable'); p.data = b.p_data; p.maj = now(); return p.id; }
  if (f === 'prog_archive') { const p = DB.progs.find(x => x.id === b.p_id && x.coach === u); if (p) p.archive = true; return null; }
@@ -317,6 +318,20 @@ async function fakeSupa(route) {
  check('fiche élève : ses rendez-vous', /Ses rendez-vous/.test(await co(J)) && await J.$$eval('.co-rdv', l => l.length) === 1); await shot(J, '33-fiche-rdv');
  await click(J, '.co-rdv'); await J.fill('[data-cf=rd-heure]', '11:15'); await click(J, '[data-co=rdvsave]'); await J.waitForTimeout(300);
  check('rendez-vous déplacé', DB.rdv[0].heure === '11:15' && DB.rdv.length === 2);
+ console.log('Rendez-vous côté élève');
+ // Lucas redevient élève de Julie : il ne doit voir que son rendez-vous
+ const lu = DB.liens.find(x => x.eleve === 'lucas'); lu.revoque = false;
+ const demain = (() => { const d = new Date(Date.now() + 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+ coach('rdv_save', { p_data: { lien: lu.id, nom: 'Lucas', jour: demain, heure: '18:00', duree: 60, lieu: 'Parc; entrée nord', note: 'SECRET' } }, 'julie');
+ await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(2000); await tab(L, 'jour');
+ const app = await L.textContent('#app');
+ check('élève : son rendez-vous sur Aujourd’hui', /Rendez-vous avec Julie/.test(app) && /Demain à 18:00/.test(app), app.slice(0, 300));
+ check('élève : ni les rendez-vous des autres ni la note du coach', !/11:15|14:30|Marie|Paul|SECRET/.test(app + await L.evaluate(() => localStorage.getItem('tf_coach_rv'))));
+ await shot(L, '34-eleve-aujourdhui');
+ const [dl] = await Promise.all([L.waitForEvent('download'), L.click('.co-rvj [data-co=ics]')]);
+ const ics = fs.readFileSync(await dl.path(), 'utf8');
+ check('fichier calendrier avec deux rappels', /DTSTART:\d{8}T180000/.test(ics) && /DTEND:\d{8}T190000/.test(ics) && ics.includes('TRIGGER:-P1D') && ics.includes('TRIGGER:-PT1H') && ics.includes('LOCATION:Parc\\; entrée nord'), ics);
+
  await click(J, '.co-rdv'); await click(J, '[data-co=rdvsuppr]'); await J.waitForTimeout(300);
  check('rendez-vous annulé', DB.rdv[0].annule === true && !await J.$('.co-rdv'));
 

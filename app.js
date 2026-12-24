@@ -543,7 +543,7 @@ async function tfInvite() {
 }
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
 const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
-function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
+function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); window.NATIVE?.rdv?.([]); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
 /* Quitter sans supprimer son compte. Seul dans le foyer, on ne part pas : cela effacerait tout (c'est « Supprimer mon compte »). */
 let quitArm = 0;
 async function tfLeave() {

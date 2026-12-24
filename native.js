@@ -54,6 +54,14 @@ window.NATIVE = {
    await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })) });
   } catch (e) {}
  },
+ // Rendez-vous avec un coach : la veille et une heure avant (ids 7400-7439)
+ async rdv(list) {
+  try { await Notif.cancel({ notifications: Array.from({ length: 40 }, (_, i) => ({ id: 7400 + i })) }).catch(() => {});
+   if (!list.length) return;
+   const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
+   await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })) });
+  } catch (e) {}
+ },
  restCancel() { Notif.cancel({ notifications: [{ id: 7001 }] }).catch(() => {}); },
  /* Abonnement Toque & Forme+ : achats intégrés Apple via RevenueCat (règle 3.1.1 : aucun autre moyen de paiement dans l'app) */
  store: {

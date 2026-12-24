@@ -60,7 +60,7 @@ async function loadT(force) {
  T = await api('tableau', { p_since: null }); TT = Date.now(); LS.set('tf_coach_on', 1); return T;
 }
 async function loadM() {
- try { const r = await api('mes_coachs'); const avant = new Set(M.map(l => l.id)); M = r || []; LS.set('tf_coach_m', M); importSalle(); if ([...avant].some(i => !M.some(l => l.id === i))) toast('Un coach a retiré ton accès : son programme a été enlevé'); MM()?.rerender?.(); } catch (e) {}
+ try { const r = await api('mes_coachs'); const avant = new Set(M.map(l => l.id)); M = r || []; LS.set('tf_coach_m', M); await loadRv(); importSalle(); if ([...avant].some(i => !M.some(l => l.id === i))) toast('Un coach a retiré ton accès : son programme a été enlevé'); MM()?.rerender?.(); } catch (e) {}
  return M;
 }
 const progOf = id => T?.progs?.find(p => p.id === id);
@@ -155,7 +155,39 @@ SCR.home = async () => {
 SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${ST.fiches ? '<button class="p big" data-co="client">Créer sa fiche, sans programme pour l’instant</button>' : ''}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
 
 /* ---------- Agenda : les rendez-vous du coach, chacun rattaché à une personne (visible par lui seul) ---------- */
-async function loadRdv() { ST.rdv = await api('rdv_liste').catch(() => null); if (!Array.isArray(ST.rdv)) ST.rdv = null; return ST.rdv; }
+async function loadRdv() { ST.rdv = await api('rdv_liste').catch(() => null); if (!Array.isArray(ST.rdv)) ST.rdv = null; else { LS.set('tf_coach_ag', ST.rdv); planifier(); } return ST.rdv; }
+/* Élève : ses rendez-vous à lui (le serveur ne lui envoie ni ceux des autres ni la note du coach) */
+let RV = LS.get('tf_coach_rv') || [];
+const mesRdv = lien => RV.filter(r => !fini(r) && M.some(l => l.id === r.lien) && (!lien || r.lien === lien));
+async function loadRv() {
+ const L = await api('rdv_mes').catch(() => null); if (!Array.isArray(L)) return;
+ const avant = new Map(RV.map(r => [r.id, r])), neuf = L.filter(r => !fini(r) && !avant.has(r.id)), bouge = L.filter(r => { const a = avant.get(r.id); return a && !fini(r) && (a.jour !== r.jour || a.heure !== r.heure || a.lieu !== r.lieu); }),
+  annule = RV.filter(r => !fini(r) && M.some(l => l.id === r.lien) && !L.some(x => x.id === r.id));
+ RV = L; LS.set('tf_coach_rv', L); planifier();
+ const quand = r => `${jourCourt(r.jour).toLowerCase()} à ${r.heure}`;
+ const m = [...neuf.slice(0, 1).map(r => `Nouveau rendez-vous avec ${r.coach} : ${quand(r)}`), ...bouge.slice(0, 1).map(r => `Rendez-vous modifié par ${r.coach} : ${quand(r)}`), ...annule.slice(0, 1).map(r => `Rendez-vous annulé : ${quand(r)}`)];
+ if (m.length) { toast(m.join(' · ')); MM()?.rerender?.(); }
+}
+/* App iPhone : notifications la veille à 18 h et une heure avant, pour l'élève comme pour le coach */
+function planifier() {
+ if (!window.NATIVE?.rdv) return;
+ const L = [...mesRdv().map(r => ({ r, avec: r.coach })), ...(isCoach() ? (LS.get('tf_coach_ag') || []).filter(r => !fini(r)).map(r => ({ r, avec: r.nom })) : [])];
+ const N = L.flatMap(({ r, avec }) => { const d = new Date(`${r.jour}T${r.heure}`), veille = new Date(d); veille.setDate(veille.getDate() - 1); veille.setHours(18, 0, 0, 0);
+  return [{ at: +veille, body: `Demain à ${r.heure} : rendez-vous avec ${avec}` }, { at: +d - 36e5, body: `Dans 1 heure : rendez-vous avec ${avec}${r.lieu ? ` (${r.lieu})` : ''}` }]; })
+  .filter(n => n.at > Date.now()).sort((a, b) => a.at - b.at).slice(0, 40).map((n, i) => ({ ...n, id: 7400 + i }));
+ window.NATIVE.rdv(N);
+}
+/* Fichier calendrier : l'agenda du téléphone sonne alors même app fermée (la veille et une heure avant) */
+function versCalendrier(r, avec) {
+ const t = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`, x = s => String(s || '').replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, ' ');
+ const d = new Date(`${r.jour}T${r.heure}`), titre = x(`Rendez-vous avec ${avec}`);
+ const alarme = q => ['BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${titre}`, `TRIGGER:${q}`, 'END:VALARM'];
+ const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Toque & Forme//Agenda//FR', 'BEGIN:VEVENT', `UID:${r.id}@toque-forme`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+  `DTSTART:${t(d)}`, `DTEND:${t(new Date(+d + r.duree * 6e4))}`, `SUMMARY:${titre}`, ...(r.lieu ? [`LOCATION:${x(r.lieu)}`] : []), ...alarme('-P1D'), ...alarme('-PT1H'), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'rendez-vous.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+const btnCal = (r, cls = 'big') => `<button class="${cls}" data-co="ics" data-id="${r.id}">Ajouter à mon calendrier</button>`;
+const rdvEleve = r => `<div class="co-rv"><b>${esc(jourCourt(r.jour))} à ${esc(r.heure)}</b><small class="mut">${[durTxt(r.duree), r.lieu].filter(Boolean).map(esc).join(' · ')}</small>${btnCal(r, 'co-link')}</div>`;
 const jourDe = s => new Date(s + 'T12:00');
 const jourLong = s => { const d = jourDe(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d[0].toUpperCase() + d.slice(1); };
 const jourCourt = s => s === today() ? 'Aujourd’hui' : s === ymd(new Date(Date.now() + 864e5)) ? 'Demain' : dfr(s + 'T12:00');
@@ -181,7 +213,7 @@ SCR.agenda = async () => {
  const cases = Array.from({ length: nbj }, (_, i) => { const d = `${mois}-${p2(i + 1)}`, n = ST.rdv.filter(r => r.jour === d).length;
   return `<button class="co-cj${d === sel ? ' on' : ''}${d === today() ? ' auj' : ''}" data-co="calj" data-v="${d}" aria-pressed="${d === sel}" aria-label="${esc(jourLong(d))}${n ? `, ${n} rendez-vous` : ''}">${i + 1}<i aria-hidden="true">${'<u></u>'.repeat(Math.min(n, 3))}</i></button>`; });
  const J = ST.rdv.filter(r => r.jour === sel);
- shell(`${head('Mon agenda', 'Visible par toi seulement')}
+ shell(`${head('Mon agenda', 'Chaque élève ne voit que ses rendez-vous')}
  <div class="card co-cal"><div class="row"><button class="co-ic sm" data-co="calm" data-v="-1" aria-label="Mois précédent">${svg(IC.back, 18)}</button><b class="grow" aria-live="polite">${esc(titre[0].toUpperCase() + titre.slice(1))}</b><button class="co-ic sm" data-co="calm" data-v="1" aria-label="Mois suivant">${svg(IC.go, 18)}</button></div>
  <div class="co-cg">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<span></span>'.repeat(vide)}${cases.join('')}</div></div>
  <div class="co-sec"><h3>${esc(jourLong(sel))}</h3>${J.length ? `<div class="card co-bil">${J.map(r => rdvLigne(r)).join('')}</div>` : '<p class="mut">Rien de prévu ce jour-là.</p>'}${rdvNouveau()}</div>`);
@@ -192,7 +224,7 @@ SCR.rdv = async o => {
  if (!T) await loadT(true); if (ST.fiches === undefined) await loadFiches(); if (ST.rdv === undefined) await loadRdv();
  const r = o.id ? (ST.rdv || []).find(x => x.id === o.id) : null; if (o.id && !r) return back();
  const Q = quiListe();
- if (!ST.rd || ST.rd.o !== o) { const q = r ? (r.lien ? 'l:' + r.lien : r.fiche ? 'f:' + r.fiche : 'x') : o.qui || (Q.length ? '' : 'x'), connu = q === 'x' || !q || Q.some(x => x[0] === q);
+ if (!ST.rd || ST.rd.o !== o) { const q = r ? (r.fiche && Q.some(x => x[0] === 'f:' + r.fiche) ? 'f:' + r.fiche : r.lien ? 'l:' + r.lien : r.fiche ? 'f:' + r.fiche : 'x') : o.qui || (Q.length ? '' : 'x'), connu = q === 'x' || !q || Q.some(x => x[0] === q);
   ST.rd = { o, qui: connu ? q : 'x', nom: r?.nom || '', jour: r?.jour || o.jour || today(), heure: r?.heure || '', duree: r?.duree || 60, lieu: r?.lieu || '', note: r?.note || '' }; }
  const d = ST.rd;
  shell(`${head(r ? 'Rendez-vous' : 'Nouveau rendez-vous', r ? jourLong(r.jour) : '')}
@@ -203,6 +235,8 @@ SCR.rdv = async o => {
  <label class="co-f">Lieu<input data-cf="rd-lieu" value="${esc(d.lieu)}" maxlength="80" placeholder="Salle, parc, visio…"></label>
  <label class="co-f">Note pour toi<textarea data-cf="rd-note" rows="2" maxlength="500">${esc(d.note)}</textarea></label>
  <button class="p big" data-co="rdvsave">Enregistrer</button>
+ ${r ? btnCal(r) : ''}
+ ${d.qui.startsWith('l:') ? '<p class="mut pt-fine">Ton élève voit ce rendez-vous (jour, heure, durée, lieu), pas ta note.</p>' : d.qui === 'x' ? '<p class="mut pt-fine">Cette personne n’est pas dans l’app : toi seul vois ce rendez-vous.</p>' : ''}
  ${r ? '<button class="co-link co-red" data-co="rdvsuppr">Annuler ce rendez-vous</button>' : ''}`);
 };
 
@@ -507,6 +541,7 @@ SCR.mon = async o => {
  const p = l.prog || {}, prot = l.opts?.protege !== false ? `${l.moi || who()} · ${fmtCode(l.code)}` : '', nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, (p.jours || []).length);
  const N = (l.events || []).filter(e => ['retour', 'reponse'].includes(e.kind)).reverse().slice(0, 12);
  shell(`${head(p.nom || 'Mon programme', `Programme de ${l.coach}${prot ? ' · protégé' : ''}`)}
+ ${mesRdv(l.id).length ? `<div class="card co-mesrdv"><b>Mes rendez-vous avec ${esc(l.coach)}</b>${mesRdv(l.id).map(rdvEleve).join('')}</div>` : ''}
  ${l.prog ? '' : `<div class="card"><p class="mut">${esc(l.coach)} ne t’a pas encore donné de programme.</p></div>`}
  ${(p.jours || []).map((j, k) => `<div class="card co-jv${k === nx ? ' co-next' : ''}"><div class="row"><b class="grow">${esc(j.l)}</b>${j.avec ? `<small class="co-avec">Avec ${esc(l.coach)}</small>` : ''}${k === nx ? '<small class="co-ok">Prochaine</small>' : ''}</div>
   ${(j.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${esc(x.s)} × ${esc(x.r)}</span></div>`).join('')}
@@ -524,11 +559,12 @@ SCR.mon = async o => {
 function carte() {
  if (!M.length) return '';
  return M.map(l => { const p = l.prog || {}, J = p.jours || [], nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, J.length), j = J[nx], r = (l.events || []).filter(e => e.kind === 'retour').at(-1);
-  if (l.pause) return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}</small><h3>En pause</h3><p class="mut">L’offre de ton coach est arrêtée. Ton historique reste là, et le programme revient dès qu’il la réactive.</p><div class="bar"><button data-co="mon" data-id="${l.id}">Voir les échanges</button></div></div>`;
-  if (!l.prog) return `<div class="card co-card"><h3>Suivi par ${esc(l.coach)}</h3><p class="mut">Pas encore de programme. Messages et photos sont déjà possibles.</p><button data-co="mon" data-id="${l.id}">Ouvrir</button></div>`;
+  const rv = mesRdv(l.id)[0], rvTxt = rv ? `<p class="co-rt"><b>Rendez-vous ${esc(jourCourt(rv.jour).toLowerCase())} à ${esc(rv.heure)}</b></p>` : '';
+  if (l.pause) return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}</small><h3>En pause</h3><p class="mut">L’offre de ton coach est arrêtée. Ton historique reste là, et le programme revient dès qu’il la réactive.</p>${rvTxt}<div class="bar"><button data-co="mon" data-id="${l.id}">Voir les échanges</button></div></div>`;
+  if (!l.prog) return `<div class="card co-card"><h3>Suivi par ${esc(l.coach)}</h3><p class="mut">Pas encore de programme. Messages et photos sont déjà possibles.</p>${rvTxt}<button data-co="mon" data-id="${l.id}">Ouvrir</button></div>`;
   return `<div class="card co-card"><small class="co-badge">${svg(IC.lock, 14)} Programme de ${esc(l.coach)}${l.opts?.protege !== false ? ' · protégé' : ''}</small><h3>${esc(j?.l || p.nom || 'Programme')}</h3>
   ${j ? `<p class="mut">${esc(p.nom || '')} · ${(j.ex || []).length} exercice${(j.ex || []).length > 1 ? 's' : ''}${j.avec ? ` · séance avec ${esc(l.coach)}` : ''}</p>` : ''}
-  ${r ? `<p class="co-rt"><b>${esc(l.coach)} : ${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b> « ${esc(r.data?.txt || '')} »</p>` : ''}
+  ${rvTxt}${r ? `<p class="co-rt"><b>${esc(l.coach)} : ${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b> « ${esc(r.data?.txt || '')} »</p>` : ''}
   <div class="bar">${j ? `<button class="p" data-co="startj" data-id="${l.id}" data-k="${nx}">${j.avec ? `Séance avec ${esc(l.coach)}` : 'Commencer'}</button>` : ''}<button data-co="mon" data-id="${l.id}">Voir le programme</button></div></div>`; }).join('');
 }
 // Aujourd'hui : le dernier retour du coach pas encore vu
@@ -540,7 +576,8 @@ function seanceCard() {
 }
 function jourCard() {
  const vu = LS.get('tf_coach_vu') || {};
- return seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
+ const rv = mesRdv()[0];
+ return (rv ? `<div class="card co-jr co-rvj"><small>Rendez-vous avec ${esc(rv.coach)}</small>${rdvEleve(rv)}</div>` : '') + seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
   return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
 }
 const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>`;
@@ -614,6 +651,7 @@ document.addEventListener('click', async ev => {
   if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + c)); }
  if (a === 'revoq') { const l = lienOf(b.dataset.id); if (!confirm(b.dataset.el ? `Retirer l’accès à ${l?.nom || 'cet élève'} ? Le programme disparaîtra de son téléphone.` : 'Retirer ce code ? Il ne marchera plus.')) return; await api('lien_set', { p_lien: b.dataset.id, p_patch: { revoque: true } }); toast(b.dataset.el ? 'Accès retiré' : 'Code retiré'); await loadT(true); if (b.dataset.el) { NAV = [{ scr: 'home', o: {} }]; } return draw(); }
+ if (a === 'ics') { const m = RV.find(r => r.id === b.dataset.id), c = !m && (ST.rdv || []).find(r => r.id === b.dataset.id); if (m) versCalendrier(m, m.coach); else if (c) versCalendrier(c, nomRdv(c)); return; }
  if (a === 'agenda') { ST.cj = ST.cm = null; return go('agenda'); }
  if (a === 'calj') { ST.cj = b.dataset.v; await draw(); return $(`#co [data-co=calj][data-v="${ST.cj}"]`)?.focus?.({ preventScroll: true }); }
  if (a === 'calm') { const [y, m] = ST.cm.split('-').map(Number), n = ymd(new Date(y, m - 1 + +b.dataset.v, 1)); ST.cm = n.slice(0, 7); ST.cj = today().startsWith(ST.cm) ? today() : n; return draw(); }
@@ -623,7 +661,7 @@ document.addEventListener('click', async ev => {
   if (!nom) return toast(d.qui === 'x' ? 'Indique son nom' : 'Choisis l’élève'); if (!d.jour) return toast('Choisis le jour'); if (!d.heure) return toast('Choisis l’heure');
   const debut = minutes(d.heure), pris = (ST.rdv || []).find(r => r.id !== o.id && r.jour === d.jour && minutes(r.heure) < debut + +d.duree && debut < minutes(r.heure) + r.duree);
   if (pris && !confirm(`Tu as déjà ${nomRdv(pris)} à ${pris.heure}. Garder les deux ?`)) return;
-  b.disabled = true; await api('rdv_save', { p_id: o.id || null, p_data: { lien: t === 'l' ? id : '', fiche: t === 'f' ? id : '', nom, jour: d.jour, heure: d.heure, duree: +d.duree, lieu: d.lieu, note: d.note } });
+  b.disabled = true; await api('rdv_save', { p_id: o.id || null, p_data: { lien: t === 'l' ? id : t === 'f' ? ST.fiches?.find(f => f.id === id)?.lien || '' : '', fiche: t === 'f' ? id : '', nom, jour: d.jour, heure: d.heure, duree: +d.duree, lieu: d.lieu, note: d.note } });
   await loadRdv(); ST.cj = d.jour; ST.cm = d.jour.slice(0, 7); ST.rd = null; toast('Rendez-vous enregistré'); return back(); }
  if (a === 'rdvsuppr') { if (!confirm('Annuler ce rendez-vous ?')) return; await api('rdv_save', { p_id: cur.o.id, p_data: { annule: true } }); await loadRdv(); ST.rd = null; toast('Rendez-vous annulé'); return back(); }
  if (a === 'eleve') { ST.ft = 'fiche'; return go('eleve', { id: b.dataset.id }); }
@@ -737,7 +775,7 @@ window.addEventListener('tf-capture', () => { if (!$('#co.co-prot') || !R) retur
 function boot() {
  const m = location.hash.match(/^#coach=([A-Za-z0-9-]+)/); if (m) { LS.set('tf_coach_code', m[1]); history.replaceState(null, '', location.pathname); }
  const t = setInterval(() => { if (!MM()?.tf || !window.MX?.ready?.()) return; clearInterval(t);
-  loadM().then(() => { flush(); repasMoy(); const c = LS.get('tf_coach_code'); if (c) { LS.del('tf_coach_code'); NAV = []; ST = { jn: { code: c, pk: null } }; go('join'); } else if (R) { NAV = [{ scr: 'run', o: {} }]; draw(); } });
+  loadM().then(() => { flush(); repasMoy(); if (isCoach()) loadRdv(); const c = LS.get('tf_coach_code'); if (c) { LS.del('tf_coach_code'); NAV = []; ST = { jn: { code: c, pk: null } }; go('join'); } else if (R) { NAV = [{ scr: 'run', o: {} }]; draw(); } });
   setInterval(veille, 60000); veille(); }, 800);
 }
 boot();

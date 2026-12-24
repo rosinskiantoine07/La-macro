@@ -1,5 +1,5 @@
 -- Agenda du coach : ses rendez-vous, rattachés à un élève, à une fiche client ou à un simple nom.
--- Lisibles et modifiables par ce coach seulement. Un rendez-vous annulé est masqué (colonne annule).
+-- Modifiables par ce coach seulement ; chaque élève lit les siens (tf_coach_rdv_mes, sans la note). Un rendez-vous annulé est masqué (colonne annule).
 create table if not exists public.tf_coach_rdv (
   id uuid primary key default gen_random_uuid(),
   coach uuid not null references auth.users(id) on delete cascade,
@@ -53,3 +53,14 @@ end $$;
 
 revoke all on function public.tf_coach_rdv_liste(), public.tf_coach_rdv_save(uuid, jsonb) from public, anon;
 grant execute on function public.tf_coach_rdv_liste(), public.tf_coach_rdv_save(uuid, jsonb) to authenticated;
+
+-- Élève : seulement les rendez-vous de ses propres liens, sans la note privée du coach
+create or replace function public.tf_coach_rdv_mes() returns json
+language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(json_build_object('id', r.id, 'lien', r.lien, 'coach', l.coach_nom, 'jour', r.jour,
+    'heure', to_char(r.heure, 'HH24:MI'), 'duree', r.duree, 'lieu', r.lieu) order by r.jour, r.heure), '[]'::json)
+  from tf_coach_rdv r join tf_coach_liens l on l.id = r.lien and l.coach = r.coach
+  where l.eleve = auth.uid() and not l.revoque and not r.annule and r.jour >= current_date - 1;
+$$;
+revoke all on function public.tf_coach_rdv_mes() from public, anon;
+grant execute on function public.tf_coach_rdv_mes() to authenticated;
