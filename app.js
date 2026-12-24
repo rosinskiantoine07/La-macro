@@ -703,12 +703,12 @@ function confettis() {
  for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
 }
-function fete(cle, titre, txt) {
+function fete(cle, titre, txt, cls) {
  const me = window.MX?.me?.(), A = window.MASC; if (!me || !A) return;
  const j = new Date(), k = `tf_fete.${me}.${cle}`, d = `${j.getFullYear()}-${j.getMonth() + 1}-${j.getDate()}`;
  try { if (localStorage.getItem(k) === d) return; localStorage.setItem(k, d); } catch (e) { return; }
  document.querySelector('.tf-fete')?.remove(); const c = A.of(me), b = document.createElement('button'), o = { expr: 'rire' }; if (c.acc && c.acc !== 'non') o.acc = c.acc;
- b.className = 'tf-fete'; b.innerHTML = `<span aria-hidden="true">${A.pose(c.m, 'victoire', o, 116)}</span><span class="grow" role="status"><b>${titre}</b><small>${txt}</small></span>`;
+ b.className = 'tf-fete' + (cls ? ' ' + cls : ''); b.innerHTML = `<span aria-hidden="true">${A.pose(c.m, 'victoire', o, 116)}</span><span class="grow" role="status"><b>${titre}</b><small>${txt}</small></span>`;
  b.onclick = () => b.remove(); document.body.appendChild(b); setTimeout(() => b.remove(), 4200);
  if (!calme()) confettis();
 }
@@ -723,6 +723,14 @@ function fetes() {
   if (vu.r === 1 && !r && L.length >= 5 && vu.n === L.length) setTimeout(fete, 300, 'courses', 'Courses terminées !', 'Tout est dans le chariot.'); vu.r = r; vu.n = L.length;
  } catch (e) {}
 }
+/* Semaine tenue : la mascotte danse, seulement quand le 4e jour réussi arrive sous tes yeux, une fois par semaine */
+let vuSem = {};
+window.tfSemaine = (me, lun, n) => {
+ const avant = vuSem.k === me + lun ? vuSem.n : null; vuSem = { k: me + lun, n };
+ if (avant === null || avant >= 4 || n < 4) return;
+ try { if (localStorage.getItem('tf_semt.' + me) === lun) return; localStorage.setItem('tf_semt.' + me, lun); } catch (e) { return; }
+ setTimeout(fete, 900, 'semaine', 'Semaine tenue !', '4 jours réussis cette semaine. Beau travail.', 'tf-danse');
+};
 function tfFinish() {
  fetes();
  const n = calme() ? null : document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }

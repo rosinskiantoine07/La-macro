@@ -170,6 +170,7 @@ function accueil() {
  } catch (e) {}
  const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
  const sem = { txt: `${pill}${w.n >= 4 ? '' : ' cette semaine'}` };
+ window.tfSemaine?.(me(), w.cur[0].d, w.n);
  return { now: carteNow + plat, sem };
 }
 /* ---------- La mascotte sur Aujourd'hui : elle salue, réagit à la journée et dit une phrase utile ----------
@@ -280,10 +281,10 @@ function drawCook() {
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
  <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
  ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
- <div id="uxtb" class="ux-tb">${barHTML()}</div>
+ <div id="uxq" class="ux-q" aria-hidden="true"></div><div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
- mini();
+ cuistot(); mini();
 }
 function closeCook() {
  try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = '';
@@ -309,7 +310,14 @@ function addTimer(m, lab, key) {
  if (!TM) TM = setInterval(tick, 1000);
  redraw();
 }
-function redraw() { const b = $('#uxtb'); if (b) b.innerHTML = barHTML(); if (CK && $('#uxk.on')) { const k = CK.k; /* bouton de l'étape à jour */ const s = CK.s[k]; if (minsIn(s.t)) { const kc = $('#uxk .ux-timer'); const on = TMS.find(t => t.key === `${s.id}|${s.j}` && !t.done); if (kc && (!!on) !== kc.classList.contains('ux-ton')) drawCook(); } } mini(); }
+function redraw() { const b = $('#uxtb'); if (b) b.innerHTML = barHTML(); if (CK && $('#uxk.on')) { const k = CK.k; /* bouton de l'étape à jour */ const s = CK.s[k]; if (minsIn(s.t)) { const kc = $('#uxk .ux-timer'); const on = TMS.find(t => t.key === `${s.id}|${s.j}` && !t.done); if (kc && (!!on) !== kc.classList.contains('ux-ton')) drawCook(); } } cuistot(); mini(); }
+/* Toqui en cuisine : il remue la poêle pendant qu'un minuteur tourne et saute quand ça sonne */
+function cuistot() {
+ const q = $('#uxq'); if (!q) return;
+ const m = TMS.some(t => t.done) ? 'pret' : TMS.length ? 'cuit' : '';
+ if ((q.dataset.m || '') === m) return;
+ q.dataset.m = m; q.innerHTML = m ? window.MASC?.vif(m === 'pret' ? 'victoire' : 'cuisine', 96, m === 'pret' ? 'rire' : undefined) || '' : '';
+}
 function tick() {
  let ring = null;
  TMS.forEach(t => { if (!t.done && !left(t)) { t.done = true; ring = t; } const el = document.querySelector(`[data-tid="${t.id}"] .ux-tv`); if (el) el.textContent = tTxt(t); });
