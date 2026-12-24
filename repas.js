@@ -1419,11 +1419,35 @@ function placardBadge(d) {
  const { tot, m } = dispo(d); if (!tot) return '';
  return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : m.length <= 2 && m.length < tot ? `<span class="tf-dp">Il manque ${m.length}</span>` : '';
 }
+/* Quatre gestes sur chaque recette : garder, acheter, prévoir, envoyer */
+const IC_CAL = '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>';
+function actions(d) {
+ const fav = enNos(d), prevu = d.dz ? petitsSem(plan().wk).includes(d.id) : REC.from === 'pick' ? !!SEL?.includes(d.id) : plan().d.includes(d.id);
+ const b = (k, ic, l, lab, on) => `<button data-rg="${k}" data-id="${esc(d.id)}"${on === undefined ? '' : ` class="${on ? 'on' : ''}" aria-pressed="${on}"`} aria-label="${esc(lab)}">${svg(ic, 22)}<span>${l}</span></button>`;
+ return `<div class="tf-4a" role="group" aria-label="Actions sur la recette">${b('fav', IC.heart, 'Favori', fav ? 'Favori : dans mon livre' : 'Ajouter à mes favoris (mon livre)', fav)}${b('qcrs', IC.cart, 'Courses', 'Ajouter les ingrédients à la liste de courses')}${b('qplan', IC_CAL, prevu ? 'Prévu' : 'Planifier', prevu ? 'Déjà prévu cette semaine' : 'Planifier dans ma semaine', prevu)}${b('qshare', IC.share, 'Partager', 'Partager la recette')}</div>`;
+}
+function rCourses(d) {
+ const wk = plan().wk, prevu = d.dz ? petitsSem(wk).includes(d.id) : plan().d.includes(d.id);
+ if (prevu) return MM()?.toast?.('Ce plat est dans ta semaine : ses ingrédients sont déjà sur ta liste');
+ const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[slug(nom)]?.u ? 0 : Math.max(0, g - (st[slug(nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
+ if (!rows.length) return MM()?.toast?.('Tu as déjà tout au placard');
+ const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}; let t = Date.now();
+ rows.filter(r => !deja.has(slug(r.nom))).forEach(r => { o[`mxl.a${(t++).toString(36)}`] = { n: r.nom, q: qty(r.nom, r.manque) }; });
+ const ks = Object.keys(o); if (!ks.length) return MM()?.toast?.('Déjà sur ta liste de courses');
+ MM()?.setMany?.(o); MM()?.toast?.(`${ks.length} ingrédient${ks.length > 1 ? 's' : ''} ajouté${ks.length > 1 ? 's' : ''} à tes courses`, { label: 'Annuler', fn: () => MM()?.setMany?.(Object.fromEntries(ks.map(k => [k, undefined]))) });
+}
+function rShare1(d) {
+ if (!window.PT) return;
+ const m = d.mine && S().mxpl?.[d.mine];
+ window.PT.envoyer({ kind: 'semaine', recette: d.nom, titre: d.nom.slice(0, 80), sous: d.nom, rows: [{ k: d.id, l: d.nom, on: true, lock: true }],
+  build: () => ({ n: 1, data: { plats: [m ? { nom: m.nom, own: JSON.parse(JSON.stringify({ nom: m.nom, ing: m.ing, et: m.et, min: m.min, nut: m.nut, mac: m.mac })) } : { id: d.id, nom: d.nom }] } }) });
+}
 /* Fiche d'un dessert : une portion, pas de répartition sur la semaine */
 function recetteDessert(s, d) {
  const et = ETAPES[d.id], on = petitsSem(plan().wk).includes(d.id), no = refus(d, plan().who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion · ${d.min} min${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
+  ${actions(d)}
   ${avisSG(d, et)}
   <h4 class="tf-lab">Ingrédients pour 1 portion</h4>
   <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qty(n, g))}</b></li>`).join('')}</ul>
@@ -1436,7 +1460,7 @@ function recette() {
  const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
-  ${d.mine ? '' : `<button class="tf-nosb${enNos(d) ? ' on' : ''}" data-rg="nostog" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}">${svg(IC.heart, 18)} ${enNos(d) ? 'Dans mon livre' : 'Ajouter à mon livre'}</button>`}
+  ${actions(d)}
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
@@ -1447,7 +1471,6 @@ function recette() {
   <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><i class="tf-ia">${img(r.nom)}</i><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
   ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${d.mine ? '' : `<div id="avis" data-plat="${esc(d.id)}"></div>`}
-  ${REC.from === 'view' && orgG() ? `<button class="p big" data-rg="mnu" data-id="${esc(d.id)}" style="position:sticky;bottom:0;margin-top:12px">${svg(IC.plus)} Ajouter au menu</button>` : ''}
   ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
  if (!d.mine) window.AVIS?.mount(String(d.id));
 }
@@ -2479,6 +2502,14 @@ document.addEventListener('click', e => {
  else if (a === 'nos') openNos();
  else if (a === 'livre') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); rtDraw(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
  else if (a === 'nr') { const d = byId(b.dataset.id); if (!d) return; if (d.mine) return m?.toast?.('Tes plats créés restent dans ton livre'); const on = enNos(d), y = $('#rpm .sheet')?.scrollTop; m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); nosSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(`#rpm [data-rg=nr][data-id="${CSS.escape(d.id)}"]`)?.focus(); m?.toast?.(on ? `Retiré de ton livre : ${d.nom}` : `Ajouté à ton livre : ${d.nom}`); }
+ else if (a === 'fav') { const d = byId(b.dataset.id); if (!d) return; if (d.mine) return m?.toast?.('Tes plats créés sont toujours dans ton livre'); const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); recette(); $('#rpm [data-rg=fav]')?.focus(); m?.toast?.(on ? 'Retiré de tes favoris' : 'Ajouté à tes favoris (Mon livre)'); }
+ else if (a === 'qcrs') { const d = byId(b.dataset.id); if (d) rCourses(d); }
+ else if (a === 'qshare') { const d = byId(b.dataset.id); if (d) rShare1(d); }
+ else if (a === 'qplan') { const d = byId(b.dataset.id); if (!d) return; const redraw = () => { recette(); $('#rpm [data-rg=qplan]')?.focus(); };
+  if (d.dz) { const wk = plan().wk, L = petitsSem(wk); if (L.includes(d.id)) return m?.toast?.('Déjà dans ta semaine'); m?.setMany?.({ [`mxpx.${wk}`]: [...L, d.id] }); m?.toast?.('Ajouté à ta semaine'); redraw(); }
+  else if (REC?.from === 'pick') { if (SEL.includes(d.id)) SEL = SEL.filter(x => x !== d.id); else if (!window.AB || AB.gate('plats', SEL.length + 1)) SEL.push(d.id); else return; redraw(); }
+  else if (orgG()) { const pl = plan(), i0 = Math.max(0, Math.min(6, Math.round((new Date(ymd(new Date()) + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: d.id, i: i0, m: 'd' }; menuSheet(); $('#rpm [data-rg=mnok]')?.focus(); }
+  else { const pl = plan(); if (pl.d.includes(d.id)) return m?.toast?.('Déjà dans ta semaine'); if (window.AB && !AB.gate('plats', pl.d.length + 1)) return; setPlan({ d: [...pl.d, d.id] }); m?.toast?.('Ajouté à ta semaine · liste de courses à jour'); redraw(); } }
  else if (a === 'nostog') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); recette(); $('#rpm [data-rg=nostog]')?.focus(); }
  else if (a === 'nosadd') { NR = null; closePick(); openPick(); ADD = 'livre'; NEW = null; IMP = null; sheetAdd(); $('#rpm [data-rp=new]')?.focus(); }
 });
@@ -2856,12 +2887,13 @@ function importSemaine(data, wk, de) {
  const L = (data?.plats || []).slice(0, 30), ops = {}, ids = []; if (!L.length) return;
  const mine = Object.entries(S().mxpl || {});
  L.forEach((p, i) => {
+  if (!p.own && p.id && byId(p.id)?.dz) { const wk2 = /^\d{4}-\d\d-\d\d$/.test(wk || '') ? wk : curWeek(); ops[`mxpx.${wk2}`] = [...new Set([...(ops[`mxpx.${wk2}`] || petitsSem(wk2)), p.id])]; return; }
   if (!p.own && p.id && byId(p.id) && !byId(p.id).mine) return ids.push(p.id);
   const o = ownClean(p.own); if (!o) return;
   const ex = mine.find(([, x]) => x?.nom && nrm(x.nom) === nrm(o.nom)); if (ex) return ids.push('u' + ex[0]);
   const nid = Date.now().toString(36) + i; ops[`mxpl.${nid}`] = { ...o, src: de ? `Partagé par ${String(de).slice(0, 40)}` : 'Partagé' }; ids.push('u' + nid);
  });
- if (!ids.length) return MM()?.toast?.('Aucun plat à ajouter');
+ if (!ids.length) { if (!Object.keys(ops).length) return MM()?.toast?.('Aucun plat à ajouter'); MM()?.setMany?.(ops); MM()?.go?.('repas'); return MM()?.toast?.('Ajouté à ta semaine'); }
  const w = /^\d{4}-\d\d-\d\d$/.test(wk || '') ? wk : curWeek(), pl = plan(w);
  let d = [...pl.d, ...ids.filter(x => !pl.d.includes(x))];
  if (window.AB && !AB.can() && d.length > Math.max(pl.d.length, AB.LIMITS.plats)) { AB.gate('plats', d.length); d = d.slice(0, Math.max(pl.d.length, AB.LIMITS.plats)); ids.length = d.length; }

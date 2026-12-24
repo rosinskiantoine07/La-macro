@@ -668,9 +668,9 @@ const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[i
  const days = withWalks(P.days(e, mu, niv).map(clone), Math.max(0, total - mu), e, intense);
  return spreadDups({ name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
 /* Réponses du questionnaire → programme. Jamais plus de séances (marches comprises) que de jours choisis. */
-function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', split } = {}) {
+function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', split, zones } = {}) {
  n = Math.min(5, Math.max(2, +n || 3)); const deb = niv !== 'inter' && niv !== 'confirme';
- const c = (sid, m, extra) => ({ sid, eq: eqOf(SIMPLE[sid], eq), n, m, niv, ...extra });
+ const c = (sid, m, extra) => ({ sid, eq: eqOf(SIMPLE[sid], eq), n, m, niv, ...(zones?.length ? { zones } : {}), ...extra });
  if (pri === 'fessiers') return c('fess', obj === 'perdre' ? Math.min(n, 3) : n);
  if (obj === 'perdre') return c('gras', Math.min(n, 3));
  if (pri === 'force' && eq === 'salle' && n >= 3) { const key = deb ? 'depart' : n >= 4 ? 'ondule' : 'texas'; return { sid: 'force', key, eq, n, m: FORCE[key].per, niv }; }
@@ -678,7 +678,11 @@ function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', sp
  if (split === 'muscle' && n >= 3 && eq === 'salle') return c('muscle5', n);
  return n >= 5 ? c('masse', 5) : c('hautbas', n);
 }
-const composed = c => { if (c.sid !== 'force') return simpleProg(c.sid, c.eq, c);
+/* Zones choisies au démarrage : une série de plus sur deux exercices ciblés au maximum par séance (jamais plus de 5 séries) */
+const ZONEM = { pec: ['pec'], dos: ['dos'], epa: ['epa'], bras: ['bic', 'tri'], fes: ['fes'], jambes: ['qua', 'isc'] };
+const enZone = (ex, z) => z === 'abdos' ? /gainage|crunch|abdo|planche|releve de jambes/.test(norm(ex)) : (ZONEM[z] || []).some(k => volOf(ex)[k] === 1);
+const viserZones = (pr, zones) => { if (zones?.length) pr.days = pr.days.map(d => { let k = 0; return { ...d, ex: d.ex.map(x => k < 2 && x.s > 1 && x.s < 5 && zones.some(z => enZone(x.ex, z)) ? (k++, { ...x, s: x.s + 1 }) : x) }; }); return pr; };
+const composed = c => { if (c.sid !== 'force') return viserZones(simpleProg(c.sid, c.eq, c), c.zones);
  const pr = special('force', c.key); pr.days = withWalks(pr.days, Math.max(0, c.n - c.m), 'salle'); pr.n = c.n; pr.name = `${FORCE[c.key].n} · ${c.n} séances/sem.`; return pr; };
 const special = (goal, key) => { const L = goal === 'force' ? FORCE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
  return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: P.eq || 'salle', goal, pk: k, days: structuredClone(P.days) }; };
@@ -827,6 +831,7 @@ function qzDraw() {
  const deux = Object.keys(VOLM).filter(m => freqOf(jours, m) >= 2).length, bas = force ? [] : Object.keys(VOLM).filter(m => (v[m] || 0) < VMIN[SH.a.niv] * (pr.g === 'f' && HAUT.includes(m) ? 0.7 : 1)).map(m => VOLM[m].toLowerCase());
  el.innerHTML = `<div class="mx-mh"><button class="s" data-mu="qzback">Retour</button><button class="s" data-mu="close">Fermer</button></div>
  <h3 class="mu-qzt">${esc(pr.name)}</h3>
+ ${fiche(NIVQ[SH.a.niv] || 'Débutant', minutesDe(pr.days, dur), MATS[pr.eq || SH.a.eq], nbSeances(pr.days.length))}
  <div class="mu-pds">${jours.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}</div>
  <h4 class="mu-h4">Pourquoi ce programme</h4>
  <ul class="mu-why"><li>${muscu.length} séance${muscu.length > 1 ? 's' : ''} de musculation${pr.days.length > muscu.length ? ` et ${pr.days.length - muscu.length} de marche ou cardio` : ''}, ${deux} groupes de muscles sur ${Object.keys(VOLM).length} travaillés au moins 2 fois par semaine.</li>
@@ -900,6 +905,20 @@ function vMine() {
  <h4 class="mu-h4">Programmes prêts</h4>`;
 }
 
+/* Fiche claire d'un programme : niveau, durée, matériel, séances par semaine */
+const NIVS = { corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
+const NIVQ = { debutant: 'Débutant', inter: 'Intermédiaire', confirme: 'Confirmé' };
+const MATS = { salle: 'Salle de sport', H: 'Haltères, élastique', P: 'Aucun' };
+function minutesDe(days, dur) {
+ if (dur && dur !== 'full') return `${parseInt(dur, 10)} min`;
+ const muscu = days.filter(d => d.ex.some(x => Object.keys(volOf(x.ex)).length)), L = muscu.length ? muscu : days; if (!L.length) return '';
+ const t = L.reduce((a, d) => a + d.ex.reduce((s, x) => s + x.s * ((x.u === 's' ? x.hi : 40) + (x.s > 1 ? x.r || 60 : 30)), 300), 0) / L.length / 60;
+ return `≈ ${Math.max(10, Math.round(t / 5) * 5)} min`;
+}
+const FIC = { niv: '<path d="M5 20v-5M12 20v-10M19 20V5"/>', dur: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>', mat: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>', freq: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>' };
+const fiche = (niv, dur, mat, freq) => `<ul class="mu-fiche" aria-label="En bref">${[['niv', 'Niveau', niv], ['dur', 'Par séance', dur], ['mat', 'Matériel', mat], ['freq', 'Par semaine', freq]].map(([k, l, v]) => `<li>${ico(FIC[k], 20)}<small>${l}</small><b>${esc(v)}</b></li>`).join('')}</ul>`;
+const nbSeances = n => `${n} séance${n > 1 ? 's' : ''}`;
+
 /* Page Programmes : une liste courte de programmes simples ; les autres sont rangés dans « Plus de programmes » */
 const SEQ = { salle: 'Salle', H: 'Haltères', P: 'Sans matériel' };
 function vSimple(has) {
@@ -907,6 +926,7 @@ function vSimple(has) {
  if (PK.sid && SIMPLE[PK.sid]) {
   const P = SIMPLE[PK.sid], eqs = P.eqs || ['salle', 'H', 'P'], eq = eqs.includes(PK.eq) ? PK.eq : eqs[0], total = P.ns.includes(PK.sn) ? PK.sn : P.per, pr = simpleProg(PK.sid, eq, { n: total, intense: PK.intense });
   return back('sback', 'Programmes', P.n) + `<div class="card"><h4 class="mu-h4" style="margin-top:0">${esc(pr.name)}</h4><p class="mut" style="margin:4px 0 10px">${esc(P.txt)}</p>
+  ${fiche(NIVS[PK.sid] || 'Tous niveaux', minutesDe(pr.days, PK.dur), MATS[eq], nbSeances(total))}
   ${eqs.length > 1 ? `<p class="mu-lab">Où ?</p><div class="seg mu-eq">${eqs.map(k => `<button data-mu="pkeq" data-v="${k}" class="${eq === k ? 'on' : ''}">${SEQ[k]}</button>`).join('')}</div>` : ''}
   <p class="mu-lab">Séances par semaine</p><div class="seg mu-eq">${P.ns.map(k => `<button data-mu="sn" data-v="${k}" class="${total === k ? 'on' : ''}">${k}</button>`).join('')}</div>
   ${P.intense && total > 3 ? `<p class="mu-lab">Cardio</p><div class="seg mu-eq"><button data-mu="sint" data-v="0" class="${PK.intense ? '' : 'on'}">Facile</button><button data-mu="sint" data-v="1" class="${PK.intense ? 'on' : ''}">Plus intense</button></div>` : ''}
@@ -931,6 +951,7 @@ function vPicker(has) {
  <p class="mu-lab" ${spc ? 'style="display:none"' : ''}>4. Séances par semaine</p><div class="seg" ${spc ? 'style="display:none"' : ''}>${ns.map(k => `<button data-mu="pkn" data-v="${k}" class="${k === n ? 'on' : ''}">${k}</button>`).join('')}</div>
  <p class="mu-lab">5. Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
  <h4 class="mu-h4" style="margin-top:14px">${esc(pr.name)}</h4>
+ ${fiche(PK.goal === 'force' ? FORCE[pr.pk]?.lvl : spc ? (pr.pk === 'doux' ? 'Débutant' : 'Tous niveaux') : run ? 'Tous niveaux' : n <= 3 ? 'Débutant' : n === 4 ? 'Intermédiaire' : 'Confirmé', minutesDe(pr.days, PK.dur), MATS[pr.eq || PK.eq] || MATS.salle, nbSeances(pr.n || n))}
  <div class="mu-pds">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(dd.n)}</b><small>${dd.ex.length} exercices</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
  <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">${spc ? (PK.goal === 'force' ? 'Pour un cycle sur un seul mouvement (vagues, blocs vers un record, spécial squat ou couché), regarde « Cycles de force » plus bas.' : 'Les séances en secondes se font au chrono : l’appli lance le temps de repos entre chaque.') : run ? 'À faire en plus de tes sorties, les jours sans course difficile. Tes courses arrivent d’Apple Santé ou de Strava : les jours de sortie, ton objectif de calories monte.' : g === 'f' ? `${n >= 4 ? `${n - 2} séances fessiers et jambes, 2 pour le haut du corps (dos, épaules, bras).` : `${n - 1} séance${n > 2 ? 's' : ''} fessiers et jambes, 1 pour le haut du corps.`}` : n === 3 ? 'Poussée, tirage, jambes : chaque muscle une fois par semaine.' : 'Chaque muscle deux fois par semaine.'} ${PK.eq === 'P' ? 'Sans matériel, on progresse en ajoutant des reps, des secondes ou en ralentissant le mouvement.' : PK.eq === 'H' ? 'Une paire d’haltères réglables et un élastique suffisent.' : ''} Espace les séances d’au moins un jour quand c’est possible.</p>
  <div class="bar"><button data-mu="pkshare">${ico(I.share, 15)} Partager</button><button class="p" data-mu="pkstart">Commencer la séance 1</button></div></div>`;
@@ -1362,6 +1383,7 @@ const vStart = () => {
  <p class="mu-lab">2. Choisis le mouvement</p>
  <div class="seg mu-eq mu-cyx">${L.map(([k, x]) => `<button data-mu="cyex" data-v="${esc(x.ex)}" class="${k === key ? 'on' : ''}" aria-pressed="${k === key}">${esc(nm(x.ex))}</button>`).join('')}</div>
  <div class="mu-cysum"><b>${esc(t.name)}</b><span>${esc(t.info)}</span></div>
+ ${(() => { const g = TPLG.find(x => x[0] === CY.g); return g ? fiche(g[2][1], CY.g === 'na' ? '≈ 60 min' : '≈ 45 min', 'Barre, salle', g[2][2].replace('séances/sem.', 'séances').replace('séance/sem.', 'séance')) : ''; })()}
  <button class="p big" data-mu="new" data-t="${key}">Commencer ce cycle</button></details>`;
 };
 
