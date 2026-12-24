@@ -2559,3 +2559,31 @@ html.no-motion #qz *{animation:none!important}
 html body,html body #qz{background:var(--bg)!important}
 html body header{background:var(--bg)!important}
 html body .mu-top,html body .card.tf-today,html body .card.co-livec,html body .qz-card.hero{background:var(--hero)!important;color:#fff;box-shadow:0 4px 0 #0B5C33!important;border:0}
+
+/* Toqui vivant sur Aujourd'hui : il cligne des yeux, bouge les bras selon l'humeur et fait un petit saut de temps en temps */
+@media (prefers-reduced-motion:no-preference){
+.tf-toq .tf-toqm{animation:tqvie 6.8s ease-in-out infinite}
+.tf-in .tf-toq .tf-toqm{animation:tqhop .7s var(--spring,ease) both,tqvie 6.8s ease-in-out .7s infinite}
+.tf-toq.hop .tf-toqm{animation:tqhop .7s var(--spring,ease),tqvie 6.8s ease-in-out .7s infinite}
+.tf-toq.p-dodo .tf-toqm{animation:tqsouffle 5s ease-in-out infinite}
+.tf-toq .tq-yeux{transform-box:fill-box;transform-origin:center;animation:tqclin 4.3s infinite}
+.tf-toq.p-dodo .tq-yeux{animation:none}
+.tf-toq.p-salut .tq-bd{animation:tqsalut 3.2s ease-in-out infinite}
+.tf-toq.p-muscu .tq-bd{animation:tqcurl 1.7s ease-in-out infinite}
+.tf-toq.p-cuisine .tq-bd{animation:tqpoele 2.4s ease-in-out infinite}
+.tf-toq.p-repas .tq-bd{animation:tqmiam 2.8s ease-in-out infinite}
+.tf-toq.p-victoire .tq-bd{animation:tqbravo .5s ease-in-out infinite alternate}
+.tf-toq.p-victoire .tq-bg{animation:tqbravog .5s ease-in-out infinite alternate}
+.tf-toq .tq-cf{animation:tqconf 1.8s linear infinite}
+.tf-toq .tq-z{animation:tqzz 3s ease-in-out infinite}
+}
+@keyframes tqvie{0%,36%,74%,100%{transform:none}18%,55%{transform:scale(1.025,.975)}79%{transform:scale(1.07,.92)}85%{transform:translateY(-10px) scale(.97,1.04) rotate(3deg)}91%{transform:scale(1.04,.96)}}
+@keyframes tqclin{0%,91%,97%,100%{transform:scaleY(1)}94%{transform:scaleY(.08)}}
+@keyframes tqsalut{0%,45%,100%{transform:rotate(0)}55%,75%{transform:rotate(-20deg)}65%,85%{transform:rotate(14deg)}}
+@keyframes tqcurl{50%{transform:translateY(-7px) rotate(-18deg)}}
+@keyframes tqpoele{0%,45%,100%{transform:rotate(0)}65%{transform:rotate(-22deg)}80%{transform:rotate(8deg)}}
+@keyframes tqmiam{0%,35%,100%{transform:rotate(0)}55%,75%{transform:rotate(-30deg)}}
+@keyframes tqbravo{from{transform:rotate(-12deg)}to{transform:rotate(12deg)}}
+@keyframes tqbravog{from{transform:rotate(12deg)}to{transform:rotate(-12deg)}}
+@keyframes tqconf{0%{transform:translateY(-16px);opacity:0}20%,70%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+@keyframes tqzz{0%{transform:translate(-4px,10px);opacity:0}30%,65%{opacity:1}100%{transform:translate(6px,-12px);opacity:0}}

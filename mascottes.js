@@ -54,7 +54,7 @@ function visage(m, expr = 'sourire') {
     triste: `<path ${st(5)} d="M-10 24Q0 15 10 24"/>`,
   }[expr] || '';
   const cheeks = `<ellipse cx="-33" cy="14" rx="9" ry="5.5" fill="#FF7B84" opacity=".55"/><ellipse cx="33" cy="14" rx="9" ry="5.5" fill="#FF7B84" opacity=".55"/>`;
-  return `<g transform="translate(${fx} ${fy}) scale(${s})">${cheeks}${eyes}${brow}${mouth}</g>`;
+  return `<g transform="translate(${fx} ${fy}) scale(${s})">${cheeks}<g class="tq-yeux">${eyes}</g>${brow}${mouth}</g>`;
 }
 
 /* Contour façon autocollant : silhouette encre épaisse (et blanche autour pour les réels) */
@@ -86,14 +86,17 @@ function pose(id, p = 'salut', o = {}, w = 240) {
     salut: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 22, Y - 10, R + 26, Y - 40]], x: `<path stroke="${INK}" stroke-width="3.5" stroke-linecap="round" fill="none" d="M${R + 38} ${Y - 56}Q${R + 46} ${Y - 46} ${R + 42} ${Y - 36}"/>` },
     muscu: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 28, Y + 4, R + 26, Y - 30]], x: `<g fill="#2A2D2B"><rect x="${R + 22}" y="${Y - 54}" width="8" height="44" rx="3"/><rect x="${R + 12}" y="${Y - 60}" width="28" height="11" rx="4"/><rect x="${R + 12}" y="${Y - 16}" width="28" height="11" rx="4"/></g>`, acc: 'bandeau', expr: 'motive' },
     cuisine: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 20, Y + 16, R + 22, Y + 30]], x: `<path stroke="#6B4A2E" stroke-width="6" stroke-linecap="round" d="M${R + 22} ${Y + 30}L${R + 34} ${Y - 24}"/><rect x="${R + 22}" y="${Y - 54}" width="24" height="30" rx="6" fill="#3A3F3C" transform="rotate(12 ${R + 34} ${Y - 39})"/>`, acc: 'toque' },
-    victoire: { a: [[L, Y, L - 22, Y - 14, L - 26, Y - 46], [R, Y, R + 22, Y - 14, R + 26, Y - 46]], x: ['#E0674E', '#D9A23A', '#2D5DA8', '#2F8A68', '#E58BB0', '#6B4FA0'].map((c, i) => `<rect x="${[18, 46, 150, 178, 30, 168][i]}" y="${[30, 12, 16, 40, 58, 66][i]}" width="9" height="5" rx="2" fill="${c}" transform="rotate(${i * 37} ${[18, 46, 150, 178, 30, 168][i]} ${[30, 12, 16, 40, 58, 66][i]})"/>`).join(''), expr: 'rire' },
+    victoire: { a: [[L, Y, L - 22, Y - 14, L - 26, Y - 46], [R, Y, R + 22, Y - 14, R + 26, Y - 46]], x: ['#E0674E', '#D9A23A', '#2D5DA8', '#2F8A68', '#E58BB0', '#6B4FA0'].map((c, i) => `<g class="tq-cf" style="animation-delay:-${i * 3 / 10}s"><rect x="${[18, 46, 150, 178, 30, 168][i]}" y="${[30, 12, 16, 40, 58, 66][i]}" width="9" height="5" rx="2" fill="${c}" transform="rotate(${i * 37} ${[18, 46, 150, 178, 30, 168][i]} ${[30, 12, 16, 40, 58, 66][i]})"/></g>`).join(''), expr: 'rire' },
     repas: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 20, Y + 10, R + 22, Y + 24]], x: `<path stroke="#9AA19D" stroke-width="5" stroke-linecap="round" d="M${R + 22} ${Y + 24}L${R + 24} ${Y - 26}M${R + 16} ${Y - 26}V${Y - 10}M${R + 24} ${Y - 26}V${Y - 10}M${R + 32} ${Y - 26}V${Y - 10}"/>`, expr: 'miam' },
-    dodo: { a: [[L, Y, L - 12, Y + 22, L - 4, Y + 38], [R, Y, R + 12, Y + 22, R + 4, Y + 38]], x: `<text x="150" y="40" font-family="system-ui,sans-serif" font-weight="800" font-size="24" fill="${INK}">z</text><text x="168" y="22" font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="${INK}">z</text>`, expr: 'dodo' },
+    dodo: { a: [[L, Y, L - 12, Y + 22, L - 4, Y + 38], [R, Y, R + 12, Y + 22, R + 4, Y + 38]], x: `<g class="tq-z"><text x="150" y="40" font-family="system-ui,sans-serif" font-weight="800" font-size="24" fill="${INK}">z</text></g><g class="tq-z" style="animation-delay:-1.5s"><text x="168" y="22" font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="${INK}">z</text></g>`, expr: 'dodo' },
   }[p];
-  const arms = P.a.map(([x1, y1, x2, y2, x3, y3]) => `<path ${st} d="M${x1} ${y1}Q${x2} ${y2} ${x3} ${y3}"/>${hand(x3, y3)}`).join('');
+  /* Bras et objet tenu : groupés autour de l'épaule pour pouvoir bouger (style.css, .tq-bg / .tq-bd) */
+  const bouge = (droit, html) => `<g class="tq-b${droit ? 'd' : 'g'}" style="transform-origin:${droit ? R : L}px ${Y}px">${html}</g>`;
+  const arms = P.a.map(([x1, y1, x2, y2, x3, y3], i) => bouge(i, `<path ${st} d="M${x1} ${y1}Q${x2} ${y2} ${x3} ${y3}"/>${hand(x3, y3)}`)).join('');
+  const objet = p === 'victoire' || p === 'dodo' ? P.x : bouge(1, P.x);
   const legs = `<path ${st} d="M${100 - 18} ${B - 4}V${B + 26}M${100 + 18} ${B - 4}V${B + 26}"/><ellipse cx="${100 - 22}" cy="${B + 30}" rx="13" ry="7" fill="${INK}"/><ellipse cx="${100 + 22}" cy="${B + 30}" rx="13" ry="7" fill="${INK}"/>`;
   const acc = o.acc || P.acc || m.acc || 'non', expr = o.expr || P.expr;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 0 228 220" width="${w}" height="${Math.round(w * 220 / 228)}"><ellipse cx="100" cy="${B + 34}" rx="54" ry="6" fill="#000" opacity=".08"/>${contour(legs + P.x + m.corps(g) + accessoire(m, acc) + arms, 22, '#FFFFFF')}${legs}${P.x}${contour(m.corps(g), 10, INK)}${m.corps(g)}${visage(m, expr)}${accessoire(m, acc)}${arms}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 0 228 220" width="${w}" height="${Math.round(w * 220 / 228)}"><ellipse cx="100" cy="${B + 34}" rx="54" ry="6" fill="#000" opacity=".08"/>${contour(legs + objet + m.corps(g) + accessoire(m, acc) + arms, 22, '#FFFFFF')}${legs}${objet}${contour(m.corps(g), 10, INK)}${m.corps(g)}${visage(m, expr)}${accessoire(m, acc)}${arms}</svg>`;
 }
 
 /* ---------- Dans l'app : la mascotte de chaque profil (mxp.<id>.masc = { m, fond, acc }) ---------- */
