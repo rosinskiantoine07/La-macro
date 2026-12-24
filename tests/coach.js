@@ -280,7 +280,8 @@ async function fakeSupa(route) {
 
  console.log('Fiches clients et choix d’un plat');
  DB.fiches = []; await J.evaluate(() => CO.open()); await J.waitForTimeout(500);
- await click(J, '[data-co=addeleve]'); await click(J, '[data-co=client]');
+ await click(J, '[data-co=addeleve]');
+ check('« Ajouter un élève » ouvre directement sa fiche', !!await J.$('[data-cf=fc-nom]'));
  await J.fill('[data-cf=fc-nom]', 'Marie Dupont'); await J.fill('[data-cf=fc-email]', 'marie@exemple.fr'); await J.fill('[data-cf=fc-objectif]', 'Perdre 5 kg'); await click(J, '[data-co=fcsave]'); await J.waitForTimeout(400);
  check('fiche créée sans programme', DB.fiches.length === 1 && DB.fiches[0].nom === 'Marie Dupont' && !DB.fiches[0].lien);
  await click(J, '[data-co=fcinvite]'); await J.waitForTimeout(400);

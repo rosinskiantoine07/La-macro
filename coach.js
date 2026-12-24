@@ -144,15 +144,15 @@ SCR.home = async () => {
  ${todo.length ? `<div class="card co-prio"><b>À faire en priorité</b>${todo.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow">${esc(b.todo)}</span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
  ${agendaBloc()}
  <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>${ajout}`
-   : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">Donne-lui le code d’un programme : il apparaît ici avec ses séances.</p>${ajout}</div>`}
+   : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">${ST.fiches ? 'Ajoute-le avec son nom. Tu pourras l’inviter et lui donner un programme ensuite.' : 'Donne-lui le code d’un programme : il apparaît ici avec ses séances.'}</p>${ajout}</div>`}
   ${F.length ? `<div class="card co-bil">${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="mut">${f.code ? 'Invité, pas encore dans l’app' : 'Pas encore dans l’app'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
  ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
  <div class="co-sec"><div class="row co-sh"><h3 class="grow">Mes programmes</h3><button class="co-new" data-co="newprog" aria-label="Nouveau programme">${svg(IC.plus, 18)}<span>Nouveau</span></button></div>${t.progs.length ? `<div class="card co-bil">${t.progs.map(p => `<button class="co-li" data-co="prog" data-id="${p.id}"><span class="grow"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${pls(nbp(p), 'séance')} · ${pls(nbe(p), 'élève')}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">Aucun programme pour l’instant.</p>'}</div>
  <details class="co-det co-regl"><summary>Réglages coach</summary><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les notifications sur l’écran verrouillé viendront avec la version App Store.</p><button class="co-link" data-co="turevoir">Revoir le guide</button></details>`);
 };
-/* Ajouter un élève : il faut un programme, dont on lui donne le code */
-SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${ST.fiches ? '<button class="p big" data-co="client">Créer sa fiche, sans programme pour l’instant</button>' : ''}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
+/* Envoyer un programme à un nouvel élève : on choisit lequel, puis on lui donne son code */
+SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
 
 /* ---------- Agenda : les rendez-vous du coach, chacun rattaché à une personne (visible par lui seul) ---------- */
 async function loadRdv() { ST.rdv = await api('rdv_liste').catch(() => null); if (!Array.isArray(ST.rdv)) ST.rdv = null; else { LS.set('tf_coach_ag', ST.rdv); planifier(); } return ST.rdv; }
@@ -386,12 +386,13 @@ SCR.client = async o => {
  const f = ST.fiches.find(x => o.id ? x.id === o.id : o.lien && x.lien === o.lien);
  if (!ST.fc || ST.fc.o !== o) ST.fc = { o, nom: f?.nom || lienOf(o.lien)?.nom || '', email: f?.email || '', tel: f?.tel || '', objectif: f?.objectif || '', notes: f?.notes || '' };
  const d = ST.fc, champ = (k, lab, max, attr) => `<label class="co-f">${lab}<input data-cf="fc-${k}" value="${esc(d[k])}" maxlength="${max}" ${attr || ''}></label>`;
- shell(`${head(f ? f.nom : 'Nouveau client', 'Visible par toi seulement')}
+ shell(`${head(f ? f.nom : 'Ajouter un élève', f ? 'Visible par toi seulement' : 'Son nom suffit pour commencer')}
  ${f?.code ? `<div class="card co-dos"><b>Son code : ${fmtCode(f.code)}</b><p class="mut">À entrer dans l’app : Muscu, puis « J’ai un code coach ».</p><button class="big" data-co="fcsend" data-v="${esc(f.code)}">Lui envoyer le code</button></div>` : ''}
  ${champ('nom', 'Nom', 60, 'autocomplete="off"')}${champ('objectif', 'Objectif', 200, 'placeholder="Perdre 5 kg avant l’été"')}${champ('email', 'E-mail', 120, 'type="email" autocomplete="off"')}${champ('tel', 'Téléphone', 30, 'type="tel" autocomplete="off"')}
  <label class="co-f">Notes<textarea data-cf="fc-notes" rows="3" maxlength="2000">${esc(d.notes)}</textarea></label>
  <p class="mut pt-fine">Ne note que ce que la personne t’a autorisé à garder.</p>
- <button class="p big" data-co="fcsave">Enregistrer</button>
+ <button class="p big" data-co="fcsave">${f ? 'Enregistrer' : 'Ajouter'}</button>
+ ${!f && !o.lien && T?.progs?.length ? '<button class="co-link" data-co="choisir">Envoyer plutôt un programme avec un code</button>' : ''}
  ${f && !f.rejoint && !f.code ? '<button class="big" data-co="fcinvite">L’inviter dans l’app</button><p class="mut pt-fine">Les messages, les photos et son programme s’ouvrent quand la personne a entré son code.</p>' : ''}
  ${f?.rejoint ? `<button class="big" data-co="eleve" data-id="${f.lien}">Ouvrir son suivi</button>` : ''}
  ${f ? '<button class="co-link co-red" data-co="fcsuppr">Supprimer la fiche</button>' : ''}`);
@@ -652,7 +653,9 @@ document.addEventListener('click', async ev => {
  if (a === 'msgsend') { const t = (ST.msg || '').trim(); if (!t) return toast('Écris ton message'); b.disabled = true; try { await api('msg_envoyer', { p_lien: b.dataset.id, p_texte: t }); ST.msg = ''; } finally { b.disabled = false; } return draw(); }
  if (a === 'msgsup') { if (!confirm('Supprimer ?')) return; await api('msg_suppr', { p_id: +b.dataset.v }); delete PH[b.dataset.v]; return draw(); }
  if (a === 'turevoir') { try { localStorage.removeItem('tf_coach_tuto'); } catch { } return draw(); }
- if (a === 'addeleve') { const P = T?.progs || []; if (!P.length && !ST.fiches) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 && !ST.fiches ? go('share', { id: P[0].id }) : go('choisir'); }
+ if (a === 'addeleve') { if (ST.fiches) { ST.fc = null; return go('client', { id: '', lien: '' }); }   // sa fiche d'abord : pas besoin de programme
+  const P = T?.progs || []; if (!P.length) { ST.p = null; toast('Crée d’abord son programme, puis envoie-lui le code'); return go('prog', {}); } return P.length === 1 ? go('share', { id: P[0].id }) : go('choisir'); }
+ if (a === 'choisir') return go('choisir');
  if (a === 'newprog') { ST.p = null; return go('prog', {}); }
  if (a === 'prog') { ST.p = null; return go('prog', { id: b.dataset.id }); }
  if (a === 'jour') { ST.j = +b.dataset.k; return draw(); }
@@ -701,7 +704,7 @@ document.addEventListener('click', async ev => {
  if (a === 'client') { ST.fc = null; return go('client', { id: b.dataset.id || '', lien: b.dataset.lien || '' }); }
  if (a === 'fcsave') { const d = ST.fc, o = cur.o; if (!d.nom.trim()) return toast('Indique son nom'); b.disabled = true;
   const id = await api('fiche_save', { p_id: o.id || ST.fiches.find(x => o.lien && x.lien === o.lien)?.id || null, p_data: { nom: d.nom, email: d.email, tel: d.tel, objectif: d.objectif, notes: d.notes, ...(o.lien ? { lien: o.lien } : {}) } });
-  await loadFiches(); o.id = id; toast('Fiche enregistrée'); return draw(); }
+  const neuf = !ST.fiches.some(x => x.id === id); await loadFiches(); o.id = id; toast(neuf ? 'Élève ajouté' : 'Fiche enregistrée'); return draw(); }
  if (a === 'fcinvite') { b.disabled = true; await api('fiche_inviter', { p_id: cur.o.id, p_coach_nom: coachNom() }); await loadFiches(); TT = 0; return draw(); }
  if (a === 'fcsend') { const code = b.dataset.v, t = `${coachNom()} t’invite à le suivre sur Toque & Forme. Dans l’app : Muscu › « J’ai un code coach », puis entre le code ${fmtCode(code)}.`, url = `${window.APP_URL || location.origin + location.pathname}#coach=${code}`;
   if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
