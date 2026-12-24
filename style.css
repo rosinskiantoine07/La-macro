@@ -1258,6 +1258,7 @@ html.bl-open{overflow:hidden}
 .co-det{margin:6px 0 10px}.co-det summary{cursor:pointer;padding:10px 0;color:var(--mut)}
 .co-pk{background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;width:100%;text-align:left;color:var(--txt);font:inherit;min-height:48px}
 .co-tabs{margin:0 0 12px}
+.co-notif{margin-top:10px}.co-notif .co-link{display:inline;margin:0;padding:6px 4px;min-height:0}
 .co-rv{display:flex;flex-direction:column;gap:2px;padding:8px 0 0}.co-rv .co-link{margin:0;align-self:flex-start;padding:8px 0}
 .co-h{font-weight:700;min-width:46px;font-variant-numeric:tabular-nums}
 .co-cal .row{align-items:center;text-align:center;margin-bottom:8px}
