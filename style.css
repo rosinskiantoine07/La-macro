@@ -2643,3 +2643,8 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 .mug-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.mug-l h2,.mug-l .mug-s{margin:0}.mug-l .mug-mus{margin:0}
 .mug-l .mug-dots{margin:0;gap:6px;flex-wrap:wrap}.mug-l .mug-dots i{width:28px;height:28px;font-size:var(--t-s)}
 @media (max-height:780px){#mug .mug-in>.mug-fig .fig3{width:min(72vw,25vh,300px)}#mug .mug-st button{width:54px;height:54px}#mug .mug-f{padding:7px 0}#mug .mug-b .p{padding:14px}}
+
+/* v336 : en changeant de filtre dans Repas, la page ne bouge plus, quel que soit le nombre de plats.
+   La fiche de choix garde la même hauteur, et l'onglet Recettes garde assez de place sous les filtres. */
+#rpm:not(.tf-pg)>.sheet:has(>.tf-gres),#rpm:not(.tf-pg)>.sheet:has(>.tf-vch){height:min(86vh,calc(var(--vvh,100vh) - 24px))}
+#rtres{min-height:calc(100vh - 160px)}
