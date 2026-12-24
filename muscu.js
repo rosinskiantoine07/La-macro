@@ -553,16 +553,69 @@ const OUT = min => CF('Marche rapide ou course', 1, min * 60, 60, `${min} min, t
 const INTV = fm => ({ ...fm[0], fm });
 const MX_INT = INTV([CF('Elliptique', 10, 30, 30, '30 s vite · 30 s lent'), CF('Escalier (stairmaster)', 8, 45, 45, '45 s vite · 45 s lent'), CF('Vélo', 8, 60, 60, '1 min vite · 1 min lent'), CF('Tapis en marche inclinée', 6, 90, 60, '90 s pente forte · 1 min lent')]);
 const MX_WARM = CF('Vélo', 1, 300, 60, '5 min facile');
-const CORPS_HOME = {
- H: [dy('Corps entier A', Y('Squat gobelet', 3, 8, 12, 2, 90), Y('Pompes', 3, 8, 15, 0, 90), Y('Rowing haltère', 3, 8, 12, 2, 90), Y('Fentes arrière haltères', 3, 10, 12, 1), Y('Gainage', 3, 30, 60, 0, 45, 's')),
-  dy('Corps entier B', Y('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), Y('Développé militaire haltères', 3, 8, 12, 2, 90), Y('Tirage élastique', 3, 12, 15), Y('Hip thrust haltère', 3, 10, 15, 2), Y('Curl biceps haltères', 2, 10, 12, 1))],
- P: [dy('Corps entier A', Y('Squat', 3, 15, 25, 0, 60), Y('Pompes', 3, 8, 20, 0, 90), Y('Rowing inversé sous une table', 3, 6, 15, 0, 90), Y('Fentes arrière', 3, 10, 15), Y('Gainage', 3, 30, 60, 0, 45, 's')),
-  dy('Corps entier B', Y('Pont fessier une jambe', 3, 10, 15), Y('Pompes piquées (pike)', 3, 6, 12), Y('Superman', 3, 12, 20, 0, 45), Y('Fentes latérales', 3, 10, 15), Y('Gainage latéral', 3, 20, 45, 0, 45, 's'))]
-};
 const clone = d => structuredClone(d);
-const corpsDays = (eq, n = 3) => { const [A, B] = eq === 'salle' ? [DAYS.fullA, DAYS.fullB] : CORPS_HOME[eq], a = { ...A, n: 'Complet · squat et développé' }, b = { ...B, n: 'Complet · dos, épaules, jambes' }; return [a, b, a].slice(0, n); };
-const HB = (eq, n = 4) => { const src = eq === 'salle' ? DAYS : HOME[eq], [u, l] = eq === 'salle' ? [src.upA, src.lowA] : [src.up, src.low];
- return n >= 4 ? build('h', 4, eq).days : n === 3 ? [u, l, corpsDays(eq)[1]] : [u, l]; };
+/* ---------- Séances écrites une par une. Règles : un jour a un seul rôle (haut, bas, corps entier…), les gros mouvements d'abord,
+   et deux jours qui se suivent ne retravaillent pas le même muscle. « Nom:séries:min-max », séries = niveau intermédiaire. ---------- */
+const BIB = () => { const m = {}; [...Object.values(EXL), ...['H', 'P'].flatMap(e => Object.values(HOME[e]).flatMap(d => d.ex))].forEach(x => { m[x.ex] = m[x.ex] || x; }); return m; };
+const T = (n, l) => ({ n, l: l.split('|') });
+const SEA = {
+ salle: {
+  fa: T('Corps entier A', 'Squat:3:6-10|Développé couché:3:6-10|Tirage vertical:3:8-12|Leg curl:3:10-15|Élévations latérales:3:12-15|Curl biceps haltères:2:10-12|Extension triceps corde:2:10-15'),
+  fb: T('Corps entier B', 'Soulevé de terre roumain:3:8-10|Développé militaire haltères:3:8-12|Rowing assis poulie:3:8-12|Presse à cuisses:3:10-12|Développé incliné haltères:3:8-12|Gainage:3:30-60'),
+  fc: T('Corps entier C', 'Fentes haltères:3:10-12|Développé couché haltères:3:8-12|Rowing haltère:3:8-12|Leg curl:3:10-15|Hip thrust:3:8-12|Élévations latérales:2:12-15|Curl marteau:2:10-12|Extension triceps corde:2:10-15'),
+  ua: T('Haut du corps A', 'Développé couché:4:6-10|Rowing barre:4:6-10|Développé militaire haltères:3:8-12|Tirage vertical:3:8-12|Élévations latérales:3:12-15|Curl biceps haltères:2:10-12|Extension triceps corde:2:10-15'),
+  la: T('Bas du corps A', 'Squat:4:6-10|Soulevé de terre roumain:3:8-10|Fentes haltères:3:10-12|Leg curl:3:10-15|Mollets debout:3:12-15|Gainage:3:30-60'),
+  ub: T('Haut du corps B', 'Développé incliné haltères:4:8-12|Tirage vertical prise serrée:3:10-12|Rowing assis poulie:3:8-12|Développé couché haltères:3:8-12|Élévations latérales:3:12-15|Curl marteau:3:10-12|Extension triceps corde:3:10-15'),
+  lb: T('Bas du corps B', 'Presse à cuisses:4:8-12|Hip thrust:3:8-12|Leg curl:3:10-15|Leg extension:3:12-15|Fentes bulgares:3:8-12|Mollets debout:3:12-15|Crunch:3:12-20'),
+  push: T('Poussée · pecs, épaules, triceps', 'Développé militaire barre:4:6-10|Développé incliné haltères:3:8-12|Écarté poulie:3:12-15|Élévations latérales:3:12-15|Extension triceps corde:3:10-15'),
+  pull: T('Tirage · dos, biceps', 'Tirage vertical:4:8-12|Rowing assis poulie:3:8-12|Rowing haltère:3:8-12|Curl biceps haltères:3:10-12|Curl marteau:2:10-12'),
+  legs: T('Jambes · cuisses, fessiers', 'Presse à cuisses:4:8-12|Hip thrust:3:8-12|Fentes bulgares:3:8-12|Leg curl:3:10-15|Leg extension:3:12-15|Mollets debout:3:12-15'),
+  g1: T('Bas du corps · fessiers, ischios', 'Hip thrust:4:8-12|Soulevé de terre roumain haltères:3:8-12|Fentes bulgares:3:8-12|Leg curl:3:10-15|Abduction machine:3:12-20'),
+  g2: T('Bas du corps · cuisses, fessiers', 'Squat:4:6-10|Presse à cuisses:3:10-15|Fentes marchées haltères:3:10-12|Leg extension:3:12-15|Mollets debout:3:12-15'),
+  g3: T('Fessiers + abdos', 'Pont fessier:3:12-15|Kickback fessier poulie:3:12-15|Step-up haltères:3:10-12|Abduction machine:3:15-20|Gainage:3:30-45'),
+  h1: T('Haut du corps A · dos, épaules', 'Tirage vertical:3:10-12|Développé couché haltères:3:8-12|Rowing assis poulie:3:10-12|Élévations latérales:3:12-15|Extension triceps corde:2:12-15|Crunch:3:12-20'),
+  h2: T('Haut du corps B · pecs, dos, bras', 'Développé incliné haltères:3:8-12|Rowing haltère:3:10-12|Développé militaire haltères:3:10-12|Tirage vertical prise serrée:3:10-12|Curl biceps haltères:2:10-12|Gainage:3:30-45'),
+  d1: T('Corps entier · fessiers d’abord', 'Hip thrust:4:8-12|Squat:3:8-10|Leg curl:3:10-15|Tirage vertical:3:8-12|Développé couché haltères:3:8-12|Élévations latérales:3:12-15'),
+  d2: T('Corps entier · fessiers, unilatéral', 'Soulevé de terre roumain haltères:3:8-12|Fentes bulgares:3:8-12|Abduction machine:3:12-20|Rowing assis poulie:3:8-12|Développé militaire haltères:3:8-12|Développé incliné haltères:3:8-12')
+ },
+ H: {
+  fa: T('Corps entier A', 'Squat gobelet:4:8-12|Développé couché haltères au sol:3:8-12|Rowing haltère:3:8-12|Soulevé de terre roumain haltères:3:8-12|Élévations latérales:3:12-15|Curl biceps haltères:2:10-12|Extension triceps haltère:2:10-15'),
+  fb: T('Corps entier B', 'Fentes bulgares:3:8-12|Développé militaire haltères:3:8-12|Rowing deux haltères buste penché:3:8-12|Hip thrust haltère:3:10-15|Pompes:3:8-15|Gainage:3:30-60'),
+  fc: T('Corps entier C', 'Fentes arrière haltères:3:10-12|Développé couché haltères au sol:3:8-12|Tirage élastique:3:12-15|Soulevé de terre roumain haltères:3:10-12|Élévations latérales:2:12-15|Curl marteau:2:10-12|Extension triceps haltère:2:10-15|Crunch:3:12-20'),
+  ua: T('Haut du corps A', 'Développé couché haltères au sol:4:8-12|Rowing haltère:4:8-12|Développé militaire haltères:3:8-12|Tirage élastique:3:12-15|Curl biceps haltères:2:10-12|Extension triceps haltère:2:10-15'),
+  la: T('Bas du corps A', 'Squat gobelet:4:8-12|Soulevé de terre roumain haltères:3:8-12|Fentes arrière haltères:3:10-12|Mollets une jambe:3:12-20|Gainage:3:30-60'),
+  ub: T('Haut du corps B', 'Pompes:4:8-15|Rowing deux haltères buste penché:4:8-12|Développé Arnold:3:8-12|Élévations latérales:3:12-15|Curl marteau:3:10-12|Extension triceps haltère:3:10-15'),
+  lb: T('Bas du corps B', 'Fentes bulgares:4:8-12|Hip thrust haltère:3:10-15|Soulevé de terre roumain une jambe:3:8-12|Squat sumo haltère:3:12-15|Crunch:3:12-20'),
+  d1: T('Corps entier · fessiers d’abord', 'Hip thrust haltère:4:10-15|Squat gobelet:3:8-12|Soulevé de terre roumain haltères:3:8-12|Rowing haltère:3:8-12|Développé couché haltères au sol:3:8-12'),
+  d2: T('Corps entier · fessiers, unilatéral', 'Fentes bulgares:3:8-12|Abduction élastique:3:15-25|Soulevé de terre roumain une jambe:3:8-12|Tirage élastique:3:12-15|Développé militaire haltères:3:8-12')
+ },
+ P: {
+  fa: T('Corps entier A', 'Squat:4:15-25|Pompes:4:8-20|Rowing inversé sous une table:4:6-15|Soulevé de terre roumain une jambe:3:8-12|Pompes piquées (pike):2:6-12|Gainage:3:30-60'),
+  fb: T('Corps entier B', 'Fentes bulgares (chaise):3:10-15|Pompes pieds surélevés:3:6-15|Rowing inversé sous une table:3:6-15|Pont fessier une jambe:3:10-15|Dips sur chaise:3:8-15|Gainage latéral:3:20-45'),
+  fc: T('Corps entier C', 'Fentes arrière:3:10-15|Pompes:3:8-20|Rowing inversé sous une table:3:6-15|Soulevé de terre roumain une jambe:3:8-12|Pompes piquées (pike):3:6-12|Superman:3:12-20|Mountain climbers:3:20-40'),
+  ua: T('Haut du corps A', 'Pompes:4:8-20|Rowing inversé sous une table:4:6-15|Pompes piquées (pike):3:6-12|Dips sur chaise:3:8-15|Superman:3:12-20'),
+  la: T('Bas du corps A', 'Squat:4:15-25|Soulevé de terre roumain une jambe:3:8-12|Fentes arrière:3:10-15|Mollets une jambe:3:15-25|Gainage:3:30-60'),
+  ub: T('Haut du corps B', 'Pompes pieds surélevés:4:6-15|Rowing inversé sous une table:4:6-15|Pompes diamant:3:6-15|Y-T-W au sol:3:8-12|Curl serviette (isométrique):3:20-40'),
+  lb: T('Bas du corps B', 'Fentes bulgares (chaise):4:10-15|Soulevé de terre roumain une jambe:3:8-12|Pont fessier une jambe:3:10-15|Chaise contre le mur:3:30-60|Crunch:3:15-20'),
+  d1: T('Corps entier · fessiers d’abord', 'Pont fessier une jambe:4:10-15|Squat:3:15-25|Donkey kick:3:15-20|Pompes:3:8-20|Rowing inversé sous une table:3:6-15'),
+  d2: T('Corps entier · fessiers, unilatéral', 'Fentes bulgares (chaise):3:10-15|Soulevé de terre roumain une jambe:3:8-12|Fire hydrant:3:15-20|Pompes piquées (pike):3:6-12|Rowing inversé sous une table:3:6-15')
+ }
+};
+/* Débutant : mouvements plus simples à apprendre et une série de moins sur les petits exercices. Confirmé : une série de plus sur les deux premiers. */
+const SIMPLIFIE = { 'Rowing barre': 'Rowing assis poulie', 'Développé militaire barre': 'Développé militaire haltères', 'Soulevé de terre roumain': 'Soulevé de terre roumain haltères' };
+function seance(eq, k, niv = 'inter') {
+ const bib = BIB(), t = SEA[eq][k] || null;
+ if (!t) { const d = HOME[eq][{ push: 'push', pull: 'pull', legs: 'legs', g1: 'fGlute', g2: 'fQuad', g3: 'fFess', h1: 'fUp', h2: 'fUp2' }[k]]; return clone(d); }
+ return { n: t.n, ex: t.l.map((spec, i) => { let [n, s, r] = spec.split(':'); if (niv === 'debutant') n = SIMPLIFIE[n] || n; const [lo, hi] = r.split('-').map(Number), x = bib[n] || exoPerso(n);
+  s = +s; if (niv === 'debutant' && i > 3) s = Math.max(2, s - 1); if (niv === 'confirme' && i < 2) s = Math.min(5, s + 1);
+  return { ...x, s, lo, hi }; }) };
+}
+const seances = (eq, l, niv) => l.split(' ').map(k => seance(eq, k, niv));
+const ENTIER = (eq, n, niv) => seances(eq, n <= 2 ? 'fa fb' : 'fa fb fc', niv);
+const HAUTBAS = (eq, n, niv) => n >= 4 ? seances(eq, 'ua la ub lb', niv) : n === 3 ? [...seances(eq, 'ua la', niv), seance(eq, 'fc', niv)] : seances(eq, 'ua la', niv);
+const FESSES = (eq, n, niv) => seances(eq, n <= 2 ? 'd1 d2' : ['g1 h1 g2', 'g1 h1 g2 h2', 'g1 h1 g2 h2 g3'][Math.min(n, 5) - 3], niv);
+/* 5 jours : haut, bas, puis poussée, tirage, jambes */
+const MASSE = (eq, n, niv) => n >= 6 ? build('h', 6, eq).days : seances(eq, 'ua la push pull legs', niv);
 /* Un muscle (ou deux) par séance : tout le corps est travaillé dans la semaine, avec 10 séries ou plus pour chaque gros muscle */
 const PM = n => { const pecs = ['bench', 'inclDb', 'fly'], dos = ['pull', 'rowC', 'rowDb'], legs = ['squat', 'rdl', 'press', 'lcurl', 'calf'];
  if (n <= 3) return [dy('Pecs + triceps', ...pecs, 'tri'), dy('Dos + biceps', ...dos, 'face', 'curl'), dy('Jambes + épaules', 'squat', 'rdl', 'press', 'ohpDb', 'lat', 'calf')];
@@ -570,12 +623,12 @@ const PM = n => { const pecs = ['bench', 'inclDb', 'fly'], dos = ['pull', 'rowC'
  return [dy('Pecs', ...pecs, 'tri'), dy('Dos', ...dos, 'face'), dy('Jambes', ...legs), dy('Épaules', 'ohpDb', 'lat', 'rear', 'face', 'crunch'), dy('Bras + abdos', 'curl', 'ham', 'tri', 'crunch', 'plank')]; };
 /* ns : nombres de séances possibles ; m : séances de muscu parmi elles (le reste en marches) */
 const SIMPLE = {
- corps3: { n: 'Débutant', per: 3, ns: [2, 3], tag: 'Débutant', plus: false, sub: 'Tout le corps, pour apprendre les gestes', txt: 'Des séances qui travaillent tout le corps, avec un jour de repos entre chaque : c’est ce que les coachs conseillent quand on débute.', days: (eq, m) => corpsDays(eq, m) },
- hautbas: { n: 'Haut / Bas', per: 4, ns: [2, 3, 4], tag: 'Le plus efficace', plus: true, sub: 'Haut du corps, puis bas du corps', txt: 'Haut du corps et bas du corps en alternance. Les séances restent courtes et chaque muscle a le temps de récupérer.', days: (eq, m) => HB(eq, m) },
+ corps3: { n: 'Corps entier', per: 3, ns: [2, 3], tag: 'Débutant', plus: false, sub: 'Tout le corps, pour apprendre les gestes', txt: 'Des séances qui travaillent tout le corps, avec un jour de repos entre chaque : c’est ce que les coachs conseillent quand on débute.', days: (eq, m, niv) => ENTIER(eq, m, niv || 'debutant') },
+ hautbas: { n: 'Haut / Bas', per: 4, ns: [2, 3, 4], tag: 'Le plus efficace', plus: true, sub: 'Haut du corps, puis bas du corps', txt: 'Haut du corps et bas du corps en alternance. Les séances restent courtes et chaque muscle a le temps de récupérer.', days: (eq, m, niv) => HAUTBAS(eq, m, niv) },
  muscle5: { n: 'Par muscle', per: 5, ns: [3, 4, 5], tag: 'Salle', plus: true, eqs: ['salle'], sub: 'Pecs, dos, jambes, épaules, bras', txt: 'Un ou deux muscles par séance, et tout le corps dans la semaine.', limit: 'Chaque muscle n’est travaillé qu’une fois par semaine : ça fonctionne aussi, à condition de faire assez de séries dans la séance. Haut / Bas reste conseillé : séances plus courtes, plus faciles à bien faire.', days: (eq, m) => PM(m) },
- masse: { n: 'Muscle 5-6 jours', per: 5, ns: [5, 6], tag: 'Confirmé', plus: true, sub: 'Poussée, tirage, jambes, puis haut et bas', txt: 'Pour les habitués : beaucoup de volume, réparti pour que chaque muscle passe deux fois.', days: (eq, m) => build('h', m, eq).days },
- gras: { n: 'Perdre du gras', per: 6, ns: [2, 3, 4, 5, 6], tag: 'Marche', plus: false, intense: true, sub: 'Muscu et marches inclinées', txt: 'De la muscu pour garder ta masse musculaire et des marches inclinées faciles (tu peux parler) pour dépenser des calories. Pas d’intervalles, sauf si tu choisis « Plus intense ».', days: (eq, m, niv) => niv && niv !== 'debutant' ? HB(eq, m) : corpsDays(eq, m) },
- fess: { n: 'Fessiers + haut du corps', per: 3, ns: [2, 3, 4, 5], tag: '', plus: true, sub: 'Priorité fessiers et jambes', txt: 'Fessiers et cuisses en alternance avec le haut du corps.', days: (eq, m) => build('f', m, eq).days }
+ masse: { n: 'Muscle 5-6 jours', per: 5, ns: [5, 6], tag: 'Confirmé', plus: true, sub: 'Poussée, tirage, jambes, puis haut et bas', txt: 'Pour les habitués : beaucoup de volume, réparti pour que chaque muscle passe deux fois.', days: (eq, m, niv) => MASSE(eq, m, niv) },
+ gras: { n: 'Perdre du gras', per: 6, ns: [2, 3, 4, 5, 6], tag: 'Marche', plus: false, intense: true, sub: 'Muscu et marches inclinées', txt: 'De la muscu pour garder ta masse musculaire et des marches inclinées faciles (tu peux parler) pour dépenser des calories. Pas d’intervalles, sauf si tu choisis « Plus intense ».', days: (eq, m, niv) => ENTIER(eq, m, niv || 'debutant') },
+ fess: { n: 'Fessiers + haut du corps', per: 3, ns: [2, 3, 4, 5], tag: '', plus: true, sub: 'Priorité fessiers et jambes', txt: 'Fessiers et cuisses en alternance avec le haut du corps.', days: (eq, m, niv) => FESSES(eq, m, niv) }
 };
 const SORDER = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess'];
 /* Marches ajoutées après les séances de muscu ; « plus intense » remplace la première par des intervalles */
@@ -584,7 +637,7 @@ const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40,
  const W = Array.from({ length: w }, (_, k) => intense && !k ? iv() : walk(k)), out = [];
  days.forEach(d => { out.push(d); if (W.length) out.push(W.shift()); }); return out.concat(W); };
 const eqOf = (P, eq) => (P.eqs || ['salle', 'H', 'P']).includes(eq) ? eq : 'salle';
-const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = m ?? (id === 'gras' ? Math.min(total, 3) : total);
+const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = id === 'gras' ? (total === 4 ? 2 : Math.min(total, 3)) : m ?? total; // perdre du gras à 4 jours : muscu et marche en alternance
  const days = withWalks(P.days(e, mu, niv).map(clone), Math.max(0, total - mu), e, intense);
  return spreadDups({ name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
 /* Réponses du questionnaire → programme. Jamais plus de séances (marches comprises) que de jours choisis. */
@@ -594,13 +647,11 @@ function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', sp
  if (pri === 'fessiers') return c('fess', obj === 'perdre' ? Math.min(n, 3) : n);
  if (obj === 'perdre') return c('gras', Math.min(n, 3));
  if (pri === 'force' && eq === 'salle' && n >= 3) { const key = deb ? 'depart' : n >= 4 ? 'ondule' : 'texas'; return { sid: 'force', key, eq, n, m: FORCE[key].per, niv }; }
- if (deb) return c('corps3', Math.min(n, 3));
- if (n <= 2) return c('corps3', 2); // 2 séances : corps entier, pour que chaque muscle passe 2 fois
- if (obj === 'forme') return c('hautbas', Math.min(n, 3));
+ if (deb || obj === 'forme' || n <= 3) return c('corps3', Math.min(n, 3)); // jusqu’à 3 séances, le corps entier fait passer chaque muscle 2 à 3 fois
  if (split === 'muscle' && n >= 3 && eq === 'salle') return c('muscle5', n);
  return n >= 5 ? c('masse', 5) : c('hautbas', n);
 }
-const composed = c => { if (c.sid !== 'force') return equilibrer(simpleProg(c.sid, c.eq, c), c.niv, c.dur);
+const composed = c => { if (c.sid !== 'force') return simpleProg(c.sid, c.eq, c);
  const pr = special('force', c.key); pr.days = withWalks(pr.days, Math.max(0, c.n - c.m), 'salle'); pr.n = c.n; pr.name = `${FORCE[c.key].n} · ${c.n} séances/sem.`; return pr; };
 const special = (goal, key) => { const L = goal === 'force' ? FORCE : CARDIO, k = L[key] ? key : Object.keys(L)[0], P = L[k];
  return { name: `${P.n} · ${P.per} séances/sem.`, g: goal, n: P.per, eq: P.eq || 'salle', goal, pk: k, days: structuredClone(P.days) }; };
@@ -724,29 +775,7 @@ const volOf = ex => { const n = norm(ex); return (VOLR.find(r => r.length === 3 
 const volume = days => { const v = {}; days.forEach(d => d.ex.forEach(x => { for (const [m, w] of Object.entries(volOf(x.ex))) v[m] = (v[m] || 0) + w * x.s; })); return v; };
 const freqOf = (days, m) => days.filter(d => d.ex.some(x => volOf(x.ex)[m])).length;
 /* Équilibrage : on ajoute des séries aux exercices déjà prévus tant qu'un muscle est sous le repère de son niveau, sans dépasser la durée de séance */
-const VMIN = { debutant: 8, inter: 10, confirme: 12 };
-/* Exercice ajouté quand aucune série de plus ne suffit : [salle, haltères, sans matériel] */
-const VADD = { pec: ['Développé incliné haltères', 'Pompes', 'Pompes'], dos: ['Tirage vertical', 'Rowing haltère', 'Rowing inversé sous une table'], epa: ['Élévations latérales', 'Élévations latérales', 'Pompes piquées (pike)'], bic: ['Curl biceps haltères', 'Curl biceps haltères', 'Curl serviette (isométrique)'], tri: ['Extension triceps corde', 'Extension triceps haltère', 'Dips sur chaise'], qua: ['Leg extension', 'Squat gobelet', 'Fentes arrière'], isc: ['Leg curl', 'Soulevé de terre roumain haltères', 'Pont fessier'], fes: ['Hip thrust', 'Hip thrust haltère', 'Pont fessier'] };
-const HAUT = ['pec', 'dos', 'epa', 'bic', 'tri'];
-function equilibrer(pr, niv = 'debutant', dur = 'full') {
- const plafond = +dur === 30 ? 14 : +dur === 45 ? 18 : niv === 'debutant' ? 20 : 26, days = pr.days, eq = { H: 1, P: 2 }[pr.eq] || 0;
- const min = m => (VMIN[niv] || 8) * (pr.g === 'f' && HAUT.includes(m) ? 0.7 : 1);
- const total = d => d.ex.reduce((t, x) => t + (x.u === 's' && x.lo >= 300 ? 0 : x.s), 0);
- const muscu = d => d.ex.some(x => Object.keys(volOf(x.ex)).length);
- const serie = m => { const C = days.flatMap(d => total(d) < plafond ? d.ex.filter(x => volOf(x.ex)[m] === 1 && x.s < (x.inc && x.r >= 150 ? 5 : 4) && !(x.u === 's' && x.lo >= 300)).map(x => ({ d, x })) : []).sort((a, b) => a.x.s - b.x.s || total(a.d) - total(b.d)); if (C[0]) C[0].x.s++; return !!C[0]; };
- /* jour de même partie du corps, le moins chargé, qui ne travaille pas encore ce muscle directement */
- const exo = m => { const n = VADD[m][eq], meme = d => d.ex.some(x => Object.keys(volOf(x.ex)).some(k => HAUT.includes(k) === HAUT.includes(m))), d = days.filter(d => muscu(d) && total(d) + 3 <= plafond && !d.ex.some(x => volOf(x.ex)[m] === 1 || norm(x.ex) === norm(n))).sort((a, b) => meme(b) - meme(a) || total(a) - total(b))[0]; if (d) d.ex.push(exoPerso(n)); return !!d; };
- for (let tour = 0; tour < 60; tour++) {
-  const v = volume(days), bas = Object.keys(VOLM).map(m => [m, (v[m] || 0) / min(m), freqOf(days, m)]).filter(([, t, f]) => t < 1 || f < 2).sort((a, b) => a[2] - b[2] || a[1] - b[1]);
-  if (!bas.some(([m, t, f]) => f < 2 ? exo(m) || (t < 1 && serie(m)) : serie(m) || exo(m))) break;
- }
- /* Trop de volume (au-delà de 24 séries, le gain devient minime) : on retire des séries sans faire passer un autre muscle sous son repère */
- for (let tour = 0; tour < 80; tour++) {
-  const v = volume(days), x = Object.keys(VOLM).filter(m => (v[m] || 0) > 24).flatMap(m => days.flatMap(d => d.ex.filter(x => volOf(x.ex)[m] === 1 && x.s > 2 && Object.entries(volOf(x.ex)).every(([k, w]) => v[k] - w >= min(k))))).sort((a, b) => b.s - a.s)[0];
-  if (!x) break; x.s--;
- }
- return pr;
-}
+const VMIN = { debutant: 8, inter: 10, confirme: 12 }, HAUT = ['pec', 'dos', 'epa', 'bic', 'tri'];
 
 /* ---------- Programme sur mesure : une question par écran, puis le programme et pourquoi il est construit ainsi ---------- */
 const QZ = [
@@ -765,15 +794,16 @@ function qzDraw() {
   <h3 class="mu-qzt">${Q[1]}</h3><div class="mu-pages">${Q[2].map(([v, l, d]) => `<button data-mu="qzans" data-v="${v}" class="${SH.a[Q[0]] === v ? 'on' : ''}" aria-pressed="${SH.a[Q[0]] === v}"><span class="grow"><b>${l}</b>${d ? `<small>${d}</small>` : ''}</span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>`;
   return;
  }
- const c = qzChoix(SH.a), pr = composed(c), v = volume(pr.days), force = c.sid === 'force', muscu = pr.days.filter(d => d.ex.some(x => Object.keys(volOf(x.ex)).length));
- const deux = Object.keys(VOLM).filter(m => freqOf(pr.days, m) >= 2).length, bas = force ? [] : Object.keys(VOLM).filter(m => (v[m] || 0) < VMIN[SH.a.niv] * (pr.g === 'f' && HAUT.includes(m) ? 0.7 : 1)).map(m => VOLM[m].toLowerCase());
+ const c = qzChoix(SH.a), pr = composed(c), dur = /^\d+$/.test(SH.a.dur) ? +SH.a.dur : 'full', jours = pr.days.map((d, i) => dur === 'full' ? d : DAY({ ...pr, i, dur, fixe: 1 })), v = volume(jours), force = c.sid === 'force', muscu = pr.days.filter(d => d.ex.some(x => Object.keys(volOf(x.ex)).length));
+ const deux = Object.keys(VOLM).filter(m => freqOf(jours, m) >= 2).length, bas = force ? [] : Object.keys(VOLM).filter(m => (v[m] || 0) < VMIN[SH.a.niv] * (pr.g === 'f' && HAUT.includes(m) ? 0.7 : 1)).map(m => VOLM[m].toLowerCase());
  el.innerHTML = `<div class="mx-mh"><button class="s" data-mu="qzback">Retour</button><button class="s" data-mu="close">Fermer</button></div>
  <h3 class="mu-qzt">${esc(pr.name)}</h3>
- <div class="mu-pds">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}</div>
+ <div class="mu-pds">${jours.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}</div>
  <h4 class="mu-h4">Pourquoi ce programme</h4>
  <ul class="mu-why"><li>${muscu.length} séance${muscu.length > 1 ? 's' : ''} de musculation${pr.days.length > muscu.length ? ` et ${pr.days.length - muscu.length} de marche ou cardio` : ''}, ${deux} groupes de muscles sur ${Object.keys(VOLM).length} travaillés au moins 2 fois par semaine.</li>
  <li>${force ? 'Des charges lourdes sur les grands mouvements : c’est ce qui fait le plus progresser en force.' : 'Des séries comptées muscle par muscle. Le repère pour prendre du muscle est d’environ 10 séries par semaine.'}</li>
  ${bas.length ? `<li>Avec ces réponses, ${bas.join(', ')} : sous le repère. ${SH.a.eq === 'P' ? 'Un élastique ou des haltères' : 'Une séance ou du temps en plus'} aideraient.</li>` : ''}
+ <li>Les séances s’enchaînent pour qu’un muscle ait le temps de récupérer. Entre deux séances du corps entier, garde un jour de repos.</li>
  <li>Arrête chaque série avec 1 à 3 répétitions en réserve : aller jusqu’à l’échec n’est pas nécessaire.</li>
  <li>Quand toutes les répétitions passent, l’appli monte la charge à la séance suivante.</li></ul>
  <details class="mu-reg"><summary><span class="grow">Séries par muscle et par semaine</span></summary><ul class="mu-vol">${Object.entries(VOLM).map(([m, l]) => `<li><span>${l}</span><b>${kg(v[m] || 0)}</b></li>`).join('')}</ul></details>

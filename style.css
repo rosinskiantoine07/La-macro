@@ -2635,3 +2635,4 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 .mu-prev{font-size:var(--t-s);margin:0 0 6px}
 .mu-mois .mu-lst{margin:6px 0 0}
 .mu-pgx .mu-3{grid-template-columns:1fr 1fr 1.4fr}.mu-pgx select{padding-right:22px;padding-left:8px}
+.mu-pd li>span:last-child{white-space:nowrap}
