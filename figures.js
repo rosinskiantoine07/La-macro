@@ -249,7 +249,7 @@ const MAP = {
  'Hack squat': ['hack', [P.static([{ t: 'l', a: [34, 16], b: [46, 82], w: 5, c: 'eq' }])]], 'Leg curl assis': ['legcurlS', [P.static([R(26, 66, 30, 5), R(30, 71, 3, G - 71), { t: 'l', a: [26, 66], b: [24, 40], w: 5, c: 'eq' }])]],
  'Élévations latérales poulie': ['lat', [P.cable2(36, 88, 84, 88)]], 'Crunch poulie': ['cableCrunch', [pull(56, 4)]], 'Relevé de jambes': ['legRaise', []],
  'Développé incliné barre': ['incl', [P.static([{ t: 'l', a: [26, 44], b: [52, 66], w: 5, c: 'eq' }, R(46, 64, 22, 5), R(50, 69, 2.4, G - 69), R(62, 69, 2.4, G - 69)]), P.bar()]], 'Développé Arnold': ['ohp', [P.db()]],
- 'Rowing deux haltères buste penché': ['rowBar', [P.db()]], 'Curl barre': ['curl', [P.bar()]], 'Pompes diamant': ['push', []], 'Pompes larges': ['push', []], 'Fentes avant': ['lunge', []], 'Squat pause': ['squat', []],
+ 'Rowing deux haltères buste penché': ['rowBar', [P.db()]], 'Curl barre': ['curl', [P.bar()]], 'Pompes diamant': ['push', []], 'Pompes larges': ['push', []], 'Fentes avant': ['lunge', []], 'Squat pause': ['squat', []], 'Squat au poids du corps': ['squat', []],
  /* Étirements (etirements.js) */
  'Pecs contre le mur': ['etPec', [wallP(22)]], 'Biceps contre le mur': ['etBic', [wallP(28)]], 'Bras croisé devant toi': ['etCroise', []], 'Coude vers le ciel': ['etTri', []],
  'Bras loin devant, au sol': ['etEnfant', []], 'Mains derrière le dos': ['etDos', []], 'Dos rond, bras devant': ['etRond', []], 'Bras au-dessus, penche sur le côté': ['etCote', []],
@@ -285,5 +285,22 @@ function svg(name, size = 96, anim = true) {
  });
  return `<svg class="fig" width="${size}" height="${size}" viewBox="${r1(vx)} ${r1(vy)} ${r1(S)} ${r1(S)}" aria-hidden="true">${g}</svg>`;
 }
-window.FIG = { svg, has: n => !!MAP[n], names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
+/* Animations 3D maison (dossier anims/, rendues avec Blender) : <fichier>-c/-s.avif en boucle (clair/sombre), -c/-s.webp image fixe, -t.webp vignette.
+   Un exercice absent de cette liste garde son pictogramme. */
+const A3 = {
+ 'Développé couché': 'developpe-couche', 'Squat': 'squat-barre', 'Squat barre': 'squat-barre', 'Curl biceps haltères': 'curl-halteres', 'Tirage vertical': 'tirage-vertical', 'Élévations latérales': 'elevations-laterales',
+ 'Gainage': 'gainage', 'Soulevé de terre roumain': 'souleve-roumain-barre', 'Développé militaire haltères': 'militaire-halteres', 'Rowing haltère': 'rowing-haltere', 'Presse à cuisses': 'presse'
+};
+const A3V = 1;
+const sombre = () => { const c = document.documentElement.classList; return c.contains('th-dark') || (!c.contains('th-light') && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches); };
+function pic(name, size = 96, anim = true, dark = false) {
+ const f = A3[name]; if (!f) return svg(name, size, anim);
+ const u = x => `anims/${f}-${x}?v=${A3V}`, d = `data-fig="${name}" data-z="${size}" width="${size}" height="${size}" alt="" decoding="async"`;
+ if (size < 100) return `<img class="fig3t" src="${u('t.webp')}" ${d} loading="lazy">`;
+ const t = dark || sombre() ? 's' : 'c';
+ return `<picture class="fig3">${anim && !reduce() ? `<source type="image/avif" srcset="${u(t + '.avif')}">` : ''}<img src="${u(t + '.webp')}" ${d}></picture>`;
+}
+// hors ligne et jamais vue : on remet le pictogramme dessiné
+document.addEventListener?.('error', e => { const i = e.target; if (i?.dataset?.fig) (i.closest('.fig3') || i).outerHTML = svg(i.dataset.fig, +i.dataset.z); }, true);
+window.FIG = { svg: pic, trait: svg, has: n => !!MAP[n], names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
 })();

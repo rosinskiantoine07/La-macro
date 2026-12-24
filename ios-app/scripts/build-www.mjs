@@ -9,7 +9,7 @@ rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true 
 // Tous les fichiers web de la racine (sauf le service worker) : un nouveau fichier est embarqué sans toucher à ce script
 const files = readdirSync(root).filter(f => (/\.(js|html|css|webmanifest)$/.test(f)) && f !== 'sw.js');
 for (const f of files) cpSync(join(root, f), join(out, f));
-for (const d of ['fonts', 'icons', 'vendor']) cpSync(join(root, d), join(out, d), { recursive: true });
+for (const d of ['fonts', 'icons', 'vendor', 'anims']) cpSync(join(root, d), join(out, d), { recursive: true });
 // garde-fou : tout ce qu'index.html charge doit être dans l'app, sinon on arrête ici plutôt que d'avoir un écran vide sur le téléphone
 for (const [, f] of readFileSync(join(out, 'index.html'), 'utf8').matchAll(/(?:src|href)="([^"?#:]+)[^"]*"/g)) {
   if (!existsSync(join(out, f))) throw new Error('Fichier manquant dans www : ' + f);
@@ -17,4 +17,4 @@ for (const [, f] of readFileSync(join(out, 'index.html'), 'utf8').matchAll(/(?:s
 // marqueur lu par native.js / app.js : on tourne dans l'app iOS
 const idx = join(out, 'index.html');
 writeFileSync(idx, readFileSync(idx, 'utf8').replace('<html lang="fr">', '<html lang="fr" data-native="ios">'));
-console.log('www prêt :', files.length, 'fichiers + fonts/ + icons/ + vendor/');
+console.log('www prêt :', files.length, 'fichiers + fonts/ + icons/ + vendor/ + anims/');

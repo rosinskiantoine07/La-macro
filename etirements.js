@@ -9,7 +9,7 @@ const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const p2 = n => String(n).padStart(2, '0');
 const me = () => window.MX?.me?.() || '';
-const fig = (n, z, a) => window.FIG?.svg?.(n, z, a) || '';
+const fig = (n, z, a) => window.FIG?.svg?.(n, z, a, 1) || '';
 const ico = (p, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const X = '<path d="M6 6l12 12M18 6L6 18"/>', BACK = '<path d="M15 5l-7 7 7 7"/>', OK = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
 

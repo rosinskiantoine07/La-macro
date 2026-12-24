@@ -333,7 +333,8 @@ function rdraft(r) {
  return (RD[k] = { ex: DAY(r).ex.map(x => ({ kg: advice(x).kg, rs: Array(x.s).fill('') })) });
 }
 
-const fig = (n, z, a) => window.FIG?.svg?.(n, z, a) || '';
+// « Squat » sans matériel = au poids du corps : autre animation que la version à la barre
+const fig = (n, z, a, dk) => window.FIG?.svg?.(n === 'Squat' && RTN()?.eq === 'P' ? 'Squat au poids du corps' : n, z, a, dk) || '';
 
 /* Noms affichés : en français clair (le nom d'origine reste la clé des perfs) */
 const LBL = {
@@ -651,7 +652,7 @@ function guideDraw() {
  el.innerHTML = `<div class="mug-in">
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
- <div class="mug-c">${bobos() === undefined && !GD.k && !GD.j ? `<div class="mug-bobo"><span>Une blessure ? <small>facultatif</small></span><div>${boboChips()}<button data-mu="bobo" data-v="">Aucune</button></div></div>` : ''}${!(bobos() === undefined && !GD.k && !GD.j) && fig(x.ex, 140, true) ? `<div class="mug-fig">${fig(x.ex, 140, true)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}${boboWarn(x.ex)}<p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+ <div class="mug-c">${bobos() === undefined && !GD.k && !GD.j ? `<div class="mug-bobo"><span>Une blessure ? <small>facultatif</small></span><div>${boboChips()}<button data-mu="bobo" data-v="">Aucune</button></div></div>` : ''}${!(bobos() === undefined && !GD.k && !GD.j) && fig(x.ex, 140, true) ? `<div class="mug-fig">${fig(x.ex, 140, true, 1)}</div>` : ''}<h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}${boboWarn(x.ex)}<p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div>
   ${prevSet(x, GD.j)}
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
@@ -1259,7 +1260,7 @@ function startRest(s, soft, lab) {
  let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"></div>'); el = $('#murest'); }
  el.classList.toggle('full', !!GD && !soft);
  if (GD && !soft) { const d = DAY(RTN()), x = d.ex[GD.k];
-  el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
+  el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true, 1)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
  } else el.innerHTML = '<span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button>';
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
