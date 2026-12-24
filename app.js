@@ -731,9 +731,34 @@ window.tfSemaine = (me, lun, n) => {
  try { if (localStorage.getItem('tf_semt.' + me) === lun) return; localStorage.setItem('tf_semt.' + me, lun); } catch (e) { return; }
  setTimeout(fete, 900, 'semaine', 'Semaine tenue !', '4 jours réussis cette semaine. Beau travail.', 'tf-danse');
 };
+/* Aujourd'hui : quand on ajoute un aliment, l'anneau, les barres et le compteur partent de l'ancienne valeur,
+   et la nouvelle ligne du journal se glisse à sa place. À l'arrivée sur l'onglet, le compteur part de zéro. */
+let vuJ = null;
+function compte(el, de, a) {
+ const fin = el.textContent, t0 = performance.now();
+ (function f(t) { const p = Math.max(0, Math.min(1, (t - t0) / 900)); el.textContent = p < 1 ? Math.round(de + (a - de) * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : fin; if (p < 1 && el.isConnected) requestAnimationFrame(f); })(t0);
+}
+function tfJauges() {
+ const h = document.querySelector('#app .mx-hero'); if (!h) return;
+ if (document.querySelector('#mxm.on, #uxm.on')) return; // caché derrière une fenêtre : on jouera à la fermeture
+ const rond = h.querySelector('.mx-ring .v'), barres = [...h.querySelectorAll('.mx-bar i')], n = h.querySelector('.mx-rt b');
+ if (!rond || !n) return;
+ const now = { k: h.dataset.day + (window.MX?.me?.() || ''), o: +rond.getAttribute('stroke-dashoffset'), w: barres.map(b => b.style.width), n: parseInt(n.textContent.replace(/\D/g, ''), 10) || 0,
+  ids: [...document.querySelectorAll('#app .mx-e[data-id]')].map(x => x.dataset.id) };
+ const av = vuJ; vuJ = now;
+ if (calme()) return;
+ if (document.querySelector('#app.tf-in')) { if (now.n > 0) compte(n, 0, now.n); return; }
+ if (!av || av.k !== now.k) return;
+ const o = { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' };
+ if (av.o !== now.o) rond.animate([{ strokeDashoffset: av.o }, { strokeDashoffset: now.o }], o);
+ barres.forEach((b, i) => { if (av.w[i] !== now.w[i]) b.animate([{ width: av.w[i] }, { width: now.w[i] }], o); });
+ if (av.n !== now.n) compte(n, av.n, now.n);
+ document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) el.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(52,199,89,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(52,199,89,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
+}
+window.tfJauges = tfJauges;
 function tfFinish() {
  fetes();
- const n = calme() ? null : document.querySelector('.mx-rt b'); if (n) { const to = parseInt(n.textContent.replace(/\D/g, ''), 10); if (to > 0) { const sp = n.textContent, t0 = performance.now(); (function f(t) { const p = Math.min(1, (t - t0) / 1100); n.textContent = p < 1 ? Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : sp; if (p < 1) requestAnimationFrame(f); })(t0); } }
+ tfJauges();
  const h = document.querySelector('.mx-hero[data-goal="1"]'); if (!h) return;
  const k = 'tf_goal_' + h.dataset.day; if (localStorage.getItem(k)) return; try { localStorage.setItem(k, '1'); } catch (e) {}
  fete('goal', 'Objectif du jour atteint', 'Tes repas sont pile comme il faut.');

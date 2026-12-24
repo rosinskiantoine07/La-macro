@@ -438,6 +438,11 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-pre{white-space:pre-wrap;word-break:break-all;font-size:var(--t-xs);background:rgba(118,118,128,.1);border-radius:10px;padding:8px;margin:6px 0 0;user-select:all;-webkit-user-select:all}
 .mx-kv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:.5px solid var(--bd);font-size:var(--t-s)}.mx-kv:last-child{border:0}.mx-kv .s{margin:0}
 .mx-sm{display:flex;align-items:center;gap:6px}.mx-sm .mx-fr{flex:1}.mx-sm .mx-x{flex:none}
+.mx-phq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px}.mx-phq span{display:grid;gap:2px;min-width:0}.mx-phq small{color:var(--mut);font-weight:400}
+#mxphtxt{width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:max(17px,var(--t-b));padding:12px;border-radius:14px}
+.mx-phr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.mx-phr select{width:100%;min-width:0;margin:0}.mx-phr .mx-x{justify-self:end}
+.mx-phg{display:flex;align-items:center;gap:6px}.mx-phg input{width:5.5em;margin:0}.mx-phg em{font-size:var(--t-s);color:var(--mut);font-style:normal}.mx-phr>b{justify-self:end;white-space:nowrap}
+#mxphok{margin-top:12px;width:100%}
 .mx-ed{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:var(--pri)}
 .mx-favsave{width:100%;justify-content:flex-start;margin:8px 0 4px;flex-wrap:wrap;color:var(--pri);text-align:left}.mx-favsave .mx-i{color:#FF9500}.mx-favsave small{flex-basis:100%;padding-left:24px;color:var(--mut);font-weight:400;font-size:var(--t-xs)}
 .mx-favnone{padding:4px 0 6px}.mx-favnone p{margin:4px 0;font-size:var(--t-s);line-height:1.4}
@@ -575,7 +580,7 @@ function vJour() {
  h += vActivity(t.kcal);
  h += vMenuDuJour(d);
  { const cur = day === today() ? mealNow() : '', fold = jFold();
- h += `<section class="mx-jn" aria-label="Mon journal"><div class="mx-jt"><h3>Mes repas</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div>${MEALS.map(([k, n]) => {
+ h += `<section class="mx-jn" aria-label="Mon journal"><div class="mx-jt"><h3>Mes repas</h3><span>${t.kcal ? fmt(t.kcal) + ' kcal' : ''}</span></div><button class="mx-phq" data-mx="phrase">${ico(I.edit, 18)}<span><b>Écris ton repas</b><small>« 150 g de riz, 2 œufs et une banane »</small></span></button>${MEALS.map(([k, n]) => {
   const es = d.entries.filter(e => e.meal === k), mt = totals(es), y = peek(addDays(day, -1)).entries.filter(e => e.meal === k);
   return `<div class="card mx-jm mx-jm-${k}${k === cur ? ' now' : ''}${fold[k] ? ' fold' : ''}${es.length ? '' : ' vide'}"><div class="mx-jh"><button class="mx-jtt" data-mx="jfold" data-m="${k}" aria-expanded="${!fold[k]}" aria-label="${n}, ${fold[k] ? 'replié : toucher pour afficher' : 'toucher pour replier'}"><i class="mx-jdot" aria-hidden="true"></i><span class="mx-jtx"><b>${n}</b>${k === cur ? '<em class="mx-jnow">Maintenant</em>' : ''}<small>${es.length ? (fold[k] ? es.length + ' aliment' + (es.length > 1 ? 's' : '') + ' (masqué' + (es.length > 1 ? 's' : '') + ')' : mt.al >= 0.5 ? alcTxt(mt.al) : `P ${r0(mt.p)} g · G ${r0(mt.c)} g · L ${r0(mt.f)} g`) : k === 'x' ? 'Apéro, soirée, fast food' : 'Rien de noté'}</small></span><svg class="mx-jchev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>${es.length ? `<span class="mx-jk"><b>${fmt(mt.kcal)}</b> kcal</span>` : ''}${!es.length && y.length ? `<button class="s" data-mx="copy" data-m="${k}">Comme hier</button>` : ''}${es.length && k !== 'x' ? `<button class="s mx-jfav" data-mx="savemeal" data-m="${k}" aria-label="Mettre ${k === 's' ? 'ces collations' : 'ce ' + n.toLowerCase()} en favori">${ico(I.star, 16)}</button>` : ''}<button class="s mx-jadd" data-mx="add" data-m="${k}" aria-label="Ajouter ${k === 's' ? 'aux collations' : k === 'x' ? 'un extra (apéro, soirée, fast food)' : 'au ' + n.toLowerCase()}">${ico(I.plus, 16)}</button></div>${fold[k] || es.length ? '' : mpChips(k, es)}${es.length || fold[k] ? '' : k === 'x' ? xChips() : favChips(k)}
   ${es.length && !fold[k] ? `<div class="mx-jl">${es.map(e => { const m = mac(e); return `<button class="mx-e" data-mx="edit" data-id="${esc(e.id)}"><span><b>${esc(e.name)}</b><small>${e.src?.startsWith?.('mp:') ? (e.pcs ? `${nb(e.pcs)} ${esc(plural(e.pcs, 'portion'))} · ${fmt(e.grams)} g` : 'plat préparé') : e.quick ? 'ajout rapide' : e.pcs ? nb(e.pcs) + ' ' + esc(plural(e.pcs, e.ul)) + (isDrink(e) ? ' · ' + vol(e.grams) : '') : isDrink(e) ? vol(e.grams) : fmt(e.grams) + ' g'} · ${m.al >= 0.5 ? 'alcool ' + d1(m.al) + ' g' + (m.c >= 1 ? ' · G ' + r0(m.c) : '') : `P ${r0(m.p)} · G ${r0(m.c)} · L ${r0(m.f)}`}</small></span><span>${fmt(m.kcal)}</span></button>`; }).join('')}${mpChips(k, es)}</div>` : ''}</div>`;
@@ -1121,7 +1126,7 @@ function updGoals() {
 
 /* ---------- Feuilles (ajout, scan, quantité, création) ---------- */
 function openSheet(s) { stopScan(); SH = s; drawSheet(); $('#mxm').classList.add('on'); document.body.style.overflow = 'hidden'; }
-function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; }
+function closeSheet() { stopScan(); SH = null; $('#mxm').classList.remove('on'); document.body.style.overflow = ''; window.tfJauges?.(); }
 const head = t => `<div class="mx-sh"><h3 id="mxh">${t}</h3><button class="mx-x" data-mx="close" aria-label="Fermer"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 const mealSeg = (v, act) => `<div class="seg mx-mseg" style="margin:10px 0" role="group" aria-label="Repas">${MEALS.map(([k, n]) => `<button data-mx="${act}" data-m="${k}" class="mx-ms-${k}${v === k ? ' on' : ''}" aria-pressed="${v === k}">${n.replace('Petit-déjeuner', 'Petit-déj')}</button>`).join('')}</div>`;
 
@@ -1129,6 +1134,7 @@ function drawSheet() {
  const s = $('#mxs'); if (!SH) return;
  if (SH.mode === 'photo' || SH.mode === 'cmp') { s.innerHTML = SH.mode === 'photo' ? sheetPhoto() : sheetCmp(); fillImgs(s); return; }
  if (SH.mode === 'add') iaEtat();
+ if (SH.mode === 'phrase') { s.innerHTML = sheetPhrase(); majPhrase(); return; }
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
   ${SH.meal === 'x' ? '' : iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : IA?.why ? `<p class="mx-fine" style="margin:6px 2px 0">Repas en photo (test) : ${esc(IAWHY[IA.why] || 'pas disponible (code : ' + IA.why + ')')}</p>` : ''}
@@ -1336,10 +1342,11 @@ function list() {
  if (!q && !SH.cat && SH.meal === 'x' && !SH.bind) return extraHome(SH.bind ? fr : f => `<div class="mx-sm">${fr(f)}${plusBtn(f)}</div>`);
  const ligne = f => SH.bind ? fr(f) : `<div class="mx-sm">${fr(f)}${plusBtn(f)}</div>`;
  const plie = !q && SH.cat; /* dans une catégorie d'Extra, une famille à la fois */
+ const phr = q && !SH.bind && window.PH?.ressemble(SH.q) ? `<button class="mx-phq" data-mx="phrase" data-q="${esc(SH.q)}">${ico(I.edit, 18)}<span><b>C’est un repas entier ?</b><small>Ajouter tous les aliments d’un coup</small></span></button>` : '';
  let h = (q ? '' : SH.cat || SH.meal === 'x' ? catBar() : '') + (q || SH.cat ? '' : ideesHTML()) + (corr ? `<p class="mut" role="status">Résultats pour « ${esc(corr)} »</p>` : '') + mh + groups.map(([n, fs], i) => { const l = fs.length ? fs.map(ligne).join('') : '<p class="mut">Chargement de la base d’aliments…</p>'; return plie ? `<details class="mx-xg" ${i ? '' : 'open'}><summary class="mx-h4">${esc(n)}</summary>${l}</details>` : `<div class="mx-h4">${esc(n)}</div>` + l; }).join('') + (q || SH.cat || SH.meal === 'x' ? '' : catBar());
  if (q) h += `<button class="big" style="margin-top:12px" data-mx="offsearch" ${busy ? 'disabled' : ''}>${busy ? 'Recherche en ligne…' : SH.off ? `Relancer la recherche en ligne` : `Chercher « ${esc(SH.q.trim())} » en ligne (marques)`}</button>`;
  if (q && !groups.length && !mh && !busy) h = `<p class="mut">Rien dans tes produits. Cherche en ligne ou <button class="s" data-mx="create">crée-le</button>.</p>` + h;
- return h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (groups.some(g => /Ciqual|Marques/.test(g[0])) ? `<p class="mx-fine">${SRC_XT}</p>` : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
+ return phr + h + (groups.some(g => g[0] === 'Aliments courants') ? '<p class="mx-fine">Aliments courants : valeurs moyennes indicatives.</p>' : '') + (groups.some(g => /Ciqual|Marques/.test(g[0])) ? `<p class="mx-fine">${SRC_XT}</p>` : '') + (SH.cat === 'alc' ? `<p class="mx-fine">${SRC_ALC}</p>` : SH.cat === 'ff' ? `<p class="mx-fine">${SRC_FF}</p>` : '');
 }
 
 function sheetQty() {
@@ -1407,6 +1414,64 @@ function sheetForm() {
   ${i('serving', 'Portion (g)', 'num')}${i('servingLabel', 'Nom de la portion')}
   <p class="mx-fine w" id="mxkc"></p><button class="p big w" type="submit">Enregistrer</button></form>`;
 }
+
+/* ---------- Écrire son repas en une phrase (phrase.js) ---------- */
+let phTxt = '';
+const phSources = () => ({ mine: [...Object.values(X.foods), ...fpFoods()], base: BASE.filter(f => !f.hide || /^(Vin rouge|Bière)$/.test(f.name)), ciqual: XT?.c || [], marques: XT?.m || [] });
+function sheetPhrase() {
+ return head('Écris ton repas') + mealSeg(SH.meal, 'qmeal') + `<label class="sr" for="mxphtxt">Ce que tu as mangé</label><textarea id="mxphtxt" rows="3" placeholder="180 g de poulet, 150 g de riz et une banane" autocomplete="off">${esc(SH.txt)}</textarea><div id="mxpl" aria-live="polite"></div>`;
+}
+function phCalc() {
+ const r = window.PH.lire(SH.txt, phSources());
+ if (r.meal && r.meal !== SH.lu) { SH.lu = SH.meal = r.meal; document.querySelectorAll('#mxs .mx-mseg button').forEach(b => { b.classList.toggle('on', b.dataset.m === r.meal); b.setAttribute('aria-pressed', b.dataset.m === r.meal); }); }
+ SH.rates = r.rates;
+ SH.rows = r.items.map(it => {
+  const o = SH.ov[it.cle] || {}, food = it.alts.find(f => f.id === o.id) || it.food, avant = !it.dit && food.id ? dernierePrise(food.id) : null;
+  const g = o.g ?? Math.round(avant ? avant.grams : window.PH.grammes(food, it.q, it.u));
+  return { ...it, food, g, off: !!o.off };
+ }).filter(x => !x.off);
+}
+const phKcal = x => x.food.per100.kcal * x.g / 100;
+const phBouton = () => { const L = SH.rows.filter(x => x.g > 0), t = L.reduce((a, x) => a + phKcal(x), 0), p = L.reduce((a, x) => a + x.food.per100.p * x.g / 100, 0); return L.length ? `Ajouter · ${MN[SH.meal]} · ${fmt(t)} kcal · P ${r0(p)} g` : 'Rien à ajouter'; };
+function majPhrase() {
+ const el = $('#mxpl'); if (!el || !window.PH) return;
+ phCalc();
+ if (!SH.txt.trim()) { el.innerHTML = '<p class="mx-fine">Écris ou dicte (micro du clavier) tout ton repas. Tu vérifies, puis tu ajoutes.</p>'; return; }
+ el.innerHTML = SH.rows.map((x, i) => `<div class="mx-phr"><select data-phs="${i}" aria-label="Aliment">${x.alts.map(f => `<option value="${esc(f.id)}" ${f.id === x.food.id ? 'selected' : ''}>${esc(f.name)}${f.brand ? ' · ' + esc(f.brand) : ''}</option>`).join('')}</select><button class="mx-x" data-mx="phdel" data-i="${i}" aria-label="Retirer ${esc(x.food.name)}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button><span class="mx-phg"><input type="number" inputmode="decimal" data-phg="${i}" value="${x.g}" aria-label="Quantité de ${esc(x.food.name)}"> ${UM(x.food)}${x.dit ? '' : ' <em>portion habituelle</em>'}</span><b data-phk="${i}">${fmt(phKcal(x))} kcal</b></div>`).join('')
+  + (SH.rates.length ? `<p class="ban w">Pas trouvé : ${SH.rates.map(n => `<button class="s" data-mx="phfind" data-q="${esc(n)}">${esc(n)}</button>`).join(' ')}<br>Écris-le autrement, ou touche le mot pour le chercher.</p>` : '')
+  + (SH.rows.length ? `<button class="p big" id="mxphok" data-mx="phok">${phBouton()}</button>` : '');
+}
+function ouvrirPhrase(txt, meal) {
+ openSheet({ mode: 'phrase', meal: meal || mealNow(), txt: txt ?? phTxt, ov: {}, rows: [], rates: [] });
+ const t = $('#mxphtxt'); t?.focus(); t?.setSelectionRange?.(t.value.length, t.value.length); // tout de suite : le clavier de l'iPhone s'ouvre
+ xtLoad().then(() => { if (SH?.mode === 'phrase') majPhrase(); });
+}
+function ajouterPhrase() {
+ const L = SH.rows.filter(x => x.g > 0); if (!L.length) return toast('Rien à ajouter');
+ undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
+ const d = dayOf(day), meal = SH.meal;
+ L.forEach(({ food: f, g }) => {
+  if (f.id && !f.base && !f.fp && !X.foods[f.id]) X.foods[f.id] = strip(f);
+  const m = f.drink && f.per100.al > 0 ? 'x' : meal;
+  d.entries.push({ id: uid(), meal: m, foodId: f.id || null, name: f.name, brand: f.brand || '', grams: g, per100: { ...f.per100 } }); remember(f.id);
+ });
+ phTxt = ''; const f = jFold(); if (f[meal]) { delete f[meal]; try { localStorage.setItem('tf_jfold', JSON.stringify(f)); } catch (e) {} }
+ save(); closeSheet(); rerender(); undoToast(`${L.length} aliment${L.length > 1 ? 's ajoutés' : ' ajouté'} · ${MN[meal]}`); window.FB?.go?.('set');
+}
+document.addEventListener('input', e => {
+ if (SH?.mode !== 'phrase') return;
+ const t = e.target;
+ if (t.id === 'mxphtxt') { SH.txt = phTxt = t.value; majPhrase(); }
+ else if (t.dataset?.phg != null) { // on ne redessine pas : le champ garde le curseur
+  const x = SH.rows[+t.dataset.phg]; x.g = num(t.value); (SH.ov[x.cle] ||= {}).g = x.g;
+  const k = document.querySelector(`#mxpl [data-phk="${t.dataset.phg}"]`); if (k) k.textContent = fmt(phKcal(x)) + ' kcal';
+  const b = $('#mxphok'); if (b) b.textContent = phBouton();
+ }
+});
+document.addEventListener('change', e => {
+ const t = e.target; if (SH?.mode !== 'phrase' || t.dataset?.phs == null) return;
+ const x = SH.rows[+t.dataset.phs], o = (SH.ov[x.cle] ||= {}); o.id = t.value; delete o.g; majPhrase();
+});
 
 /* ---------- Actions ---------- */
 function pick(f, meal, grams) { const u = unitOf(f); openSheet({ mode: 'qty', food: f, grams: grams || f.serving || 100, byUnit: !!u && !grams, pcs: f.dp || 1, meal: meal || (f.drink && f.per100.al > 0 ? 'x' : '') || SH?.meal || mealNow() }); }
@@ -1794,6 +1859,10 @@ document.addEventListener('click', e => {
   case 'dnext': day = addDays(day, 1); rerender(); break;
   case 'add': openSheet({ mode: 'add', meal: b.dataset.m || mealNow(), q: '', cat: b.dataset.cat || '' }); break;
   case 'plus': basculer(b.dataset.f); break;
+  case 'phrase': ouvrirPhrase(b.dataset.q, SH?.meal || (day === today() ? mealNow() : 'l')); break;
+  case 'phdel': { const x = SH.rows[+b.dataset.i]; (SH.ov[x.cle] ||= {}).off = true; majPhrase(); break; }
+  case 'phfind': openSheet({ mode: 'add', meal: SH.meal, q: b.dataset.q }); break;
+  case 'phok': ajouterPhrase(); break;
   case 'cat': SH.cat = SH.cat === b.dataset.v ? '' : b.dataset.v; { const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
   case 'dsv': { const [l, ml] = SH.food.sv[+b.dataset.i]; SH.pcs = num($('#mxpc')?.value) || SH.pcs || 1; SH.food = { ...SH.food, unit: { g: ml, l } }; SH.byUnit = true; drawSheet(); break; }
   case 'scan': openSheet({ mode: 'scan', meal: SH?.meal || (day === today() ? mealNow() : 'l') }); break;
@@ -1809,7 +1878,7 @@ document.addEventListener('click', e => {
   case 'pc': SH.pcs = Math.max(SH.food?.dp > 1 ? 1 : 0.5, (num($('#mxpc')?.value) || SH.pcs || 1) + +b.dataset.d); drawSheet(); break;
   case 'pcs': SH.pcs = +b.dataset.v; drawSheet(); break;
   case 'dpc': { const r = SH.parts[+b.dataset.i]; r.pcs = Math.max(0, (r.pcs || 0) + +b.dataset.d); r.g = Math.round(r.pcs * r.ug); drawSheet(); break; }
-  case 'qmeal': SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add') { SH.cat = ''; ITOUR = 0; } drawSheet(); break;
+  case 'qmeal': SH.lu = SH.lu || ''; SH.grams = num($('#mxg')?.value) || SH.grams; if (SH.mode === 'quick') readQuick(); SH.meal = b.dataset.m; if (SH.mode === 'add') { SH.cat = ''; ITOUR = 0; } drawSheet(); break;
   case 'dehors': openSheet({ mode: 'dehors', meal: SH?.meal && SH.meal !== 'x' ? SH.meal : mealNow() }); break;
   case 'dht': SH.t = b.dataset.v; SH.s = 'n'; SH.x = []; drawSheet(); break;
   case 'dhback': SH.t = null; drawSheet(); break;
