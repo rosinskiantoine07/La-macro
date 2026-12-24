@@ -50,6 +50,8 @@ const ING = {
  'Fromage frais léger': [150, 8, 'Frais'], 'Pain complet': [245, 9, 'Épicerie'], 'Galettes de riz': [380, 8, 'Épicerie', 8], 'Houmous': [300, 7, 'Frais'],
  'Whey (protéine de lait)': [380, 78, 'Épicerie'], 'Emmental': [380, 28, 'Frais'], 'Boisson végétale avoine': [45, 0.5, 'Boissons'], 'Saumon fumé': [180, 22, 'Poissonnerie'], 'Chocolat noir 70 %': [570, 8, 'Épicerie'],
  'Noix': [700, 15, 'Épicerie'], 'Dattes': [280, 2.5, 'Épicerie'], 'Barre protéinée': [360, 30, 'Épicerie', 60], 'Clémentines': [47, 0.9, 'Fruits et légumes', 60],
+ /* desserts protéinés */
+ 'Cacao non sucré': [360, 22, 'Épicerie'], 'Sucre': [400, 0, 'Épicerie'], 'Spéculoos': [485, 5.5, 'Épicerie', 8], 'Mascarpone': [400, 4.5, 'Frais'], 'Blancs d’œufs': [48, 10.5, 'Frais'], 'Pâte à tartiner': [545, 6, 'Épicerie'],
  /* repas plaisir du week-end */
  'Fromage à raclette': [340, 23, 'Frais'], 'Fromage à fondue (comté, beaufort)': [400, 27, 'Frais'], 'Reblochon': [330, 20, 'Frais', 450], 'Jambon cru': [250, 27, 'Frais'], 'Rosette': [400, 24, 'Frais'],
  'Lardons': [270, 15, 'Frais'], 'Chorizo': [450, 24, 'Frais'], 'Bœuf haché 15 %': [215, 18, 'Boucherie'], 'Cheddar': [400, 25, 'Frais'], 'Mozzarella': [250, 18, 'Frais', 125], 'Parmesan': [390, 33, 'Frais'],
@@ -73,7 +75,7 @@ const ING = {
 };
 /* Sans gluten : seuls les ingrédients de l'app qu'on connaît comptent (blé, orge, seigle, avoine et produits qui en contiennent souvent sont exclus) ;
    un produit ajouté à la main ou scanné, dont on ne connaît pas la composition, ne passe jamais. */
-const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|Pain (?!sans gluten)|Baguette|Chapelure|Farine$|Feuilles de lasagne|Gnocchis|Ravioles|Croûtons|Cordon bleu|Base de pinsa|Rouleau de pâte à pizza|Rouleau de pâte brisée|Granola|Flocons d’avoine|Boisson végétale avoine|Barre protéinée|Sauce soja$|Sauce burger|Haché végétal|Frites surgelées|Röstis)/;
+const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|Pain (?!sans gluten)|Baguette|Chapelure|Farine$|Feuilles de lasagne|Gnocchis|Ravioles|Croûtons|Cordon bleu|Base de pinsa|Rouleau de pâte à pizza|Rouleau de pâte brisée|Granola|Spéculoos|Flocons d’avoine|Boisson végétale avoine|Barre protéinée|Sauce soja$|Sauce burger|Haché végétal|Frites surgelées|Röstis)/;
 const SANS_GLUTEN = new Set(Object.keys(ING).filter(n => !GLUTEN.test(n)));
 /* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
 const MAC = {
@@ -101,6 +103,7 @@ const MAC = {
  'Pain complet': [42, 2.5, 60, '2 tranches'], 'Galettes de riz': [80, 3, 20, '2 galettes'], 'Houmous': [13, 22, 40, ''], 'Whey (protéine de lait)': [6, 6, 30, '1 dose'],
  'Emmental': [0.5, 29, 20, ''], 'Boisson végétale avoine': [7, 1.5, 200, '1 verre'], 'Saumon fumé': [0.5, 10, 60, '2 tranches'], 'Chocolat noir 70 %': [33, 42, 20, '2 carrés'],
  'Noix': [7, 65, 15, '1 poignée'], 'Dattes': [65, 0.5, 30, '3 dattes'], 'Barre protéinée': [30, 12, 60, '1 barre'], 'Clémentines': [10, 0.2, 120, '2 clémentines'],
+ 'Cacao non sucré': [12, 21, 10, '1 c. à s.'], 'Sucre': [100, 0, 10, '2 c. à c.'], 'Spéculoos': [72, 20, 24, '3 biscuits'], 'Mascarpone': [3, 42, 40, ''], 'Blancs d’œufs': [0.8, 0.2, 100, '3 blancs'], 'Pâte à tartiner': [57, 31, 20, '1 c. à s.'],
  'Fromage à raclette': [0.5, 27, 200, ''], 'Fromage à fondue (comté, beaufort)': [0.5, 32, 200, ''], 'Reblochon': [0, 28, 110, '¼ reblochon'], 'Jambon cru': [0.5, 16, 50, '3 tranches'], 'Rosette': [1, 33, 40, '6 tranches'],
  'Lardons': [0.5, 23, 70, ''], 'Chorizo': [2, 38, 40, ''], 'Bœuf haché 15 %': [0, 15, 150, '1 steak'], 'Cheddar': [1.3, 33, 30, '2 tranches'], 'Mozzarella': [1, 19, 125, '1 boule'], 'Parmesan': [0, 28, 20, ''],
  'Crème fraîche épaisse': [3, 30, 30, '2 c. à s.'], 'Beurre': [0.5, 82, 10, ''], 'Rouleau de pâte à pizza': [50, 5, 200, ''], 'Frites surgelées au four': [23, 5.5, 200, ''],
@@ -119,7 +122,7 @@ const MAC = {
    Vegan : rien d'origine animale (viande, poisson, œufs, lait et fromages, miel, beurre…).
    Diabète (« glucides maîtrisés ») : glucides connus, 50 g max la portion d'un plat (40 g un petit-déj, 20 g une collation)
    et pas de sucre ajouté. Repères courants des diabétologues ; ça ne remplace pas l'avis du médecin. */
-const ANIMAL = /poulet|dinde|boeuf|porc|veau|agneau|jambon|bacon|lardon|chorizo|rosette|saucisse|saumon|cabillaud|thon|crevette|poisson|oeuf|miel|beurre(?! de cacahuete)|whey|yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|parmesan|cheddar|reblochon|raclette|lait(?! de (coco|soja))|mayonnaise|sauce burger|barre proteinee|granola|pain a burger/;
+const ANIMAL = /poulet|dinde|boeuf|porc|veau|agneau|jambon|bacon|lardon|chorizo|rosette|saucisse|saumon|cabillaud|thon|crevette|poisson|oeuf|miel|beurre(?! de cacahuete)|whey|yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|parmesan|cheddar|reblochon|raclette|lait(?! de (coco|soja))|mayonnaise|sauce burger|barre proteinee|granola|pain a burger|mascarpone|pate a tartiner/;
 const SUCRE = /miel|(?<!sans )sucre|sirop|confiture|chocolat|dattes|granola|barre proteinee|sauce burger|pate a tartiner/;
 const nrmR = t => String(t).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const glu100 = n => { if (MAC[n]) return MAC[n][0]; try { const v = v100(n); return v ? v[2] : null; } catch { return null; } };
@@ -835,7 +838,7 @@ const pkey = p => (p.kid ? 'mxk.' : 'mxp.') + p.id;
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
    mxp.<profil>.nogo = ['poisson' | 'viande' | 'pates' | 'vegetarien' | 'lactose']  mxp.<profil>.non / .aime = ['champignons', 'poulet'…] */
 const GOUTS = [['halal', 'Halal'], ['vegetarien', 'Végétarien'], ['vegan', 'Vegan'], ['diabete', 'Diabète'], ['gluten', 'Sans gluten'], ['viande', 'Pas de viande'], ['poisson', 'Pas de poisson'], ['pates', 'Pas de pâtes'], ['lactose', 'Sans lactose'], ['epice', 'Pas épicé']];
-const LAIT = /yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|whey|lait(?! de (coco|soja))|beurre(?! de cacahuete)/;
+const LAIT = /mascarpone|pate a tartiner|yaourt(?! au soja)|skyr|creme|fromage|feta|mozzarella|ricotta|cottage|emmental|whey|lait(?! de (coco|soja))|beurre(?! de cacahuete)/;
 const PORC = /porc|saucisses de (toulouse|strasbourg)|jambon|bacon|lardon|chorizo|saucisson|rillette|vin blanc|vin rouge/;
 const nrm = t => slug(t).replace(/-/g, ' ');
 /* le mot tapé (« champignon ») retrouve l'ingrédient ou le nom du plat, au singulier comme au pluriel */
@@ -1165,7 +1168,7 @@ function pxForm(t) {
 function petitsCard(pl) {
  const ch = petitsSem(pl.wk), n = ch.length, t = PXT, [mot, mes] = pxMot(t);
  const carte = (x, no) => { const on = ch.includes(x.id);
-  return `<div class="tf-pxc${on ? ' on' : ''}${x.perso ? ' perso' : ''}"><button data-rp="ptog" data-id="${esc(x.id)}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 16) : ''}</span><b>${esc(x.nom)}</b><span class="tf-pxm"><b>${x.kcal}</b> kcal · <b>${x.p}</b> g prot.</span><small class="mut">${x.st === 'sale' ? 'Salé' : 'Sucré'}${x.perso ? ' · à moi' : ''}</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</button>${x.perso ? `<button class="tf-pxx" data-rp="pxdel" data-id="${esc(x.id)}" aria-label="Supprimer ${esc(x.nom)}">${svg(IC.x, 14)}</button>` : ''}</div>`; };
+  return `<div class="tf-pxc${on ? ' on' : ''}${x.perso ? ' perso' : ''}"><button data-rp="ptog" data-id="${esc(x.id)}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 16) : ''}</span><b>${esc(x.nom)}</b><span class="tf-pxm"><b>${x.kcal}</b> kcal · <b>${x.p}</b> g prot.</span><small class="mut">${x.st === 'sale' ? 'Salé' : 'Sucré'}${x.perso ? ' · à moi' : ''}</small>${no.length ? `<small class="tf-no">Pas pour ${esc(no.join(', '))}</small>` : ''}</button>${x.rec ? `<details class="tf-pxrec" ${fo(x.id)}><summary>Recette<span class="sr"> : ${esc(x.nom)}</span></summary><p>${esc(dosage(x.ing))}</p><p>${esc(x.rec)}</p></details>` : ''}${x.perso ? `<button class="tf-pxx" data-rp="pxdel" data-id="${esc(x.id)}" aria-label="Supprimer ${esc(x.nom)}">${svg(IC.x, 14)}</button>` : ''}</div>`; };
  const rang = (titre, L, extra = '') => `<h4 class="tf-pxh">${titre}${L.length ? ` <span class="mut">${L.length}</span>` : ''}</h4><div class="tf-pxr" data-noelastic role="list" aria-label="${esc(titre)}">${extra}${L.map(({ x, no }) => `<div role="listitem">${carte(x, no)}</div>`).join('')}</div>`;
  const voir = x => PXS === 'tout' || x.st === PXS;
  const prep = L => L.map(x => ({ x, no: refus(x, pl.who) })).filter(({ no }) => no.length < pl.who.length || !pl.who.length).sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || ch.includes(b.x.id) - ch.includes(a.x.id));
@@ -1176,7 +1179,8 @@ function petitsCard(pl) {
   <div class="seg" role="tablist" aria-label="Petits-déj ou collations" style="margin-top:10px">${[['pdj', 'Petit-déjeuner'], ['col', 'Collations']].map(([v, l]) => { const k = ch.filter(id => petitById(id)?.t === v).length; return `<button role="tab" data-rp="pxt" data-v="${v}" class="${t === v ? 'on' : ''}" aria-selected="${t === v}">${l}${k ? ` · ${k}` : ''}</button>`; }).join('')}</div>
   <div class="chips tf-pxs" role="group" aria-label="Sucré ou salé">${[['tout', 'Tout'], ['sucre', 'Sucré'], ['sale', 'Salé']].map(([v, l]) => `<button data-rp="pxs" data-v="${v}" class="${PXS === v ? 'on' : ''}" aria-pressed="${PXS === v}">${l}</button>`).join('')}</div>
   ${rang(mes, mine, add)}${PXF ? pxForm(t) : ''}
-  ${PXS === 'tout' ? rang('Idées sucrées', ide.filter(({ x }) => x.st === 'sucre')) + rang('Idées salées', ide.filter(({ x }) => x.st === 'sale')) : rang(PXS === 'sale' ? 'Idées salées' : 'Idées sucrées', ide)}
+  ${PXS !== 'sale' ? [['leger', 'Desserts protéinés légers'], ['gourmand', 'Desserts protéinés gourmands']].map(([k, l]) => { const L = ide.filter(({ x }) => x.dz === k); return L.length ? rang(l, L) : ''; }).join('') : ''}
+  ${(autres => PXS === 'tout' ? rang('Idées sucrées', autres.filter(({ x }) => x.st === 'sucre')) + rang('Idées salées', autres.filter(({ x }) => x.st === 'sale')) : rang(PXS === 'sale' ? 'Idées salées' : 'Idées sucrées', autres))(ide.filter(({ x }) => !x.dz))}
   <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les ${mot}s que tu ajoutes te sont proposés en premier, mais ne vont pas dans la liste de courses (on ne connaît pas leurs ingrédients).</p></details>`;
 }
 document.addEventListener('input', e => {
@@ -2137,7 +2141,27 @@ const PETITS = [
  ['houmchou', 'col', 'sale', 'Houmous et concombre', { 'Houmous': 40, 'Concombre': 150 }]
 ].map(([id, t, st, nom, ing]) => { const n = Object.keys(ing).map(nrm), tags = [];
  if (n.some(x => /jambon|dinde|poulet|boeuf|bacon|porc/.test(x))) tags.push('viande'); if (n.some(x => /thon|saumon|cabillaud|crevette/.test(x))) tags.push('poisson');
- return { ...mkPlat('x' + id, nom, tags, 0, ing, t === 'col' ? 20 : 40), t, st }; });
+  return { ...mkPlat('x' + id, nom, tags, 0, ing, t === 'col' ? 20 : 40), t, st }; });
+/* Desserts protéinés (collations sucrées, avec leur recette) : dz = 'leger' (peu de calories) ou 'gourmand' */
+const DESSERTS = [
+ ['mousse', 'leger', 'Mousse au chocolat protéinée', { 'Fromage blanc 0 %': 150, 'Whey (protéine de lait)': 15, 'Cacao non sucré': 10, 'Miel': 10 }, 'Fouette le tout 1 minute, puis 1 heure au frais.'],
+ ['mugcake', 'leger', 'Mug cake cacao et banane', { 'Banane': 60, 'Blancs d’œufs': 60, 'Whey (protéine de lait)': 20, 'Cacao non sucré': 10 }, 'Écrase la banane, mélange dans une grande tasse, puis 1 min 30 au micro-ondes.'],
+ ['glaceskyr', 'leger', 'Glace skyr et fruits rouges', { 'Skyr': 150, 'Fruits rouges (surgelés)': 100, 'Miel': 10 }, 'Mixe le skyr avec les fruits encore congelés et le miel. À manger tout de suite.'],
+ ['tiralight', 'leger', 'Tiramisu léger au skyr et spéculoos', { 'Skyr': 150, 'Spéculoos': 16, 'Cacao non sucré': 5 }, 'Émiette les biscuits au fond d’un verre, trempés d’un peu de café. Ajoute le skyr, saupoudre de cacao, 1 heure au frais.'],
+ ['cheeselight', 'leger', 'Cheesecake léger en verrine', { 'Fromage blanc 0 %': 200, 'Spéculoos': 16, 'Fruits rouges (surgelés)': 80 }, 'Biscuits émiettés au fond, fromage blanc par-dessus, fruits décongelés pour finir.'],
+ ['bouchees', 'leger', 'Bouchées glacées yaourt et fruits', { 'Yaourt grec 0 %': 150, 'Fruits rouges (surgelés)': 80, 'Chocolat noir 70 %': 10 }, 'Fais des petits tas de yaourt aux fruits sur du papier cuisson, râpe le chocolat, 2 heures au congélateur.'],
+ ['crepeprot', 'leger', 'Crêpes protéinées aux fruits', { 'Blancs d’œufs': 100, 'Flocons d’avoine': 20, 'Fromage blanc 0 %': 50, 'Fruits rouges (surgelés)': 50 }, 'Mixe blancs, avoine et fromage blanc. Cuis à la poêle 1 minute par face et garnis de fruits.'],
+ ['nicecream', 'leger', 'Glace banane protéinée', { 'Banane': 120, 'Whey (protéine de lait)': 20, 'Lait demi-écrémé': 50 }, 'Congèle la banane en rondelles, puis mixe-la avec la whey et le lait jusqu’à obtenir une crème.'],
+ ['tiramisu', 'gourmand', 'Tiramisu protéiné au mascarpone', { 'Mascarpone': 40, 'Skyr': 120, 'Whey (protéine de lait)': 10, 'Spéculoos': 32, 'Sucre': 10, 'Cacao non sucré': 5 }, 'Mélange mascarpone, skyr, whey et sucre. Alterne biscuits trempés dans le café et crème, cacao dessus, 2 heures au frais.'],
+ ['cheesecake', 'gourmand', 'Cheesecake fondant protéiné', { 'Fromage frais léger': 100, 'Skyr': 80, 'Œufs': 60, 'Spéculoos': 24, 'Beurre': 10, 'Sucre': 15 }, 'Tasse biscuits et beurre fondu au fond d’un ramequin. Verse le reste mélangé, 25 minutes à 160 °C, puis une nuit au frais.'],
+ ['cookiedough', 'gourmand', 'Pâte à cookie protéinée à la cuillère', { 'Flocons d’avoine': 40, 'Whey (protéine de lait)': 20, 'Beurre de cacahuète': 20, 'Chocolat noir 70 %': 10, 'Lait demi-écrémé': 30 }, 'Mixe l’avoine en farine, mélange avec le reste, ajoute le chocolat en pépites. Se mange sans cuisson.'],
+ ['brownie', 'gourmand', 'Brownie protéiné', { 'Chocolat noir 70 %': 30, 'Œufs': 60, 'Whey (protéine de lait)': 20, 'Beurre': 10, 'Sucre': 10 }, 'Fais fondre chocolat et beurre, ajoute le reste, 10 minutes à 180 °C : le cœur doit rester moelleux.'],
+ ['fondant', 'gourmand', 'Fondant à la pâte à tartiner', { 'Pâte à tartiner': 30, 'Œufs': 60, 'Whey (protéine de lait)': 20, 'Farine': 10 }, 'Mélange dans une tasse, puis 1 minute au micro-ondes : le centre reste coulant.'],
+ ['bananabread', 'gourmand', 'Banana bread protéiné aux pépites', { 'Banane': 80, 'Flocons d’avoine': 40, 'Œufs': 60, 'Whey (protéine de lait)': 15, 'Chocolat noir 70 %': 15 }, 'Écrase la banane, mélange le tout dans un petit moule, 25 minutes à 180 °C.'],
+ ['pancakechoc', 'gourmand', 'Pancakes protéinés et pâte à tartiner', { 'Flocons d’avoine': 40, 'Œufs': 60, 'Skyr': 80, 'Pâte à tartiner': 25 }, 'Mixe avoine, œuf et skyr, cuis des petits pancakes et nappe de pâte à tartiner.'],
+ ['boules', 'gourmand', 'Boules dattes, amandes et chocolat', { 'Dattes': 40, 'Amandes': 15, 'Whey (protéine de lait)': 20, 'Chocolat noir 70 %': 10 }, 'Mixe le tout avec un filet d’eau, roule en boules, 30 minutes au frais.']
+].map(([id, dz, nom, ing, rec]) => ({ ...mkPlat('x' + id, nom, [], 0, ing, 20), t: 'col', st: 'sucre', dz, rec }));
+PETITS.push(...DESSERTS);
 /* Mes collations / petits-déj ajoutés à la main : mxpxu.<id> = { nom, kcal, p, st, t } (pas d'ingrédients, donc rien dans la liste de courses) */
 const mesPetits = () => Object.entries(S().mxpxu || {}).filter(([, v]) => v?.nom).map(([id, v]) => ({ id, nom: String(v.nom), kcal: Math.round(+v.kcal || 0), p: Math.round(+v.p || 0), st: v.st === 'sale' ? 'sale' : 'sucre', t: v.t === 'pdj' ? 'pdj' : 'col', tags: [], ing: {}, perso: 1, u: +v.u || 0 })).sort((a, b) => b.u - a.u);
 const allPetits = () => [...mesPetits(), ...PETITS];
@@ -2152,7 +2176,7 @@ function dose(x, f) {
  let kcal = 0, p = 0; for (const n in ing) { kcal += ING[n][0] * ing[n] / 100; p += ING[n][1] * ing[n] / 100; }
  return { ing, kcal: Math.round(kcal), p: Math.round(p) };
 }
-const UN = { 'Œufs': ['œuf', 'œufs'], 'Banane': ['banane', 'bananes'], 'Pomme': ['pomme', 'pommes'], 'Avocat': ['avocat', 'avocats'], 'Tortillas de blé': ['wrap', 'wraps'], 'Galettes de riz': ['galette de riz', 'galettes de riz'], 'Compote sans sucres ajoutés': ['compote', 'compotes'], 'Barre protéinée': ['barre protéinée', 'barres protéinées'], 'Clémentines': ['clémentine', 'clémentines'] };
+const UN = { 'Spéculoos': ['spéculoos', 'spéculoos'], 'Œufs': ['œuf', 'œufs'], 'Banane': ['banane', 'bananes'], 'Pomme': ['pomme', 'pommes'], 'Avocat': ['avocat', 'avocats'], 'Tortillas de blé': ['wrap', 'wraps'], 'Galettes de riz': ['galette de riz', 'galettes de riz'], 'Compote sans sucres ajoutés': ['compote', 'compotes'], 'Barre protéinée': ['barre protéinée', 'barres protéinées'], 'Clémentines': ['clémentine', 'clémentines'] };
 const dosage = ing => Object.entries(ing).map(([n, g]) => { const u = ING[n]?.[3]; if (u) { const k = g / u, w = UN[n] || [n.toLowerCase(), n.toLowerCase()]; return `${k === 0.5 ? '½' : String(k).replace('.5', ' ½')} ${k > 1 ? w[1] : w[0]}`; }
  return `${n.replace(/ \(.*\)$/, '').replace(/ 0 %| 70 %/, '').toLowerCase()} ${g} ${/^(Lait|Boisson)/.test(n) ? 'ml' : 'g'}`; }).join(' · ');
 const FOLD = new Set();

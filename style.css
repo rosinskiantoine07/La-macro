@@ -984,8 +984,8 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 .tf-pxr{display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding:0 2px;margin:0 -16px;padding:2px 16px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tf-pxr::-webkit-scrollbar{display:none}
 .tf-pxr>div{flex:0 0 auto;scroll-snap-align:start}
-.tf-pxc{position:relative;width:min(46vw,172px);height:100%}
-.tf-pxc>button[data-rp=ptog]{width:100%;height:100%;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:18px;background:var(--glass);border:1px solid var(--bd);box-shadow:var(--glass-sh,none);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
+.tf-pxc{position:relative;width:min(46vw,172px);height:100%;display:flex;flex-direction:column}
+.tf-pxc>button[data-rp=ptog]{width:100%;flex:1 0 auto;min-height:150px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:12px;border-radius:18px;background:var(--glass);border:1px solid var(--bd);box-shadow:var(--glass-sh,none);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6)}
 .tf-pxc.on>button[data-rp=ptog]{border-color:var(--pri);background:var(--pri2)}
 .tf-pxc b{font-weight:600;line-height:1.25}.tf-pxc>button>b{flex:1;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .tf-pxc .tf-ck{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--bd);display:grid;place-items:center;flex:none}
@@ -2656,3 +2656,7 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 #rtres{min-height:calc(100vh - 160px)}
 /* Coach, messagerie : le dernier message tient sur une ligne */
 .co-boite .co-li>.grow{min-width:0}.co-boite .co-ap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* recette d'un dessert protéiné, sous sa carte */
+.tf-pxrec{font-size:var(--t-s);padding:0 4px}.tf-pxrec summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:600;color:var(--pri);cursor:pointer}.tf-pxrec p{margin:0 0 6px;line-height:1.35}
+.tf-pxr:has(.tf-pxrec[open])>div{align-self:flex-start}.tf-pxr:has(.tf-pxrec[open]) .tf-pxc{height:auto}
