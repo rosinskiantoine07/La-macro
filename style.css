@@ -2658,5 +2658,4 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 .co-boite .co-li>.grow{min-width:0}.co-boite .co-ap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* recette d'un dessert protéiné, sous sa carte */
-.tf-pxrec{font-size:var(--t-s);padding:0 4px}.tf-pxrec summary{min-height:44px;display:flex;align-items:center;justify-content:center;gap:4px;font-weight:600;color:var(--pri);cursor:pointer}.tf-pxrec p{margin:0 0 6px;line-height:1.35}
-.tf-pxr:has(.tf-pxrec[open])>div{align-self:flex-start}.tf-pxr:has(.tf-pxrec[open]) .tf-pxc{height:auto}
+.tf-pxc>button.tf-pxrec{min-height:44px;margin-top:6px;font-size:var(--t-s);font-weight:600;color:var(--pri);background:none;border:0;box-shadow:none}
