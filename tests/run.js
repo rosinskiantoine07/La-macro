@@ -272,7 +272,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await q('[data-rp=pxs][data-v=sale]');
   const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
   check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
-  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]');
+  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]'); await p.waitForTimeout(120); // le champ Nom prend le focus après 60 ms
   await p.fill('#pxf-nom', 'Compote et 2 biscuits'); await p.fill('#pxf-k', '210'); await p.fill('#pxf-p', '3');
   await q('[data-rp=pxsave]');
   const c2 = await p.evaluate(() => { const wk = RP.weekKey(), first = document.querySelector('.tf-pxr .tf-pxc'); return { first: first?.textContent, on: first?.classList.contains('on'), sem: RP.petitsSem(wk).length, form: !!document.querySelector('.tf-pxf'), id: Object.keys(MM.S.mxpxu || {})[0] }; });
@@ -673,7 +673,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
   check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : 6 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
+  check('Programmes : 7 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps,Prépa Hyrox' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos + épaules,Bras + abdos,Jambes,Rappel pecs + épaules' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);

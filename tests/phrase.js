@@ -10,6 +10,8 @@ for (const [t, v] of [
   ['poulet 180g riz 150g', '180 Blanc de poulet cuit, 150 Riz blanc cuit'],
   ['2 oeufs et une banane', '110 Œuf entier, 120 Banane'],
   ['j’ai mangé un demi avocat + 2 tranches de jambon', '80 Avocat, 80 Jambon blanc'],
-  ['pavé de saumon', '125 Saumon cuit']
+  ['pavé de saumon', '125 Saumon cuit'],
+  ['un grec frites', '350 Kebab complet (sandwich), 150 Frites au four'],
+  ['cordon bleu purée', '100 Cordon bleu, 200 Purée de pommes de terre']
 ]) if (lu(t) !== v) { ko++; console.log('ÉCHEC', t, '→', lu(t)); }
 console.log(ko ? `${ko} en échec` : 'phrase : tout passe'); process.exit(ko ? 1 : 0);

@@ -1137,7 +1137,7 @@ function drawSheet() {
  if (SH.mode === 'phrase') { s.innerHTML = sheetPhrase(); majPhrase(); return; }
  if (SH.mode === 'add') s.innerHTML = `<div class="mx-top">` + head('Ajouter un aliment') + `<div class="mx-mch" role="group" aria-label="Dans quel repas ?">${mealSeg(SH.meal, 'qmeal')}</div><input id="mxq" type="search" enterkeyhint="search" placeholder="Rechercher un aliment ou une marque" value="${esc(SH.q || '')}" autocomplete="off"></div>
   ${SH.bind ? `<div class="ban w" style="margin-top:8px">Ce code-barres (${esc(SH.bind.code)}) ${esc(SH.bind.why)}. ${SH.q ? 'Choisis-le ci-dessous' : 'Tape son nom ci-dessus (ex. « filet de poulet »)'}, ou un produit très proche : il sera reconnu au prochain scan, pour tout le foyer.<button class="s" data-mx="bindform" style="display:block;margin-top:6px">Photographier ou recopier l’étiquette</button></div>` : ''}
-  ${SH.meal === 'x' ? '' : iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : IA?.why ? `<p class="mx-fine" style="margin:6px 2px 0">Repas en photo (test) : ${esc(IAWHY[IA.why] || 'pas disponible (code : ' + IA.why + ')')}</p>` : ''}
+  ${SH.meal === 'x' ? '' : iaOk() ? `<div class="row" style="margin-top:8px">${iaPick('Photo de mon repas', 1)}</div>` : ''}
   ${SH.meal === 'x' ? `<div class="mx-add4 mx-x1"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner un produit</button></div>` : `<div class="mx-add4"><button class="p" data-mx="scan">${ico(I.scan, 20)}Scanner</button><button data-mx="create">${ico(I.edit, 20)}Créer</button><button data-mx="quick">${ico(I.bolt, 20)}Rapide</button><button data-mx="dehors">${ico(I.dehors, 20)}Repas dehors</button></div>`}
   ${SH.q || SH.cat || SH.meal !== 'l' && SH.meal !== 'd' ? '' : dhRecent()}<div id="mxl">${list()}</div><div id="mxmulti">${multiBar()}</div>`;
  else if (SH.mode === 'scan') {
@@ -1751,8 +1751,6 @@ function sheetMulti() {
 let IA = (() => { try { return JSON.parse(localStorage.getItem('tf_ia') || 'null'); } catch (e) { return null; } })(), iaT = 0;
 const iaOk = () => !!(IA?.actif && IA?.autorise);
 const IAERR = { 'hors-ligne': 'Pas de connexion : la photo a besoin d’internet. Tu peux chercher l’aliment ou faire un ajout rapide.', quota: 'Tu as utilisé toutes tes photos du jour. Elles reviennent demain.', reserve: 'Le repas en photo fait partie de Toque & Forme+.', pas_active: 'Le repas en photo n’est pas encore activé.', illisible: 'Je n’arrive pas à lire cette photo. Essaie avec plus de lumière, l’assiette entière dans le cadre.', occupe: 'Le service est très demandé. Réessaie dans une minute.', image: 'Cette image n’a pas pu être lue. Essaie une autre photo.', cle: 'La clé IA est refusée par Anthropic : il faut en recréer une (console Anthropic) et la recoller dans Supabase.' };
-// Phase de test : on dit pourquoi le bouton photo n'apparaît pas (à retirer avant la sortie)
-const IAWHY = { cle: 'la clé IA n’est pas encore trouvée sur le serveur (secret ANTHROPIC_API_KEY).', compte: 'ce compte n’est pas autorisé.', connexion: 'il faut être connecté avec ton compte (e-mail).', 'hors-ligne': 'pas de connexion internet.' };
 async function iaCall(body, ms) {
  const f = MM()?.fn; if (!f?.url || navigator.onLine === false) throw new Error('hors-ligne');
  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);

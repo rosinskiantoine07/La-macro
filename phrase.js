@@ -25,6 +25,7 @@ const DEF = {
   'oeuf': 'Œuf entier', 'steak': 'Steak haché 5 % cuit', 'steak hache': 'Steak haché 5 % cuit', 'saumon': 'Saumon cuit', 'cabillaud': 'Cabillaud cuit', 'thon': 'Thon au naturel égoutté', 'crevette': 'Crevettes cuites', 'jambon': 'Jambon blanc',
   'pain': 'Baguette', 'lait': 'Lait demi-écrémé', 'yaourt': 'Yaourt nature', 'skyr': 'Skyr nature', 'fromage blanc': 'Fromage blanc 0 %', 'fromage': 'Emmental', 'huile': 'Huile d’olive', 'cafe': 'Café noir', 'whey': 'Whey (protéine en poudre)',
   'brocoli': 'Brocoli cuit', 'haricot vert': 'Haricots verts', 'salade': 'Salade verte', 'compote': 'Compote sans sucre ajouté', 'avoine': 'Flocons d’avoine', 'flocon d avoine': 'Flocons d’avoine',
+  'grec': 'Kebab complet (sandwich)', 'kebab': 'Kebab complet (sandwich)', 'frite': 'Frites au four', 'puree': 'Purée de pommes de terre',
   'vin': 'Vin rouge', 'vin rouge': 'Vin rouge', 'biere': 'Bière', 'coca': 'Soda sucré', 'pizza': 'Pizza margherita', 'chocolat': 'Chocolat noir 70 %', 'amande': 'Amandes', 'noix': 'Noix', 'banane': 'Banane', 'pomme': 'Pomme'
 };
 const VIDES = new Set('de du des d la le les l au aux a en'.split(' '));
@@ -89,22 +90,50 @@ function chercher(name, src) {
   if (fd) return [fd, ...L.filter(f => f.name !== fd.name)].slice(0, 6);
   return L;
 }
-function trouver(name, src) {
+/* Un mot du repas et un mot du nom : les mêmes, au début près ou à une lettre près */
+const proche = (a, b) => a === b || (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) || (a.length >= 5 && b.length >= 5 && Math.abs(a.length - b.length) < 2 && (a.slice(1) === b.slice(1) || a.slice(0, -1) === b.slice(0, -1)));
+const couvre = (name, f) => { const W = toks(`${f.name} ${f.syn || ''}`); return toks(name).every(t => W.some(w => proche(t, w))); };
+function exact(name, src) {
   let L = chercher(name, src);
   if (!L.length) { const c = window.MATCH?.corrige?.(name, () => [...(src.base || []), ...(src.mine || [])].map(f => f.name), 'ph' + (src.mine || []).length); if (c) L = chercher(c, src); }
-  if (!L.length) { const m = window.MATCH?.best?.(name, src.base || []); if (m && m.s >= 0.75) L = [m.f]; }
   return L;
+}
+function trouver(name, src) {
+  let L = exact(name, src);
+  // le plus proche n'est gardé que s'il explique tous les mots : sinon « poulet riz sauce soja » devenait des boulets
+  if (!L.length) { const m = window.MATCH?.best?.(name, src.base || []); if (m && m.s >= 0.75 && couvre(name, m.f)) L = [m.f]; }
+  return L;
+}
+/* Plusieurs aliments collés (« cordon bleu purée », « grec frites ») : à chaque fois le plus long début connu */
+function decoller(name, src) {
+  const W = name.split(' ').filter(Boolean), sur = { mine: src.mine, base: src.base }, out = [];
+  for (let i = 0; i < W.length;) {
+    if (VIDES.has(W[i]) || W[i] === 'maison') { i++; continue; }
+    let j = W.length, L = [];
+    for (; j > i; j--) { const part = W.slice(i, j).join(' '); if (VIDES.has(W[j - 1])) continue;
+      const T = toks(part), dt = defDe(part);
+      // plusieurs mots ne font un seul aliment que si son nom commence par eux (« poulet riz » reste deux aliments)
+      L = chercher(part, sur).filter(f => T.length < 2 || f.name === dt || T.every((t, k) => proche(t, toks(f.name)[k] || ''))); if (L.length) break; }
+    if (L.length) { out.push({ name: W.slice(i, j).join(' '), alts: L }); i = j; } else out.push({ name: W[i++], alts: [] });
+  }
+  return out.filter(x => x.alts.length).length > 1 || (out.length > 1 && out[0].alts.length) ? out : [];
 }
 function lire(texte, src) {
   const { meal, segs } = couper(texte), items = [], rates = [], vu = {};
+  const ajouter = (cle, q, u, alts) => {
+    vu[cle] = (vu[cle] || 0) + 1;
+    items.push({ cle: cle + '#' + vu[cle], q, u, food: alts[0], alts, g: Math.round(grammes(alts[0], q, u)), dit: q != null });
+  };
   for (const s of segs) {
     let { q, u, name } = quantite(s); if (!name) continue;
-    let alts = trouver(name, src);
+    let alts = exact(name, src);
     // « pavé de saumon », « filet de cabillaud » : le mot d'unité fait peut-être partie du nom
-    if (!alts.length && u?.mot) alts = trouver(u.mot + ' ' + name, src);
+    if (!alts.length && u?.mot) alts = exact(u.mot + ' ' + name, src);
+    const morceaux = alts.length ? [] : decoller(name, src);
+    if (morceaux.length) { morceaux.forEach((m, i) => m.alts.length ? ajouter(i ? s + ' ' + m.name : s, i ? null : q, i ? null : u, m.alts) : rates.push(m.name)); continue; }
+    if (!alts.length) alts = trouver(name, src);
     if (!alts.length) { rates.push(name); continue; }
-    vu[s] = (vu[s] || 0) + 1;
-    items.push({ cle: s + '#' + vu[s], q, u, food: alts[0], alts, g: Math.round(grammes(alts[0], q, u)), dit: q != null });
+    ajouter(s, q, u, alts);
   }
   return { meal, items, rates };
 }
