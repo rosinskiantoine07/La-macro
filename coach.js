@@ -186,6 +186,34 @@ function versCalendrier(r, avec) {
   `DTSTART:${t(d)}`, `DTEND:${t(new Date(+d + r.duree * 6e4))}`, `SUMMARY:${titre}`, ...(r.lieu ? [`LOCATION:${x(r.lieu)}`] : []), ...alarme('-P1D'), ...alarme('-PT1H'), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' })); a.download = 'rendez-vous.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
+/* ---------- Notifications push : le téléphone prévient même app fermée (l'app iPhone App Store a ses propres rappels) ---------- */
+let CLE = null;
+const pushPossible = () => !window.NATIVE && !!MM()?.tf?.push && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const iphone = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const pushActif = () => pushPossible() && Notification.permission === 'granted' && !!LS.get('tf_push');
+async function cle() { if (!CLE) CLE = (await (await fetch(MM().tf.fnUrl('push'))).json()).cle || null; if (!CLE) throw new Error('Les notifications ne sont pas disponibles pour le moment'); return CLE; }
+const octets = b => Uint8Array.from(atob(b.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function abonner() {
+ const k = octets(await cle()), reg = await navigator.serviceWorker.ready;
+ let s = await reg.pushManager.getSubscription();
+ if (s?.options?.applicationServerKey && b64(s.options.applicationServerKey) !== b64(k)) { await s.unsubscribe(); s = null; }
+ s = s || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: k });
+ await MM().tf.push('abonner', { p_endpoint: s.endpoint, p_p256dh: b64(s.getKey('p256dh')), p_auth: b64(s.getKey('auth')) });
+ LS.set('tf_push', s.endpoint);
+}
+async function desabonner() {
+ const s = await (await navigator.serviceWorker.ready).pushManager.getSubscription();
+ LS.del('tf_push'); if (s) { await MM().tf.push('retirer', { p_endpoint: s.endpoint }).catch(() => {}); await s.unsubscribe(); }
+}
+function blocNotif() {
+ if (window.NATIVE || !MM()?.tf?.push) return '';
+ if (!pushPossible()) return iphone() ? '<p class="mut pt-fine co-notif">Pour recevoir des notifications sur iPhone : ajoute l’app à l’écran d’accueil (Partager, puis « Sur l’écran d’accueil ») et ouvre-la depuis son icône.</p>' : '';
+ if (pushActif()) return '<p class="mut pt-fine co-notif">Notifications activées sur ce téléphone. <button class="co-link" data-co="notifoff">Désactiver</button></p>';
+ if (Notification.permission === 'denied') return '<p class="mut pt-fine co-notif">Les notifications sont bloquées : autorise-les pour Toque & Forme dans les réglages du téléphone.</p>';
+ cle().catch(() => {});
+ return '<button class="big co-notif" data-co="notifon">Activer les notifications</button>';
+}
 const btnCal = (r, cls = 'big') => `<button class="${cls}" data-co="ics" data-id="${r.id}">Ajouter à mon calendrier</button>`;
 const rdvEleve = r => `<div class="co-rv"><b>${esc(jourCourt(r.jour))} à ${esc(r.heure)}</b><small class="mut">${[durTxt(r.duree), r.lieu].filter(Boolean).map(esc).join(' · ')}</small>${btnCal(r, 'co-link')}</div>`;
 const jourDe = s => new Date(s + 'T12:00');
@@ -201,7 +229,7 @@ const rdvNouveau = (attr, cls = 'p big co-add') => `<button class="${cls}" data-
 function agendaBloc() {
  if (!ST.rdv) return '';
  const L = ST.rdv.filter(r => !fini(r)).slice(0, 3);
- return `<div class="co-sec co-ag"><div class="row co-sh"><h3 class="grow">Mon agenda</h3><button class="co-new" data-co="agenda">${svg(IC.cal, 18)}<span>Calendrier</span></button></div>${L.length ? `<div class="card co-bil">${L.map(r => rdvLigne(r, true)).join('')}</div>` : '<p class="mut">Aucun rendez-vous à venir.</p>'}${rdvNouveau('', 'big co-add')}</div>`;
+ return `<div class="co-sec co-ag"><div class="row co-sh"><h3 class="grow">Mon agenda</h3><button class="co-new" data-co="agenda">${svg(IC.cal, 18)}<span>Calendrier</span></button></div>${L.length ? `<div class="card co-bil">${L.map(r => rdvLigne(r, true)).join('')}</div>` : '<p class="mut">Aucun rendez-vous à venir.</p>'}${rdvNouveau('', 'big co-add')}${blocNotif()}</div>`;
 }
 const rdvDe = l => { if (!ST.rdv) return ''; const L = ST.rdv.filter(r => r.lien === l.id && !fini(r)).slice(0, 4);
  return `<div class="card co-dos"><b>Ses rendez-vous</b>${L.length ? `<div class="co-bil">${L.map(r => rdvLigne(r, false, true)).join('')}</div>` : '<p class="mut">Aucun rendez-vous prévu.</p>'}${rdvNouveau(`data-qui="l:${l.id}"`, 'big co-add')}</div>`; };
@@ -216,7 +244,7 @@ SCR.agenda = async () => {
  shell(`${head('Mon agenda', 'Chaque élève ne voit que ses rendez-vous')}
  <div class="card co-cal"><div class="row"><button class="co-ic sm" data-co="calm" data-v="-1" aria-label="Mois précédent">${svg(IC.back, 18)}</button><b class="grow" aria-live="polite">${esc(titre[0].toUpperCase() + titre.slice(1))}</b><button class="co-ic sm" data-co="calm" data-v="1" aria-label="Mois suivant">${svg(IC.go, 18)}</button></div>
  <div class="co-cg">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<span></span>'.repeat(vide)}${cases.join('')}</div></div>
- <div class="co-sec"><h3>${esc(jourLong(sel))}</h3>${J.length ? `<div class="card co-bil">${J.map(r => rdvLigne(r)).join('')}</div>` : '<p class="mut">Rien de prévu ce jour-là.</p>'}${rdvNouveau()}</div>`);
+ <div class="co-sec"><h3>${esc(jourLong(sel))}</h3>${J.length ? `<div class="card co-bil">${J.map(r => rdvLigne(r)).join('')}</div>` : '<p class="mut">Rien de prévu ce jour-là.</p>'}${rdvNouveau()}${blocNotif()}</div>`);
 };
 /* Personnes à qui rattacher un rendez-vous : les élèves dans l'app, les fiches sans l'app, ou un nom tapé */
 const quiListe = () => [...(T?.liens || []).filter(l => l.eleve).map(l => ['l:' + l.id, l.nom || 'Élève']), ...(ST.fiches || []).filter(f => !f.rejoint).map(f => ['f:' + f.id, f.nom])];
@@ -541,7 +569,7 @@ SCR.mon = async o => {
  const p = l.prog || {}, prot = l.opts?.protege !== false ? `${l.moi || who()} · ${fmtCode(l.code)}` : '', nx = ((LS.get('tf_coach_i') || {})[l.id] || 0) % Math.max(1, (p.jours || []).length);
  const N = (l.events || []).filter(e => ['retour', 'reponse'].includes(e.kind)).reverse().slice(0, 12);
  shell(`${head(p.nom || 'Mon programme', `Programme de ${l.coach}${prot ? ' · protégé' : ''}`)}
- ${mesRdv(l.id).length ? `<div class="card co-mesrdv"><b>Mes rendez-vous avec ${esc(l.coach)}</b>${mesRdv(l.id).map(rdvEleve).join('')}</div>` : ''}
+ <div class="card co-mesrdv"><b>Mes rendez-vous avec ${esc(l.coach)}</b>${mesRdv(l.id).map(rdvEleve).join('') || '<p class="mut">Aucun rendez-vous prévu.</p>'}${blocNotif()}</div>
  ${l.prog ? '' : `<div class="card"><p class="mut">${esc(l.coach)} ne t’a pas encore donné de programme.</p></div>`}
  ${(p.jours || []).map((j, k) => `<div class="card co-jv${k === nx ? ' co-next' : ''}"><div class="row"><b class="grow">${esc(j.l)}</b>${j.avec ? `<small class="co-avec">Avec ${esc(l.coach)}</small>` : ''}${k === nx ? '<small class="co-ok">Prochaine</small>' : ''}</div>
   ${(j.ex || []).map(x => `<div class="pt-li"><span class="grow">${esc(x.ex)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span>${esc(x.s)} × ${esc(x.r)}</span></div>`).join('')}
@@ -577,7 +605,7 @@ function seanceCard() {
 function jourCard() {
  const vu = LS.get('tf_coach_vu') || {};
  const rv = mesRdv()[0];
- return (rv ? `<div class="card co-jr co-rvj"><small>Rendez-vous avec ${esc(rv.coach)}</small>${rdvEleve(rv)}</div>` : '') + seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
+ return (rv ? `<div class="card co-jr co-rvj"><small>Rendez-vous avec ${esc(rv.coach)}</small>${rdvEleve(rv)}${pushActif() ? '' : blocNotif()}</div>` : '') + seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
   return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
 }
 const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>`;
@@ -651,6 +679,8 @@ document.addEventListener('click', async ev => {
   if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + c)); }
  if (a === 'revoq') { const l = lienOf(b.dataset.id); if (!confirm(b.dataset.el ? `Retirer l’accès à ${l?.nom || 'cet élève'} ? Le programme disparaîtra de son téléphone.` : 'Retirer ce code ? Il ne marchera plus.')) return; await api('lien_set', { p_lien: b.dataset.id, p_patch: { revoque: true } }); toast(b.dataset.el ? 'Accès retiré' : 'Code retiré'); await loadT(true); if (b.dataset.el) { NAV = [{ scr: 'home', o: {} }]; } return draw(); }
+ if (a === 'notifon') { if (await Notification.requestPermission() !== 'granted') { toast('Notifications refusées'); } else { b.disabled = true; await abonner(); toast('Notifications activées'); } if (cur) return draw(); return MM()?.rerender?.(); }
+ if (a === 'notifoff') { await desabonner(); toast('Notifications désactivées sur ce téléphone'); if (cur) return draw(); return MM()?.rerender?.(); }
  if (a === 'ics') { const m = RV.find(r => r.id === b.dataset.id), c = !m && (ST.rdv || []).find(r => r.id === b.dataset.id); if (m) versCalendrier(m, m.coach); else if (c) versCalendrier(c, nomRdv(c)); return; }
  if (a === 'agenda') { ST.cj = ST.cm = null; return go('agenda'); }
  if (a === 'calj') { ST.cj = b.dataset.v; await draw(); return $(`#co [data-co=calj][data-v="${ST.cj}"]`)?.focus?.({ preventScroll: true }); }
@@ -775,7 +805,7 @@ window.addEventListener('tf-capture', () => { if (!$('#co.co-prot') || !R) retur
 function boot() {
  const m = location.hash.match(/^#coach=([A-Za-z0-9-]+)/); if (m) { LS.set('tf_coach_code', m[1]); history.replaceState(null, '', location.pathname); }
  const t = setInterval(() => { if (!MM()?.tf || !window.MX?.ready?.()) return; clearInterval(t);
-  loadM().then(() => { flush(); repasMoy(); if (isCoach()) loadRdv(); const c = LS.get('tf_coach_code'); if (c) { LS.del('tf_coach_code'); NAV = []; ST = { jn: { code: c, pk: null } }; go('join'); } else if (R) { NAV = [{ scr: 'run', o: {} }]; draw(); } });
+  loadM().then(() => { flush(); repasMoy(); if (isCoach()) loadRdv(); if (pushActif()) abonner().catch(() => {}); const c = LS.get('tf_coach_code'); if (c) { LS.del('tf_coach_code'); NAV = []; ST = { jn: { code: c, pk: null } }; go('join'); } else if (R) { NAV = [{ scr: 'run', o: {} }]; draw(); } });
   setInterval(veille, 60000); veille(); }, 800);
 }
 boot();

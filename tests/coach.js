@@ -328,6 +328,14 @@ async function fakeSupa(route) {
  check('élève : son rendez-vous sur Aujourd’hui', /Rendez-vous avec Julie/.test(app) && /Demain à 18:00/.test(app), app.slice(0, 300));
  check('élève : ni les rendez-vous des autres ni la note du coach', !/11:15|14:30|Marie|Paul|SECRET/.test(app + await L.evaluate(() => localStorage.getItem('tf_coach_rv'))));
  await shot(L, '34-eleve-aujourdhui');
+ // notifications : faux téléphone abonnable
+ await L.evaluate(() => { let p = 'default'; window.Notification = window.Notification || {}; Object.defineProperty(Notification, 'permission', { get: () => p, configurable: true }); Notification.requestPermission = async () => (p = 'granted'); window.PushManager = window.PushManager || function () {};
+  const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/test', options: {}, getKey: () => new Uint8Array([1, 2, 3]).buffer, unsubscribe: async () => true };
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { ready: Promise.resolve({ pushManager: { getSubscription: async () => null, subscribe: async () => sub } }), register: async () => {}, getRegistration: async () => null } });
+  MM.tf.push = async (f, b) => { window.__push = { f, b }; }; MM.tf.fnUrl = () => 'data:application/json,{"cle":"BAXd-7vWUPasSOWP45EX9siI3dfIm-X2Fz5wXtbrGSxMVMMbDnuinCQjemyxYEHSMFqy1SX60NvrwbEyjQPsuUY"}'; MM.rerender(); });
+ await click(L, '.co-rvj [data-co=notifon]'); await L.waitForTimeout(400);
+ const pu = await L.evaluate(() => window.__push);
+ check('notifications : le téléphone de l’élève est abonné', pu?.f === 'abonner' && /fcm/.test(pu.b.p_endpoint) && pu.b.p_p256dh === 'AQID' && !await L.$('.co-rvj [data-co=notifon]'), JSON.stringify(pu));
  const [dl] = await Promise.all([L.waitForEvent('download'), L.click('.co-rvj [data-co=ics]')]);
  const ics = fs.readFileSync(await dl.path(), 'utf8');
  check('fichier calendrier avec deux rappels', /DTSTART:\d{8}T180000/.test(ics) && /DTEND:\d{8}T190000/.test(ics) && ics.includes('TRIGGER:-P1D') && ics.includes('TRIGGER:-PT1H') && ics.includes('LOCATION:Parc\\; entrée nord'), ics);
