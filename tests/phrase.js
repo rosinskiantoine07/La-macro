@@ -2,7 +2,7 @@
 global.window = {};
 require('../aliments.js'); require('../phrase.js');
 const base = window.ALIM.map(([name, kcal, p, c, f, serving, servingLabel]) => ({ id: name, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true }))
-  .concat([['Blanc de poulet cuit', 120, '1 filet'], ['Riz blanc cuit', 150, '1 portion'], ['Œuf entier', 55, '1 œuf'], ['Banane', 120, '1 banane']].map(([name, serving, servingLabel]) => ({ id: name, name, per100: { kcal: 100, p: 1, c: 1, f: 1 }, serving, servingLabel, base: true })));
+  .concat([['Blanc de poulet cuit', 120, '1 filet'], ['Riz blanc cuit', 150, '1 portion'], ['Œuf entier', 55, '1 œuf'], ['Banane', 120, '1 banane'], ['Avocat', 80, '½ avocat'], ['Jambon blanc', 40, '1 tranche']].map(([name, serving, servingLabel]) => ({ id: name, name, per100: { kcal: 100, p: 1, c: 1, f: 1 }, serving, servingLabel, base: true })));
 const lu = t => window.PH.lire(t, { base }).items.map(x => `${x.g} ${x.food.name}`).join(', ');
 let ko = 0;
 for (const [t, v] of [
