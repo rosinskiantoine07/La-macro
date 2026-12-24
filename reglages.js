@@ -83,6 +83,7 @@ const SONS = {
 const VIB = { scan: 60, set: 30, rest: [200, 100, 200], done: [250, 120, 250] };
 window.FB = {
  go(k) {
+  if (k === 'done') window.NATIVE?.avis?.(); // dans l'app iPhone : demande d'avis d'Apple, rarement
   try { navigator.vibrate?.(VIB[k] || 30); } catch (e) {}
   if (!get().son || !SONS[k] || document.hidden) return;
   const c = ctx(); if (!c) return;

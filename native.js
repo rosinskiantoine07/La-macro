@@ -7,7 +7,7 @@ const C = window.Capacitor;
 if (!C?.isNativePlatform?.()) { window.NATIVE = null; return; }
 // Sans outil de compilation, le pont d'iPhone ne fournit que C.Plugins.<nom> (registerPlugin vient de @capacitor/core)
 const P = n => C.Plugins?.[n] || C.registerPlugin?.(n) || {};
-const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar'), Purchases = P('Purchases');
+const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar'), Purchases = P('Purchases'), Review = P('InAppReview');
 document.documentElement.classList.add('native');
 // Dans l'app, location.origin vaut capacitor://localhost : les liens envoyés à d'autres (invitation, partage) pointent vers le site
 window.APP_URL = 'https://rosinskiantoine07.github.io/La-macro/';
@@ -26,8 +26,22 @@ bar(); dark.addEventListener?.('change', bar);
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const sum = async (dataType, start, end) => { const r = await Health.queryAggregated({ dataType, startDate: start.toISOString(), endDate: end.toISOString(), bucket: 'day', aggregation: 'sum' }); return Math.round((r.samples || []).reduce((a, s) => a + (+s.value || 0), 0)); };
 
+/* Demande d'avis : après 14 jours et 7 jours d'utilisation, à la fin d'une action réussie, au plus une fois tous les 4 mois.
+   C'est la fenêtre d'Apple (refusable ; Apple décide de l'afficher, 3 fois par an au plus). Aucun tri selon la satisfaction. */
+const avisLire = () => { try { return JSON.parse(localStorage.getItem('tf_noter')) || {}; } catch (e) { return {}; } };
+const avisEcrire = v => { try { localStorage.setItem('tf_noter', JSON.stringify(v)); } catch (e) {} };
+const jourUtilise = () => { const v = avisLire(), t = ymd(new Date()); if (v.dernier === t) return; avisEcrire({ ...v, debut: v.debut || Date.now(), dernier: t, jours: (v.jours || 0) + 1 }); };
+jourUtilise();
+let avisEnAttente = false;
+
 window.NATIVE = {
  platform: 'ios',
+ avis(delai = 2500) {
+  const v = avisLire(), J = 864e5;
+  if (avisEnAttente || !(v.jours >= 7) || Date.now() - v.debut < 14 * J || (v.demande && Date.now() - v.demande < 120 * J)) return;
+  avisEnAttente = true;
+  setTimeout(async () => { avisEnAttente = false; if (document.hidden) return; try { await Review.requestReview(); avisEcrire({ ...avisLire(), demande: Date.now() }); } catch (e) {} }, delai);
+ },
  // Scanner de codes-barres d'Apple (plein écran). Renvoie le code, ou '' si annulé.
  async scan() { try { const r = await Scanner.scanBarcode({ hint: 17, scanInstructions: 'Vise le code-barres du produit', scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 3 }); return String(r?.ScanResult || '').replace(/\D/g, ''); } catch (e) { return ''; } },
  // Notification à la fin du repos, même si l'app est en arrière-plan
@@ -101,7 +115,7 @@ window.NATIVE = {
 
 // Au retour dans l'app : resynchronise Apple Santé pour le profil qui l'a activé
 App.addListener('appStateChange', s => {
- if (!s.isActive) return; const me = (() => { try { return localStorage.getItem('mx:me'); } catch (e) { return null; } })();
+ if (!s.isActive) return; jourUtilise(); const me = (() => { try { return localStorage.getItem('mx:me'); } catch (e) { return null; } })();
  if (me && localStorage.getItem('mx:hk:' + me)) window.NATIVE.health.sync(me).then(() => window.MM?.rerender?.()).catch(() => {});
 });
 })();

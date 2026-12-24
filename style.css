@@ -2317,7 +2317,9 @@ details.mu-plus{margin:0 0 12px;padding:2px 16px;background:var(--glass);border:
 .mu-plus summary{display:flex;align-items:center;min-height:52px;font-weight:600;cursor:pointer;list-style:none;color:var(--txt);text-align:left}.mu-plus summary small{color:var(--mut);font-weight:500;font-size:var(--t-s)}
 .mu-plus>button{display:block;width:100%;min-height:48px;padding:8px 0;background:none;border:0;border-top:1px solid var(--bd);border-radius:0;text-align:left;font-weight:500;color:var(--txt)}
 @media (min-width:740px){.mu-tiles{grid-template-columns:repeat(4,1fr)}#rpm.tf-pg .tf-feed{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:14px;align-items:start}#rpm.tf-pg .tf-feed>*{grid-column:1/-1;margin:0}#rpm.tf-pg .tf-feed>.tf-post{grid-column:auto}.tf-ptiles>*{grid-column:auto!important}}
-.mu-tiles .tf-pt:last-child{grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
+/* les 4 tuiles restent identiques : 2 × 2, puis 4 en ligne sur grand écran */
+.tf-ptiles.mu-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:740px){.tf-ptiles.mu-tiles{grid-template-columns:repeat(4,1fr)}}
+.tf-ptiles.mu-tiles .tf-pt:nth-child(n){grid-column:auto!important;min-height:104px!important;flex-direction:column!important}
 .mu-pages .mu-tags i{font-style:normal;font-weight:600;font-size:var(--t-s);color:var(--mut)}
 @media (min-width:740px){#rpm.tf-pg .tf-feed>.tf-feat{align-self:stretch}}
 
