@@ -64,9 +64,11 @@ const setStatus = t => { busy = t; const e = $('#drst'); if (e) e.textContent = 
 const saveProd = (k, v) => MM().setMany({ ['mxprod.' + k]: v });
 
 /* ---------- Photo de la commande : lecture du texte sur le téléphone (Tesseract) ---------- */
+// adresses complètes : le lecteur tourne à part (worker) et doit retrouver ses fichiers
+const ocrLocal = () => { const d = new URL('vendor/tesseract/', location.href).href; return { workerPath: d + 'worker.min.js', corePath: d, langPath: d, workerBlobURL: false }; };
 function loadOCR() {
  if (window.Tesseract) return Promise.resolve();
- return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); });
+ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'vendor/tesseract/tesseract.min.js'; s.onload = ok; s.onerror = () => ko(new Error('lecteur indisponible')); document.head.appendChild(s); });
 }
 async function prep(file) {
  // agrandit les captures étroites et passe en niveaux de gris : meilleure lecture
@@ -78,7 +80,7 @@ async function prep(file) {
 async function readPhotos(files) {
  try {
   setStatus('Préparation du lecteur (la 1re fois peut prendre 20 s)…'); await loadOCR();
-  const w = await Tesseract.createWorker('fra', 1, { logger: m => { if (m.status === 'recognizing text') setStatus(`Lecture de la photo ${cur}/${files.length}… ${Math.round(m.progress * 100)} %`); } });
+  const w = await Tesseract.createWorker('fra', 1, { ...ocrLocal(), logger: m => { if (m.status === 'recognizing text') setStatus(`Lecture de la photo ${cur}/${files.length}… ${Math.round(m.progress * 100)} %`); } });
   let txt = ''; cur = 0;
   for (const f of files) { cur++; const c = await prep(f); const r = await w.recognize(c); txt += '\n' + r.data.text; }
   await w.terminate(); setStatus('');

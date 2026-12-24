@@ -5,9 +5,12 @@
 'use strict';
 const C = window.Capacitor;
 if (!C?.isNativePlatform?.()) { window.NATIVE = null; return; }
-const P = n => C.registerPlugin(n);
+// Sans outil de compilation, le pont d'iPhone ne fournit que C.Plugins.<nom> (registerPlugin vient de @capacitor/core)
+const P = n => C.Plugins?.[n] || C.registerPlugin?.(n) || {};
 const Haptics = P('Haptics'), Notif = P('LocalNotifications'), Share = P('Share'), Scanner = P('CapacitorBarcodeScanner'), Health = P('Health'), App = P('App'), StatusBar = P('StatusBar'), Purchases = P('Purchases');
 document.documentElement.classList.add('native');
+// Dans l'app, location.origin vaut capacitor://localhost : les liens envoyés à d'autres (invitation, partage) pointent vers le site
+window.APP_URL = 'https://rosinskiantoine07.github.io/La-macro/';
 
 // Vibrations → retour haptique d'iPhone (navigator.vibrate n'existe pas sur iOS)
 navigator.vibrate = pattern => { const ms = Array.isArray(pattern) ? pattern[0] : pattern; (ms >= 150 ? Haptics.notification({ type: 'SUCCESS' }) : Haptics.impact({ style: ms >= 50 ? 'MEDIUM' : 'LIGHT' })).catch(() => {}); return true; };
@@ -26,7 +29,7 @@ const sum = async (dataType, start, end) => { const r = await Health.queryAggreg
 window.NATIVE = {
  platform: 'ios',
  // Scanner de codes-barres d'Apple (plein écran). Renvoie le code, ou '' si annulé.
- async scan() { try { const r = await Scanner.scanBarcode({ hint: 17, scanInstructions: 'Vise le code-barres du produit', scanButton: false }); return String(r?.ScanResult || '').replace(/\D/g, ''); } catch (e) { return ''; } },
+ async scan() { try { const r = await Scanner.scanBarcode({ hint: 17, scanInstructions: 'Vise le code-barres du produit', scanButton: false, scanText: ' ', cameraDirection: 1, scanOrientation: 3 }); return String(r?.ScanResult || '').replace(/\D/g, ''); } catch (e) { return ''; } },
  // Notification à la fin du repos, même si l'app est en arrière-plan
  async restAt(endMs, text) {
   try { const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
@@ -46,6 +49,14 @@ window.NATIVE = {
  // Rappels intelligents : notifications datées des 7 prochains jours (ids 7200-7299), recalculées quand on quitte l'app
  async plan(list) {
   try { await Notif.cancel({ notifications: [...[0, 1, 2, 3, 4, 5].map(i => 7100 + i), ...Array.from({ length: 100 }, (_, i) => 7200 + i)].map(id => ({ id })) }).catch(() => {});
+   if (!list.length) return;
+   const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
+   await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })) });
+  } catch (e) {}
+ },
+ // Rendez-vous avec un coach : la veille et une heure avant (ids 7400-7439)
+ async rdv(list) {
+  try { await Notif.cancel({ notifications: Array.from({ length: 40 }, (_, i) => ({ id: 7400 + i })) }).catch(() => {});
    if (!list.length) return;
    const p = await Notif.checkPermissions(); if (p.display !== 'granted') { const q = await Notif.requestPermissions(); if (q.display !== 'granted') return; }
    await Notif.schedule({ notifications: list.map(r => ({ id: r.id, title: 'Toque & Forme', body: r.body, schedule: { at: new Date(r.at), allowWhileIdle: true } })) });
@@ -91,3 +102,6 @@ App.addListener('appStateChange', s => {
  if (me && localStorage.getItem('mx:hk:' + me)) window.NATIVE.health.sync(me).then(() => window.MM?.rerender?.()).catch(() => {});
 });
 })();
+
+/* Nom des utilisateurs de l'app et de leurs recettes partagées (Antoine, 21/12/2026). Pour le changer, c'est ici seulement. */
+window.GENS = { les: 'Les Toquis', des: 'des Toquis', chez: 'chez les Toquis' };

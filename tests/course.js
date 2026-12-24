@@ -47,7 +47,7 @@ async function fakeSupa(route) {
  const kc = () => p.evaluate(() => MX.targetsToday().kcal);
  check('carte « Tu cours aujourd’hui ? » sur Aujourd’hui avec bouton Noter ma course', !!(await p.$('.ux-run [data-mu=run]')));
  const k0 = await kc();
- await p.click('.ux-run [data-mu=run]'); await p.waitForTimeout(300);
+ await p.evaluate(() => { const d = document.querySelector('.tf-fold'); if (d) d.open = true; }); await p.click('.ux-run [data-mu=run]'); await p.waitForTimeout(300);
  await p.fill('[data-rf=km]', '5'); await p.fill('[data-rf=min]', '30'); await p.click('[data-mu=saverun]'); await p.waitForTimeout(600);
  check('course notée affichée sur la carte', /5 km en 30 min/.test(await p.textContent('.ux-run')), (await p.textContent('.ux-run')).replace(/\s+/g, ' ').slice(0, 200));
  check('case décochée : objectif inchangé', (await kc()) === k0, `${k0} -> ${await kc()}`);

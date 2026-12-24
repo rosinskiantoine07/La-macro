@@ -69,7 +69,8 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('« Aussi mardi midi » coché par défaut', await p.$eval('#rpm [data-rg=two]', e => e.checked));
   await p.fill('#rggq', 'ravioles'); await p.waitForTimeout(300);
   check('recherche : ravioles trouvées', !!(await p.$('#rpm [data-rg=set][data-id=ravsteak]'))); await shot(p, '2-choisir-lundi-midi');
-  await p.click('#rpm [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(500);
+  await p.click('#rpm [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(400);
+  if (await p.$('#rpm .tf-vch')) { await p.click('#rpm .tf-vch [data-rg=set][data-id=ravsteak]'); await p.waitForTimeout(500); }
   check('ravioles lundi et mardi midi (cuisiné une fois)', G().l0 === 'ravsteak' && G().l1 === 'ravsteak', JSON.stringify(G()));
   await p.click('#app [data-rg=slot][data-k=d0]'); await p.waitForTimeout(400);
   check('le soir : pas de case « aussi demain »', !(await p.$('#rpm [data-rg=two]')));
@@ -91,21 +92,21 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('6 plats dans nos recettes', Object.values(DOC.data.mxnr || {}).filter(v => v === 1).length === 6, JSON.stringify(DOC.data.mxnr));
   await p.$eval('#rpm .sheet', e => e.scrollTop = 0); await shot(p, '3-nos-recettes');
   await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(300);
-  check('bouton « Nos recettes (6) »', /Nos recettes \(6\)/.test(await p.textContent('#app [data-rg=nos]')));
+  check('bouton « Mon livre (6) »', /Mon livre \(6\)/.test(await p.textContent('#app [data-rg=nos]')));
   await p.click('#app [data-rg=slot][data-k=l2]'); await p.waitForTimeout(400);
   const nos = await p.$$eval('#rpm .tf-gres ul:first-of-type [data-rg=set]', L => L.map(e => e.dataset.id));
   check('en premier dans un repas : nos recettes', nos.length === 6 && nos.includes('rizhache'), nos.join(','));
   await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(300);
   await p.click('#app [data-rg=fill]'); await p.waitForTimeout(600);
   const g = G(), ids = Object.values(g);
-  check('« Compléter au hasard » remplit les 14 repas', Object.keys(g).length === 14, JSON.stringify(g));
+  check('« Compléter au hasard » remplit à partir d’aujourd’hui (mardi : 12 repas)', Object.keys(g).length === 12 && !g.l0 && !g.d0, JSON.stringify(g));
   check('… avec nos recettes', ids.every(id => NOS.includes(id)), ids.join(','));
-  check('le midi tient 2 jours (lundi = mardi)', g.l0 === g.l1);
+  check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
-  check('fiche recette : « Dans nos recettes »', /Dans nos recettes/.test(await p.textContent('#rpm [data-rg=nostog]')));
+  check('fiche recette : « Dans mon livre »', /Dans mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
   await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300);
-  check('cœur retiré depuis la fiche', /Ajouter à nos recettes/.test(await p.textContent('#rpm [data-rg=nostog]')));
+  check('cœur retiré depuis la fiche', /Ajouter à mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
   await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(600);
   await p.evaluate(() => MM.go('courses')); await p.waitForTimeout(700); await shot(p, '5-liste-courses');
   check('liste de courses remplie depuis le planning', await p.evaluate(() => RP.liste().items.length) > 8);
@@ -123,8 +124,9 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Meal prep inchangé et changement de mode');
- { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; }, 'repas');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', d => { d.mxorg = { m: 'prep' }; d.mxmp = { [LUNDI]: { d: ['bolo', 'chili'], c: 'midi', l: 'auto', who: ['a'] } }; }, 'repas');
   check('sans planning : grille de plats habituelle', !!(await p.$('#app .tf-grid')) && !(await p.$('#app .tf-plan')));
+  await p.waitForTimeout(800); /* fin de l'animation d'entrée */
   await p.evaluate(() => document.querySelectorAll('#app details').forEach(d => d.open = true)); await p.click('#app [data-rg=org][data-v=grille]'); await p.waitForTimeout(500);
   check('« Planning midi et soir » dans les réglages', DOC.data.mxorg?.m === 'grille' && !!(await p.$('#app .tf-plan')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
@@ -134,7 +136,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
  console.log('Plats ajoutés');
  { const { p, ctx } = await open('2026-12-15T10:00:00', null, 'repas');
   const r = await p.evaluate(() => { const L = RP.PLATS.filter(d => d.tags.includes('maison')); return { n: L.length, neuf: L.filter(d => !['bolo', 'lasagnebol', 'bruschetta', 'pizzawrap', 'wraps', 'fajitas'].includes(d.id)).length, bad: L.filter(d => !(d.kcal > 250) || Object.keys(d.ing).some(n => !RP.ING[n]) || RP.etapes(d.id).length < 3).map(d => d.id) }; });
-  check('35 classiques maison dont 29 nouveaux, chacun avec kcal, ingrédients connus et étapes', r.n === 35 && r.neuf === 29 && !r.bad.length, JSON.stringify(r)); await ctx.close(); }
+  check('51 classiques maison dont 45 nouveaux, chacun avec kcal, ingrédients connus et étapes', r.n === 51 && r.neuf === 45 && !r.bad.length, JSON.stringify(r)); await ctx.close(); }
 
  await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

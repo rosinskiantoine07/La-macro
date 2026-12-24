@@ -46,18 +46,21 @@ function giftAdd(n) { try { const td = ymd(new Date()), cur = localStorage.getIt
 const gift = () => { try { return (localStorage.getItem(GK()) || '') >= ymd(new Date()) && !!localStorage.getItem(GK()); } catch (e) { return false; } };
 const has = m => !!load().u?.[m];
 
-function card() {
- const c = calc(); if (!c) return '';
+/* La série se lit directement dans la semaine : les jours réussis portent une flamme (macros.js) et le compteur est dans l'en-tête */
+let SEM = '';
+const jours = n => `${n} jour${n > 1 ? 's' : ''}`;
+const suite = c => c.s === 0 ? 'Valide 2 cases sur 3 de ta journée pour la lancer' : c.next ? `Encore ${jours(c.next[0] - c.s)} : ${c.next[1]}` : 'Tu as tout débloqué, bravo !';
+function card(sem) {
+ const c = calc(); if (!c) return ''; SEM = sem?.txt || '';
  if (load().pend?.length) setTimeout(celebrate, 500);
- const n = c.next, pc = n ? Math.round(c.s / n[0] * 100) : 100;
- const sub = c.s === 0 ? 'Valide 2 cases sur 3 de ta journée pour la lancer' : n ? `Encore ${n[0] - c.s} jour${n[0] - c.s > 1 ? 's' : ''} : ${esc(n[1])}` : 'Tu as tout débloqué, bravo !';
- return `<button class="card tf-sr${c.s ? ' on' : ''}" data-sr="open" aria-label="Ma série : ${c.s} jours d’affilée. Voir mes récompenses"><span class="tf-srf">${flame(34)}</span><span class="grow"><b>${c.s ? `${c.s} jour${c.s > 1 ? 's' : ''} d’affilée` : 'Ma série'}</b><small>${sub}</small><i class="tf-prog" aria-hidden="true"><i style="width:${pc}%"></i></i></span>${c.j ? `<span class="tf-srj" title="Joker">Joker ×${c.j}</span>` : ''}</button>`;
+ return `<button class="tf-sr${c.s ? ' on' : ''}" data-sr="open" aria-label="Ma série : ${jours(c.s)} d’affilée. ${esc(suite(c))}.${SEM ? ` Cette semaine : ${esc(SEM)}.` : ''} Voir mes récompenses">${flame(18)}<b>${c.s}</b></button>`;
 }
 function sheet() {
  const c = calc(); if (!c) return; $('#srm')?.remove();
  document.body.insertAdjacentHTML('beforeend', `<div id="srm" style="position:fixed;inset:0;z-index:35;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="srt">
  <div class="row"><h3 class="grow" id="srt">Ma série</h3><button class="tf-x" data-sr="close" aria-label="Fermer">×</button></div>
  <div class="tf-srbig">${flame(64)}<b>${c.s}</b><span>jour${c.s > 1 ? 's' : ''} d’affilée</span><small class="mut">Record : ${c.best} · Joker : ${c.j}${gift() ? ` · Forme+ offert jusqu’au ${esc(localStorage.getItem(GK()))}` : ''}</small></div>
+ <p style="margin:6px 0 0;text-align:center;font-weight:600">${esc(suite(c))}${SEM ? `<br><span class="mut">${esc(SEM)}</span>` : ''}</p>
  <p class="mut" style="margin:6px 0 10px">Un jour réussi = 2 cases sur 3 de « Ta journée ». Rater un jour remet à zéro, sauf si tu as un joker.</p>
  <ul class="tf-srl">${PAL.map(([m, t, d]) => { const ok = !!c.u[m]; return `<li class="${ok ? 'ok' : ''}"><span class="tf-srd">${ok ? '✓' : m}</span><span class="grow"><b>${m} jours · ${esc(t)}</b><small>${esc(d)}</small>${ok && m === 7 || ok && m === 30 ? `<button class="s" data-ux="masc" data-sr="close">Personnaliser ma mascotte</button>` : ''}${ok && m === 100 ? `<button class="s" data-sr="share">Partager ma carte</button>` : ''}</span></li>`; }).join('')}</ul></div></div>`);
 }
@@ -87,5 +90,5 @@ document.addEventListener('click', e => {
  if (a === 'open') sheet(); else if (a === 'close') $('#srm')?.remove(); else if (a === 'celok') { $('#srcel')?.remove(); setTimeout(() => { if (load().pend?.length) celebrate(); else window.MM?.rerender?.(); }, 200); } else if (a === 'share') share();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#srm')?.remove(); } });
-window.SR = { card, has, gift, calc, PAL };
+window.SR = { flame, card, has, gift, calc, PAL };
 })();

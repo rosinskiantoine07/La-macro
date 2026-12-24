@@ -21,7 +21,7 @@ const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSyn
 
 // Faux serveur Supabase : un foyer, lecture (tf_get) et écritures par chemins (tf_patch)
 let wk = '', OFF = false;
-let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
+let DOC = { data: { mxorg: { m: 'prep' }, mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
 async function fakeSupa(route) {
@@ -52,7 +52,7 @@ async function fakeSupa(route) {
  const p = await ctx.newPage(), errs = [];
  await p.clock.setSystemTime(new Date('2026-12-15T12:30:00')); // un mardi midi : semaine en cours, repas prévu au journal
  p.on('pageerror', e => errs.push(e.message));
- const tab = async t => { await p.click(`nav [data-lm=tab][data-t=${t}]`); await p.waitForTimeout(250); };
+ const tab = async t => { if (await p.$(`nav [data-lm=tab][data-t=${t}]`)) await p.click(`nav [data-lm=tab][data-t=${t}]`); else await p.evaluate(t => MM.go(t), t); await p.waitForTimeout(250); };
  const txt = async () => (await p.textContent('#app')).replace(/\s+/g, ' ');
  const sheetOpen = () => p.$('.sheet.on, [role=dialog].on');
 
@@ -89,7 +89,7 @@ async function fakeSupa(route) {
 
  console.log('3. Cuisiner avec le plan de cuisson');
  await tab('repas');
- const et = await p.$('[data-rp=etape][data-v="2"]'); if (et) await et.click(); await p.waitForTimeout(300);
+ const et = await p.$('.tf-next[data-rp=etape][data-v="2"]'); if (await et?.isVisible()) await et.click(); await p.waitForTimeout(300);
  const plan = await p.$('[data-rp=cookplan]');
  check('bouton « Plan de cuisson » présent', !!plan);
  if (plan) {
@@ -143,12 +143,29 @@ async function fakeSupa(route) {
  const k1 = await p.$eval('.mx-jm-l .mx-e', x => +x.lastElementChild.textContent.replace(/\D/g, '')), sub = await p.$eval('.mx-jm-l .mx-e small', x => x.textContent);
  check('plat préparé ajouté tout seul : quantité modifiable (1,5 portion)', pc0 === '1' && Math.abs(k1 - k0 * 1.5) <= 2 && /1,5 portions/.test(sub), `${pc0} ${k0}→${k1} ${sub}`);
 
+ console.log('4 quater. Desserts et Five Guys');
+ { await tab('jour'); await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]');
+  await p.click('#mxl [data-mx=cat][data-v=dss]'); await p.waitForSelector('#mxs .mx-cats'); const d = await p.textContent('#mxl'); check('desserts : glaces, pâtisseries, sucreries', /Glaces/.test(d) && /Éclair/.test(d) && /Bonbons/.test(d), d.slice(0, 200));
+  await p.fill('#mxq', 'five guys cheeseburger'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick] >> nth=0'); await p.waitForSelector('#mxpc'); const v = (await p.textContent('#mxpv')).replace(/\s+/g, ' '); check('Five Guys cheeseburger : 768 kcal', /^768 kcal/.test(v), v);
+  await p.click('#mxs [data-mx=close]'); }
+ console.log('4 ter. Idées au petit-déjeuner et à la collation');
+ { await tab('jour'); await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=s]'); await p.click('#mxs [data-mx=qmeal][data-m=s]'); await p.waitForSelector('#mxl .mx-idees');
+  const n = (await p.$$('#mxl [data-mx=useidee]')).length, nom = await p.textContent('#mxl [data-mx=useidee] b');
+  check('collation : des idées proposées en tête', n === 4, n);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/idees.png' });
+  await p.click('#mxl [data-mx=igout][data-v=sale]'); await p.waitForTimeout(150);
+  const s = await p.textContent('#mxl [data-mx=useidee] b'); check('collation : le choix Salé change les idées', s !== nom, `${nom} / ${s}`);
+  await p.click('#mxl [data-mx=useidee]'); await p.waitForTimeout(400);
+  check('collation : un geste la note dans le journal', (await p.textContent('#app')).includes(s), s); }
  console.log('4 bis. Extra : apéro, soirée, fast food');
  { await tab('jour');
   check('Extra vide : raccourcis bière, vin, whisky-coca, fast food', /Une bière/.test(await p.textContent('.mx-jm-x')) && /Fast food/.test(await p.textContent('.mx-jm-x')));
-  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats');
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-x3');
+  check('Extra : quatre grands choix et les plus courants, sans longue liste', (await p.$$('#mxl .mx-x3 button')).length === 4 && (await p.$$('#mxl .mx-fr')).length <= 10, [(await p.$$('#mxl .mx-x3 button')).length, (await p.$$('#mxl .mx-fr')).length].join('/'));
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/extra.png' });
+  await p.click('#mxl [data-mx=cat][data-v=alc]'); await p.waitForSelector('#mxs .mx-cats');
   const cats = await p.$$eval('#mxl .mx-h4', l => l.map(x => x.textContent).join('|'));
-  check('ajouter un extra : boissons rangées (bières, vins, cocktails, alcools forts)', cats === 'Bières et cidres|Vins et champagne|Cocktails|Alcools forts', cats);
+  check('ajouter un extra : boissons rangées (bières, vins, cocktails, alcools forts)', cats === 'Bières et cidres|Vins et champagne|Cocktails|Alcools forts|Sodas et jus', cats);
   await p.click('#mxl [data-mx=pick]:has-text("Bière blonde (5 %)")'); await p.waitForSelector('#mxs .mx-sv');
   await p.click('#mxs [data-mx=dsv]:has-text("Pinte")'); await p.click('#mxs [data-mx=pcs][data-v="2"]'); await p.waitForTimeout(100);
   const pv = (await p.textContent('#mxpv')).replace(/\s+/g, ' '), on = await p.$eval('#mxs .mx-mch button.on, #mxs .mx-mseg button.on', x => x.textContent);
@@ -166,7 +183,7 @@ async function fakeSupa(route) {
   const ng = await p.inputValue('#mxpc'), nk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('nuggets : 6 par défaut (261 kcal)', ng === '6' && /^261 kcal/.test(nk), ng + ' ' + nk);
   await p.click('#mxs [data-mx=close]'); await p.waitForTimeout(200);
-  await p.click('.mx-jm-x [data-mx=add]'); await p.waitForSelector('#mxs .mx-cats'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
+  await p.click('[data-mx=add]:visible >> nth=0'); await p.waitForSelector('#mxs [data-mx=qmeal][data-m=x]'); await p.click('#mxs [data-mx=qmeal][data-m=x]'); await p.waitForSelector('#mxs .mx-x3'); await p.click('#mxs [data-mx=cat][data-v=apero]'); await p.waitForTimeout(200);
   const ap = await p.textContent('#mxl'); await p.fill('#mxq', 'brets'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=pick]'); await p.waitForSelector('#mxs [data-mx=save]');
   const apk = (await p.textContent('#mxpv')).replace(/\s+/g, ' ');
   check('Chips et apéro : Bret’s, Lay’s, Pringles… une poignée de Bret’s = 162 kcal', /Lay's/.test(ap) && /Pringles/.test(ap) && /^162 kcal/.test(apk), apk);
@@ -176,16 +193,36 @@ async function fakeSupa(route) {
   check('l’alcool part avec le journal partagé (autres appareils)', /"al":3\.9/.test(sent), sent.slice(0, 200));
  }
 
+ console.log('4 quinquies. Cocher plusieurs aliments, poids visé');
+ { await tab('jour'); await p.click('.mx-jm-b [data-mx=add]'); await p.waitForSelector('#mxq');
+  const n0 = await p.$$eval('.mx-jm-b .mx-e', l => l.length);
+  await p.fill('#mxq', 'skyr'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=plus] >> nth=0');
+  await p.fill('#mxq', 'banane'); await p.waitForTimeout(300); await p.click('#mxl [data-mx=plus] >> nth=0'); await p.waitForTimeout(150);
+  const bar = (await p.textContent('#mxmulti')).replace(/\s+/g, ' ');
+  check('deux aliments cochés d’affilée, la liste reste ouverte', /2 ajoutés/.test(bar) && !!(await p.$('#mxm.on #mxq')), bar);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/multi.png' });
+  await p.click('#mxl [data-mx=plus].on >> nth=0'); await p.waitForTimeout(150);
+  check('toucher la coche retire l’aliment', /1 ajouté ·/.test(await p.textContent('#mxmulti')));
+  await p.click('#mxl [data-mx=pick] >> nth=0'); await p.waitForSelector('#mxs [data-mx=save]'); await p.click('#mxs [data-mx=save]'); await p.waitForTimeout(200);
+  check('après la quantité, retour à la liste', !!(await p.$('#mxm.on #mxq')) && /2 ajoutés/.test(await p.textContent('#mxmulti')));
+  await p.click('#mxmulti [data-mx=close]'); await p.waitForTimeout(250);
+  check('« Terminé » : tout est dans le journal', (await p.$$eval('.mx-jm-b .mx-e', l => l.length)) === n0 + 2);
+  await p.evaluate(() => { document.querySelectorAll('#toast').forEach(x => x.classList.remove('on')); window.MM.go('prog'); }); await p.waitForSelector('#mxcib');
+  await p.fill('#mxcib', '74'); await p.click('[data-mx=cible]'); await p.waitForTimeout(250);
+  const c = (await p.textContent('.mx-cible')).replace(/\s+/g, ' ');
+  check('poids visé noté, sans date tant qu’il manque des pesées', /74,0 kg/.test(c) && /4 pesées/.test(c), c);
+  if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/prog.png', fullPage: true }); }
+
  console.log('5. Séance de muscu libre');
  await tab('muscu');
- await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
+ if (await p.$('.mu-back button')) await p.click('.mu-back button'); if (await p.$('[data-mu=mv][data-v=libre]')) await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]');
  await p.fill('[data-lq]', 'squat'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
  await p.fill('[data-li=kg][data-k="0"]', '60'); await p.fill('[data-li=r][data-k="0"]', '8').catch(() => {});
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
  await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150);
- await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(500);
+ await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(500); if (await p.$('#etr.on [data-et=close]')) { await p.click('#etr [data-et=close] >> nth=0'); await p.waitForTimeout(300); }
  const ml = Object.values(DOC.data.mxml?.a || {});
  check('séance libre enregistrée sur le serveur (2 séries à 60 kg)', ml.length === 1 && ml[0].sets === 2 && ml[0].kg === 60, JSON.stringify(ml));
 
@@ -223,10 +260,10 @@ async function fakeSupa(route) {
  check('hors ligne : rien n’est perdu en rechargeant', /Bananes/.test(await txt()) && await p.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('tf_q:'))));
  for (const t of ['jour', 'repas', 'muscu', 'courses']) { await tab(t); }
  check('hors ligne : tous les onglets s’ouvrent', /Courses/.test(await p.textContent('header h1')));
- await tab('muscu'); await p.click('[data-mu=mv][data-v=seance]'); await p.click('[data-mu=mv][data-v=libre]');
+ await tab('muscu'); if (await p.$('.mu-back button')) await p.click('.mu-back button'); if (await p.$('[data-mu=mv][data-v=libre]')) await p.click('[data-mu=mv][data-v=libre]');
  await p.click('[data-mu=lpick]'); await p.waitForSelector('[data-lq]'); await p.fill('[data-lq]', 'pompes'); await p.waitForTimeout(150);
  await p.click('#mulpl [data-mu=ladd]'); await p.waitForTimeout(200);
- await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300);
+ await p.click('[data-mu=lok][data-k="0"]'); await p.waitForTimeout(150); await p.click('[data-mu=lend]'); await p.click('[data-mu=lsave]'); await p.waitForTimeout(300); if (await p.$('#etr.on [data-et=close]')) { await p.click('#etr [data-et=close] >> nth=0'); await p.waitForTimeout(300); }
  check('hors ligne : une séance de muscu s’enregistre quand même', /Séance enregistrée|record/i.test(await p.textContent('#toast')), await p.textContent('#toast'));
  OFF = false; await ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event('online')));
  await p.waitForTimeout(1500);

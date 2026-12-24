@@ -10,10 +10,10 @@
      Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
-     Pas de Duo, pas de publicité. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
+     Pas de Duo. En gratuit, des encarts « Publicité » (Forme+, partenaires) dans Découvrir, sans régie ni pistage. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
    Formule Coach (Antoine, 19/12/2026), 3 paliers, toute l'app + outils coach ; les élèves ne paient rien
-     (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 19,99 / 179,99 € (jusqu'à 10 élèves),
-     tf_coach30_{mois,an} 39,99 / 359,99 € (11 à 30), tf_coachx_{mois,an} 69,99 / 629,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
+     (partie coach + version gratuite habituelle) : tf_coach10_{mois,an} 14,99 / 134,99 € (jusqu'à 10 élèves),
+     tf_coach30_{mois,an} 24,99 / 224,99 € (11 à 30), tf_coachx_{mois,an} 39,99 / 359,99 € (sans limite). Droit d'accès « coach » en plus de « plus ».
    Prix fidélité au mois (idée d'Antoine, 18/12/2026) : tf_solo_mois_f6 8,49 € et tf_solo_mois_f12 6,99 €,
      tf_famille_mois_f6 11,99 € et tf_famille_mois_f12 9,99 €, au même niveau d'abonnement plus bas dans le groupe.
      Apple ne baisse pas le prix tout seul selon l'ancienneté : après 6 mois puis 1 an d'abonnement continu, l'app propose
@@ -21,10 +21,10 @@
      Ces produits ne sont jamais montrés aux nouveaux abonnés.
    RevenueCat : droit d'accès « plus », offre « default » avec ces produits.
    Après l'essai, gratuit (Antoine, 14/12 puis 16/12/2026) : 1 profil, journal des calories AVEC scan, « Ta journée » simple,
-   3 plats par semaine (jours fixes), liste de courses simple avec dictée (sans commande drive), muscu libre + programme débutant 2 jours
+   2 plats par semaine (jours fixes), liste de courses simple avec dictée (sans commande drive), muscu libre + programme débutant 2 jours
    (créé avec deb:1, sa séance guidée reste ouverte), 1 routine d'étirements,
    historique et courbes sur 30 jours.
-   Toque & Forme+ : repas en photo, plats illimités, choix du plat du jour, repas plaisir du week-end, plan de cuisson et mode cuisine,
+   Toque & Forme+ : repas en photo, plats illimités, choix du plat du jour, plan de cuisson et mode cuisine,
    import de recette, commande drive, coach complet (bilan du dimanche, objectifs ajustés chaque semaine, rappels intelligents),
    programmes, versions A à D, séance par muscle, tous les étirements guidés, historique complet, profils du foyer (Famille). AB.gate(clé) vérifie, et ouvre l'écran d'abonnement si besoin. */
 (() => {
@@ -42,9 +42,9 @@ const COACHS = [['coach10', 'Coach', 'Jusqu’à 10 élèves'], ['coach30', 'Coa
 const COACH_AV = ['Tout Toque & Forme+ pour toi', 'Crée tes programmes : exercices de l’app ou les tiens, consignes, lien vidéo, charges en % du max', 'Envoie-les par code : ton élève les reçoit dans son app, protégés (pas de copie)', 'Suis ses séances en direct, série par série', 'Reçois son ressenti, ses douleurs et ses notes après chaque séance', 'Le bilan de la semaine de chaque élève, avec les priorités et les alertes', 'Donne ton retour sur chaque séance (Bien, À revoir) et réponds-lui', 'Règle ses calories et ses protéines, vois sa moyenne de repas s’il l’accepte', 'Coache-le en salle : tu notes la séance, elle arrive dans son historique', 'Tes élèves ne paient rien']
 const isCoach = () => ST.plan.startsWith('coach');
 /* Ce qui reste gratuit, et pourquoi on demande l'abonnement */
-const LIMITS = { plats: 3 };
+const LIMITS = { plats: 2 };
 const ESSAI_J = 14;
-const WHY = { comm: 'La communauté (recettes des autres, classement, partager les tiennes) fait partie de Toque & Forme+.', plats: 'En gratuit, tu choisis 3 plats par semaine.', coach: 'Le coach complet (bilan du dimanche, objectifs ajustés chaque semaine) fait partie de Toque & Forme+.', muscle: 'La séance par muscle fait partie de Toque & Forme+. La muscu libre reste gratuite.', etir: 'Tous les étirements guidés font partie de Toque & Forme+. La routine « Tout le corps » reste gratuite.', platjour: 'Choisir ton plat préparé le jour même fait partie de Toque & Forme+. En gratuit, les plats suivent des jours fixes.', plaisir: 'Les repas plaisir du week-end font partie de Toque & Forme+.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Ce programme fait partie de Toque & Forme+. Le programme débutant 2 jours et la muscu libre restent gratuits.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
+const WHY = { comm: 'En gratuit, tu copies 2 séances par semaine.', plats: 'En gratuit, tu choisis 2 plats par semaine.', coach: 'Le coach complet (bilan du dimanche, objectifs ajustés chaque semaine) fait partie de Toque & Forme+.', muscle: 'La séance par muscle fait partie de Toque & Forme+. La muscu libre reste gratuite.', etir: 'Tous les étirements guidés font partie de Toque & Forme+. La routine « Tout le corps » reste gratuite.', platjour: 'Choisir ton plat préparé le jour même fait partie de Toque & Forme+. En gratuit, les plats suivent des jours fixes.', drive: 'La lecture de ta commande drive fait partie de Toque & Forme+. Ta liste de courses reste gratuite.', cuisson: 'Le plan de cuisson pas à pas fait partie de Toque & Forme+.', import: 'L’import de recettes fait partie de Toque & Forme+.', prog: 'Ce programme fait partie de Toque & Forme+. Le programme débutant 2 jours et la muscu libre restent gratuits.', photo: 'Le repas en photo (calories estimées par l’IA) fait partie de Toque & Forme+.', foyer: 'Plusieurs profils dans le foyer : c’est la formule Famille.' };
 
 let ST = { open: false, plan: 'solo', per: 'an', off: null, busy: false, premium: false, code: '', why: '', ent: null };
 /* Prix fidélité : [mois d'abonnement continu, suffixe du produit] */
@@ -56,7 +56,7 @@ async function init() {
  if (!(await n.store.configure(RC_KEY, null))) return;
  ST.off = await n.store.offering(); refresh(await n.store.info());
 }
-function refresh(info) { ST.ent = info?.entitlements?.active?.plus || null; ST.premium = !!ST.ent; MM()?.rerender?.(); }
+function refresh(info) { ST.ent = info?.entitlements?.active?.plus || null; ST.coach = !!info?.entitlements?.active?.coach; ST.premium = !!ST.ent; MM()?.rerender?.(); }
 const pkgOf = (plan, per) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_${per === 'an' ? 'an' : 'mois'}`);
 const fidPkg = (plan, suf) => (ST.off?.availablePackages || []).find(p => p.product?.identifier === `tf_${plan}_mois_${suf}`);
 /* Abonné au mois depuis assez longtemps pour un prix fidélité plus bas que le sien : { pk, mois } ou null */
@@ -95,7 +95,7 @@ function card() {
    bascule Mois/Année avec le vrai % d'économie, 2 cartes de formule, prix mensuel équivalent barré face au tarif mensuel,
    « Tu économises X € par an », gros bouton d'essai, ligne de réassurance, tableau Gratuit / Plus.
    Tout est calculé depuis les prix de l'App Store : aucun chiffre écrit en dur, aucune promesse qu'Apple ne tient pas. */
-const TABLE = [['Journal et scan des codes-barres', '✓', '✓'], ['« Ta journée »', 'Simple', 'Avec le coach'], ['Repas en photo (IA)', '', '✓'], ['Plats par semaine', '3', 'Illimités'], ['Plat du jour au choix', '', '✓'], ['Repas plaisir du week-end', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Liste de courses et dictée', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Bilan du dimanche, objectifs ajustés', '', '✓'], ['Rappels intelligents', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes, versions A à D', 'Débutant 2 jours', 'Les 13'], ['Séance par muscle', '', '✓'], ['Étirements guidés', '1 routine', 'Tous'], ['Historique et courbes', '30 jours', 'Complet'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité', 'Jamais', 'Jamais']];
+const TABLE = [['Journal et scan des codes-barres', '✓', '✓'], ['« Ta journée »', 'Simple', 'Avec le coach'], ['Repas en photo (IA)', '', '✓'], ['Plats par semaine', '2', 'Illimités'], ['Plat du jour au choix', '', '✓'], ['Plan de cuisson et mode cuisine', '', '✓'], ['Import de recettes (TikTok, Insta…)', '', '✓'], ['Liste de courses et dictée', '✓', '✓'], ['Commande drive lue en photo', '', '✓'], ['Bilan du dimanche, objectifs ajustés', '', '✓'], ['Rappels intelligents', '', '✓'], ['Muscu libre', '✓', '✓'], ['Programmes', 'Corps entier et Perdre du gras', 'Tous'], ['Séance par muscle', '', '✓'], ['Étirements guidés', '1 routine', 'Tous'], ['Historique et courbes', '30 jours', 'Complet'], ['Profils dans le foyer', '1', 'Jusqu’à 6*'], ['Publicité dans Découvrir', 'Oui', 'Aucune']];
 const money = (v, cur) => { try { return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: cur || 'EUR', minimumFractionDigits: v % 1 ? 2 : 0 }).format(v); } catch (e) { return v.toFixed(2).replace('.', ',') + ' €'; } };
 function calc(plan) {
  const m = pkgOf(plan, 'mois')?.product, a = pkgOf(plan, 'an')?.product; if (!m || !a) return null;
@@ -114,7 +114,7 @@ function fidLine(k) {
  return `<span class="tf-abpl-f">Plus tu restes, moins tu paies : ${L.map(([n, p]) => `${esc(p.priceString)} après ${n === 12 ? '1 an' : n + ' mois'}`).join(', ')}</span>`;
 }
 /* Aperçu des formules quand l'App Store n'est pas là (web, avant le lancement) : prix prévus, rien à acheter */
-const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [19.99, 179.99], coach30: [39.99, 359.99], coachx: [69.99, 629.99] };
+const PREVU = { solo: [9.99, 62.99], famille: [13.99, 91.99], coach10: [14.99, 134.99], coach30: [24.99, 224.99], coachx: [39.99, 359.99] };
 function apercu() {
  const an = ST.per === 'an', L = isCoach() ? COACHS : [['gratuit', 'Gratuit', 'Journal, scan, liste de courses, muscu libre'], ...PLANS], pct = Math.floor((1 - PREVU.solo[1] / (PREVU.solo[0] * 12)) * 100);
  return `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${an ? '' : 'on'}" role="radio" aria-checked="${!an}">Au mois</button><button data-ab="per" data-v="an" class="${an ? 'on' : ''}" role="radio" aria-checked="${an}">À l’année <span class="tf-badge">−${pct} %</span></button></div>
@@ -132,6 +132,13 @@ function planCard(k, l, d) {
   ${an ? `<span class="tf-abpl-e">${esc(pr.priceString)} par an · tu économises ${esc(money(c.eco, c.cur))}</span>` : `<span class="tf-abpl-e tf-abpl-e2">Sans engagement, arrête quand tu veux</span>`}
   ${!an ? fidLine(k) : ''}${lance(pr) ? `<span class="tf-abpl-l">Lancement −${lance(pr).pct} % : ${esc(lance(pr).prix)} ${lance(pr).duree}</span>` : ''}</button>`;
 }
+/* Objectif daté du profil, rappelé sur l'écran d'abonnement. Rien si la date est passée, l'objectif a changé ou la date ne permet pas d'y arriver. */
+function but() {
+ const p = window.MX?.profil?.(), c = p?.cible; if (!c?.date || c.goal !== p.goal) return '';
+ const d = new Date(c.date + 'T12:00'), sem = (d - Date.now()) / 6048e5;
+ if (!(sem > 0) || Math.abs(c.kg0 - c.kg) > c.v * sem * 1.05 + 0.5) return '';
+ return `<p class="tf-but"><small>Ton objectif</small><b>${String(c.kg).replace('.', ',')} kg d’ici le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/^1 /, '1er ')}</b></p>`;
+}
 function sheet() {
  const s = $('#abm .sheet'); if (!s) return;
  const on = enabled(), pk = on ? pkgOf(ST.plan, ST.per) : null, pr = pk?.product, c = on ? calc(ST.plan) : null;
@@ -140,21 +147,22 @@ function sheet() {
  s.innerHTML = `<div class="row"><h3 class="grow tf-plus-t" id="abt">Toque & Forme+</h3><button class="tf-x" data-ab="close" aria-label="Fermer">${svg(XX)}</button></div>
   <div class="seg tf-qui" role="radiogroup" aria-label="Pour qui"><button data-ab="qui" data-v="moi" class="${isCoach() ? '' : 'on'}" role="radio" aria-checked="${!isCoach()}">Pour moi ou ma famille</button><button data-ab="qui" data-v="coach" class="${isCoach() ? 'on' : ''}" role="radio" aria-checked="${isCoach()}">Je suis coach</button></div>
   <p class="tf-sub">${isCoach() ? 'Suis tes élèves en salle et à la maison : programmes, retours, alimentation. Eux ne paient rien.' : 'Tes repas de la semaine prêts le dimanche, et tes séances qui progressent toutes seules.'}</p>
+  ${isCoach() ? '' : but()}
   ${ST.why ? `<p class="ban" style="margin:6px 0 10px">${esc(ST.why)}</p>` : RC_KEY && !ST.premium ? `<p class="ban" style="margin:6px 0 10px">${j ? `Ton essai gratuit : encore ${j} jour${j > 1 ? 's' : ''} avec toute l’app, sans carte bancaire.` : `Tes ${ESSAI_J} jours d’essai sont finis. Le journal, la liste de courses et la muscu libre restent gratuits.`}</p>` : ''}
   ${on && c ? `<div class="seg tf-per" role="radiogroup" aria-label="Durée"><button data-ab="per" data-v="mois" class="${per === 'mois' ? 'on' : ''}" role="radio" aria-checked="${per === 'mois'}">Au mois</button><button data-ab="per" data-v="an" class="${per === 'an' ? 'on' : ''}" role="radio" aria-checked="${per === 'an'}">À l’année <span class="tf-badge">−${c.pct} %</span></button></div>
    <div class="tf-abpls" role="radiogroup" aria-label="Formule">${(isCoach() ? COACHS : PLANS).map(p => planCard(...p)).join('')}</div>
    <button class="p big tf-cta" data-ab="buy" ${ST.busy ? 'disabled' : ''}>${lc ? `S’abonner à −${lc.pct} %` : 'S’abonner'}</button>
    <p class="tf-then">${lc ? `${esc(lc.prix)} ${lc.duree}, puis ${esc(pr.priceString)} par ${per}.` : `${esc(pr.priceString)} par ${per}.`}</p>
-   <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub</li></ul>
+   <ul class="tf-rea"><li>${svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 16)}Paiement sécurisé par Apple</li><li>${svg(CK, 16)}Sans engagement</li><li>${svg('<circle cx="12" cy="12" r="8"/><path d="m6.5 6.5 11 11"/>', 16)}Zéro pub avec Forme+</li></ul>
    ${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}
    <p class="tf-legal">Abonnement à renouvellement automatique : ${lc ? `${esc(lc.prix)} ${lc.duree}, puis ` : ''}${esc(pr.priceString)} par ${per}, prélevé sur ton compte Apple. Il se renouvelle sauf résiliation au moins 24 h avant la fin de la période en cours, depuis les réglages de ton compte Apple. Rétractation et remboursement : auprès d’Apple, sous 14 jours. <a href="conditions.html">Conditions d’utilisation (EULA)</a> · <a href="cgv.html">Conditions de vente</a> · <a href="confidentialite.html">Confidentialité</a></p>
    <details class="tf-more"${ST.code ? ' open' : ''}><summary>Un code, ou déjà abonné ?</summary>
     <label class="tf-lab" for="abcode">Code d’un créateur (facultatif)</label><div class="row"><input id="abcode" value="${esc(ST.code)}" autocapitalize="characters" autocomplete="off" placeholder="Ex. JULIEFIT"><button data-ab="redeem">Code cadeau</button></div>
     <div class="row" style="margin-top:12px"><button class="grow" data-ab="restore">Restaurer mes achats</button></div></details>`
-  : `${apercu()}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
+  : `${apercu()}${isCoach() && !RC_KEY ? `<button class="p big tf-cta" data-ab="coachtest">${coachOk() ? 'Ouvrir le mode coach' : 'Activer le mode coach'}</button>` : ''}<div class="ban" style="margin-top:12px">${N() ? 'L’abonnement arrive bientôt. En attendant, tout est gratuit.' : 'Prix prévus au lancement de l’app iPhone. En attendant, tout est gratuit.'}</div>${isCoach() ? `<h4 class="tf-cmp-t">Dans la formule Coach</h4><ul class="tf-adv">${COACH_AV.map(a => `<li>${svg(CK, 18)}<span>${a}</span></li>`).join('')}</ul>` : tab}`}`;
 }
 function open() {
- if ($('#abm')) return; ST.open = true;
+ if (masque() || $('#abm')) return; ST.open = true;
  document.body.insertAdjacentHTML('beforeend', `<div id="abm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="abt"></div></div>`);
  sheet(); $('#abm [data-ab=close]')?.focus();
 }
@@ -167,6 +175,7 @@ document.addEventListener('click', async e => {
  const a = b.dataset.ab, n = N(), m = MM();
  if (a === 'open') open();
  else if (a === 'close') close();
+ else if (a === 'coachtest') { localStorage.setItem('tf_coach_offre', '1'); close(); m?.rerender?.(); window.CO?.open?.(); }
  else if (a === 'plan') { ST.plan = b.dataset.v; sheet(); }
  else if (a === 'qui') { ST.plan = b.dataset.v === 'coach' ? 'coach10' : 'solo'; sheet(); }
  else if (a === 'per') { ST.per = b.dataset.v; sheet(); }
@@ -185,6 +194,11 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#abm')) close(); });
 
-window.AB = { card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
+/* Mode coach : réservé à la formule Coach. Tant que l'abonnement n'est pas branché, on l'active à la main depuis l'écran d'abonnement. */
+const coachOk = () => RC_KEY ? !!ST.coach : !!(localStorage.getItem('tf_coach_offre') || localStorage.getItem('tf_coach_on'));
+// App iPhone tant que les achats ne sont pas ouverts : ni écran ni bouton d'abonnement (Apple refuse un écran qui ne vend rien)
+const masque = () => !!window.NATIVE && !RC_KEY;
+if (masque()) document.documentElement.classList.add('tf-noabo');
+window.AB = { get coach() { return coachOk(); }, pubs: () => !masque() && !coachOk() && !window.SR?.gift?.() && (!RC_KEY || !can()), card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

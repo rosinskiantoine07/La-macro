@@ -82,14 +82,17 @@ function ouvrir() {
  document.body.insertAdjacentHTML('beforeend', `<div id="tkm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tk" role="dialog" aria-modal="true" aria-labelledby="tkmt"></div></div>`);
  dessiner(); $('#tkm [data-tk=close]')?.focus();
 }
-function fermer() { TK = null; $('#tkm')?.remove(); lastFocus?.focus?.(); }
+function fermer() { clearTimeout(TK?.t); libere(); TK = null; $('#tkm')?.remove(); lastFocus?.focus?.(); }
 const haut = t => `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="tkmt" style="margin:0">${t}</h3><button class="s" data-tk="close">Fermer</button></div>`;
 function dessiner() {
  const s = $('#tkm .sheet'); if (!s || !TK) return; const y = s.scrollTop;
- if (TK.step === 'photo' || TK.step === 'lecture') {
+ if (TK.step === 'coche') {
+  const ok = TK.res.filter(x => x.on), P = ok.slice(0, 14), pas = Math.min(130, 1000 / P.length);
+  s.innerHTML = haut('Ta commande') + SCAN.cadre(TK.img, 1) + `<p class="tf-tkread" role="status">${ok.length} article${ok.length > 1 ? 's' : ''} retrouvé${ok.length > 1 ? 's' : ''}</p><ul class="tf-tkvol" aria-hidden="true">${P.map((x, i) => `<li style="--d:${Math.round(i * pas)}ms"><span class="tf-tkc">${svg(IC.check, 14)}</span>${esc(x.n)}</li>`).join('')}${ok.length > P.length ? `<li style="--d:${Math.round(P.length * pas)}ms">+ ${ok.length - P.length}</li>` : ''}</ul>`;
+ } else if (TK.step === 'photo' || TK.step === 'lecture') {
   const n = aAcheter().length;
-  s.innerHTML = haut('Vérifier avec le ticket') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo le bon de commande de ton drive, ou fais une capture d’écran de la commande. L’app coche ce que tu as reçu parmi tes ${n} article${n > 1 ? 's' : ''} et te dit ce qui manque.</p>
-  <ol class="tf-tkhow"><li>Photo bien à plat, tout le texte visible</li><li>Plusieurs photos si le ticket est long</li><li>Tu vérifies avant que rien ne soit coché</li></ol>
+  s.innerHTML = haut('Vérifier avec le ticket') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo ton ticket de caisse ou le bon de commande de ton drive, ou fais une capture d’écran de la commande. L’app coche ce que tu as reçu parmi tes ${n} article${n > 1 ? 's' : ''} et te dit ce qui manque.</p>
+  ${TK.step === 'lecture' && TK.img ? SCAN.cadre(TK.img) : `<ol class="tf-tkhow"><li>Photo bien à plat, tout le texte visible</li><li>Plusieurs photos si le ticket est long</li><li>Tu vérifies avant que rien ne soit coché</li></ol>`}
   ${TK.step === 'lecture' ? `<div class="tf-tkread" role="status">${esc(TK.msg || 'Lecture…')}</div>`
    : `<label class="p big tf-tkfile">${svg(IC.cam)} Prendre ou choisir les photos<input type="file" id="tkimg" accept="image/*" multiple></label>
   ${TK.msg ? `<p class="tf-tkerr" role="alert">${esc(TK.msg)}</p>` : ''}
@@ -115,18 +118,25 @@ function total(txt) {
   (l.replace(/\s(?=\d{2}\b)/g, ' ').match(/\d{1,4}\s?[,.]\s?\d{2}(?!\d)/g) || []).forEach(m => { const v = parseFloat(m.replace(/\s/g, '').replace(',', '.')); if (v > best && v < 2000) best = v; }); });
  return best;
 }
+function resultat() { libere(); TK.step = 'res'; dessiner(); $('#tkm .sheet').scrollTop = 0; $('#tkm .mx-bar')?.classList.add('tf-tkbar'); }
+/* La photo n'est montrée que le temps de la lecture, puis oubliée */
+function libere() { if (TK?.img) { URL.revokeObjectURL(TK.img); TK.img = ''; } }
 function analyser(txt) {
  const L = lignes(txt), items = aAcheter();
- if (!L.length) { TK.step = 'photo'; TK.msg = 'Aucun produit lu sur cette photo. Essaie plus près, bien à plat et sans reflet, ou colle le texte.'; return dessiner(); }
+ if (!L.length) { libere(); TK.step = 'photo'; TK.msg = 'Aucun produit lu sur cette photo. Essaie plus près, bien à plat et sans reflet, ou colle le texte.'; return dessiner(); }
  const { res, plus } = comparer(items, L);
- TK.step = 'res'; TK.res = res; TK.plus = plus; TK.lu = L.length; TK.total = total(txt); dessiner(); $('#tkm .sheet').scrollTop = 0;
- window.FB?.go?.('scan');
+ TK.res = res; TK.plus = plus; TK.lu = L.length; TK.total = total(txt); window.FB?.go?.('scan');
+ // Après une photo : les articles retrouvés se cochent un à un (moins de 2 s, un toucher passe), puis le détail. Rien n'est coché dans la liste avant validation.
+ const n = Math.min(14, res.filter(x => x.on).length), T = TK;
+ if (T.img && n && !SCAN.calme()) { T.step = 'coche'; const suite = () => { clearTimeout(T.t); if (TK === T && T.step === 'coche') resultat(); }; T.t = setTimeout(suite, Math.min(130 * n, 1000) + 900); dessiner(); $('#tkm .sheet').scrollTop = 0; $('#tkm .sheet').addEventListener('click', e => { if (!e.target.closest('[data-tk]')) suite(); }); return; }
+ resultat();
 }
 async function lire(files) {
+ libere(); try { if (window.SCAN) TK.img = URL.createObjectURL(files[0]); } catch (e) {}
  TK.step = 'lecture'; TK.msg = 'Préparation du lecteur (la 1re fois peut prendre 20 s)…'; dessiner();
  const step = t => { if (!TK) return; TK.msg = t; const e = $('#tkm .tf-tkread'); if (e) e.textContent = t; };
  try { const t = await window.RI.ocr(files, step); if (!TK) return; analyser(t || ''); }
- catch (er) { console.error(er); if (!TK) return; TK.step = 'photo'; TK.msg = 'Lecture impossible pour le moment. Vérifie ta connexion (la 1re fois seulement) ou colle le texte.'; dessiner(); }
+ catch (er) { console.error(er); if (!TK) return; libere(); TK.step = 'photo'; TK.msg = 'Lecture impossible pour le moment. Vérifie ta connexion (la 1re fois seulement) ou colle le texte.'; dessiner(); }
 }
 function valider() {
  const lc = RP()?.liste?.(); if (!lc) return; const key = lc.pr.key, o = {}, avant = {};
@@ -148,7 +158,7 @@ const bouton = () => `<button class="tf-crsb tf-tkb" data-tk="open">${svg(IC.tk,
 document.addEventListener('click', e => {
  if (e.target.id === 'tkm') return fermer();
  const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
- if (a === 'open') ouvrir();
+ if (a === 'open') { if (window.AB && !AB.gate('drive')) return; ouvrir(); } /* lecture du ticket ou du drive : Forme+, comme annoncé sur l'écran d'abonnement */
  else if (!TK) return;
  else if (a === 'close') fermer();
  else if (a === 't') { const x = TK.res[+b.dataset.i]; x.on = !x.on; dessiner(); $(`#tkm [data-tk=t][data-i="${b.dataset.i}"]`)?.focus(); window.FB?.go?.('set'); }

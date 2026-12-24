@@ -154,6 +154,55 @@ function journee() {
  <div class="tf-jw" role="img" aria-label="Cette semaine : ${w.n} jour${w.n > 1 ? 's' : ''} réussi${w.n > 1 ? 's' : ''} sur 4 nécessaires">${w.cur.map((x, i) => `<span class="${x.ok ? 'y' : ''}${x.d === today() ? ' td' : ''}${x.fut ? ' f' : ''}">${JL[i]}</span>`).join('')}</div>
  <small class="tf-jwt">${wtxt}</small></section>`;
 }
+/* ---------- Accueil allégé : une carte « Maintenant », le plat du jour, un mini bilan ---------- */
+function accueil() {
+ const X = window.MX; if (!me() || !X?.isToday?.() || !X.hasTargets?.() || !X.jourStat) return null;
+ const st = X.jourStat(), so = soin(), h = new Date().getHours(), mu = window.MU, td = mu?.today?.();
+ let now = null; /* les repas se notent dans le journal, juste en dessous : la carte ne parle que de cuisine, de courses et de séance */
+ if (so && !so.ok) now = { t: so.l, s: so.s, b: so.b, a: so.a };
+ else if (!st.seance && td && has('muscu') && h >= 16 && !st.bouger) now = { t: td.libre ? td.n : `Séance : ${td.n}`, s: td.libre ? `${td.ex} exercice${td.ex > 1 ? 's' : ''}` : `${td.ex} exercices · ${td.min} min`, b: 'Commencer', a: td.libre ? 'jlib' : 'jseance' };
+ const carteNow = !now ? '' : `<section class="card tf-now" aria-label="Maintenant"><small>Maintenant</small><h3>${esc(now.t)}</h3>${now.s ? `<p>${esc(now.s)}</p>` : ''}${now.b ? `<button class="p big" data-ux="${now.a}">${esc(now.b)}</button>` : ''}</section>`;
+ /* Plat du jour : celui du midi avant 16 h, du soir ensuite */
+ let plat = '';
+ try {
+  const L = window.RP?.prevus?.(me()) || [], x = L.find(y => y.meal === (h < 16 ? 'l' : 'd')) || L[0], d = x && window.RP.byId?.(x.id);
+  if (d) plat = `<button class="card tf-plat" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}"><span class="tf-plv">${window.DA ? window.DA.svg(d) : ''}</span><span class="grow"><small>${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}</small><b>${esc(d.nom)}</b><em>${x.kcal} kcal · ${x.p} g de protéines</em></span><i class="tf-plok">${svg(IC.chev || "<path d=\"m9 6 6 6-6 6\"/>", 16)}</i></button>`;
+ } catch (e) {}
+ const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
+ const sem = { txt: `${pill}${w.n >= 4 ? '' : ' cette semaine'}` };
+ return { now: carteNow + plat, sem };
+}
+/* ---------- La mascotte sur Aujourd'hui : elle salue, réagit à la journée et dit une phrase utile ----------
+   Un appui donne la phrase suivante. Aucun jugement sur le poids ni sur les calories. */
+let TQ = { d: '', i: 0 };
+function toquiDit() {
+ const X = window.MX, h = new Date().getHours(), mu = window.MU, L = [], add = (p, t, expr) => L.push({ p, t, expr });
+ const st = X.hasTargets?.() ? X.jourStat?.() : null, td = has('muscu') ? mu?.today?.() : null, so = soin();
+ if (h >= 22 || h < 6) return [{ p: 'dodo', t: 'Il est tard. Une bonne nuit, et on se retrouve demain.' }];
+ if (st?.seance) add('victoire', st.protOk ? 'Séance faite et protéines au complet. Belle journée !' : 'Séance faite, bravo ! Pense à bien manger derrière.', 'rire');
+ else if (st?.protOk && st.kOk) add('victoire', 'Tes repas sont pile dans ton objectif. Belle journée !', 'rire');
+ if (st && !st.protOk && st.meals && h >= 15) {
+  const r = Math.round(X.left?.()?.p || 0), sg = X.sug?.();
+  if (r >= 5) add('repas', `Il te reste ${r} g de protéines${sg ? `. ${esc(sg.name)}, ${esc(sg.q)}, ça te dit ?` : ' : fais-toi plaisir au dîner.'}`);
+ }
+ if (so && !so.ok) add('cuisine', { cookplan: 'C’est le jour de cuisine. On s’y met ?', gorepas: 'Et si on choisissait les plats de la semaine ?', gocourses: 'C’est le bon jour pour faire les courses.' }[so.a] || `${esc(so.l)} ?`);
+ if (td && !st?.bouger) add('muscu', td.libre ? 'Ta séance est commencée, on la termine ?' : h < 12 ? `Au programme aujourd’hui : ${esc(td.n)}, ${td.min} min.` : `Une petite séance ? ${esc(td.n)}, ${td.min} min.`);
+ if (!st) try { /* avec des objectifs, le plat du jour a déjà sa carte juste en dessous */
+  const P = window.RP?.prevus?.(me()) || [], x = P.find(y => y.meal === (h < 15 ? 'l' : 'd')), d = x && window.RP.byId?.(x.id);
+  if (d) add('repas', `${x.meal === 'l' ? 'Ce midi' : 'Ce soir'}, c’est ${esc(d.nom)}. Miam !`);
+ } catch (e) {}
+ if (st && !st.eau && h >= 10) add('salut', st.w ? `${fr(st.w)} L d’eau déjà bus. Encore un verre ?` : 'Un grand verre d’eau pour bien continuer ?');
+ if (!L.length) add('salut', h < 12 ? 'Une belle journée qui commence. On y va ?' : 'Tout roule. Je suis là si besoin.');
+ return L;
+}
+function toqui() {
+ const A = window.MASC, X = window.MX; if (!A?.pose || !me() || !X?.isToday?.()) return '';
+ const h = new Date().getHours(), L = toquiDit(); if (TQ.d !== today()) TQ = { d: today(), i: 0 };
+ const x = L[TQ.i % L.length], c = A.of(me()), nom = X.prenom?.() || '';
+ const o = { expr: x.expr }; if (c.acc && c.acc !== 'non') o.acc = c.acc;
+ const svgM = A.pose(c.m, x.p, o, 104).replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
+ return `<button class="tf-toq p-${x.p}" data-ux="toqui" data-n="${L.length}" aria-label="${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}. ${x.t.replace(/"/g, '')}${L.length > 1 ? ' Appuie pour un autre conseil.' : ''}"><span class="tf-toqm">${svgM}</span><span class="tf-toqb"><b>${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}</b><span>${x.t}</span></span></button>`;
+}
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
@@ -163,16 +212,15 @@ function openSheet(html) { back = document.activeElement; $('#uxs').innerHTML = 
 function closeSheet() { $('#uxm').classList.remove('on'); }
 const row = (ic, t, d, act, extra = '') => `<button class="opt ux-opt" data-ux="${act}" ${extra}><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</button>`;
 function quick() {
- // Loi de Hick : peu de choix d'un coup. D'abord tes repas habituels (un toucher), puis 2 actions, le reste replié.
+ // D'abord tes repas habituels (un toucher), puis une liste simple, tout visible.
  window.MX?.iaEtat?.();
  const H = window.MX?.habituels?.() || { L: [] };
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
- const plus = [row(IC.cart, 'Ajouter aux courses', '', 'qcourse')];
- const sport = has('muscu') || !buts() ? `<button class="big" data-ux="qsport">${svg(IC.muscu)} Démarrer ma séance</button>` : '', ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
- plus.push(row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight'));
+ const sport = has('muscu') || !buts(), ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
+ const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, 'Démarrer ma séance', '', 'qsport') : '',
+  row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), window.TK ? row('<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', 'Photo de mon ticket ou drive', 'coche ma liste', 'qticket') : '', row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
- <div class="ux-main"><button class="p big" data-ux="qscan">${svg(IC.scan)} Scanner</button><button class="big" data-ux="qmeal">${svg(IC.meal)} Chercher</button></div>${ia || sport ? `<div class="ux-main" style="margin-top:8px">${ia}${sport}</div>` : ''}
- <details class="ux-more tf-det"><summary>Plus : courses, eau, poids</summary><div class="ux-list">${plus.join('')}</div></details>`);
+ ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list">${L.join('')}</div>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
@@ -199,7 +247,7 @@ function mascHTML() {
  <div class="ux-mgrid">${items.map(([v, l, oo, on]) => `<button class="ux-mi${on ? ' on' : ''}" data-ux="mset" data-v="${esc(v)}" aria-pressed="${on}">${A.icon(oo, 64)}<span>${esc(l)}</span></button>`).join('')}</div>
  <button class="p big" data-ux="mok">C’est ma mascotte</button>`;
 }
-function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; $('#uxs').innerHTML = mascHTML(); }
+function masc() { const c = window.MASC?.of(me()); if (!c) return; MS = { tab: 'm', ...c }; if (document.querySelector('#uxm.on')) $('#uxs').innerHTML = mascHTML(); else openSheet(mascHTML()); }
 const mascDraw = () => { $('#uxs').innerHTML = mascHTML(); };
 
 /* ---------- Mode cuisine : une étape à la fois, écran allumé, minuteurs ---------- */
@@ -231,7 +279,7 @@ function drawCook() {
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
  <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
- ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}</div>
+ ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
  <div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
@@ -298,6 +346,7 @@ document.addEventListener('click', e => {
   case 'run': { const v = b.dataset.v; MM()?.setMany?.({ [`mxrun.${id}.${today()}`]: v || undefined }); break; }
   case 'runeat': MM()?.setMany?.({ [`mxp.${id}.runeat`]: b.checked ? 1 : 0 }); break;
   case 'jadd': window.MX?.add?.(); break;
+  case 'toqui': { TQ.i++; const o = document.querySelector('.tf-toq'); if (o) { o.outerHTML = toqui(); const n = document.querySelector('.tf-toq'); n?.classList.add('hop'); n?.focus({ preventScroll: true }); } break; }
   case 'jseance': fire('mu', 'gotoday'); break;
   case 'jlib': fire('mu', 'golibre'); break;
   case 'jmuscu': MM()?.go?.('muscu'); break;
@@ -311,6 +360,7 @@ document.addEventListener('click', e => {
   case 'qmeal': closeSheet(); MM()?.go?.('jour'); setTimeout(() => window.MX?.add?.(), 60); break;
   case 'qscan': closeSheet(); window.MX?.scan?.(); break;
   case 'qcourse': closeSheet(); MM()?.go?.('courses'); setTimeout(() => { if (!$('#rpadd')) $('[data-rp=cv][data-v=liste]')?.click(); setTimeout(() => $('#rpadd')?.focus(), 60); }, 60); break;
+  case 'qticket': closeSheet(); if (window.AB && !AB.gate('drive')) break; window.TK?.ouvrir(); break;
   case 'qsport': closeSheet(); fire('mu', 'gotoday'); break;
   case 'qwater': closeSheet(); window.MX?.water?.(0.25); break;
   case 'qweight': closeSheet(); MM()?.go?.('prog'); setTimeout(() => { const w = $('#mxw'); if (w) { w.scrollIntoView({ block: 'center' }); w.focus(); } }, 120); break;
@@ -336,6 +386,12 @@ document.addEventListener('click', e => {
  }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on')) closeCook(); });
+/* Mode cuisine : un toucher sur la moitié droite passe à l'étape suivante, à gauche à la précédente (comme une story). Les boutons et les minuteurs gardent leur rôle ;
+   le toucher ne termine jamais le plat. */
+document.addEventListener('click', e => {
+ if (!CK || e.target.closest('button, a, input, select, label, .ux-tb, .mug-b, .ux-kh') || !e.target.closest('#uxk.on') || String(window.getSelection?.() || '')) return;
+ const k = Math.max(0, Math.min(CK.s.length - 1, CK.k + (e.clientX > innerWidth / 2 ? 1 : -1))); if (k !== CK.k) { CK.k = k; drawCook(); }
+});
 
 document.addEventListener('change', e => { if (e.target.id === 'mxia' && e.target.files?.length && document.querySelector('#uxt')) closeSheet(); }, true);
 /* Sous le bouton principal d'Aujourd'hui : boisson proposée (petit appétit, but « prendre », après 15 h, ≥ 300 kcal à manger) */
@@ -344,5 +400,5 @@ function boire(rem) {
  const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
  return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
 }
-window.UX = { boire, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { toqui, boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();

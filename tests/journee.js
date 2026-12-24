@@ -57,63 +57,44 @@ const BASE = JSON.parse(JSON.stringify(DOC));
  };
  const prog = d => { d.mxr = { a: { id: 'r1', i: 0, dur: 'full', days: [{ n: 'Poussée', ex: [{ ex: 'Développé couché', s: 4, lo: 6, hi: 8, r: 120, u: 'kg' }] }] } }; };
 
- console.log('Matin, rien de noté');
- { const { p, ctx, errs, txt } = await open('2026-12-15T08:10:00', prog); const t = await txt();
-  check('la carte est en haut d’Aujourd’hui', !!t && (await p.$('.tf-jr')) !== null);
-  check('0 case sur 3 au réveil', /0\/3/.test(t), t.slice(0, 80));
-  check('2 semaines passées tenues (lundi-dimanche, 4 jours réussis)', /2 semaines tenues/.test(t), t);
-  check('lundi réussi compté dans la semaine en cours', /Encore 3 jours réussis/.test(t), t);
-  check('la séance du programme est proposée', /Séance : Poussée/.test(t) && !!(await p.$('.tf-jr [data-ux=jseance]')));
-  check('« À faire maintenant » remplacé (pas de doublon)', !(await p.$('.ux-next')) && !(await p.$('#app .tf-today')));
-  await p.click('.tf-jr [data-ux=jwater]'); await p.waitForTimeout(300); await p.click('.tf-jr [data-ux=jwater]'); await p.click('.tf-jr [data-ux=jwater]'); await p.click('.tf-jr [data-ux=jwater]'); await p.waitForTimeout(400);
-  check('+ 0,5 L × 4 : la case eau se coche', /1\/3/.test(await txt()) && /Eau : objectif atteint/.test(await txt()), await txt());
-  await p.click('.tf-jr [data-ux=jadd]'); await p.waitForTimeout(400);
-  check('« Noter » ouvre l’ajout d’un aliment', !!(await p.$('#mxm.on')));
+ const nowT = async p => ((await p.evaluate(() => document.querySelector('.tf-now')?.textContent)) || '').replace(/\s+/g, ' ');
+ console.log('Accueil allégé : Maintenant, plat du jour, mini bilan, repli');
+ { const { p, ctx, errs } = await open('2026-12-15T08:10:00', prog); const t = await nowT(p);
+  check('seulement des repas à noter : pas de carte « Maintenant »', !t, t);
+  check('mini bilan : 1 jour sur 4 (lundi réussi), 7 pastilles', /1 jour sur 4/.test(await p.getAttribute('.tf-sr', 'aria-label')) && (await p.$$('.tf-cald button')).length === 7 && (await p.$$('.tf-calh .tf-sr')).length === 1 && !!(await p.$('.tf-cald .tf-calf svg')));
+  const q0 = await p.$eval('.tf-toq', x => x.innerText); check('mascotte : salue par le prénom et dit une phrase', /^(Bonjour|Bonsoir) Antoine\n.{10,}/.test(q0.trim()) && !!(await p.$('.tf-toq svg')), q0);
+  if (+(await p.getAttribute('.tf-toq', 'data-n')) > 1) { await p.click('.tf-toq'); const q1 = await p.$eval('.tf-toq', x => x.innerText); check('mascotte : un appui donne une autre phrase', q1 !== q0, q1); }
+  check('l’ancienne carte « Ta journée » et le bouton doublon ont disparu', !(await p.$('.tf-jr')) && !(await p.$('.mx-go')));
+  check('eau et course repliées en une ligne', !!(await p.$('.tf-fold')) && !(await p.$eval('.tf-fold', d => d.open)));
+  await p.keyboard.press('Escape'); await p.evaluate(() => document.querySelector('#srcel')?.remove());
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
-
- console.log('Soir, séance faite, protéines pas atteintes');
- { const { p, ctx, errs, txt } = await open('2026-12-15T19:30:00', d => { prog(d); d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55)], w: 1, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Développé couché', day: 'Poussée', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1, dur: 3120 } } }; });
-  const t = await txt();
-  check('séance notée : case Bouger cochée, sans bouton', /Séance faite/.test(t) && !(await p.$('.tf-jr [data-ux=jseance]')), t);
-  check('protéines : 85 / 160 g affichés', /85 \/ 160 g de protéines/.test(t));
-  check('1 case sur 3', /1\/3/.test(t));
+ { const { p, ctx, errs } = await open('2026-12-15T17:30:00', prog); const t = await nowT(p);
+  check('le soir, séance du programme proposée', /Séance : Poussée/.test(t) && !!(await p.$('.tf-now [data-ux=jseance]')), t);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
-
- console.log('Journée complète');
- { const { p, ctx, errs, txt } = await open('2026-12-15T21:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55), E('t3', 'd', 1250, 70)], w: 2.5, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Squat', day: 'Jambes', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1 } } }; });
-  const t = await txt();
-  check('3/3 et « Journée réussie »', /3\/3/.test(t) && /Journée réussie/.test(t), t.slice(0, 120));
-  check('2 jours réussis cette semaine (lundi + mardi)', (await p.$$('.tf-jw span.y')).length === 2);
+ { const { p, ctx, errs } = await open('2026-12-15T19:30:00', d => { prog(d); d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55)], w: 1, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Développé couché', day: 'Poussée', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1, dur: 3120 } } }; });
+  const t = await nowT(p);
+  check('séance faite : pas de bouton séance', !(await p.$('.tf-now [data-ux=jseance]')), t);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
-
- console.log('Semaine ratée la semaine dernière : la série repart de zéro sans punition');
- { const { ctx, errs, txt } = await open('2026-12-15T09:00:00', d => { for (let i = -7; i <= -1; i++) delete d.mxj.a[add('2026-12-15', i)]; d.mxj.a['2026-12-14'] = good('2026-12-14'); });
-  const t = await txt();
-  check('pas de semaine tenue : la pastille montre la semaine en cours', /1 \/ 4 jours cette semaine/.test(t), t);
+ { const { p, ctx, errs } = await open('2026-12-15T21:00:00', d => { d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 450, 30), E('t2', 'l', 800, 55), E('t3', 'd', 1250, 70)], w: 2.5, u: 1 }; d.mxml = { a: { s1: { d: '2026-12-15', t: '12:10', ex: 'Squat', day: 'Jambes', rs: [8], ks: [80], kg: 80, reps: 8, sets: 1 } } }; });
+  check('journée complète : pas de carte « Maintenant »', !(await nowT(p)), await nowT(p));
+  check('2 jours réussis cette semaine (lundi + mardi)', (await p.$$('.tf-cald button.y')).length === 2);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
-
- console.log('Selon le but : perdre, prendre');
- { const { ctx, errs, txt } = await open('2026-12-15T20:00:00', d => { d.mxp.a.goal = 'cut'; d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 900, 50), E('t2', 'l', 1200, 60), E('t3', 'd', 800, 50)], w: 2, u: 1 }; });
-  const t = await txt();
-  check('perdre, 300 kcal au-dessus : case non cochée, ton rassurant', /Rester sous ton objectif/.test(t) && /au-dessus aujourd’hui/.test(t) && /Pas grave/.test(t), t.slice(0, 200));
-  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
- { const { ctx, errs, txt } = await open('2026-12-15T19:00:00', d => { d.mxp.a.goal = 'bulk'; d.mxj.a['2026-12-15'] = { e: [E('t1', 'b', 500, 40), E('t2', 'l', 900, 70)], w: 2, u: 1 }; });
-  const t = await txt();
-  check('prendre, 1 200 kcal manquantes le soir : « Manger assez » et idée de collation', /Manger assez/.test(t) && /Il te manque 1\u202f?.?200 kcal|Il te manque 1.200 kcal/.test(t), t.slice(0, 220));
+ { const { p, ctx, errs } = await open('2026-12-15T09:00:00', d => { for (let i = -7; i <= -1; i++) delete d.mxj.a[add('2026-12-15', i)]; d.mxj.a['2026-12-14'] = good('2026-12-14'); });
+  check('semaine ratée : le bilan montre la semaine en cours', /1 jour sur 4/.test(await p.getAttribute('.tf-sr', 'aria-label')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Bilan du lundi : Ta semaine en 30 secondes');
  { const { p, ctx, errs } = await open('2026-12-21T08:30:00', d => { ['2026-12-15', '2026-12-16', '2026-12-18'].forEach(x => d.mxj.a[x] = good(x));
    d.mxml = { a: { s0: { d: '2026-12-08', t: '12:00', ex: 'Développé couché', kg: 80, reps: 8, sid: 'z0' }, s1: { d: '2026-12-15', t: '12:10', ex: 'Développé couché', kg: 82.5, reps: 6, sid: 'z1', dur: 3000 }, s3: { d: '2026-12-18', t: '18:00', ex: 'Squat', kg: 100, reps: 6, sid: 'z2', dur: 2700 } } }; });
   check('la carte du bilan est en haut le lundi', !!(await p.$('.tf-blc')));
-  await p.click('[data-bl=open]'); await p.waitForTimeout(500);
+  await p.addStyleTag({ content: '#srcel{display:none!important}' }); await p.click('[data-bl=open]'); await p.waitForTimeout(500);
   const s = async i => (await p.textContent(`#blk .bl-s:nth-child(${i})`)).replace(/\s+/g, ' ');
   check('écran 1 : jours réussis et semaine tenue', /4 jours réussis/.test(await s(1)) && /Semaine tenue/.test(await s(1)), await s(1));
   check('écran 2 : moyenne des calories et jours de protéines', /kcal \/ jour/.test(await s(2)) && /Protéines atteintes \d jours? sur 7/.test(await s(2)));
   check('écran 3 : 2 séances et record au développé couché (+2,5)', /2 séances/.test(await s(3)) && /Développé couché.*82,5 kg.*\+2,5/.test(await s(3)), await s(3));
-  for (let i = 0; i < 3; i++) { await p.click('[data-bl=next]'); await p.waitForTimeout(500); }
+  for (let i = 0; i < 3; i++) { await p.evaluate(() => document.querySelector('#srcel')?.remove()); await p.click('[data-bl=next]'); await p.waitForTimeout(500); }
   check('dernier écran : bouton « Préparer ma semaine »', !!(await p.$('#blk [data-bl=prep]')));
-  await p.click('[data-bl=close]'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('#srcel')?.remove()); await p.click('[data-bl=close]'); await p.waitForTimeout(300);
   check('vu : la carte disparaît', !(await p.$('.tf-blc')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
  { const { p, ctx } = await open('2026-12-16T18:00:00');
