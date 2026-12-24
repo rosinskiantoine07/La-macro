@@ -272,7 +272,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   await q('[data-rp=pxs][data-v=sale]');
   const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
   check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
-  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]');
+  await q('[data-rp=pxs][data-v=tout]'); await q('[data-rp=pxadd]'); await p.waitForTimeout(120); // le champ Nom prend le focus après 60 ms
   await p.fill('#pxf-nom', 'Compote et 2 biscuits'); await p.fill('#pxf-k', '210'); await p.fill('#pxf-p', '3');
   await q('[data-rp=pxsave]');
   const c2 = await p.evaluate(() => { const wk = RP.weekKey(), first = document.querySelector('.tf-pxr .tf-pxc'); return { first: first?.textContent, on: first?.classList.contains('on'), sem: RP.petitsSem(wk).length, form: !!document.querySelector('.tf-pxf'), id: Object.keys(MM.S.mxpxu || {})[0] }; });
