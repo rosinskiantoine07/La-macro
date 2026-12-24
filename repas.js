@@ -2026,7 +2026,7 @@ function haveNote(r, id) {
  document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
 }
 /* Un ou plusieurs articles : « café, chips et sopalin », « 6 œufs », « lait 2 » */
-const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:kg|g|l|cl|ml|x)?';
+const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
 /* Dictée sans virgules (« chips couches mayonnaise ») : on coupe entre les mots, sauf quand ils vont ensemble
    (« pommes de terre », « jambon blanc », « sauce soja », « 6 œufs », « lait 2 », noms connus des aliments et du placard) */
 const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
@@ -2730,7 +2730,7 @@ function sheetDec() {
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : 'Rien ne correspond. Essaie un autre filtre.'}</p>${pubCarte()}${pubSpon('decouvrir')}`}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubCarte()}${pubSpon('decouvrir')}`}
   <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */
