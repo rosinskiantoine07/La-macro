@@ -288,8 +288,9 @@ function svg(name, size = 96, anim = true) {
 /* Animations 3D maison (dossier anims/, rendues avec Blender) : <fichier>-c/-s.avif en boucle (clair/sombre), -c/-s.webp image fixe, -t.webp vignette.
    Un exercice absent de cette liste garde son pictogramme. */
 const A3 = {
- 'Développé couché': 'developpe-couche', 'Squat': 'squat-barre', 'Squat barre': 'squat-barre', 'Curl biceps haltères': 'curl-halteres', 'Tirage vertical': 'tirage-vertical', 'Élévations latérales': 'elevations-laterales',
- 'Gainage': 'gainage', 'Soulevé de terre roumain': 'souleve-roumain-barre', 'Développé militaire haltères': 'militaire-halteres', 'Rowing haltère': 'rowing-haltere', 'Presse à cuisses': 'presse'
+ 'Développé couché': 'developpe-couche', 'Squat': 'squat-barre', 'Squat barre': 'squat-barre', 'Squat pause': 'squat-barre', 'Curl biceps haltères': 'curl-halteres', 'Tirage vertical': 'tirage-vertical', 'Élévations latérales': 'elevations-laterales', 'Gainage': 'gainage', 'Soulevé de terre roumain': 'souleve-roumain-barre', 'Développé militaire haltères': 'militaire-halteres', 'Rowing haltère': 'rowing-haltere', 'Presse à cuisses': 'presse',
+ 'Développé couché haltères': 'developpe-halteres', 'Développé couché haltères au sol': 'developpe-sol', 'Développé incliné haltères': 'incline-halteres', 'Développé incliné barre': 'incline-barre', 'Écarté haltères': 'ecarte-halteres', 'Barre au front': 'barre-au-front', 'Développé couché prise serrée': 'couche-serre', 'Développé militaire barre': 'militaire-barre', 'Développé Arnold': 'arnold', 'Élévations frontales': 'elevations-frontales', 'Élévations latérales poulie': 'laterales-poulie', 'Curl marteau': 'curl-marteau', 'Curl barre': 'curl-barre', 'Curl poulie': 'curl-poulie', 'Curl incliné haltères': 'curl-incline', 'Curl pupitre': 'curl-pupitre', 'Extension triceps corde': 'triceps-corde', 'Extension triceps barre poulie': 'triceps-barre', 'Extension triceps haltère': 'triceps-haltere', 'Écarté poulie': 'ecarte-poulie',
+ 'Tirage vertical prise serrée': 'tirage-serre', 'Rowing assis poulie': 'rowing-assis', 'Rowing deux haltères buste penché': 'rowing-deux-halteres', 'Face pull': 'face-pull', 'Oiseau haltères': 'oiseau', 'Pull-over poulie': 'pull-over', 'Tractions': 'tractions', 'Tractions assistées': 'tractions-assistees', 'Tirage élastique': 'tirage-elastique', 'Dips': 'dips', 'Développé épaules machine': 'epaules-machine', 'Développé assis machine': 'pecs-machine', 'Pec deck (butterfly)': 'pec-deck', 'Rowing barre': 'rowing-barre'
 };
 const A3V = 1;
 const sombre = () => { const c = document.documentElement.classList; return c.contains('th-dark') || (!c.contains('th-light') && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches); };
@@ -302,5 +303,5 @@ function pic(name, size = 96, anim = true, dark = false) {
 }
 // hors ligne et jamais vue : on remet le pictogramme dessiné
 document.addEventListener?.('error', e => { const i = e.target; if (i?.dataset?.fig) (i.closest('.fig3') || i).outerHTML = svg(i.dataset.fig, +i.dataset.z); }, true);
-window.FIG = { svg: pic, trait: svg, has: n => !!MAP[n], names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
+window.FIG = { svg: pic, trait: svg, has: n => !!(A3[n] || MAP[n]), names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
 })();
