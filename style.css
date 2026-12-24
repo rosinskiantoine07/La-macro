@@ -2659,3 +2659,15 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 
 /* recette d'un dessert protéiné, sous sa carte */
 .tf-pxc>button.tf-pxrec{min-height:44px;margin-top:6px;font-size:var(--t-s);font-weight:600;color:var(--pri);background:none;border:0;box-shadow:none}
+/* Fiche recette : Favori, Courses, Planifier, Partager */
+.tf-4a{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.tf-4a button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;width:auto;min-height:60px;padding:8px 2px;border-radius:16px;border:1px solid var(--bd);background:var(--card);color:var(--txt);font-size:12px;font-weight:600}
+.tf-4a button.on{border-color:var(--pri);color:var(--pri);background:var(--pri2)}.tf-4a button.on[data-rg=fav] svg{fill:currentColor}
+/* Fiche programme muscu */
+.mu-fiche{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;list-style:none;margin:10px 0 12px;padding:0}
+.mu-fiche li{display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center;min-width:0;padding:10px 12px;border-radius:16px;background:var(--fill)}
+.mu-fiche svg{grid-row:span 2;color:var(--pri)}.mu-fiche small{color:var(--mut);font-size:var(--t-xs)}.mu-fiche b{font-size:var(--t-s);line-height:1.2}
+/* Corps à cibler (questionnaire) */
+.qz-corps{display:flex;justify-content:center;gap:24px}.qz-corps figure{margin:0;text-align:center;color:var(--mut);font-size:var(--t-xs)}
+.qz-corps svg{display:block;width:118px;height:auto}.qz-corps .s{fill:var(--fill)}
+.qz-corps .z{cursor:pointer;fill:color-mix(in srgb,var(--mut) 34%,var(--card));stroke:var(--card);stroke-width:1.5}.qz-corps .z.on{fill:var(--pri)}

@@ -32,26 +32,27 @@ const tg = (on, k, lab, dis) => `<button class="pt-row" data-pt="tg" data-k="${e
 function envoyer(o) {
  if (!MM()?.tf?.share) return MM()?.toast?.('Le partage demande un compte Toque & Forme');
  ST = { ...o, on: Object.fromEntries([...(o.rows || []), ...(o.opts || [])].map(r => [r.k, r.on !== false])), code: null, busy: false };
- open('', o.kind === 'seance' ? 'Partager la séance' : 'Partager ma semaine'); drawSend();
+ open('', titreDe(ST)); drawSend();
 }
+const titreDe = o => o.recette ? 'Partager la recette' : o.kind === 'seance' ? 'Partager la séance' : 'Partager ma semaine';
 function drawSend() {
  const o = ST; if (!o) return;
  const n = (o.rows || []).filter(r => o.on[r.k]).length;
  if (o.code) return draw(`${head('Lien prêt')}
-  <p>Envoie ce lien. ${o.kind === 'seance' ? 'La séance' : 'Ta semaine'} s’ouvre dans Toque & Forme.</p>
+  <p>Envoie ce lien. ${o.recette ? 'La recette' : o.kind === 'seance' ? 'La séance' : 'Ta semaine'} s’ouvre dans Toque & Forme.</p>
   <div class="pt-code"><small>Code à taper dans l’app</small><b>${fmt(o.code)}</b></div>
   <div class="bar"><button class="p" data-pt="resend">${svg(ISH, 18)} Envoyer le lien</button><button data-pt="copy">Copier le lien</button></div>
   <p class="mut pt-fine">Valable 30 jours. Sans l’app, la personne voit seulement qu’on lui a partagé quelque chose et peut l’installer.</p>`);
- draw(`${head(o.kind === 'seance' ? 'Partager la séance' : 'Partager ma semaine')}
+ draw(`${head(titreDe(o))}
   ${o.sous ? `<p class="mut" style="margin:-2px 0 10px">${esc(o.sous)}</p>` : ''}
   <div class="pt-box">${(o.rows || []).map(r => tg(o.on[r.k], r.k, esc(r.l), r.lock)).join('')}</div>
   ${(o.opts || []).length ? `<div class="pt-box">${o.opts.map(r => tg(o.on[r.k], r.k, esc(r.l))).join('')}</div>` : ''}
   <p class="mut pt-fine">Ton poids, tes calories, tes photos et ton historique ne sont jamais partagés. La personne aura besoin de Toque & Forme pour l’ouvrir. Lien valable 30 jours.</p>
-  <div class="bar"><button class="p big" data-pt="send"${!n || o.busy ? ' disabled' : ''}>${o.busy ? 'Préparation…' : `${svg(ISH, 18)} Envoyer le lien${o.kind === 'semaine' ? ` (${n} plat${n > 1 ? 's' : ''})` : ''}`}</button></div>`);
+  <div class="bar"><button class="p big" data-pt="send"${!n || o.busy ? ' disabled' : ''}>${o.busy ? 'Préparation…' : `${svg(ISH, 18)} Envoyer le lien${o.kind === 'semaine' && !o.recette ? ` (${n} plat${n > 1 ? 's' : ''})` : ''}`}</button></div>`);
 }
 async function partagerLien() {
  const o = ST; if (!o?.code) return;
- const url = lien(o.code), text = `${o.de ? o.de + ' te partage' : 'Je te partage'} ${o.kind === 'seance' ? `ma séance « ${o.titre} »` : 'ma semaine de plats'} sur Toque & Forme. Ouvre-la avec l’app (code ${fmt(o.code)}) :`;
+ const url = lien(o.code), text = `${o.de ? o.de + ' te partage' : 'Je te partage'} ${o.recette ? `la recette « ${o.recette} »` : o.kind === 'seance' ? `ma séance « ${o.titre} »` : 'ma semaine de plats'} sur Toque & Forme. Ouvre-la avec l’app (code ${fmt(o.code)}) :`;
  if (navigator.share) { try { await navigator.share({ title: o.titre || 'Toque & Forme', text, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
  copier(text + ' ' + url);
 }
@@ -88,12 +89,12 @@ function drawRecu() {
   <div class="bar pt-col"><button class="p big" data-pt="faire">Faire cette séance</button>${kept ? '<button data-pt="oublier">Retirer de mes partages reçus</button>' : '<button data-pt="garder">La garder pour plus tard</button>'}</div>`);
  }
  const RP = window.RP, cw = RP?.curWeek?.(), wks = cw ? [0, 1, 2, 3].map(i => { const t = new Date(cw + 'T12:00'); t.setDate(t.getDate() + 7 * i); const z = n => String(n).padStart(2, '0'); return [`${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}`, i === 0 ? 'Cette semaine' : i === 1 ? 'Semaine prochaine' : `Semaine du ${t.getDate()} ${t.toLocaleDateString('fr-FR', { month: 'short' })}`]; }) : [];
- draw(`${head(`${nbPlats(d)} plat${nbPlats(d) > 1 ? 's' : ''} à préparer`)}<p class="mut" style="margin:-2px 0 10px">Semaine partagée${r.de ? ` par ${esc(r.de)}` : ''}</p>
+ draw(`${head(`${nbPlats(d)} plat${nbPlats(d) > 1 ? 's' : ''} à préparer`)}<p class="mut" style="margin:-2px 0 10px">${nbPlats(d) === 1 ? 'Recette partagée' : 'Semaine partagée'}${r.de ? ` par ${esc(r.de)}` : ''}</p>
   <div class="pt-chips">${(d.plats || []).map(p => `<span class="chip">${esc(p.nom)}</span>`).join('')}</div>
   <p class="pt-lab">Pour quelle semaine ?</p>
   <div class="seg pt-wk" role="group" aria-label="Pour quelle semaine">${wks.map(([k, l]) => `<button data-pt="wk" data-v="${k}" class="${ST.wk === k ? 'on' : ''}" aria-pressed="${ST.wk === k}">${esc(l)}</button>`).join('')}</div>
   <p class="mut pt-fine">Les portions sont calculées pour ton foyer et les ingrédients s’ajoutent à ta liste de courses.</p>
-  <div class="bar pt-col"><button class="p big" data-pt="utiliser">Utiliser ces plats</button>${kept ? '<button data-pt="oublier">Retirer de mes partages reçus</button>' : '<button data-pt="garder">Les garder pour plus tard</button>'}</div>`);
+  <div class="bar pt-col"><button class="p big" data-pt="utiliser">${nbPlats(d) === 1 ? 'Ajouter à ma semaine' : 'Utiliser ces plats'}</button>${kept ? '<button data-pt="oublier">Retirer de mes partages reçus</button>' : '<button data-pt="garder">Les garder pour plus tard</button>'}</div>`);
 }
 function garder() {
  const r = ST?.recu; if (!r || !me()) return;

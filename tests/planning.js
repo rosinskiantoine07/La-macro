@@ -104,10 +104,11 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
-  check('fiche recette : « Dans mon livre »', /Dans mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
-  await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300);
-  check('cœur retiré depuis la fiche', /Ajouter à mon livre/.test(await p.textContent('#rpm [data-rg=nostog]')));
-  await p.click('#rpm [data-rg=nostog]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(600);
+  check('fiche recette : Favori, Courses, Planifier, Partager', (await p.$$('#rpm .tf-4a button')).length === 4); await shot(p, '4b-fiche');
+  check('plat de mon livre : Favori coché', await p.getAttribute('#rpm [data-rg=fav]', 'aria-pressed') === 'true');
+  await p.click('#rpm [data-rg=fav]'); await p.waitForTimeout(300);
+  check('cœur retiré depuis la fiche', await p.getAttribute('#rpm [data-rg=fav]', 'aria-pressed') === 'false');
+  await p.click('#rpm [data-rg=fav]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(600);
   await p.evaluate(() => MM.go('courses')); await p.waitForTimeout(700); await shot(p, '5-liste-courses');
   check('liste de courses remplie depuis le planning', await p.evaluate(() => RP.liste().items.length) > 8);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
