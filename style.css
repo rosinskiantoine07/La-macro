@@ -2596,3 +2596,29 @@ html body .mu-top,html body .card.tf-today,html body .card.co-livec,html body .q
 .fig3t{display:block;object-fit:contain}
 /* Fenêtres : fond plein depuis que le flou a disparu (sinon le texte de la page se lit à travers) */
 html body .sheet:not(.tf-pg *),html body .sheet .mx-top{background:var(--card)}
+
+/* Toqui au repos, en cuisine, sur les écrans vides et pour la semaine tenue */
+.tf-rq{order:-1;display:flex;align-items:center;font-style:normal}.tf-rq:empty{display:none}
+.tf-rq svg{display:block;overflow:visible;width:36px;height:auto;margin:-6px 0 -6px -10px}.tf-rq b{display:none}
+#mug.on~#murest.full .tf-rq{flex-direction:column;gap:8px}#mug.on~#murest.full .tf-rq svg{width:110px;margin:0}#mug.on~#murest.full .tf-rq b{display:block;font:700 var(--t-m) var(--fd);color:#F2F4EF}
+.ux-q{display:flex;justify-content:center;flex:none}.ux-q:empty{display:none}.ux-q svg{display:block;overflow:visible}
+.tf-cherche{display:flex;justify-content:center;margin:2px 0 10px}.tf-cherche svg{display:block;overflow:visible}
+@media (prefers-reduced-motion:no-preference){
+.tf-rq svg,.ux-q svg,.tf-cherche svg,.tf-danse svg{transform-origin:50% 92%}
+:is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) .tq-yeux{transform-box:fill-box;transform-origin:center;animation:tqclin 4.3s infinite}
+.tf-rq[data-m=souffle] svg{animation:tqsouffle 2.6s ease-in-out infinite}
+.tf-rq[data-m=fin] svg{animation:tqhop 1s ease-in-out infinite}
+.tf-rq[data-m=fin] .tq-bd{animation:tqcurl .5s ease-in-out infinite}
+.ux-q[data-m=cuit] .tq-bd{animation:tqpoele 1.4s ease-in-out infinite}
+.ux-q[data-m=pret] svg{animation:tqhop .8s ease-in-out infinite}
+.ux-q[data-m=pret] .tq-bd,.tf-danse .tq-bd{animation:tqbravo .45s ease-in-out infinite alternate}
+.ux-q[data-m=pret] .tq-bg,.tf-danse .tq-bg{animation:tqbravog .45s ease-in-out infinite alternate}
+:is(.ux-q,.tf-danse) .tq-cf{animation:tqconf 1.6s linear infinite}
+.tf-cherche svg{animation:tqpench 3.6s ease-in-out infinite}
+.tf-cherche .tq-bd{animation:tqloupe 3.6s ease-in-out infinite}
+.tf-danse svg{animation:tqdanse 1.2s ease-in-out infinite}
+}
+@keyframes tqpench{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(6deg)}}
+@keyframes tqloupe{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(12deg)}}
+@keyframes tqdanse{0%,50%,100%{transform:none}25%{transform:translate(-6px,-12px) rotate(-12deg)}75%{transform:translate(6px,-12px) rotate(12deg)}}
+html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!important}

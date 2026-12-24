@@ -1262,12 +1262,20 @@ function startRest(s, soft, lab) {
  if (GD && !soft) { const d = DAY(RTN()), x = d.ex[GD.k];
   el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true, 1)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
  } else el.innerHTML = '<span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button>';
+ el.insertAdjacentHTML('beforeend', '<i class="tf-rq" aria-hidden="true"></i>');
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
  if (!RT) return; const left = Math.max(0, Math.round((RT.end - Date.now()) / 1000)), el = $('#murest'); if (!el) return;
  el.querySelector('span').textContent = `${RT.lab} ${Math.floor(left / 60)}:${p2(left % 60)}`;
+ reposToqui(el, left);
  if (!left) { stopRest(); window.FB ? FB.go('rest') : navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
+}
+/* Toqui pendant le repos : il reprend son souffle, puis t'encourage sur les 3 dernières secondes */
+function reposToqui(el, left) {
+ const q = el.querySelector('.tf-rq'), m = left <= 3 ? 'fin' : 'souffle'; if (!q || q.dataset.m === m) return;
+ q.dataset.m = m; const s = window.MASC?.vif(m === 'fin' ? 'muscu' : 'salut', 120, m === 'fin' ? 'motive' : 'fier') || '';
+ q.innerHTML = s ? s + `<b>${m === 'fin' ? 'Allez, à toi !' : 'Souffle un peu…'}</b>` : '';
 }
 function stopRest() { if (RT && RT.end > Date.now() + 1000) window.NATIVE?.restCancel(); clearInterval(RT?.iv); RT = null; $('#murest')?.remove(); }
 

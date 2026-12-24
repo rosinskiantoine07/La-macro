@@ -88,6 +88,7 @@ function pose(id, p = 'salut', o = {}, w = 240) {
     cuisine: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 20, Y + 16, R + 22, Y + 30]], x: `<path stroke="#6B4A2E" stroke-width="6" stroke-linecap="round" d="M${R + 22} ${Y + 30}L${R + 34} ${Y - 24}"/><rect x="${R + 22}" y="${Y - 54}" width="24" height="30" rx="6" fill="#3A3F3C" transform="rotate(12 ${R + 34} ${Y - 39})"/>`, acc: 'toque' },
     victoire: { a: [[L, Y, L - 22, Y - 14, L - 26, Y - 46], [R, Y, R + 22, Y - 14, R + 26, Y - 46]], x: ['#E0674E', '#D9A23A', '#2D5DA8', '#2F8A68', '#E58BB0', '#6B4FA0'].map((c, i) => `<g class="tq-cf" style="animation-delay:-${i * 3 / 10}s"><rect x="${[18, 46, 150, 178, 30, 168][i]}" y="${[30, 12, 16, 40, 58, 66][i]}" width="9" height="5" rx="2" fill="${c}" transform="rotate(${i * 37} ${[18, 46, 150, 178, 30, 168][i]} ${[30, 12, 16, 40, 58, 66][i]})"/></g>`).join(''), expr: 'rire' },
     repas: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 20, Y + 10, R + 22, Y + 24]], x: `<path stroke="#9AA19D" stroke-width="5" stroke-linecap="round" d="M${R + 22} ${Y + 24}L${R + 24} ${Y - 26}M${R + 16} ${Y - 26}V${Y - 10}M${R + 24} ${Y - 26}V${Y - 10}M${R + 32} ${Y - 26}V${Y - 10}"/>`, expr: 'miam' },
+    cherche: { a: [[L, Y, L - 18, Y + 22, L - 14, Y + 40], [R, Y, R + 20, Y + 4, R + 20, Y - 12]], x: `<path stroke="#6B4A2E" stroke-width="7" stroke-linecap="round" d="M${R + 20} ${Y - 12}L${R + 22} ${Y - 28}"/><circle cx="${R + 22}" cy="${Y - 46}" r="18" fill="#DCEFFB" stroke="#3A3F3C" stroke-width="6"/><path stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" fill="none" d="M${R + 12} ${Y - 49}Q${R + 14} ${Y - 56} ${R + 21} ${Y - 57}"/>` },
     dodo: { a: [[L, Y, L - 12, Y + 22, L - 4, Y + 38], [R, Y, R + 12, Y + 22, R + 4, Y + 38]], x: `<g class="tq-z"><text x="150" y="40" font-family="system-ui,sans-serif" font-weight="800" font-size="24" fill="${INK}">z</text></g><g class="tq-z" style="animation-delay:-1.5s"><text x="168" y="22" font-family="system-ui,sans-serif" font-weight="800" font-size="17" fill="${INK}">z</text></g>`, expr: 'dodo' },
   }[p];
   /* Bras et objet tenu : groupés autour de l'épaule pour pouvoir bouger (style.css, .tq-bg / .tq-bd) */
@@ -115,5 +116,8 @@ const humeur = () => { const h = new Date().getHours(); return h >= 22 || h < 6 
 const tag = s => s.replace('<svg ', '<svg aria-hidden="true" focusable="false" class="tf-masc" ');
 const img = (pid, size = 40, expr) => { const c = of(pid); return tag(rond(c.m, { fond: c.fond, acc: c.acc, expr }, size)); };
 const icon = (o, size = 40) => tag(rond(o.m, { fond: o.fond, acc: o.acc, expr: o.expr }, size));
-if (typeof window !== 'undefined') window.MASC = { M, IDS, FONDS, ACCS, rond, pose, of, img, icon, humeur };
+/* La mascotte du profil en action (repos, cuisine, écrans vides) */
+const vif = (p, w = 96, expr) => { const id = window.MX?.me?.(); if (!id) return ''; const c = of(id), o = {}; if (expr) o.expr = expr; if (c.acc && c.acc !== 'non') o.acc = c.acc; return pose(c.m, p, o, w).replace('<svg ', '<svg aria-hidden="true" focusable="false" '); };
+const cherche = () => { const s = vif('cherche', 108); return s ? `<div class="tf-cherche">${s}</div>` : ''; };
+if (typeof window !== 'undefined') window.MASC = { M, IDS, FONDS, ACCS, rond, pose, of, img, icon, humeur, vif, cherche };
 if (typeof module !== 'undefined') module.exports = { M, rond, pose };
