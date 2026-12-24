@@ -69,6 +69,9 @@ window.NATIVE = {
   async configure(apiKey, userId) { if (!apiKey) return false; try { await Purchases.configure({ apiKey, appUserID: userId || null }); this.ready = true; return true; } catch (e) { return false; } },
   async offering() { try { const r = await Purchases.getOfferings(); return r?.current || null; } catch (e) { return null; } },
   async buy(pkg) { const r = await Purchases.purchasePackage({ aPackage: pkg }); return r?.customerInfo || null; },
+  // Soutien facultatif : achats uniques « consommables » (ne donnent aucune fonction)
+  async tips(ids) { try { const r = await Purchases.getProducts({ productIdentifiers: ids, type: 'NON_SUBSCRIPTION' }); return r?.products || []; } catch (e) { return []; } },
+  async tip(product) { await Purchases.purchaseStoreProduct({ product }); },
   async restore() { const r = await Purchases.restorePurchases(); return r?.customerInfo || null; },
   async info() { try { const r = await Purchases.getCustomerInfo(); return r?.customerInfo || null; } catch (e) { return null; } },
   // Code créateur : simple attribution (l'influenceur est payé à part) ; la réduction passe par une offre Apple

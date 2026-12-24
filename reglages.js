@@ -168,7 +168,7 @@ const PAGES = [
 ];
 function pages(h) {
  const parts = h.split(/(?=<h2>)/), pg = PAGES.find(x => x[0] === SEC);
- if (!pg) return `<div class="card ux-list tf-rgl">${window.AB ? `<button class="opt ux-opt tf-rgabo" data-ab="open"><span class="oi">${svg(IC.star || IC.heart)}</span><span class="grow"><b>Mon abonnement</b><small>${AB.premium && window.NATIVE ? 'Toque & Forme+ : gérer, changer de formule' : 'Gratuit, Solo, Famille ou Coach'}</small></span>${svg(IC.chev, 18)}</button>` : ''}${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
+ if (!pg) return `<div class="card ux-list tf-rgl">${window.AB ? `<button class="opt ux-opt tf-rgabo" data-ab="open"><span class="oi">${svg(IC.star || IC.heart)}</span><span class="grow"><b>Mon abonnement</b><small>${AB.premium && window.NATIVE ? 'Toque & Forme+ : gérer, changer de formule' : 'Gratuit, Solo, Famille ou Coach'}</small></span>${svg(IC.chev, 18)}</button>` : ''}${window.AB?.soutien ? li('data-ab="soutien"', IC.heart, 'Soutenir l’app', 'Un merci facultatif') : ''}${PAGES.map(([k, ic, t, d]) => `<button class="opt ux-opt" data-rg="sec" data-v="${k}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${t}</b><small>${d}</small></span>${svg(IC.chev, 18)}</button>`).join('')}</div>`;
  return `<button class="s tf-back" data-rg="sec" data-v="">${svg(IC.back, 18)} Réglages</button><h2 class="tf-rgt">${pg[2]}</h2>${parts.filter(x => pg[4].test(x)).join('')}`;
 }
 

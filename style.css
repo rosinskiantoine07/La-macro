@@ -2355,6 +2355,7 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .tf-pubf small{font-size:var(--t-xs);color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 .tf-pubf h3{margin:4px 0 2px}.tf-pubf p{margin:0 0 10px;font-size:var(--t-s)}
 .tf-pubf.tf-pubp{border-color:var(--bd);background:var(--card)}
+.tf-tip{display:flex;align-items:center;width:100%;margin-bottom:10px;text-align:left}
 .tf-publ{display:inline-block;min-height:44px;line-height:44px;font-weight:700;color:var(--pri)}
 /* placard : « Tout au placard » / « Il manque 1 » là où l'on choisit un plat */
 .tf-dp{display:inline-flex;align-items:center;gap:3px;margin:4px 4px 0 0;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent)}
