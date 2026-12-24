@@ -295,18 +295,29 @@ const A3 = {
  'Squat au poids du corps': 'squat', 'Squat gobelet': 'squat-gobelet', 'Squat sumo haltère': 'squat-sumo', 'Squat sumo pulsé': 'squat-pulse', 'Squat sauté': 'squat-saute', 'Presse à cuisses unilatérale': 'presse-une-jambe', 'Soulevé de terre roumain haltères': 'souleve-roumain-halteres', 'Soulevé de terre roumain une jambe': 'souleve-une-jambe', 'Soulevé de terre': 'souleve-de-terre', 'Kettlebell swing': 'swing', 'Leg curl': 'leg-curl', 'Leg extension': 'leg-extension', 'Leg curl assis': 'leg-curl-assis', 'Hack squat': 'hack-squat', 'Fentes haltères': 'fentes-halteres', 'Fentes avant': 'fentes-avant', 'Fentes arrière': 'fentes-arriere', 'Fentes arrière haltères': 'fentes-arriere-halteres', 'Fentes marchées haltères': 'fentes-marchees-halteres', 'Fentes marchées': 'fentes-marchees', 'Fentes latérales': 'fente-laterale', 'Fentes bulgares': 'squat-bulgare', 'Fentes bulgares (chaise)': 'squat-bulgare-chaise', 'Step-up haltères': 'montees-banc', 'Step-up sur chaise': 'montees-chaise', 'Mollets debout': 'mollets', 'Mollets une jambe': 'mollets-une-jambe',
  'Hip thrust': 'hip-thrust', 'Hip thrust haltère': 'hip-thrust-haltere', 'Pont fessier': 'pont-fessier', 'Pont fessier élastique': 'pont-elastique', 'Pont fessier une jambe': 'pont-une-jambe', 'Kickback fessier poulie': 'kickback-poulie', 'Kickback élastique': 'kickback-elastique', 'Donkey kick': 'donkey-kick', 'Donkey kick élastique': 'donkey-kick-elastique', 'Fire hydrant': 'fire-hydrant', 'Clamshell': 'clamshell', 'Clamshell élastique': 'clamshell-elastique', 'Abduction machine': 'abduction-machine', 'Abduction élastique': 'abduction-elastique', 'Crunch poulie': 'crunch-poulie', 'Port de charges (marche avec haltères)': 'port-de-charges',
  'Pecs contre le mur': 'et-pecs-mur', 'Biceps contre le mur': 'et-biceps-mur', 'Bras croisé devant toi': 'et-bras-croise', 'Coude vers le ciel': 'et-coude-ciel', 'Bras loin devant, au sol': 'et-enfant', 'Mains derrière le dos': 'et-mains-dos', 'Dos rond, bras devant': 'et-dos-rond', 'Bras au-dessus, penche sur le côté': 'et-cote', 'Talon vers la fesse': 'et-quadriceps', 'Jambe tendue, buste penché': 'et-ischios', 'Genou vers la poitrine': 'et-genou-poitrine', 'Mollet contre le mur': 'et-mollet-mur', 'Cobra': 'et-cobra', 'Fente basse, bassin en avant': 'et-fente-basse',
- 'Tapis en marche inclinée': 'marche-inclinee', 'Marche rapide ou course': 'marche-rapide', 'Course à pied': 'course', 'Vélo': 'velo', 'Vélo ou rameur': 'velo', 'Rameur': 'rameur', 'Elliptique': 'elliptique', 'Escalier (stairmaster)': 'escalier'
+ 'Tapis en marche inclinée': 'marche-inclinee', 'Marche rapide ou course': 'marche-rapide', 'Course à pied': 'course', 'Vélo': 'velo', 'Vélo ou rameur': 'velo', 'Rameur': 'rameur', 'Elliptique': 'elliptique', 'Escalier (stairmaster)': 'escalier',
+ 'Développé décliné': 'developpe-decline', 'Shrug (haussement d’épaules)': 'shrug', 'Rowing menton': 'rowing-menton', 'Pull-over': 'pull-over-haltere', 'Russian twist': 'russian-twist', 'Développé militaire': 'militaire-barre', 'Développé incliné': 'incline-barre', 'Fentes': 'fentes-avant', 'Curl biceps': 'curl-halteres', 'Extension triceps': 'triceps-corde'
 };
 const A3V = 1;
+// un nom tapé à la main (sans accent, sans majuscule) retrouve aussi son animation
+const nrm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const A3N = Object.fromEntries(Object.entries(A3).map(([k, v]) => [nrm(k), v]));
+// autres noms courants du même mouvement (exercices ajoutés à la main ou anciens carnets)
+const A3S = { 'developpe couche barre': 'developpe-couche', 'bench press': 'developpe-couche', 'developpe couche incline': 'incline-barre', 'developpe incline halteres': 'incline-halteres', 'developpe epaules': 'militaire-halteres', 'developpe militaire assis': 'militaire-halteres',
+ 'curl': 'curl-halteres', 'curl haltere': 'curl-halteres', 'curl halteres': 'curl-halteres', 'curl biceps barre': 'curl-barre', 'curl biceps poulie': 'curl-poulie', 'marteau': 'curl-marteau', 'triceps poulie': 'triceps-barre', 'triceps corde': 'triceps-corde', 'extension triceps poulie': 'triceps-barre', 'skull crusher': 'barre-au-front',
+ 'tirage poitrine': 'tirage-vertical', 'lat pulldown': 'tirage-vertical', 'tirage horizontal': 'rowing-assis', 'rowing poulie': 'rowing-assis', 'rowing': 'rowing-barre', 'traction': 'tractions', 'oiseau': 'oiseau', 'shrug': 'shrug', 'shrugs': 'shrug', 'butterfly': 'pec-deck', 'pec deck': 'pec-deck', 'ecarte couche': 'ecarte-halteres',
+ 'leg press': 'presse', 'presse': 'presse', 'souleve de terre jambes tendues': 'souleve-roumain-barre', 'mollets': 'mollets', 'mollet': 'mollets', 'fentes barre': 'fentes-avant', 'fente': 'fentes-avant', 'squat bulgare': 'squat-bulgare', 'planche': 'gainage', 'abdos': 'crunch', 'crunchs': 'crunch',
+ 'tapis': 'marche-inclinee', 'marche inclinee': 'marche-inclinee', 'marche': 'marche-rapide', 'course': 'course', 'velo elliptique': 'elliptique', 'escalier': 'escalier', 'stairmaster': 'escalier' };
+const a3 = n => { const k = nrm(n); return A3[n] || A3N[k] || A3S[k]; };
 const sombre = () => { const c = document.documentElement.classList; return c.contains('th-dark') || (!c.contains('th-light') && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches); };
 function pic(name, size = 96, anim = true, dark = false) {
- const f = A3[name]; if (!f) return svg(name, size, anim);
- const u = x => `anims/${f}-${x}?v=${A3V}`, d = `data-fig="${name}" data-z="${size}" width="${size}" height="${size}" alt="" decoding="async"`;
+ const f = a3(name); if (!f) return svg(name, size, anim);
+ const u = x => `anims/${f}-${x}?v=${A3V}`, d = `data-fig="${String(name).replace(/[&"<>]/g, '')}" data-z="${size}" width="${size}" height="${size}" alt="" decoding="async"`;
  if (size < 100) return `<img class="fig3t" src="${u('t.webp')}" ${d} loading="lazy">`;
  const t = dark || sombre() ? 's' : 'c';
  return `<picture class="fig3">${anim && !reduce() ? `<source type="image/avif" srcset="${u(t + '.avif')}">` : ''}<img src="${u(t + '.webp')}" ${d}></picture>`;
 }
 // hors ligne et jamais vue : on remet le pictogramme dessiné
 document.addEventListener?.('error', e => { const i = e.target; if (i?.dataset?.fig) (i.closest('.fig3') || i).outerHTML = svg(i.dataset.fig, +i.dataset.z); }, true);
-window.FIG = { svg: pic, trait: svg, has: n => !!(A3[n] || MAP[n]), names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
+window.FIG = { svg: pic, trait: svg, has: n => !!(a3(n) || MAP[n]), names: () => Object.keys(MAP), _frames: frames, _X: X, _mix: mix, _joints: joints };
 })();
