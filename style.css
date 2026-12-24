@@ -2636,3 +2636,10 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 .mu-mois .mu-lst{margin:6px 0 0}
 .mu-pgx .mu-3{grid-template-columns:1fr 1fr 1.4fr}.mu-pgx select{padding-right:22px;padding-left:8px}
 .mu-pd li>span:last-child{white-space:nowrap}
+
+/* Séance guidée : l'animation reste toujours visible au-dessus de la charge et des reps, le reste défile dessous */
+#mug .mug-in>.mug-fig{flex:none;margin:12px 0 0}#mug .mug-in>.mug-fig .fig3{width:min(72vw,29vh,300px)}#mug .mug-in>.mug-fig~.mug-c{justify-content:flex-start}
+.mug-c .mug-bobo{margin:14px 0 0}
+.mug-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-bottom:6px}.mug-l h2,.mug-l .mug-s{margin:0}.mug-l .mug-mus{margin:0}
+.mug-l .mug-dots{margin:0;gap:6px;flex-wrap:wrap}.mug-l .mug-dots i{width:28px;height:28px;font-size:var(--t-s)}
+@media (max-height:780px){#mug .mug-in>.mug-fig .fig3{width:min(72vw,25vh,300px)}#mug .mug-st button{width:54px;height:54px}#mug .mug-f{padding:7px 0}#mug .mug-b .p{padding:14px}}
