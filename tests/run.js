@@ -268,7 +268,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('nouvelles collations : tous les ingrédients ont leurs valeurs', !r.inconnu.length, r.inconnu.join(', '));
   await q('[data-rp=pxt][data-v=col]');
   const c0 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, h: [...document.querySelectorAll('.tf-pxh')].map(x => x.textContent) }));
-  check('collations : rangées qui défilent (miennes, sucrées, salées)', c0.rows === 3 && /Mes collations/.test(c0.h[0]) && /sucrées/.test(c0.h[1]) && /salées/.test(c0.h[2]), JSON.stringify(c0));
+  check('collations : rangées qui défilent (miennes, desserts, sucrées, salées)', c0.rows === 5 && /Mes collations/.test(c0.h[0]) && /légers/.test(c0.h[1]) && /gourmands/.test(c0.h[2]) && /sucrées/.test(c0.h[3]) && /salées/.test(c0.h[4]), JSON.stringify(c0));
   await q('[data-rp=pxs][data-v=sale]');
   const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
   check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
@@ -672,9 +672,9 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
-  check('Muscu : page d’accueil en 4 tuiles (Mes séances, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mes séances', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : 6 programmes simples et « Plus de programmes »', r.list.join() === 'Débutant,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
-  check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos,Jambes,Épaules,Bras + abdos' && r.limit, JSON.stringify(r.days5));
+  check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
+  check('Programmes : 6 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps' && r.more, JSON.stringify(r.list));
+  check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos + épaules,Bras + abdos,Jambes,Rappel pecs + épaules' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);
   check('programmes simples : pas d’erreur', errs.length === 0, errs.join(' | '));
@@ -935,7 +935,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    document.querySelector('[data-mu=saverun]').click(); await new Promise(k => setTimeout(k, 100));
    o.saved = Object.values(MM.S.mxml?.a || MM.S.mxml?.[Object.keys(MM.S.mxml || {})[0]] || {}).some(e => e.km === 5 && e.kind === 'v');
    return o; });
-  check('Muscu : une seule page avec lignes vers Mes séances, Programmes, Progrès', /Mes séances/.test(r.seg) && /Mes progrès/.test(r.seg), JSON.stringify(r));
+  check('Muscu : une seule page avec lignes vers Mon carnet, Programmes, Progrès', /Mon carnet/.test(r.seg) && /Mes progrès/.test(r.seg), JSON.stringify(r));
   check('Cycles de force sous Programmes, retour vers Programmes', r.cycles && r.back, JSON.stringify(r));
   check('Course : plus dans Muscu (carte « Tu cours aujourd’hui ? » sur Aujourd’hui), 5 km en 30 min, allure 6:00 et kcal calculées', r.norun && r.run && r.al === '6:00 /km' && /^\d+ kcal$/.test(r.kc), JSON.stringify(r));
   check('Course enregistrée', r.saved, JSON.stringify(r));
@@ -1127,6 +1127,56 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('saucisses de porc écartées en halal', r.porc === true);
   check('fautes de frappe corrigées (spagetti, mozarela, bannane)', r.typo.join() === 'spaghetti,mozzarella,banane', r.typo.join());
   check('repas plaisir : pas d’erreur JavaScript', !errs.length, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Muscu : programme sur mesure, mes programmes, carnet');
+ { const { p, errs } = await fresh();
+  await p.addStyleTag({ path: path.join(ROOT, 'style.css') });
+  const r = await p.evaluate(async () => {
+   const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
+   MX.ready = () => true; MM.rerender = draw; localStorage.clear(); window.confirm = () => true; document.body.insertAdjacentHTML('beforeend', '');
+   const set0 = MM.setMany; MM.setMany = o => { set0(o); draw(); };
+   const o = {}, q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)], click = s => q(s).click();
+   const go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
+   const type = (s, v) => { const i = q(s); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+   const add = async n => { click('#mus [data-mu=pgadd]'); await w(); type('[data-lq]', n); click('#mulpl [data-mu=ladd]'); await w(); };
+   draw(); go('progs'); o.entrees = !!q('[data-mu=qzopen]') && !!q('[data-mu=pgnew]');
+   click('[data-mu=pgnew]'); await w(); type('[data-pg=name]', 'Mon split'); await add('Squat'); await add('Curl biceps haltères');
+   type('[data-pg=s][data-j="0"]', '5'); type('[data-pg=reps][data-j="0"]', '5'); click('[data-mu=pgaddday]'); type('[data-pg=day]', 'Dos'); await add('Tirage vertical');
+   click('[data-mu=pgsave][data-v=go]'); await w();
+   const R = MM.S.mxr.a, G = Object.values(MM.S.mxpg.a);
+   o.prog = R.name === 'Mon split' && R.days.length === 2 && R.days[0].ex[0].s === 5 && R.days[0].ex[0].lo === 5 && R.days[0].ex[0].hi === 5 && R.days[1].n === 'Dos' && R.perso === 1;
+   o.garde = G.length === 1 && G[0].days.length === 2; o.card = app.textContent.includes('Modifier mon programme') || !!q('[data-mu=pgcur]');
+   click('[data-mu=pgcur]'); await w(); await add('Gainage'); click('[data-mu=pgsave]'); await w(); o.edit = MM.S.mxr.a.days[0].ex.length === 3 && Object.values(MM.S.mxpg.a)[0].days[0].ex.length === 3;
+   /* questions */
+   go('progs'); click('[data-mu=qzopen]'); await w();
+   for (const v of ['muscle', 'inter', '3', 'salle', 'full', 'tout']) { click(`#mus [data-mu=qzans][data-v="${v}"]`); await w(); }
+   o.res = q('#mus').textContent; o.vol = qa('.mu-vol li b').map(b => +b.textContent.replace(',', '.'));
+   click('[data-mu=qzgo]'); await w(); o.suivi = MM.S.mxr.a.name !== 'Mon split' && Object.values(MM.S.mxpg.a).length === 1;
+   /* carnet : séance libre, série suivante reprise de la dernière fois */
+   MM.S.mxml = { a: { c1: { d: new Date().toISOString().slice(0, 10), t: '09:00', ex: 'Squat', kg: 70, rs: [8, 6], ks: [60, 70], reps: 6, sets: 2, day: 'Séance libre', sid: 's1' } } };
+   go('libre'); click('[data-mu=lpick]'); await w(); type('[data-lq]', 'Squat'); click('#mulpl [data-mu=ladd]'); await w();
+   click('[data-mu=lok]'); o.suite = [q('[data-li=kg]').value, q('[data-li=r]').value].join('/'); o.prev = q('.mu-prev')?.textContent || '';
+   click('[data-mu=lcancel]'); o.mois = q('.mu-mois')?.textContent || '';
+   click('[data-mu=lhtog][data-v=s]'); click('[data-mu=lsess]'); await w(); click('[data-mu=lkeep]'); await w(); o.keep = q('[data-pg=s]')?.value; 
+   return o; });
+  check('Programmes : « sur mesure » et « créer mon programme » en tête', r.entrees);
+  check('créer son programme : séances, exercices, séries et reps gardés et suivis', r.prog && r.garde && r.card, JSON.stringify([r.prog, r.garde, r.card]));
+  check('modifier le programme en cours', r.edit);
+  check('6 questions puis le programme expliqué avec les séries par muscle', /Pourquoi ce programme/.test(r.res) && r.vol.length === 8 && r.vol.every(v => v >= 6), JSON.stringify(r.vol));
+  check('suivre le programme sur mesure, sans perdre le sien', r.suivi);
+  check('carnet : la série suivante reprend la dernière fois', r.suite === '70/6' && /série 2/.test(r.prev), r.suite + ' ' + r.prev);
+  check('carnet : résumé du mois, et une séance devient un programme', /Ce mois-ci/.test(r.mois) && /900/.test(r.mois.replace(/\s/g, '')) && r.keep === '2', JSON.stringify([r.mois, r.keep]));
+  check('pas d’erreur JavaScript (programmes et carnet)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
+ console.log('Muscu : cycles de force et mes programmes avec l’abonnement');
+ { const { p, errs } = await fresh('appl_test');
+  const r = await p.evaluate(() => { const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }; MX.ready = () => true; MM.rerender = draw; localStorage.clear();
+   const tap = (mu, d) => { const b = document.createElement('button'); b.dataset.mu = mu; Object.assign(b.dataset, d || {}); document.body.append(b); b.click(); b.remove(); };
+   const o = {}; MM.S.tfessai = '2020-01-01T00:00:00Z'; draw(); tap('new', { t: 'nadc' }); o.cycle = !!document.querySelector('#abm') && !document.querySelector('[data-pf=name]');
+   document.querySelector('#abm')?.remove(); tap('pgnew'); o.libre = !document.querySelector('#abm') && !!document.querySelector('[data-pg=name]'); return o; });
+  check('cycle de force réservé à Forme+', r.cycle); check('créer son programme reste gratuit', r.libre); check('pas d’erreur JavaScript (abonnement muscu)', !errs.length, errs.join(' | '));
   await p.close(); }
 
  await b.close();
