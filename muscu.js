@@ -953,7 +953,7 @@ const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem
    [nom affiché, mots qu'on peut taper (sans accents), exercices (regex sur le nom sans accents)] */
 const MUS = [
  ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement/],
- ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline|decline|ecarte|pompes(?! piquee)|dips|butterfly/],
+ ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline(?!e)|decline|ecarte|pompes(?! piquee)|dips|butterfly/],
  ['le dos', ['dos', 'dorsa', 'lats', 'trapeze'], /tirage|rowing|traction|face pull|superman|y-t-w|soulevé de terre$|souleve de terre$|pull-over|shrug|haussement/],
  ['les biceps', ['bicep'], /^curl|curl (bic|mart|serv|pup|inc|bar)/],
  ['les triceps', ['tricep'], /tricep|dips|barre au front|pompes diamant/],
@@ -1468,7 +1468,7 @@ function draw() {
   el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
-  <p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>
+  ${/^(tapis|marche|course|velo|elliptique|escalier|rameur|gainage|chaise contre)/.test(norm(x.ex)) ? '' : `<p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>`}
   ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:var(--t-xs);margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
