@@ -204,7 +204,7 @@ const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] 
  return { name: `${nm} · ${n} séances/sem.${home ? ' · ' + (eq === 'P' ? 'sans matériel' : 'maison') : ''}`, g, n, eq, days: k.map(x => structuredClone(src[x])) }; };
 let PK = { g: 'h', n: 3, eq: 'salle', open: false, sid: null, more: false, intense: false };
 const RTN = () => S().mxr?.[me()] || null;
-const tgtOf = x => x.u === 's' && x.lo >= 300 && x.lo === x.hi && x.s === 1 ? `${x.lo / 60} min` : `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
+const tgtOf = x => x.d ? `${x.s > 1 ? `${x.s} × ` : ''}${x.d}` : x.u === 's' && x.lo >= 300 && x.lo === x.hi && x.s === 1 ? `${x.lo / 60} min` : `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
 function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
 /* Programmes de force : un même mouvement a plusieurs types de séance (volume, léger, record...). La première séance du programme
    où il apparaît sert de départ : les autres types en découlent (léger = 80 %, record = 110 %...). Changer la charge de départ
@@ -228,6 +228,7 @@ function derived(x) {
  return { kg: rnd(S0.kg * KR[x.k] / KR[S0.k], INC(x) || 2.5), from: S0 };
 }
 function advice(x, own) {
+ if (x.d) { const l = lastRt(x.ex); return l ? { kg: l.kg || '', txt: `Dernière fois : ${l.rs.join(', ')} s${l.kg ? ` avec ${kg(l.kg)} kg` : ''}.` } : { kg: '', txt: 'Lance ton chrono et note ton temps en secondes.' }; }
  const dv = !own && derived(x); if (dv) { const l0 = lastRt(x.ex, x.k);
   return { kg: dv.kg, txt: `${l0 ? `Dernière fois : ${l0.rs.join(', ')}${l0.kg ? ` à ${kg(l0.kg)} kg` : ''}. ` : ''}Calculé depuis ${dv.from.n} (${kg(dv.from.kg)} kg) : ${Math.round(KR[x.k] / KR[dv.from.k] * 100)} %.` }; }
  if (!own && x.k && x.inc) { const r = RTN(), R = refOf(x.ex, r), b = r?.base?.[nkey(x.ex)], l1 = lastRt(x.ex, x.k);
@@ -275,7 +276,7 @@ const VALT = {
 const VERS = ['A', 'B', 'C', 'D'];
 const varOf = r => r.perso || r.fixe ? 0 : +(r.v?.[r.i] || 0) % VERS.length; // programme écrit ou retouché à la main : ses exercices ne tournent pas
 /* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
-const NEED = n => /barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
+const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
 const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
 const SECX = /^(gainage|chaise contre|mountain|curl serviette|v[ée]lo|port de charges)/i;
 /* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
@@ -351,6 +352,13 @@ const enOf = x => LBL[x] ? x.replace(/ (élastique|haltère|haltères|poulie|sur
 /* ---------- Débutants : consignes de chaque exercice, remplacements, mode guidé ---------- */
 // [position, mouvement, à éviter]
 const HOW = {
+ 'Ergomètre à ski': ['Face à la machine, pieds largeur de hanches, une poignée dans chaque main au-dessus de la tête.', 'Tire les poignées vers le bas jusqu’aux hanches en pliant un peu les genoux et le buste, puis remonte en te grandissant. Pas de machine ? Remplace par un swing ou un tirage élastique.', 'Ne tire pas qu’avec les bras : c’est le ventre et le poids du corps qui font le travail.'],
+ 'Poussée de traîneau': ['Mains sur les montants, bras presque tendus, corps penché en avant.', 'Pousse avec les jambes, à petits pas puissants, sur la pointe des pieds. Pas de traîneau ? Remplace par la presse à cuisses ou des fentes marchées.', 'Ne laisse pas le bas du dos se creuser et ne plie pas les bras.'],
+ 'Tirage de traîneau': ['Face au traîneau, genoux fléchis, la corde dans les mains.', 'Tire main après main en reculant le coude, ou recule à petits pas. Pas de traîneau ? Remplace par du rowing.', 'Ne tire pas avec le dos rond : reste assis en arrière.'],
+ 'Burpees sautés en avant': ['Debout, avec quelques mètres libres devant toi.', 'Pose les mains, recule en planche, poitrine au sol, ramène les pieds puis saute loin devant à pieds joints. Version douce : recule un pied après l’autre et fais un petit saut.', 'N’atterris pas jambes tendues : plie les genoux.'],
+ 'Fentes marchées avec sac': ['Debout, le sac de sable sur le haut du dos, tenu à deux mains.', 'Avance en fente, jambe après jambe, genou arrière au ras du sol. Pas de sac ? Prends deux haltères.', 'Ne te penche pas en avant et ne laisse pas le genou avant partir vers l’intérieur.'],
+ 'Lancer de balle au mur': ['Face au mur, à un grand pas, balle lestée contre la poitrine.', 'Descends en squat, remonte et lance la balle sur la cible, rattrape-la et enchaîne. Pas de balle ? Remplace par le squat puis développé haltères.', 'Ne rattrape pas la balle bras tendus loin devant.'],
+ 'Thruster haltères': ['Debout, un haltère dans chaque main à hauteur des épaules.', 'Descends en squat, puis remonte et pousse les haltères au-dessus de la tête dans le même élan.', 'Ne cambre pas le dos en haut.'],
  'Développé couché': ['Allongé, yeux sous la barre, omoplates serrées, pieds au sol.', 'Descends la barre au milieu de la poitrine, puis pousse vers le haut.', 'Ne décolle pas les fesses du banc et ne fais pas rebondir la barre.'],
  'Développé couché haltères': ['Allongé sur le banc, un haltère dans chaque main au niveau de la poitrine.', 'Pousse les haltères vers le haut, ils se rapprochent sans se toucher.', 'Ne laisse pas les coudes partir à 90° du corps : garde-les un peu rentrés.'],
  'Développé couché haltères au sol': ['Allongé au sol, genoux pliés, haltères au-dessus de la poitrine.', 'Descends jusqu’à ce que les coudes touchent doucement le sol, puis pousse.', 'Ne laisse pas tomber les coudes au sol.'],
@@ -484,7 +492,15 @@ const ALT = [
  [['Kickback fessier poulie', 1], ['Kickback élastique', 0], ['Donkey kick', 0], ['Donkey kick élastique', 0]],
  [['Gainage', 0], ['Gainage latéral', 0], ['Mountain climbers', 0], ['Gainage épaules touchées', 0], ['Chaise contre le mur', 0]],
  [['Crunch', 0], ['Superman', 0], ['Relevé de jambes', 0]],
- [['Élévations latérales', 1], ['Élévations latérales poulie', 1], ['Élévations frontales', 1]], [['Écarté poulie', 2.5], ['Pec deck (butterfly)', 2.5], ['Écarté haltères', 1], ['Pompes', 0]]
+ [['Élévations latérales', 1], ['Élévations latérales poulie', 1], ['Élévations frontales', 1]], [['Écarté poulie', 2.5], ['Pec deck (butterfly)', 2.5], ['Écarté haltères', 1], ['Pompes', 0]],
+ [['Ergomètre à ski', 0], ['Kettlebell swing', 2], ['Tirage élastique', 0]],
+ [['Poussée de traîneau', 10], ['Presse à cuisses', 5], ['Fentes marchées', 0]],
+ [['Tirage de traîneau', 10], ['Rowing assis poulie', 2.5], ['Rowing haltère', 2]],
+ [['Rameur', 0], ['Vélo', 0]],
+ [['Lancer de balle au mur', 1], ['Thruster haltères', 1], ['Squat sauté', 0]],
+ [['Fentes marchées avec sac', 5], ['Fentes marchées haltères', 1], ['Fentes marchées', 0]],
+ [['Thruster haltères', 1], ['Squat sauté', 0]],
+ [['Burpees sautés en avant', 0], ['Burpees', 0]]
 ];
 const altsOf = name => (ALT.find(g => g.some(([n]) => n === name)) || []).filter(([n]) => n !== name);
 
@@ -649,15 +665,45 @@ const PM = n => { const pecs = ['bench', 'inclDb', 'fly'], dos = ['pull', 'rowC'
  /* 5 jours : dos et épaules ensemble, bras au milieu, et un rappel pecs + épaules le 5e jour */
  return [dy('Pecs', ...pecs, 'tri'), dy('Dos + épaules', ...dos, 'ohpDb', 'lat', 'rear'), dy('Bras + abdos', 'curl', 'tri', 'ham', 'crunch', 'plank'), dy('Jambes', ...legs), dy('Rappel pecs + épaules', 'inclDb', 'fly', 'ohpDb', 'lat', 'face')]; };
 /* ns : nombres de séances possibles ; m : séances de muscu parmi elles (le reste en marches) */
+/* Prépa course hybride (format Hyrox : 8 × 1 km de course, une station après chaque kilomètre). Programme maison, 6 semaines.
+   Distances : u 's' + d (le temps noté en secondes) ; lo = durée repère. eq salle = vraies stations, H / P = mouvements équivalents. */
+const RUNS = { 400: 160, 500: 200, 600: 240, 1000: 390 };
+const course = m => ({ ...CF('Course à pied', 1, RUNS[m], 60), d: m >= 1000 ? `${m / 1000} km` : `${m} m` });
+const ST = (ex, d, sec, inc = 0) => ({ ...CF(ex, 1, sec, 60), d, ...(inc ? { inc } : {}) });
+const SR = (ex, reps, inc = 0) => ({ ex, s: 1, lo: reps, hi: reps, r: 60, ...(inc ? { inc } : {}) });
+/* k : 0 = découverte, 1 = montée, 2 = demi-course, 3 = semaine légère */
+const STATIONS = {
+ salle: k => { const m = [250, 500, 500, 250][k], t = m / 250 * 60; return [ST('Ergomètre à ski', `${m} m`, t), ST('Poussée de traîneau', k ? '30 m' : '20 m', 60, 10), ST('Tirage de traîneau', k ? '30 m' : '20 m', 70, 10), ST('Burpees sautés en avant', ['10 m', '30 m', '40 m', '20 m'][k], 90),
+  ST('Rameur', `${m} m`, t), ST('Port de charges (marche avec haltères)', ['50 m', '100 m', '100 m', '50 m'][k], 60, 2), ST('Fentes marchées avec sac', ['20 m', '40 m', '50 m', '20 m'][k], 90, 5), SR('Lancer de balle au mur', [20, 40, 50, 25][k], 1)]; },
+ H: k => { const r = [12, 20, 25, 15][k]; return [SR('Kettlebell swing', r, 2), SR('Step-up haltères', r, 1), SR('Rowing haltère', r, 2), ST('Burpees sautés en avant', ['10 m', '30 m', '40 m', '20 m'][k], 90),
+  SR('Squat gobelet', r, 2), ST('Port de charges (marche avec haltères)', ['50 m', '100 m', '100 m', '50 m'][k], 60, 2), ST('Fentes marchées haltères', ['20 m', '40 m', '50 m', '20 m'][k], 90, 1), SR('Thruster haltères', r, 1)]; },
+ P: k => { const r = [12, 20, 25, 15][k], sec = [30, 45, 60, 30][k]; return [CF('Mountain climbers', 1, sec, 60), SR('Step-up sur chaise', r), SR('Rowing inversé sous une table', [6, 10, 12, 8][k]), ST('Burpees sautés en avant', ['10 m', '30 m', '40 m', '20 m'][k], 90),
+  SR('Squat', r + 5), CF('Chaise contre le mur', 1, sec, 60), ST('Fentes marchées', ['20 m', '40 m', '50 m', '20 m'][k], 90), SR('Squat sauté', r)]; }
+};
+const FORCEH = {
+ salle: k => [X('Squat gobelet', 3, 8, 12, 2, 90), X('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), X('Fentes arrière haltères', 3, 8, 12, 1, 90), X('Tirage vertical', 3, 8, 12, 2.5, 90), X('Développé militaire haltères', 3, 8, 12, 2, 90), C('Gainage', 3, [30, 40, 45, 30][k], 45)],
+ H: k => [X('Squat gobelet', 3, 8, 12, 2, 90), X('Soulevé de terre roumain haltères', 3, 8, 12, 2, 90), X('Fentes arrière haltères', 3, 8, 12, 1, 90), X('Rowing haltère', 3, 8, 12, 2, 90), X('Développé militaire haltères', 3, 8, 12, 2, 90), C('Gainage', 3, [30, 40, 45, 30][k], 45)],
+ P: k => [X('Squat', 3, 15, 25, 0, 60), X('Fentes arrière', 3, 10, 15, 0, 60), X('Pont fessier une jambe', 3, 10, 15, 0, 45), X('Rowing inversé sous une table', 3, 6, 12, 0, 60), X('Pompes', 3, 6, 15, 0, 60), C('Gainage', 3, [30, 40, 45, 30][k], 45)]
+};
+const HWEEKS = ['Découverte', 'Découverte', 'On monte', 'On monte', 'Demi-course', 'Semaine légère'];
+const HPLUS = (eq, n) => HWEEKS.flatMap((lab, w) => {
+ const k = [0, 0, 1, 1, 2, 3][w], st = STATIONS[eq](k), run = [400, 400, 600, 600, 500, 400][w];
+ const liste = w === 4 ? st : w % 2 ? st.slice(4) : st.slice(0, 4), inter = liste.flatMap(x => [course(run), clone(x)]);
+ const titre = w === 4 ? 'Course + les 8 stations' : `Course + stations ${w % 2 ? '5 à 8' : '1 à 4'}`, facile = m => OUT(m), min = [25, 25, 30, 35, 35, 20][w];
+ const d = (nom, ex) => ({ ...dy(`S${w + 1} · ${nom}`, ...ex.map(clone)), sem: `Semaine ${w + 1} · ${lab}` });
+ return [d(titre, inter), d(n === 2 ? 'Force + course facile' : 'Force', n === 2 ? [...FORCEH[eq](k), facile(15)] : FORCEH[eq](k)), ...(n === 3 ? [d('Course facile', [facile(min)])] : [])];
+});
+const HYTXT = 'Le jour J : 8 fois 1 km de course, avec une station après chaque kilomètre (ski 1 000 m, pousser puis tirer le traîneau 50 m, burpees sautés 80 m, rameur 1 000 m, porter 200 m, fentes 100 m, 100 lancers de balle). Charges en individuel, femmes / hommes : traîneau poussé 102 / 152 kg, tiré 78 / 103 kg, porté 2 × 16 / 2 × 24 kg, sac 10 / 20 kg, balle 4 / 6 kg.';
 const SIMPLE = {
  corps3: { n: 'Corps entier', per: 3, ns: [2, 3], tag: 'Débutant', plus: false, sub: 'Tout le corps, pour apprendre les gestes', txt: 'Des séances qui travaillent tout le corps, avec un jour de repos entre chaque : c’est ce que les coachs conseillent quand on débute.', days: (eq, m, niv) => ENTIER(eq, m, niv || 'debutant') },
  hautbas: { n: 'Haut / Bas', per: 4, ns: [2, 3, 4], tag: 'Le plus efficace', plus: true, sub: 'Haut du corps, puis bas du corps', txt: 'Haut du corps et bas du corps en alternance. Les séances restent courtes et chaque muscle a le temps de récupérer.', days: (eq, m, niv) => HAUTBAS(eq, m, niv) },
  muscle5: { n: 'Par muscle', per: 5, ns: [3, 4, 5], tag: 'Salle', plus: true, eqs: ['salle'], sub: 'Pecs, dos, jambes, épaules, bras', txt: 'Un ou deux muscles par séance, et tout le corps dans la semaine.', limit: 'La plupart des muscles ne sont travaillés qu’une fois par semaine : ça fonctionne aussi, à condition de faire assez de séries dans la séance. Haut / Bas reste conseillé : séances plus courtes, plus faciles à bien faire.', days: (eq, m) => PM(m) },
  masse: { n: 'Muscle 5-6 jours', per: 5, ns: [5, 6], tag: 'Confirmé', plus: true, sub: 'Poussée, tirage, jambes, puis haut et bas', txt: 'Pour les habitués : beaucoup de volume, réparti pour que chaque muscle passe deux fois.', days: (eq, m, niv) => MASSE(eq, m, niv) },
  gras: { n: 'Perdre du gras', per: 6, ns: [2, 3, 4, 5, 6], tag: 'Marche', plus: false, intense: true, sub: 'Muscu et marches inclinées', txt: 'De la muscu pour garder ta masse musculaire et des marches inclinées faciles (tu peux parler) pour dépenser des calories. Pas d’intervalles, sauf si tu choisis « Plus intense ».', days: (eq, m, niv) => ENTIER(eq, m, niv || 'debutant') },
+ hyrox: { n: 'Prépa Hyrox', per: 3, ns: [2, 3], tag: '6 semaines', plus: true, fixe: 1, nodur: 1, sub: 'Course et stations, pour ta première course', txt: 'Six semaines pour préparer une première course : on alterne course et stations, on renforce les jambes et le dos, et la semaine 5 tu fais toute la course en demi-distances. Tu peux marcher quand tu en as besoin.', limit: 'Programme indépendant, sans lien avec la marque HYROX. ' + HYTXT, days: (eq, m) => HPLUS(eq, m) },
  fess: { n: 'Fessiers + haut du corps', per: 3, ns: [2, 3, 4, 5], tag: '', plus: true, sub: 'Priorité fessiers et jambes', txt: 'Fessiers et cuisses en alternance avec le haut du corps.', days: (eq, m, niv) => FESSES(eq, m, niv) }
 };
-const SORDER = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess'];
+const SORDER = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess', 'hyrox'];
 /* Marches ajoutées après les séances de muscu ; « plus intense » remplace la première par des intervalles */
 const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40, 45, 50, 40][k % 4]; return dy(`Marche inclinée · ${m} min${k > 2 ? ' (bis)' : ''}`, eq === 'salle' ? EASY(m) : OUT(m)); },
   iv = () => dy('Intervalles', ...(eq === 'salle' ? [MX_WARM, { ...MX_INT }] : [CF('Marche rapide ou course', 1, 300, 60, '5 min facile'), CF('Course à pied', 10, 30, 30, '30 s vite · 30 s lent')]));
@@ -666,7 +712,7 @@ const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40,
 const eqOf = (P, eq) => (P.eqs || ['salle', 'H', 'P']).includes(eq) ? eq : 'salle';
 const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = id === 'gras' ? (total === 4 ? 2 : Math.min(total, 3)) : m ?? total; // perdre du gras à 4 jours : muscu et marche en alternance
  const days = withWalks(P.days(e, mu, niv).map(clone), Math.max(0, total - mu), e, intense);
- return spreadDups({ name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
+ return spreadDups({ ...(P.fixe ? { fixe: 1 } : {}), name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
 /* Réponses du questionnaire → programme. Jamais plus de séances (marches comprises) que de jours choisis. */
 function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', split, zones } = {}) {
  n = Math.min(5, Math.max(2, +n || 3)); const deb = niv !== 'inter' && niv !== 'confirme';
@@ -736,7 +782,7 @@ function guideDraw() {
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
  ${fig(x.ex, 140, true) ? `<div class="mug-fig">${fig(x.ex, 140, true, 1)}</div>` : ''}
- <div class="mug-c"><div class="mug-l"><h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}</div>${boboWarn(x.ex)}<div class="mug-l"><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}</p>
+ <div class="mug-c"><div class="mug-l"><h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}</div>${boboWarn(x.ex)}<div class="mug-l"><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.d ? `${x.d}, note ton temps` : `${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}`}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div></div>
   ${prevSet(x, GD.j)}
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
@@ -861,7 +907,7 @@ function pgOpen(id) {
 /* Exercice ajouté : repris de la bibliothèque s'il y est (repos, pas de charge), sinon réglages courants */
 function exoPerso(n) {
  const e = Object.values(EXL).find(x => norm(x.ex) === norm(n)); if (e) return { ...e };
- const sec = /gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique/i.test(n);
+ const sec = /ergom|tra[îi]neau|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique/i.test(n);
  return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
 }
 /* Une séance du carnet devient une séance de programme : mêmes exercices, mêmes nombres de séries et de reps */
@@ -906,7 +952,7 @@ function vMine() {
 }
 
 /* Fiche claire d'un programme : niveau, durée, matériel, séances par semaine */
-const NIVS = { corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
+const NIVS = { hyrox: 'Débutant', corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
 const NIVQ = { debutant: 'Débutant', inter: 'Intermédiaire', confirme: 'Confirmé' };
 const MATS = { salle: 'Salle de sport', H: 'Haltères, élastique', P: 'Aucun' };
 function minutesDe(days, dur) {
@@ -930,8 +976,8 @@ function vSimple(has) {
   ${eqs.length > 1 ? `<p class="mu-lab">Où ?</p><div class="seg mu-eq">${eqs.map(k => `<button data-mu="pkeq" data-v="${k}" class="${eq === k ? 'on' : ''}">${SEQ[k]}</button>`).join('')}</div>` : ''}
   <p class="mu-lab">Séances par semaine</p><div class="seg mu-eq">${P.ns.map(k => `<button data-mu="sn" data-v="${k}" class="${total === k ? 'on' : ''}">${k}</button>`).join('')}</div>
   ${P.intense && total > 3 ? `<p class="mu-lab">Cardio</p><div class="seg mu-eq"><button data-mu="sint" data-v="0" class="${PK.intense ? '' : 'on'}">Facile</button><button data-mu="sint" data-v="1" class="${PK.intense ? 'on' : ''}">Plus intense</button></div>` : ''}
-  <p class="mu-lab">Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>
-  <div class="mu-pds" style="margin-top:12px">${pr.days.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
+  ${P.nodur ? '' : `<p class="mu-lab">Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`}
+  <div class="mu-pds" style="margin-top:12px">${pr.days.map((dd, k) => `${dd.sem && dd.sem !== pr.days[k - 1]?.sem ? `<p class="mu-lab">${esc(dd.sem)}</p>` : ''}<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
   ${P.limit ? `<p class="mut" style="font-size:var(--t-s);margin:10px 0 0"><b>À savoir :</b> ${esc(P.limit)}</p>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les séances s’enchaînent dans l’ordre, au rythme que tu choisis.</p>
   <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>`;
@@ -1486,7 +1532,7 @@ function startRest(s, soft, lab) {
  let el = $('#murest'); if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="murest" role="timer" aria-live="off"></div>'); el = $('#murest'); }
  el.classList.toggle('full', !!GD && !soft);
  if (GD && !soft) { const d = DAY(RTN()), x = d.ex[GD.k];
-  el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true, 1)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
+  el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.d || `${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}`}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true, 1)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
  } else el.innerHTML = '<span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button>';
  el.insertAdjacentHTML('beforeend', '<i class="tf-rq" aria-hidden="true"></i>');
  RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
@@ -1717,7 +1763,7 @@ document.addEventListener('click', e => {
   case 'sback': if (PK.sid) PK.sid = null; else PK.more = false; rr(); scrollTo(0, 0); break;
   case 'smore': PK.more = true; rr(); scrollTo(0, 0); break;
   case 'sint': PK.intense = b.dataset.v === '1'; rr(); break;
-  case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, { n: PK.sn, intense: PK.intense }), dur = /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full'; PK.sid = null; MV = 'seance'; /* avant set, qui redessine */ set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur, created: new Date().toISOString() } }); toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
+  case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, { n: PK.sn, intense: PK.intense }), dur = P.nodur ? 'full' : /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full'; PK.sid = null; MV = 'seance'; /* avant set, qui redessine */ set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur, created: new Date().toISOString() } }); toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
   case 'mv': MV = b.dataset.v; PK.sid = null; PK.more = false; rr(); scrollTo(0, 0); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
@@ -1749,7 +1795,7 @@ document.addEventListener('click', e => {
   case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); const exs = DAY(r).ex.filter((x, k) => rdraft(r).ex[k].rs.some(v => num(v))).map(x => x.ex), dn = DAY(r).n; rValidate(); guideClose(); etirOffer(exs, dn); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x, lib: x.fin ? 1 : 0 }); break; }
-  case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc };
+  case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc }; const y = days[r.i].ex[k]; if (y.d && !['Vélo', 'Burpees', 'Fentes marchées', 'Fentes marchées haltères'].includes(nx)) { delete y.d; delete y.u; y.s = Math.max(y.s, 3); y.lo = 12; y.hi = 15; }
    delete RD[dkey(r)]; set({ [`mxr.${me()}`]: { ...r, days } }); close(); toast(`Remplacé par ${nm(nx)}`); if (GD) { guideSet(); guideDraw(); } break; }
   case 'rgo': { const r = RTN(), k = +b.dataset.v; if (r && r.days[k]) set({ [`mxr.${me()}`]: { ...r, i: k, back: r.back ?? r.i, undo: null } }); scrollTo(0, 0); break; }
   case 'rskip': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, i: nextDay(r), back: null, undo: null } }); break; }
