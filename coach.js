@@ -133,7 +133,7 @@ function apercu(c) {
  const t = m.texte || (m.photo ? 'Photo' : '');
  return [m.moi ? `Toi : ${t}` : `À répondre : ${t}`, !m.moi];
 }
-const boite = (L, F) => `<div class="co-sec co-boite"><h3>Messagerie</h3>${L.length || F.length ? `<div class="card co-bil">${L.map((l, i) => { const [t, neuf] = apercu(ST.ap?.[l.id]); return `<button class="co-li" data-co="chat" data-id="${l.id}">${rond(l.nom, i)}<span class="grow"><b>${esc(l.nom || 'Élève')}</b><small class="co-ap ${neuf ? 'co-warn' : 'mut'}" data-ap="${l.id}">${esc(t)}</small></span>${svg(IC.msg, 18)}</button>`; }).join('')}${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="co-ap mut">${f.code ? 'S’ouvre quand le code est entré dans l’app' : 'À inviter pour pouvoir écrire'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">La conversation avec chaque élève apparaîtra ici.</p>'}</div>`;
+const boite = (L, F) => `<div class="co-sec co-boite"><h3>Messagerie</h3>${L.length || F.length ? `<div class="card co-bil">${L.map((l, i) => { const [t, neuf] = apercu(ST.ap?.[l.id]); return `<button class="co-li" data-co="chat" data-id="${l.id}">${rond(l.nom, i)}<span class="grow"><b>${esc(l.nom || 'Élève')}</b><small class="co-ap ${neuf ? 'co-warn' : 'mut'}" data-ap="${l.id}">${esc(t)}</small></span>${svg(IC.msg, 18)}</button>`; }).join('')}${F.map((f, i) => `<button class="co-li" data-co="invit" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="co-ap mut">${f.code ? 'S’ouvre quand le code est entré dans l’app' : 'À inviter pour pouvoir écrire'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">La conversation avec chaque élève apparaîtra ici.</p>'}</div>`;
 async function apercus(L) {
  await Promise.all(L.map(async l => { const c = await api('msg_liste', { p_lien: l.id }).catch(() => null); if (!c?.msgs) return;
   (ST.ap = ST.ap || {})[l.id] = c; const el = $(`#co [data-ap="${l.id}"]`); if (!el) return; const [t, neuf] = apercu(c); el.textContent = t; el.className = `co-ap ${neuf ? 'co-warn' : 'mut'}`; }));
@@ -439,6 +439,14 @@ function dossier(l, p, S) {
  ${rdvDe(l)}
  <button class="big" data-co="chat" data-id="${l.id}">Messages et photos</button>`;
 }
+/* Messagerie d'une personne pas encore dans l'app : on reste dans les messages, avec de quoi l'inviter */
+SCR.invit = async o => {
+ if (ST.fiches === undefined) await loadFiches();
+ const f = ST.fiches?.find(x => x.id === o.id); if (!f) return back();
+ if (f.rejoint) { NAV[NAV.length - 1] = { scr: 'chat', o: { id: f.lien } }; return draw(); }
+ shell(`${head('Messages', f.nom)}<div class="card co-vide"><b>Pas encore ouverte</b><p class="mut">Vous pourrez vous écrire dès que ${esc(f.nom)} aura entré son code dans l’app (Muscu, « J’ai un code coach »).</p>
+ ${f.code ? `<p><b>Son code : ${fmtCode(f.code)}</b></p><button class="p big" data-co="fcsend" data-v="${esc(f.code)}">Lui envoyer le code</button>` : '<button class="p big" data-co="fcinvite">L’inviter dans l’app</button>'}</div>`);
+};
 /* Fiche client : se remplit sans donner de programme */
 SCR.client = async o => {
  if (ST.fiches === undefined) await loadFiches();
@@ -777,6 +785,7 @@ document.addEventListener('click', async ev => {
  if (a === 'ft') { ST.ft = b.dataset.v; return draw(); }
  if (a === 'plats') return go('plats', { id: b.dataset.id, k: +b.dataset.k });
  if (a === 'setplat') { poserPlat(ST.nd.repas[+b.dataset.k], b.dataset.v); return back(); }
+ if (a === 'invit') return go('invit', { id: b.dataset.id });
  if (a === 'client') { ST.fc = null; return go('client', { id: b.dataset.id || '', lien: b.dataset.lien || '' }); }
  if (a === 'fcsave') { const d = ST.fc, o = cur.o; if (!d.nom.trim()) return toast('Indique son nom'); b.disabled = true;
   const id = await api('fiche_save', { p_id: o.id || ST.fiches.find(x => o.lien && x.lien === o.lien)?.id || null, p_data: { nom: d.nom, email: d.email, tel: d.tel, objectif: d.objectif, notes: d.notes, ...(o.lien ? { lien: o.lien } : {}) } });

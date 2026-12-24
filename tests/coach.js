@@ -299,6 +299,8 @@ async function fakeSupa(route) {
  await J.fill('[data-cf=fc-nom]', 'Marie Dupont'); await J.fill('[data-cf=fc-email]', 'marie@exemple.fr'); await J.fill('[data-cf=fc-objectif]', 'Perdre 5 kg'); await click(J, '[data-co=fcsave]'); await J.waitForTimeout(400);
  check('fiche créée sans programme', DB.fiches.length === 1 && DB.fiches[0].nom === 'Marie Dupont' && !DB.fiches[0].lien);
  await click(J, '[data-co=fcinvite]'); await J.waitForTimeout(400);
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(500); await click(J, '.co-boite [data-co=invit]'); await J.waitForTimeout(300);
+ check('messagerie d’une personne pas encore inscrite : reste dans Messages, avec son code', /Pas encore ouverte/.test(await co(J)) && !!await J.$('[data-co=fcsend]') && !await J.$('[data-cf=fc-nom]'));
  check('invitation : un code, sans programme', /FCHE/.test((await co(J)).replace('-', '')), (await co(J)).slice(0, 200));
  await J.evaluate(() => CO.open()); await J.waitForTimeout(500);
  check('accueil : la cliente apparaît avant d’entrer dans l’app', /Marie Dupont/.test(await co(J)) && /pas encore dans l’app/.test(await co(J)));
