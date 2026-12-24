@@ -27,7 +27,7 @@ const who = () => window.MX?.who?.() || '';
 const api = (f, b) => { const t = MM()?.tf?.coach; if (!t) return Promise.reject(new Error('Le mode coach demande un compte Toque & Forme')); return t(f, b || {}); };
 const LS = { get: k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del: k => localStorage.removeItem(k) };
 const svg = (p, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const IC = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', ok: '<path d="M5 12l5 5L20 7"/>', play: '<path d="M7 4l13 8-13 8z"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', del: '<path d="M6 6l12 12M18 6 6 18"/>', msg: '<path d="M4 5h16v11H9l-5 4z"/>', photo: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.4"/>', go: '<path d="M9 5l7 7-7 7"/>' };
+const IC = { x: '<path d="M6 6l12 12M18 6 6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>', plus: '<path d="M12 5v14M5 12h14"/>', lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', ok: '<path d="M5 12l5 5L20 7"/>', play: '<path d="M7 4l13 8-13 8z"/>', share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', del: '<path d="M6 6l12 12M18 6 6 18"/>', msg: '<path d="M4 5h16v11H9l-5 4z"/>', photo: '<path d="M4 8h4l2-3h4l2 3h4v11H4z"/><circle cx="12" cy="13" r="3.4"/>', go: '<path d="M9 5l7 7-7 7"/>', cal: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>' };
 const dfr = iso => new Date(iso).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 const fmtCode = c => String(c || '').replace(/^(.{4})(.+)$/, '$1-$2');
@@ -129,7 +129,7 @@ SCR.home = async () => {
  if (!tutoVu()) return tutoDraw();
  if (!T) shell(head('Mode coach') + busy());
  let panne = null;
- const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null), loadFiches()]);
+ const [t, of] = await Promise.all([loadT(true).catch(e => { panne = e; return (T = T || { progs: [], liens: [], events: [] }); }), api('offre').catch(() => null), loadFiches(), loadRdv()]);
  const L = t.liens.filter(l => l.eleve), F = (ST.fiches || []).filter(f => !f.rejoint), C = t.liens.filter(l => !l.eleve && !F.some(f => f.lien === l.id));
  // limites de la formule : affichées seulement quand le serveur les applique
  const quota = !of?.applique ? '' : !of.max ? '<div class="co-todo"><b>Ton offre coach est arrêtée</b><span>Tu ne peux plus modifier. Tes élèves gardent leur programme 30 jours après la fin.</span></div>'
@@ -142,6 +142,7 @@ SCR.home = async () => {
  ${quota}
  ${heroLive(L)}
  ${todo.length ? `<div class="card co-prio"><b>À faire en priorité</b>${todo.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow">${esc(b.todo)}</span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
+ ${agendaBloc()}
  <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>${ajout}`
    : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">Donne-lui le code d’un programme : il apparaît ici avec ses séances.</p>${ajout}</div>`}
   ${F.length ? `<div class="card co-bil">${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="mut">${f.code ? 'Invité, pas encore dans l’app' : 'Pas encore dans l’app'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
@@ -152,6 +153,58 @@ SCR.home = async () => {
 };
 /* Ajouter un élève : il faut un programme, dont on lui donne le code */
 SCR.choisir = async () => shell(`${head('Ajouter un élève', 'Quel programme veux-tu lui donner ?')}${ST.fiches ? '<button class="p big" data-co="client">Créer sa fiche, sans programme pour l’instant</button>' : ''}${(T?.progs || []).map(p => `<button class="card co-el" data-co="share" data-id="${p.id}"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${(p.data?.jours || []).length} séance${(p.data?.jours || []).length > 1 ? 's' : ''}</small></button>`).join('')}`);
+
+/* ---------- Agenda : les rendez-vous du coach, chacun rattaché à une personne (visible par lui seul) ---------- */
+async function loadRdv() { ST.rdv = await api('rdv_liste').catch(() => null); if (!Array.isArray(ST.rdv)) ST.rdv = null; return ST.rdv; }
+const jourDe = s => new Date(s + 'T12:00');
+const jourLong = s => { const d = jourDe(s).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }); return d[0].toUpperCase() + d.slice(1); };
+const jourCourt = s => s === today() ? 'Aujourd’hui' : s === ymd(new Date(Date.now() + 864e5)) ? 'Demain' : dfr(s + 'T12:00');
+const minutes = h => +h.slice(0, 2) * 60 + +h.slice(3, 5);
+const fini = r => r.jour < today() || (r.jour === today() && minutes(r.heure) + r.duree <= minutes(hm()));
+const nomRdv = r => (r.lien && lienOf(r.lien)?.nom) || r.nom;
+const DUREES = [30, 45, 60, 90, 120];
+const durTxt = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + p2(m % 60) : ''}`;
+const rdvLigne = (r, avecJour, sansNom) => `<button class="co-li co-rdv" data-co="rdv" data-id="${r.id}"><span class="co-h">${esc(r.heure)}</span><span class="grow"><b>${esc(sansNom ? jourCourt(r.jour) : nomRdv(r))}</b><small class="mut">${[avecJour && !sansNom ? jourCourt(r.jour) : '', durTxt(r.duree), r.lieu].filter(Boolean).map(esc).join(' · ')}</small></span>${svg(IC.go, 18)}</button>`;
+const rdvNouveau = (attr, cls = 'p big co-add') => `<button class="${cls}" data-co="rdvnew" ${attr || ''}>${svg(IC.plus, 20)}<span>Nouveau rendez-vous</span></button>`;
+function agendaBloc() {
+ if (!ST.rdv) return '';
+ const L = ST.rdv.filter(r => !fini(r)).slice(0, 3);
+ return `<div class="co-sec co-ag"><div class="row co-sh"><h3 class="grow">Mon agenda</h3><button class="co-new" data-co="agenda">${svg(IC.cal, 18)}<span>Calendrier</span></button></div>${L.length ? `<div class="card co-bil">${L.map(r => rdvLigne(r, true)).join('')}</div>` : '<p class="mut">Aucun rendez-vous à venir.</p>'}${rdvNouveau('', 'big co-add')}</div>`;
+}
+const rdvDe = l => { if (!ST.rdv) return ''; const L = ST.rdv.filter(r => r.lien === l.id && !fini(r)).slice(0, 4);
+ return `<div class="card co-dos"><b>Ses rendez-vous</b>${L.length ? `<div class="co-bil">${L.map(r => rdvLigne(r, false, true)).join('')}</div>` : '<p class="mut">Aucun rendez-vous prévu.</p>'}${rdvNouveau(`data-qui="l:${l.id}"`, 'big co-add')}</div>`; };
+SCR.agenda = async () => {
+ if (ST.rdv === undefined) await loadRdv();
+ if (!ST.rdv) return shell(head('Mon agenda') + oops(new Error('L’agenda n’est pas disponible pour le moment.')));
+ const sel = ST.cj = ST.cj || today(), mois = ST.cm = ST.cm || sel.slice(0, 7), [y, m] = mois.split('-').map(Number);
+ const vide = (new Date(y, m - 1, 1).getDay() + 6) % 7, nbj = new Date(y, m, 0).getDate(), titre = new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+ const cases = Array.from({ length: nbj }, (_, i) => { const d = `${mois}-${p2(i + 1)}`, n = ST.rdv.filter(r => r.jour === d).length;
+  return `<button class="co-cj${d === sel ? ' on' : ''}${d === today() ? ' auj' : ''}" data-co="calj" data-v="${d}" aria-pressed="${d === sel}" aria-label="${esc(jourLong(d))}${n ? `, ${n} rendez-vous` : ''}">${i + 1}<i aria-hidden="true">${'<u></u>'.repeat(Math.min(n, 3))}</i></button>`; });
+ const J = ST.rdv.filter(r => r.jour === sel);
+ shell(`${head('Mon agenda', 'Visible par toi seulement')}
+ <div class="card co-cal"><div class="row"><button class="co-ic sm" data-co="calm" data-v="-1" aria-label="Mois précédent">${svg(IC.back, 18)}</button><b class="grow" aria-live="polite">${esc(titre[0].toUpperCase() + titre.slice(1))}</b><button class="co-ic sm" data-co="calm" data-v="1" aria-label="Mois suivant">${svg(IC.go, 18)}</button></div>
+ <div class="co-cg">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<span aria-hidden="true">${x}</span>`).join('')}${'<span></span>'.repeat(vide)}${cases.join('')}</div></div>
+ <div class="co-sec"><h3>${esc(jourLong(sel))}</h3>${J.length ? `<div class="card co-bil">${J.map(r => rdvLigne(r)).join('')}</div>` : '<p class="mut">Rien de prévu ce jour-là.</p>'}${rdvNouveau()}</div>`);
+};
+/* Personnes à qui rattacher un rendez-vous : les élèves dans l'app, les fiches sans l'app, ou un nom tapé */
+const quiListe = () => [...(T?.liens || []).filter(l => l.eleve).map(l => ['l:' + l.id, l.nom || 'Élève']), ...(ST.fiches || []).filter(f => !f.rejoint).map(f => ['f:' + f.id, f.nom])];
+SCR.rdv = async o => {
+ if (!T) await loadT(true); if (ST.fiches === undefined) await loadFiches(); if (ST.rdv === undefined) await loadRdv();
+ const r = o.id ? (ST.rdv || []).find(x => x.id === o.id) : null; if (o.id && !r) return back();
+ const Q = quiListe();
+ if (!ST.rd || ST.rd.o !== o) { const q = r ? (r.lien ? 'l:' + r.lien : r.fiche ? 'f:' + r.fiche : 'x') : o.qui || (Q.length ? '' : 'x'), connu = q === 'x' || !q || Q.some(x => x[0] === q);
+  ST.rd = { o, qui: connu ? q : 'x', nom: r?.nom || '', jour: r?.jour || o.jour || today(), heure: r?.heure || '', duree: r?.duree || 60, lieu: r?.lieu || '', note: r?.note || '' }; }
+ const d = ST.rd;
+ shell(`${head(r ? 'Rendez-vous' : 'Nouveau rendez-vous', r ? jourLong(r.jour) : '')}
+ ${Q.length ? `<label class="co-f">Avec qui<select data-cf="rd-qui">${d.qui ? '' : '<option value="" selected disabled>Choisis l’élève</option>'}${Q.map(([v, n]) => `<option value="${v}"${v === d.qui ? ' selected' : ''}>${esc(n)}</option>`).join('')}<option value="x"${d.qui === 'x' ? ' selected' : ''}>Une autre personne…</option></select></label>` : ''}
+ ${d.qui === 'x' ? `<label class="co-f">Nom<input data-cf="rd-nom" value="${esc(d.nom)}" maxlength="60" autocomplete="off"></label>` : ''}
+ <div class="co-2"><label class="co-f">Jour<input type="date" data-cf="rd-jour" value="${esc(d.jour)}"></label><label class="co-f">Heure<input type="time" data-cf="rd-heure" value="${esc(d.heure)}" step="300"></label></div>
+ <label class="co-f">Durée<select data-cf="rd-duree">${[...new Set([...DUREES, +d.duree])].sort((a, b) => a - b).map(m => `<option value="${m}"${m === +d.duree ? ' selected' : ''}>${durTxt(m)}</option>`).join('')}</select></label>
+ <label class="co-f">Lieu<input data-cf="rd-lieu" value="${esc(d.lieu)}" maxlength="80" placeholder="Salle, parc, visio…"></label>
+ <label class="co-f">Note pour toi<textarea data-cf="rd-note" rows="2" maxlength="500">${esc(d.note)}</textarea></label>
+ <button class="p big" data-co="rdvsave">Enregistrer</button>
+ ${r ? '<button class="co-link co-red" data-co="rdvsuppr">Annuler ce rendez-vous</button>' : ''}`);
+};
 
 /* Bilan d'un élève sur 7 jours : séances faites / prévues, progrès, stagnation, douleur, décrochage */
 function bilan(l) {
@@ -261,6 +314,7 @@ function dossier(l, p, S) {
  return `${ST.fiches ? `<div class="card co-dos"><b>Objectif et coordonnées</b>${f ? contact(f) || '<p class="mut">Fiche vide pour l’instant.</p>' : '<p class="mut">Ajoute son objectif, son e-mail, son téléphone et tes notes.</p>'}<button class="big" data-co="client" data-id="${f?.id || ''}" data-lien="${l.id}">${f ? 'Modifier sa fiche' : 'Compléter sa fiche'}</button></div>` : ''}
  <div class="card co-dos"><b>Sa diète</b>${n.kcal || n.p ? `<p>${n.kcal ? `${esc(n.kcal)} kcal` : ''}${n.kcal && n.p ? ' · ' : ''}${n.p ? `${esc(n.p)} g de protéines` : ''} par jour</p>` : ''}${R.length ? R.map(r => `<div class="pt-li"><span class="grow"><small>${esc(REPAS.find(x => x[0] === r.m)?.[1] || '')}</small>${esc(r.n)}</span><span>${r.k ? esc(r.k) + ' kcal' : ''}</span></div>`).join('') : '<p class="mut">Pas encore de plats choisis.</p>'}<button class="big" data-co="ft" data-v="repas">${R.length || n.kcal ? 'Modifier sa diète' : 'Préparer sa diète'}</button></div>
  <div class="card co-dos"><b>Sa muscu</b><p>${p ? esc(p.nom || 'Programme') : '<span class="mut">Pas encore de programme.</span>'}</p><p class="mut">${sem} séance${sem > 1 ? 's' : ''} sur 7 jours${der ? ` · dernière ${dfr(der.created_at)}` : ''}</p><button class="big" data-co="ft" data-v="muscu">${p ? 'Voir ses séances, changer de programme' : 'Lui donner un programme'}</button>${p ? `<button class="big" data-co="salle" data-id="${l.id}">Coacher en salle</button>` : ''}</div>
+ ${rdvDe(l)}
  <button class="big" data-co="chat" data-id="${l.id}">Messages et photos</button>`;
 }
 /* Fiche client : se remplit sans donner de programme */
@@ -297,7 +351,7 @@ SCR.eleve = async o => {
  const lvTxt = lv ? (() => { const D = E.filter(e => e.id >= (([...E].reverse().find(z => z.kind === 'debut') || lv).id)), last = D.filter(e => e.kind === 'serie').at(-1); return `<div class="card co-livec" aria-live="polite"><div class="row"><span class="co-dot" aria-hidden="true"></span><b class="grow">En séance maintenant</b><small>${ago(D[0]?.created_at || lv.created_at)}</small></div><span>${esc(lv.data?.jour || '')}</span>${last ? `<span>${esc(last.data.ex)} : ${kg(last.data.kg)} kg × ${last.data.r} (série ${last.data.n || ''})</span>` : ''}</div>`; })() : '';
  let body = '';
  const salle = p ? `<button class="p big" data-co="salle" data-id="${l.id}">Coacher en salle (je note pour ${esc(l.nom || 'lui')})</button>` : '';
- if (tab === 'fiche') { if (ST.fiches === undefined) await loadFiches(); body = dossier(l, p, S); }
+ if (tab === 'fiche') { if (ST.fiches === undefined) await loadFiches(); if (ST.rdv === undefined) await loadRdv(); body = dossier(l, p, S); }
  else if (tab === 'muscu') body = `${salle}
   ${S.map(e => { const r = E.find(z => z.kind === 'retour' && z.data?.seance === e.id); return `<button class="card co-el" data-co="seance" data-e="${e.id}" data-id="${l.id}"><span class="row"><b class="grow">${esc(e.data?.jour || 'Séance')}</b>${r ? `<small class="co-ok">${r.data.note === 'revoir' ? 'À revoir' : 'Bien'}</small>` : '<small class="co-new">À noter</small>'}</span><small class="mut">${dfr(e.created_at)}${e.role === 'coach' ? ' · notée par toi' : ''}${e.data?.ressenti ? ' · ' + RESS[e.data.ressenti] : ''}${e.data?.douleur ? ' · douleur ' + esc(e.data.douleur.toLowerCase()) : ''}</small></button>`; }).join('') || '<p class="mut">Pas encore de séance.</p>'}
   <label class="co-f">Programme suivi<select data-cf="lprog">${p ? '' : '<option value="" selected disabled>Choisis son programme</option>'}${T.progs.map(x => `<option value="${x.id}"${x.id === l.prog ? ' selected' : ''}>${esc(x.data?.nom || 'Programme')}</option>`).join('')}</select></label>`;
@@ -560,6 +614,18 @@ document.addEventListener('click', async ev => {
   if (navigator.share) { try { await navigator.share({ text: t, url }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   return (navigator.clipboard?.writeText(t + ' ' + url) || Promise.reject()).then(() => toast('Message copié')).catch(() => toast('Code : ' + c)); }
  if (a === 'revoq') { const l = lienOf(b.dataset.id); if (!confirm(b.dataset.el ? `Retirer l’accès à ${l?.nom || 'cet élève'} ? Le programme disparaîtra de son téléphone.` : 'Retirer ce code ? Il ne marchera plus.')) return; await api('lien_set', { p_lien: b.dataset.id, p_patch: { revoque: true } }); toast(b.dataset.el ? 'Accès retiré' : 'Code retiré'); await loadT(true); if (b.dataset.el) { NAV = [{ scr: 'home', o: {} }]; } return draw(); }
+ if (a === 'agenda') { ST.cj = ST.cm = null; return go('agenda'); }
+ if (a === 'calj') { ST.cj = b.dataset.v; await draw(); return $(`#co [data-co=calj][data-v="${ST.cj}"]`)?.focus?.({ preventScroll: true }); }
+ if (a === 'calm') { const [y, m] = ST.cm.split('-').map(Number), n = ymd(new Date(y, m - 1 + +b.dataset.v, 1)); ST.cm = n.slice(0, 7); ST.cj = today().startsWith(ST.cm) ? today() : n; return draw(); }
+ if (a === 'rdvnew') { ST.rd = null; return go('rdv', { qui: b.dataset.qui || '', jour: cur?.scr === 'agenda' ? ST.cj : '' }); }
+ if (a === 'rdv') { ST.rd = null; return go('rdv', { id: b.dataset.id }); }
+ if (a === 'rdvsave') { const d = ST.rd, o = cur.o, [t, id] = d.qui.split(':'), nom = d.qui === 'x' ? d.nom.trim() : (quiListe().find(x => x[0] === d.qui)?.[1] || '').trim();
+  if (!nom) return toast(d.qui === 'x' ? 'Indique son nom' : 'Choisis l’élève'); if (!d.jour) return toast('Choisis le jour'); if (!d.heure) return toast('Choisis l’heure');
+  const debut = minutes(d.heure), pris = (ST.rdv || []).find(r => r.id !== o.id && r.jour === d.jour && minutes(r.heure) < debut + +d.duree && debut < minutes(r.heure) + r.duree);
+  if (pris && !confirm(`Tu as déjà ${nomRdv(pris)} à ${pris.heure}. Garder les deux ?`)) return;
+  b.disabled = true; await api('rdv_save', { p_id: o.id || null, p_data: { lien: t === 'l' ? id : '', fiche: t === 'f' ? id : '', nom, jour: d.jour, heure: d.heure, duree: +d.duree, lieu: d.lieu, note: d.note } });
+  await loadRdv(); ST.cj = d.jour; ST.cm = d.jour.slice(0, 7); ST.rd = null; toast('Rendez-vous enregistré'); return back(); }
+ if (a === 'rdvsuppr') { if (!confirm('Annuler ce rendez-vous ?')) return; await api('rdv_save', { p_id: cur.o.id, p_data: { annule: true } }); await loadRdv(); ST.rd = null; toast('Rendez-vous annulé'); return back(); }
  if (a === 'eleve') { ST.ft = 'fiche'; return go('eleve', { id: b.dataset.id }); }
  if (a === 'ft') { ST.ft = b.dataset.v; return draw(); }
  if (a === 'plats') return go('plats', { id: b.dataset.id, k: +b.dataset.k });
@@ -625,6 +691,7 @@ document.addEventListener('input', e => {
  if (t.dataset.cf?.startsWith('ne-')) { ST.ne[t.dataset.cf.slice(3)] = t.value; return; }
  if (t.dataset.cf === 'msg') { ST.msg = t.value; return; }
  if (t.dataset.cf?.startsWith('fc-') && ST.fc) { ST.fc[t.dataset.cf.slice(3)] = t.value; return; }
+ if (t.dataset.cf?.startsWith('rd-') && ST.rd) { ST.rd[t.dataset.cf.slice(3)] = t.value; return; }
  if (t.dataset.cf === 'pq') { const z = $('#coplist'); if (z) z.innerHTML = platsListe(+t.dataset.k, t.value); return; }
  if (t.dataset.cf === 'pnom') { ST.p.nom = t.value; ST.dirty = true; }
  else if (t.dataset.cf === 'parSem') { ST.p.parSem = Math.round(num(t.value)) || ''; ST.dirty = true; }
@@ -652,6 +719,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', async e => {
  const t = e.target; if (t.dataset?.cf === 'photo') { const f = t.files?.[0], o = NAV.at(-1)?.o; t.value = ''; if (f && o) photoEnvoi(f, o); return; }
+ if (t.dataset?.cf === 'rd-qui' && ST.rd) { ST.rd.qui = t.value; return draw(); }
  if (t.dataset?.cf !== 'lprog') return; const cur = NAV.at(-1), l = lienOf(cur.o.id);
  try { await api('lien_set', { p_lien: l.id, p_patch: { prog: t.value } }); l.prog = t.value; toast(`${l.nom || 'L’élève'} a maintenant ce programme`); } catch (er) { toast(er.message); }
 });

@@ -26,6 +26,8 @@ const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k
 const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function coach(f, b, u) {
  const err = m => { const e = new Error(m); e.sql = 1; throw e; };
+ if (f === 'rdv_liste') return (DB.rdv || []).filter(r => r.coach === u && !r.annule).sort((a, c) => (a.jour + a.heure).localeCompare(c.jour + c.heure));
+ if (f === 'rdv_save') { DB.rdv = DB.rdv || []; let r = DB.rdv.find(x => x.id === b.p_id && x.coach === u); if (b.p_id && !r) err('rendez-vous introuvable'); if (b.p_data.annule) { r.annule = true; return r.id; } if (!r) { r = { id: id(), coach: u }; DB.rdv.push(r); } Object.assign(r, b.p_data, { lien: b.p_data.lien || null, fiche: b.p_data.fiche || null }); return r.id; }
  if (f === 'prog_save') { if (!b.p_id) { const p = { id: id(), coach: u, data: b.p_data, archive: false, maj: now() }; DB.progs.push(p); return p.id; } const p = DB.progs.find(x => x.id === b.p_id && x.coach === u) || err('programme introuvable'); p.data = b.p_data; p.maj = now(); return p.id; }
  if (f === 'prog_archive') { const p = DB.progs.find(x => x.id === b.p_id && x.coach === u); if (p) p.archive = true; return null; }
  if (f === 'code') { DB.progs.find(x => x.id === b.p_prog && x.coach === u) || err('programme introuvable'); const c = 'K7QP' + (100 + seq++); DB.liens.push({ id: id(), code: c, coach: u, coach_nom: b.p_coach_nom, prog: b.p_prog, eleve: null, eleve_nom: '', opts: { un: true, protege: true, voir: true, repartage: false, ...b.p_opts }, suivi: { niveau: 'normal' }, nutri: {}, repas_ok: false, revoque: false, cree: now() }); return c; }
@@ -294,6 +296,29 @@ async function fakeSupa(route) {
  check('diète : le plat choisi est rempli avec ses calories', (await J.inputValue('[data-cm=n][data-k="1"]')) === platN && +(await J.inputValue('[data-cm=k][data-k="1"]')) > 0, platN);
  await click(J, '[data-co=savenutri]'); await J.waitForTimeout(300);
  check('diète envoyée à l’élève', li.nutri?.repas?.[0]?.n === platN, JSON.stringify(li.nutri));
+
+ console.log('Agenda du coach');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(500);
+ check('accueil : agenda vide', /Mon agenda/.test(await co(J)) && /Aucun rendez-vous à venir/.test(await co(J)));
+ await click(J, '[data-co=agenda]'); check('calendrier du mois affiché', await J.$$eval('.co-cj', l => l.length) >= 28);
+ await click(J, '[data-co=calm][data-v="1"]'); const jrdv = await J.$eval('.co-cj:nth-of-type(9)', b => b.dataset.v); await click(J, `[data-co=calj][data-v="${jrdv}"]`);
+ await click(J, '[data-co=rdvnew]');
+ check('le jour touché est prérempli', await J.inputValue('[data-cf=rd-jour]') === jrdv);
+ await click(J, '[data-co=rdvsave]'); check('refusé sans personne', !(DB.rdv || []).length);
+ await J.selectOption('[data-cf=rd-qui]', 'l:' + li.id); await J.fill('[data-cf=rd-heure]', '10:00'); await J.fill('[data-cf=rd-lieu]', 'Salle du centre'); await shot(J, '30-nouveau-rdv'); await click(J, '[data-co=rdvsave]'); await J.waitForTimeout(300);
+ check('rendez-vous rattaché à l’élève', DB.rdv?.[0]?.lien === li.id && DB.rdv[0].nom === 'Marie' && DB.rdv[0].jour === jrdv, JSON.stringify(DB.rdv));
+ await click(J, '[data-co=rdvnew]'); await J.selectOption('[data-cf=rd-qui]', 'x'); await J.waitForTimeout(200); await J.fill('[data-cf=rd-nom]', 'Paul'); await J.fill('[data-cf=rd-heure]', '14:30'); await click(J, '[data-co=rdvsave]'); await J.waitForTimeout(300);
+ check('rendez-vous avec une personne hors liste', DB.rdv.length === 2 && DB.rdv[1].nom === 'Paul' && !DB.rdv[1].lien);
+ check('le calendrier marque le jour (2 points) et liste les 2', await J.$$eval(`.co-cj[data-v="${jrdv}"] u`, l => l.length) === 2 && await J.$$eval('.co-rdv', l => l.length) === 2);
+ await shot(J, '31-calendrier');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(500); await shot(J, '32-accueil-agenda');
+ check('accueil : prochains rendez-vous', /Marie/.test(await J.textContent('.co-ag')) && /Paul/.test(await J.textContent('.co-ag')));
+ await click(J, `[data-co=eleve][data-id="${li.id}"]`); await J.waitForTimeout(300);
+ check('fiche élève : ses rendez-vous', /Ses rendez-vous/.test(await co(J)) && await J.$$eval('.co-rdv', l => l.length) === 1); await shot(J, '33-fiche-rdv');
+ await click(J, '.co-rdv'); await J.fill('[data-cf=rd-heure]', '11:15'); await click(J, '[data-co=rdvsave]'); await J.waitForTimeout(300);
+ check('rendez-vous déplacé', DB.rdv[0].heure === '11:15' && DB.rdv.length === 2);
+ await click(J, '.co-rdv'); await click(J, '[data-co=rdvsuppr]'); await J.waitForTimeout(300);
+ check('rendez-vous annulé', DB.rdv[0].annule === true && !await J.$('.co-rdv'));
 
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  console.log(`\n${ok} réussis, ${ko} échoués`);
