@@ -229,6 +229,6 @@ const coachOk = () => RC_KEY ? !!ST.coach : !!(localStorage.getItem('tf_coach_of
 // App iPhone tant que les achats ne sont pas ouverts : ni écran ni bouton d'abonnement (Apple refuse un écran qui ne vend rien)
 const masque = () => !!window.NATIVE && !RC_KEY;
 if (masque()) document.documentElement.classList.add('tf-noabo');
-window.AB = { get soutien() { return !masque(); }, get coach() { return coachOk(); }, pubs: () => !masque() && !coachOk() && !window.SR?.gift?.() && (!RC_KEY || !can()), card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
+window.AB = { get soutien() { return !masque(); }, get coach() { return coachOk(); }, pubs: () => !masque() && (!RC_KEY || (!coachOk() && !can())), /* tant que rien ne se vend, tout le monde les voit (coach compris) */ card, open, init, gate, can, since, histo, LIMITS, essaiJours, get premium() { return ST.premium || !RC_KEY; } };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
