@@ -26,9 +26,20 @@ const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k
 const clean = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 function coach(f, b, u) {
  const err = m => { const e = new Error(m); e.sql = 1; throw e; };
- if (f === 'rdv_liste') return (DB.rdv || []).filter(r => r.coach === u && !r.annule).sort((a, c) => (a.jour + a.heure).localeCompare(c.jour + c.heure));
- if (f === 'rdv_mes') return (DB.rdv || []).filter(r => !r.annule && DB.liens.some(l => l.id === r.lien && l.eleve === u && !l.revoque)).map(r => ({ id: r.id, lien: r.lien, coach: DB.liens.find(l => l.id === r.lien).coach_nom, jour: r.jour, heure: r.heure, duree: +r.duree, lieu: r.lieu }));
+ if (f === 'rdv_liste') return (DB.rdv || []).filter(r => r.coach === u && !r.annule && (r.statut || 'ok') === 'ok').sort((a, c) => (a.jour + a.heure).localeCompare(c.jour + c.heure));
+ if (f === 'rdv_mes') return (DB.rdv || []).filter(r => !r.annule && (r.statut || 'ok') === 'ok' && DB.liens.some(l => l.id === r.lien && l.eleve === u && !l.revoque)).map(r => ({ id: r.id, lien: r.lien, coach: DB.liens.find(l => l.id === r.lien).coach_nom, jour: r.jour, heure: r.heure, duree: +r.duree, lieu: r.lieu }));
  if (f === 'rdv_save') { DB.rdv = DB.rdv || []; let r = DB.rdv.find(x => x.id === b.p_id && x.coach === u); if (b.p_id && !r) err('rendez-vous introuvable'); if (b.p_data.annule) { r.annule = true; return r.id; } if (!r) { r = { id: id(), coach: u }; DB.rdv.push(r); } Object.assign(r, b.p_data, { lien: b.p_data.lien || null, fiche: b.p_data.fiche || null }); return r.id; }
+ if (f === 'dispo_get') return DB.dispo?.[u] || { plages: [], duree: 60, lieu: '', actif: true };
+ if (f === 'dispo_save') { (DB.dispo = DB.dispo || {})[u] = b.p_data; return null; }
+ const libres = c => { const d = DB.dispo?.[c], out = []; if (!d?.actif) return out; const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), mn = h => +h.slice(0, 2) * 60 + +h.slice(3);
+  for (let i = 1; i <= 21; i++) { const x = new Date(Date.now() + i * 864e5), jour = `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; d.plages.filter(p => +p.j === x.getDay()).forEach(p => { for (let m = mn(p.de); m + d.duree <= mn(p.a); m += d.duree) if (new Date(`${jour}T${hm(m)}`) - Date.now() >= 864e5 && !(DB.rdv || []).some(r => r.coach === c && !r.annule && r.jour === jour && mn(r.heure) < m + d.duree && m < mn(r.heure) + +r.duree)) out.push({ jour, heure: hm(m) }); }); } return out; };
+ const monLien = x => DB.liens.find(l => l.id === x && l.eleve === u && !l.revoque) || err('accès retiré');
+ if (f === 'creneaux') { const l = monLien(b.p_lien), d = DB.dispo?.[l.coach]; return { duree: d?.duree || 60, lieu: d?.lieu || '', creneaux: libres(l.coach) }; }
+ if (f === 'resa') { const l = monLien(b.p_lien); libres(l.coach).some(c => c.jour === b.p_jour && c.heure === b.p_heure) || err('ce créneau n’est plus libre'); const r = { id: id(), coach: l.coach, lien: l.id, nom: l.eleve_nom, jour: b.p_jour, heure: b.p_heure, duree: DB.dispo[l.coach].duree, lieu: DB.dispo[l.coach].lieu, statut: 'demande' }; (DB.rdv = DB.rdv || []).push(r); return r.id; }
+ if (f === 'demandes') return (DB.rdv || []).filter(r => r.coach === u && r.statut === 'demande' && !r.annule);
+ if (f === 'resa_repondre') { const r = DB.rdv.find(x => x.id === b.p_id && x.coach === u && x.statut === 'demande' && !x.annule) || err('cette demande n’est plus en attente'); r.statut = b.p_ok ? 'ok' : 'refuse'; r.annule = !b.p_ok; return null; }
+ if (f === 'resa_mes') return { ouverts: DB.liens.filter(l => l.eleve === u && !l.revoque && DB.dispo?.[l.coach]?.actif && DB.dispo[l.coach].plages.length).map(l => l.id), demandes: (DB.rdv || []).filter(r => ['demande', 'refuse'].includes(r.statut) && DB.liens.some(l => l.id === r.lien && l.eleve === u && !l.revoque)).map(r => ({ ...r, coach: DB.liens.find(l => l.id === r.lien).coach_nom })) };
+ if (f === 'resa_annuler') { const r = DB.rdv.find(x => x.id === b.p_id && !x.annule) || err('rendez-vous introuvable'); monLien(r.lien); r.annule = true; r.statut = 'annule_eleve'; return null; }
  if (f === 'prog_save') { if (!b.p_id) { const p = { id: id(), coach: u, data: b.p_data, archive: false, maj: now() }; DB.progs.push(p); return p.id; } const p = DB.progs.find(x => x.id === b.p_id && x.coach === u) || err('programme introuvable'); p.data = b.p_data; p.maj = now(); return p.id; }
  if (f === 'prog_archive') { const p = DB.progs.find(x => x.id === b.p_id && x.coach === u); if (p) p.archive = true; return null; }
  if (f === 'code') { DB.progs.find(x => x.id === b.p_prog && x.coach === u) || err('programme introuvable'); const c = 'K7QP' + (100 + seq++); DB.liens.push({ id: id(), code: c, coach: u, coach_nom: b.p_coach_nom, prog: b.p_prog, eleve: null, eleve_nom: '', opts: { un: true, protege: true, voir: true, repartage: false, ...b.p_opts }, suivi: { niveau: 'normal' }, nutri: {}, repas_ok: false, revoque: false, cree: now() }); return c; }
@@ -346,6 +357,39 @@ async function fakeSupa(route) {
 
  await click(J, '.co-rdv'); await click(J, '[data-co=rdvsuppr]'); await J.waitForTimeout(300);
  check('rendez-vous annulé', DB.rdv[0].annule === true && !await J.$('.co-rdv'));
+
+ console.log('Réservation de créneaux');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(600);
+ await click(J, '.co-ag [data-co=dispo]'); await J.waitForTimeout(300);
+ await click(J, '[data-co=dpadd]'); await J.selectOption('[data-dp=j][data-k="1"]', '4'); await J.fill('[data-dp=lieu]', 'Salle du centre'); await shot(J, '40-dispo'); await click(J, '[data-co=dpsave]'); await J.waitForTimeout(400);
+ check('disponibilités enregistrées (2 plages, fuseau)', DB.dispo?.julie?.plages.length === 2 && DB.dispo.julie.plages[1].j === 4 && DB.dispo.julie.duree === 60 && !!DB.dispo.julie.tz, JSON.stringify(DB.dispo));
+ const reload = async () => { await L.reload(); await L.waitForSelector('nav [data-lm=tab]'); await L.waitForTimeout(2000); await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(300); };
+ await reload();
+ await click(L, '#app [data-co=resa]'); await L.waitForTimeout(400);
+ const nb = await L.$$eval('[data-co=prendre]', l => l.length);
+ check('élève : créneaux libres sur 3 semaines, sans aucun nom', nb >= 15 && !/Marie|Paul/.test(await co(L)), String(nb)); await shot(L, '41-creneaux');
+ await click(L, '[data-co=prendre]'); await L.waitForTimeout(500);
+ const dem = DB.rdv.find(r => r.statut === 'demande');
+ check('demande envoyée, affichée en attente', !!dem && /En attente de la réponse de Julie/.test(await co(L)), await co(L)); await shot(L, '42-en-attente');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(600); await shot(J, '43-demande');
+ check('coach : la demande avec Accepter et Refuser', /Demandes de rendez-vous/.test(await co(J)) && !!await J.$('[data-co=demok]') && !await J.$(`.co-rdv[data-id="${dem.id}"]`));
+ await click(J, '[data-co=demok]'); await J.waitForTimeout(400);
+ check('acceptée : dans l’agenda du coach', dem.statut === 'ok' && !await J.$('[data-co=demok]') && !!await J.$(`.co-rdv[data-id="${dem.id}"]`));
+ await reload(); await tab(L, 'jour');
+ check('acceptée : chez l’élève avec calendrier et annulation', !!await L.$(`[data-co=ics][data-id="${dem.id}"]`) && !!await L.$(`[data-co=resano][data-id="${dem.id}"]`) || !!await L.$('.co-rvj'), await L.textContent('#app'));
+ await tab(L, 'muscu'); await L.click('[data-mu=mv][data-v=seance]').catch(() => {}); await L.waitForTimeout(300);
+ await click(L, '.co-card [data-co=resa]'); await L.waitForTimeout(400);
+ check('le créneau pris n’est plus proposé', !await L.$(`[data-co=prendre][data-j="${dem.jour}"][data-h="${dem.heure}"]`));
+ await click(L, '[data-co=prendre]'); await L.waitForTimeout(500);
+ const d2 = DB.rdv.find(r => r.statut === 'demande');
+ await J.evaluate(() => CO.open()); await J.waitForTimeout(600); await click(J, '[data-co=demnon]'); await J.waitForTimeout(400);
+ check('refusée : retirée chez le coach', d2.statut === 'refuse' && d2.annule && !await J.$('[data-co=demok]'));
+ await reload(); await click(L, '.co-card [data-co=mon]'); await L.waitForTimeout(300);
+ check('refusée : l’élève le voit', /Refusé par Julie/.test(await co(L))); await shot(L, '44-mes-rdv');
+ // annulation possible seulement à plus de 24 h
+ Object.assign(dem, { jour: (() => { const d = new Date(Date.now() + 3 * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })() });
+ await reload(); await click(L, '.co-card [data-co=mon]'); await click(L, `[data-co=resano][data-id="${dem.id}"]`); await L.waitForTimeout(400);
+ check('annulation par l’élève', dem.annule && dem.statut === 'annule_eleve' && !await L.$(`[data-co=resano][data-id="${dem.id}"]`));
 
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  console.log(`\n${ok} réussis, ${ko} échoués`);
