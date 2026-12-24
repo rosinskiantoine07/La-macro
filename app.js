@@ -162,7 +162,7 @@ let premierAffichage = true;
 window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
- tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), coach: (f, b) => trpc('tf_coach_' + f, b || {}), logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
+ tf: TF ? { get email() { return SESS?.email || ''; }, invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), coach: (f, b) => trpc('tf_coach_' + f, b || {}), push: (f, b) => trpc('tf_push_' + f, b || {}), fnUrl: n => `${TF_URL}/functions/v1/${n}`, logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
  rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
@@ -543,7 +543,7 @@ async function tfInvite() {
 }
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
 const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
-function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); window.NATIVE?.rdv?.([]); SESS = null; FOYER = null; if (!silent) f.finally(() => location.reload()); }
+function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); window.NATIVE?.rdv?.([]); LS.del('tf_push'); const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {}); SESS = null; FOYER = null; if (!silent) Promise.allSettled([f, Promise.race([desabo, new Promise(ok => setTimeout(ok, 1500))])]).then(() => location.reload()); }
 /* Quitter sans supprimer son compte. Seul dans le foyer, on ne part pas : cela effacerait tout (c'est « Supprimer mon compte »). */
 let quitArm = 0;
 async function tfLeave() {
