@@ -754,6 +754,8 @@ function composer({ obj, eq = 'salle', n = 3, niv = 'debutant', pri = 'tout', sp
  n = Math.min(5, Math.max(2, +n || 3)); const deb = niv !== 'inter' && niv !== 'confirme';
  const c = (sid, m, extra) => ({ sid, eq: eqOf(SIMPLE[sid], eq), n, m, niv, ...(zones?.length ? { zones } : {}), ...extra });
  if (pri === 'fessiers') return c('fess', obj === 'perdre' ? Math.min(n, 3) : n);
+ /* 5 jours en salle avec de l'expérience : « Par muscle » (un à deux muscles par séance), quel que soit l'objectif */
+ if (!deb && pri === 'tout' && eq === 'salle' && n === 5 && split !== 'equilibre') return c('muscle5', 5);
  if (obj === 'perdre') return c('gras', Math.min(n, 3));
  if (pri === 'force' && eq === 'salle' && n >= 3) { const key = deb ? 'depart' : n >= 4 ? 'ondule' : 'texas'; return { sid: 'force', key, eq, n, m: FORCE[key].per, niv }; }
  if (deb || obj === 'forme' || n <= 3) return c('corps3', Math.min(n, 3)); // jusqu’à 3 séances, le corps entier fait passer chaque muscle 2 à 3 fois
@@ -1940,7 +1942,9 @@ document.addEventListener('input', e => {
 window.MU = {
  noterCours: (nom, min) => { if (!me() || !min) return; set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: nom, kind: 'v', dur: min * 60 } }); },
  /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
- apercu: (c, dur) => { const garde = RTN(), pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
+/* programme déjà suivi ; propre = écrit par la personne ou son coach (gardé par défaut) ; meme = c’est déjà celui qu’on propose */
+ suivi: c => { const r = RTN(); return r ? { nom: r.name, propre: !!(r.perso || r.coach || r.g === 'perso'), meme: !!c && composed(c).name === r.name } : null; },
+ apercu: (c, dur, garder = true) => { const garde = garder ? RTN() : null, pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
   return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
    ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
