@@ -233,7 +233,8 @@ function advice(x, own) {
   return { kg: dv.kg, txt: `${l0 ? `Dernière fois : ${l0.rs.join(', ')}${l0.kg ? ` à ${kg(l0.kg)} kg` : ''}. ` : ''}Calculé depuis ${dv.from.n} (${kg(dv.from.kg)} kg) : ${Math.round(KR[x.k] / KR[dv.from.k] * 100)} %.` }; }
  if (!own && x.k && x.inc) { const r = RTN(), R = refOf(x.ex, r), b = r?.base?.[nkey(x.ex)], l1 = lastRt(x.ex, x.k);
   if (R && R.k === x.k && b && b.kg && b.at > (l1 ? `${l1.d}T${l1.t || '00:00'}` : '')) return { kg: b.kg, txt: `Charge de départ : ${kg(b.kg)} kg. Les autres séances suivent.` }; }
- const l = lastRt(x.ex, x.k); if (!l) return { kg: '', txt: '', first: 1 };
+ const l = lastRt(x.ex, x.k); if (!l) { const d = x.inc && S().mxp?.[me()]?.dep?.[nkey(x.ex)]; /* charge de départ donnée au questionnaire */
+  return d ? { kg: d, txt: `Charge de départ : ${kg(d)} kg. Ajuste si c’est trop lourd ou trop léger.` } : { kg: '', txt: '', first: 1 }; }
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
  if (top && x.inc && l.kg) return { kg: Math.round((l.kg + INC(x)) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + INC(x))} kg.`, up: 1 };
@@ -1862,6 +1863,10 @@ document.addEventListener('input', e => {
 });
 
 window.MU = {
+ /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
+ apercu: (c, dur) => { const garde = RTN(), pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
+  return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
+   ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
  installer: (c, dur) => { if (!c || !me()) return; set({ [`mxr.${me()}`]: { ...composed(c), id: uid(), i: 0, dur: dur || 'full', created: new Date().toISOString() } }); },
  duree: dur => { const r = RTN(); if (r && dur) set({ [`mxr.${me()}`]: { ...r, dur } }); },

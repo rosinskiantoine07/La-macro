@@ -2682,3 +2682,39 @@ body:has(#hyx.on) #mufab{display:none}
 .hy-card input[type=date]{width:100%}
 .hy-res{display:flex;align-items:center;width:100%;text-align:left;gap:10px;margin-top:8px}.hy-res small{display:block;color:var(--mut)}
 #hyx .hy-big{font-size:calc(76*var(--u));color:#fff}#hyx .seg button:not(.on){color:#DDE5DF}
+
+/* Questionnaire en discussion : réponses en bulles, question en cours avec Toqui, programme daté */
+#qz .qz-b{position:relative;gap:6px}
+#qz .qz-n{align-self:center;color:var(--mut);font-size:var(--t-s);font-weight:600}
+#qz .qz-hq{margin:8px 0 0;font-weight:700;color:var(--mut)}
+#qz .qz-rep{align-self:flex-end;display:inline-flex;align-items:center;gap:8px;width:auto;max-width:85%;min-height:44px;padding:8px 14px;border:0;border-radius:20px 20px 6px 20px;background:var(--pri);color:var(--onp,#fff);box-shadow:none;font-weight:700;text-align:right}
+#qz .qz-rep svg{flex:none;opacity:.7}
+#qz .qz-cur{display:flex;flex-direction:column;gap:8px;min-height:calc(100% - 62px)}
+#qz .qz-h{display:flex;flex-direction:column;gap:8px}
+#qz .qz-mot{margin:10px 0 0;font-weight:700}
+#qz .qz-toqui{margin-top:8px}#qz .qz-toqui>svg{width:68px}
+#qz .qz-bulle{font-size:21px!important;margin:0 0 10px}
+.qz-pts{position:absolute;left:16px;top:18px;display:flex;gap:5px}.qz-pts i{width:8px;height:8px;border-radius:50%;background:var(--mut);animation:qzpt .45s ease-in-out infinite alternate}.qz-pts i:nth-child(2){animation-delay:.15s}.qz-pts i:nth-child(3){animation-delay:.3s}
+#qz .neuf .qz-pts{animation:qzpart .01s .5s forwards}
+#qz .neuf .qz-bulle span{animation-delay:calc(.5s + var(--i) * 45ms)}
+#qz .qz-b.neuf{animation:none}
+#qz .qz-b.neuf .qz-rep.last{animation:qzrep .4s cubic-bezier(.34,1.56,.64,1) both}
+#qz .qz-b.neuf .qz-h>*{animation:qzmonte .35s ease both;animation-delay:.65s}
+#qz .qz-b.neuf .qz-h>:nth-child(2){animation-delay:.72s}#qz .qz-b.neuf .qz-h>:nth-child(3){animation-delay:.79s}#qz .qz-b.neuf .qz-h>:nth-child(4){animation-delay:.86s}#qz .qz-b.neuf .qz-h>:nth-child(n+5){animation-delay:.93s}
+@keyframes qzpt{to{transform:translateY(-4px);opacity:.4}}@keyframes qzpart{to{visibility:hidden}}
+@keyframes qzrep{from{opacity:0;transform:translateY(24px) scale(.7)}}@keyframes qzmonte{from{opacity:0;transform:translateY(14px)}}
+.qz-sem{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+#qz .qz-sem button{min-width:0;width:auto;min-height:58px;padding:4px 0;border-radius:16px;border:2px solid var(--bd);background:var(--card);color:var(--txt);box-shadow:none;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+.qz-sem small{font-size:11px;font-weight:600;opacity:.75}#qz .qz-sem button.on{background:var(--pri);border-color:var(--pri);color:var(--onp,#fff)}
+.qz-plus summary{min-height:44px;display:flex;align-items:center;gap:8px;color:var(--pri);font-weight:700;cursor:pointer;list-style:none}.qz-plus summary::-webkit-details-marker{display:none}
+.qz-plus summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.qz-plus[open] summary::after{transform:rotate(225deg)}
+.qz-seances{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.qz-seances li{display:flex;gap:14px;padding:14px;border-radius:22px;background:var(--card);border:2px solid var(--bd)}
+#qz .qz-b.neuf .qz-seances li{animation:qzmonte .4s ease both;animation-delay:calc(.8s + var(--i) * .12s)}
+.qz-date{flex:none;width:48px;display:flex;flex-direction:column;align-items:center;line-height:1.15}.qz-date b{font-size:24px}.qz-date small{color:var(--mut);font-size:12px}
+.qz-seances li>div{flex:1;min-width:0}.qz-seances li>div>b,.qz-seances li>div>small{display:block}.qz-seances small{color:var(--mut)}
+.qz-seances p{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 0}.qz-seances p span{padding:3px 9px;border-radius:99px;background:var(--pri2);font-size:12px;font-weight:700}
+.qz-seances details small{display:block}.qz-seances summary{min-height:40px;display:flex;align-items:center;color:var(--pri);font-weight:600;font-size:var(--t-s);cursor:pointer}
+.qz-charge{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}.qz-charge span{flex:1}.qz-charge input{width:96px;flex:none;min-height:46px;border-radius:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){#qz .qz-pts{display:none}}
+html.no-motion #qz .qz-pts{display:none}

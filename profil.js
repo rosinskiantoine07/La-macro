@@ -88,16 +88,35 @@ const DES = {
 };
 const BUTDES = { cuis: 'panier', cal: 'pomme', muscu: 'haltere' }, OBJDES = { perdre: 'balance', muscle: 'haltere', prendre: 'pates', forme: 'salade' };
 const ALIDES = { Poisson: 'poisson', 'Pâtes': 'pates', 'Épicé': 'epice', Champignons: 'champignon', Courgettes: 'courgette', Oignons: 'oignon', 'Œufs': 'oeuf', Arachide: 'cacahuete', 'Fruits à coque': 'noix', 'Crustacés': 'crevette', Poulet: 'poulet', 'Bœuf': 'viande', Saumon: 'poisson', Riz: 'riz', Salade: 'salade' };
+const EQ = [['salle', 'En salle'], ['H', 'Haltères'], ['P', 'Sans matériel']];
 const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h et +']];
-/* Une question par écran ; seulement celles utiles aux réponses : repas seuls = pas de poids à donner, sport seul = pas de goûts */
+/* 6 questions au plus, en discussion ; seulement celles utiles aux réponses : repas seuls = pas de poids à donner, sport seul = pas de goûts */
 const etapes = () => { const a = v => Q.but.includes(v), rien = !Q.but.length, corps = a('cal') || a('muscu') || rien, plats = a('cuis') || a('cal') || rien;
- return ['but', ...(corps ? ['obj', 'toi', 'act'] : []), ...(corps && (Q.obj === 'perdre' || Q.obj === 'prendre') && !(num(Q.age) && num(Q.age) < 18) ? ['cible'] : []), ...(plats ? ['regime', 'gouts', 'temps'] : []), ...(a('muscu') ? ['zone', 'jours', 'eq', 'dur', 'niv'] : []), 'plan']; };
-/* Toqui pose la question : la bulle s'écrit mot par mot au changement d'écran */
-const bulle = (t, neuf) => `<div class="qz-toqui${neuf ? ' neuf' : ''}">${window.MASC?.pose('toqui', 'salut', {}, 104) || ''}<h2 id="qzt" class="qz-bulle" tabindex="-1">${t.split(' ').map((m, i) => `<span style="--i:${i}">${esc(m)}</span>`).join(' ')}</h2></div>`;
+ return ['but', ...(corps ? ['obj', 'toi'] : []), ...(a('muscu') ? ['jours', 'eq'] : []), ...(plats ? ['manger'] : []), 'plan']; };
+/* Toqui pose la question : trois points, puis la bulle s'écrit mot par mot */
+const bulle = (t, neuf) => `<div class="qz-toqui${neuf ? ' neuf' : ''}">${window.MASC?.pose('toqui', 'salut', {}, 76) || ''}<h2 id="qzt" class="qz-bulle" tabindex="-1">${neuf ? '<em class="qz-pts" aria-hidden="true"><i></i><i></i><i></i></em>' : ''}${t.split(' ').map((m, i) => `<span style="--i:${i}">${esc(m)}</span>`).join(' ')}</h2></div>`;
+/* La discussion déjà faite : la question, puis la réponse en bulle (on la touche pour la changer) */
+const COURT = { but: 'Tu viens pour quoi ?', obj: 'Ton objectif ?', toi: 'Et toi ?', jours: 'Quand tu t’entraînes ?', eq: 'Où, et quel niveau ?', manger: 'Côté assiette ?' };
+const lab = (L, v) => L.find(x => x[0] === v)?.[1] || '';
+function reponse(e) {
+ if (e === 'but') return BUTS.filter(([v]) => Q.but.includes(v)).map(([v]) => ({ cuis: 'Cuisiner', cal: 'Suivre mes repas', muscu: 'Faire du sport' })[v]).join(' · ');
+ if (e === 'obj') return lab(OBJ, Q.obj);
+ if (e === 'toi') { const u = toi(); return u ? `${u.age} ans · ${u.height} cm · ${kgFr(u.weight)} kg` : 'Plus tard'; }
+ if (e === 'jours') return `${Q.jours.map(j => JOURS[j][1].slice(0, 3).toLowerCase() + '.').join(' ')} · ${lab(SEANCE.map(([v, l]) => [String(v), l]), String(Q.dur))}`;
+ if (e === 'eq') return `${lab(EQ, Q.eq)} · ${lab(NIV, Q.niv)}`;
+ const n = [...REG.filter(([v]) => Q.nogo.includes(v)).map(x => x[1]), ...ALLERG.filter(([, m]) => m.every(x => Q.non.includes(x))).map(x => 'Sans ' + x[0].toLowerCase())];
+ const pas = PASAIME.filter(([l, tag]) => tag ? Q.nogo.includes(tag) : Q.non.includes(l)).length;
+ return [...n, pas ? `${pas} aliment${pas > 1 ? 's' : ''} en moins` : '', Q.temps ? `${Q.temps} min en cuisine` : ''].filter(Boolean).join(' · ') || 'Je mange de tout';
+}
+/* Un mot de Toqui sur la réponse précédente, sans chiffre inventé */
+const mot = e => e === 'obj' ? { but: 'Parfait, on s’en occupe.' }.but : e === 'toi' ? { perdre: 'On y va sans régime extrême.', muscle: 'On construit ça séance après séance.', prendre: 'On va t’aider à manger assez.', forme: 'La régularité avant tout.' }[Q.obj]
+ : e === 'jours' ? 'Noté. Parlons de tes séances.' : e === 'eq' ? 'Je garde du repos entre les séances.' : e === 'manger' ? 'Dernière question !' : '';
+const PEN = '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const fil = E => E.slice(0, Q.i).map((e, i) => `<p class="qz-hq">${COURT[e]}</p><button class="qz-rep${i === Q.i - 1 ? ' last' : ''}" data-qz="revoir" data-v="${i}" aria-label="${esc(reponse(e))}. Modifier la réponse">${esc(reponse(e))} ${PEN}</button>`).join('');
 function open() {
  const p = P(); back = document.activeElement;
  const b = (Array.isArray(p.but) ? p.but : []).filter(v => v !== 'course'); if (b.length && p.targets && !b.includes('cal')) b.push('cal'); /* anciens profils : ils suivaient déjà leurs calories */
- Q = { i: 0, but: b, obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
+ Q = { i: 0, dep: {}, but: b, obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
   cible: p.cible?.kg || '', date: p.cible?.date >= iso(Date.now()) ? p.cible.date : '', evt: p.cible?.evt || '',
   nogo: [...(p.nogo || [])], non: [...(p.non || [])], aime: [...(p.aime || [])], temps: p.temps || 0, zones: [...(p.sport?.zones || [])], eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, jours: [...(p.sport?.jours || [0, 2, 4])], debut: local(0), niv: p.sport?.niv || 'debutant', pri: p.sport?.pri || 'tout', split: p.sport?.split || 'equilibre', dur: p.sport?.dur || 'full' };
@@ -130,40 +149,54 @@ function draw() {
  if (!Q) return; const E = etapes(); Q.i = Math.min(Q.i, E.length - 1); const e = E[Q.i];
  const chip = v => ALIDES[v] && window.IA ? window.IA.svg(ALIDES[v]) : '';
  const puces = (k, L, on, lab) => `<p class="qz-lab">${lab}</p><div class="qz-chips" role="group" aria-label="${lab}">${L.map(([v, t]) => `<button data-qz="${k}" data-v="${v}" class="${on(v) ? 'on' : ''}" aria-pressed="${on(v)}">${chip(v)}${esc(t)}</button>`).join('')}</div>`;
+ const plus = (d, titre, h, on) => `<details class="qz-plus" data-d="${d}"${on ? ' open' : ''}><summary>${titre}</summary>${h}</details>`;
  let t = '', h = '', btn = 'Continuer';
  if (e === 'but') { t = 'Salut, moi c’est Toqui. Tu viens pour quoi ?'; h = '<p class="qz-m">Plusieurs choix possibles.</p>' + BUTS.map(([v, l, s]) => opt('but', v, l, s, Q.but.includes(v), BUTDES[v])).join('') + (window.CO && !back?.closest?.('#app') ? '<button class="qz-lien" data-qz="coach">J’ai un code coach</button>' : ''); }
  else if (e === 'obj') { t = 'C’est quoi ton objectif ?'; h = OBJ.map(([v, l]) => opt('obj', v, l, '', Q.obj === v, OBJDES[v])).join(''); }
- else if (e === 'toi') { t = 'Parle-moi un peu de toi.'; h = seg('sex', [['h', 'Homme'], ['f', 'Femme']], v => Q.sex === v, 'Toi') + `<div class="qz-grid">${champ('age', 'Âge', Q.age, 'ans')}${champ('height', 'Taille', Q.height, 'cm')}${champ('weight', 'Poids', Q.weight, 'kg')}</div><p class="qz-m">Ça sert à calculer tes besoins. Personne d’autre ne le voit.</p>`; }
- else if (e === 'act') { t = 'Tu bouges beaucoup dans la journée ?'; h = [[1.2, 'Très peu', 'Assis presque toute la journée'], [1.375, 'Un peu', 'Quelques pas, un peu debout'], [1.55, 'Souvent', 'Debout ou en mouvement'], [1.725, 'Beaucoup', 'Métier physique']].map(([v, l, s]) => opt('act', v, l, s, +Q.act === v)).join(''); }
- else if (e === 'cible') { t = 'À quel rythme ?'; h = seg('r', [['doux', 'Doux'], ['normal', 'Normal']], v => Q.r === v, 'Rythme') + bloc(); }
- else if (e === 'regime') { t = 'Un régime ou des allergies ?'; h = chips('reg', REG, v => Q.nogo.includes(v), 'Régime') + puces('all', ALLERG.map(([l]) => [l, l]), v => ALLERG.find(x => x[0] === v)[1].every(m => Q.non.includes(m)), 'Allergies') + '<p class="qz-m">On écarte les plats qui les contiennent. Vérifie quand même les étiquettes.</p>'; }
- else if (e === 'gouts') { t = 'Qu’est-ce qui te fait envie ?'; h = puces('aim', AIME.map(l => [l, l]), v => Q.aime.includes(v), 'Tu adores') + puces('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas'); }
- else if (e === 'temps') { t = 'Combien de temps pour cuisiner ?'; h = [[15, '15 minutes'], [30, '30 minutes'], [0, 'Peu importe']].map(([v, l]) => opt('temps', v, l, '', Q.temps === v)).join(''); }
- else if (e === 'zone') { t = 'Quelle zone veux-tu cibler ?'; h = '<p class="qz-m">Plusieurs choix possibles. Sinon, tout le corps.</p>' + corps(Q.zones) + chips('zone', ZONES, v => Q.zones.includes(v), 'Zones'); }
- else if (e === 'jours') { t = 'Quels jours tu peux t’entraîner ?'; h = '<p class="qz-m">De 2 à 5 jours.</p><div class="qz-jours">' + JOURS.map(([v, l]) => opt('jour', v, l, '', Q.jours.includes(+v))).join('') + '</div>'; }
- else if (e === 'eq') { t = 'Tu as quoi comme matériel ?'; h = [['salle', 'En salle', 'salle'], ['H', 'Haltères', 'haltere'], ['P', 'Sans matériel', 'tapis']].map(([v, l, d]) => opt('eq', v, l, '', Q.eq === v, d)).join(''); }
- else if (e === 'dur') { t = 'Combien de temps par séance ?'; h = SEANCE.map(([v, l]) => opt('dur', v, l, '', String(Q.dur) === String(v))).join(''); }
- else if (e === 'niv') { t = 'Et ton niveau ?'; h = seg('niv', NIV, v => Q.niv === v, 'Ton niveau') + seg('pri', PRI, v => Q.pri === v, 'Ta priorité')
-  + (Q.niv !== 'debutant' && Q.pri === 'tout' && (Q.obj === 'muscle' || Q.obj === 'prendre') && Q.n >= 3 && Q.eq === 'salle' ? seg('split', SPLIT, v => Q.split === v, 'Comment tu aimes t’entraîner ?') : ''); }
- else { t = 'Ton plan est prêt !'; h = plan() + (Q.but.includes('muscu') ? seg('debut', departs(), v => Q.debut === v, 'Première séance') : ''); btn = 'C’est parti'; }
+ else if (e === 'toi') { t = 'Parle-moi un peu de toi.'; const veut = Q.obj === 'perdre' || Q.obj === 'prendre', mineur = num(Q.age) && num(Q.age) < 18;
+  h = seg('sex', [['h', 'Homme'], ['f', 'Femme']], v => Q.sex === v, 'Toi') + `<div class="qz-grid">${champ('age', 'Âge', Q.age, 'ans')}${champ('height', 'Taille', Q.height, 'cm')}${champ('weight', 'Poids', Q.weight, 'kg')}</div>`
+  + seg('act', [[1.2, 'Très peu'], [1.375, 'Un peu'], [1.55, 'Souvent'], [1.725, 'Beaucoup']], v => +Q.act === v, 'Tu bouges dans la journée ?')
+  + (veut && !mineur ? seg('r', [['doux', 'Doux'], ['normal', 'Normal']], v => Q.r === v, 'À quel rythme ?') + plus('cible', 'Un poids ou une date à viser ?', bloc(), Q.cible || Q.date) : '')
+  + '<p class="qz-m">Ça sert à calculer tes besoins. Personne d’autre ne le voit.</p>'; }
+ else if (e === 'jours') { t = 'Quels jours tu peux t’entraîner ?'; h = '<p class="qz-m">De 2 à 5 jours.</p><div class="qz-sem" role="group" aria-label="Jours d’entraînement">' + JOURS.map(([v, l]) => `<button data-qz="jour" data-v="${v}" class="${Q.jours.includes(+v) ? 'on' : ''}" aria-pressed="${Q.jours.includes(+v)}" aria-label="${l}">${l[0]}<small aria-hidden="true">${l.slice(0, 3).toLowerCase()}</small></button>`).join('') + '</div>' + seg('dur', SEANCE, v => String(Q.dur) === String(v), 'Combien de temps par séance ?'); }
+ else if (e === 'eq') { t = 'Tu t’entraînes où, et quel est ton niveau ?'; h = [['salle', 'En salle', 'salle'], ['H', 'Haltères', 'haltere'], ['P', 'Sans matériel', 'tapis']].map(([v, l, d]) => opt('eq', v, l, '', Q.eq === v, d)).join('') + seg('niv', NIV, v => Q.niv === v, 'Ton niveau')
+  + plus('zones', 'Une priorité ou une zone à cibler ?', seg('pri', PRI, v => Q.pri === v, 'Ta priorité') + (Q.niv !== 'debutant' && Q.pri === 'tout' && (Q.obj === 'muscle' || Q.obj === 'prendre') && Q.n >= 3 && Q.eq === 'salle' ? seg('split', SPLIT, v => Q.split === v, 'Comment tu aimes t’entraîner ?') : '') + corps(Q.zones) + chips('zone', ZONES, v => Q.zones.includes(v), 'Zones'), Q.zones.length || Q.pri !== 'tout'); }
+ else if (e === 'manger') { t = 'Et dans l’assiette ?'; h = chips('reg', REG, v => Q.nogo.includes(v), 'Régime') + puces('all', ALLERG.map(([l]) => [l, l]), v => ALLERG.find(x => x[0] === v)[1].every(m => Q.non.includes(m)), 'Allergies')
+  + puces('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas')
+  + seg('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === v, 'Temps pour cuisiner')
+  + plus('aime', 'Ce que tu adores', puces('aim', AIME.map(l => [l, l]), v => Q.aime.includes(v), 'Tu adores'), Q.aime.length) + '<p class="qz-m">On écarte les plats concernés. Vérifie quand même les étiquettes.</p>'; }
+ else { t = Q.but.includes('muscu') ? 'Ton programme est prêt !' : 'Ton plan est prêt !'; h = plan(); btn = 'C’est parti'; }
  if (E[Q.i + 1] === 'plan') btn = 'Voir mon plan';
  const y = $('#qz .qz-b')?.scrollTop || 0, f = document.activeElement?.dataset?.qz, fv = document.activeElement?.dataset?.v, neuf = Q.vu !== e; Q.vu = e;
+ const ouverts = neuf ? [] : [...document.querySelectorAll('#qz details[data-d]')].map(d => [d.dataset.d, d.open]);
  $('#qz')?.remove();
  document.body.insertAdjacentHTML('beforeend', `<div id="qz" role="dialog" aria-modal="true" aria-labelledby="qzt" data-e="${e}"><div class="qz-in">
-  <div class="qz-top">${Q.i ? '<button data-qz="prec">‹ Retour</button>' : '<span></span>'}<button data-qz="passer">${e === 'plan' ? '' : 'Passer'}</button></div>
+  <div class="qz-top">${Q.i ? '<button data-qz="prec">‹ Retour</button>' : '<span></span>'}<span class="qz-n">${e === 'plan' || !Q.i ? '' : `${Q.i + 1} sur ${E.length - 1}`}</span><button data-qz="passer">${e === 'plan' ? '' : 'Passer'}</button></div>
   <div class="qz-bar" aria-hidden="true"><i style="width:${Math.round((Q.i + 1) / E.length * 100)}%"></i></div>
-  ${bulle(t, neuf)}<div class="qz-b${neuf ? ' neuf' : ''}">${h}</div>
+  <div class="qz-b${neuf ? ' neuf' : ''}">${fil(E)}<div class="qz-cur">${mot(e) && Q.i ? `<p class="qz-mot">${esc(mot(e))}</p>` : ''}${bulle(t, neuf)}<div class="qz-h">${h}</div></div></div>
   <button class="p big" data-qz="suiv">${btn}</button></div></div>`);
  document.body.style.overflow = 'hidden';
- $('#qz .qz-b').scrollTop = y;
- if (f && !neuf) $(`#qz [data-qz="${f}"]${fv != null ? `[data-v="${CSS.escape(fv)}"]` : ''}`)?.focus();
+ for (const [d, o] of ouverts) { const x = $(`#qz details[data-d="${d}"]`); if (x) x.open = o; }
+ const sc = $('#qz .qz-b'); sc.scrollTop = neuf ? Math.max(0, $('#qz .qz-cur').offsetTop - 62) : y;
+ if (f && !neuf) $(`#qz [data-qz="${f}"]${fv != null ? `[data-v="${CSS.escape(fv)}"]` : ''}`)?.focus({ preventScroll: true });
  else if (neuf && f) $('#qzt')?.focus({ preventScroll: true });
+}
+/* Le vrai programme : la première semaine datée, les muscles travaillés, les charges de départ (facultatives) */
+function semaineProg(pr) {
+ const a = pr && window.MU?.apercu?.(programme(Q.obj, sportDe(Q)), Q.dur); if (!a) return '';
+ const S = []; for (let n = 0; n < 14 && S.length < Q.jours.length; n++) { const d = new Date(Q.debut + 'T12:00'); d.setDate(d.getDate() + n); if (Q.jours.includes((d.getDay() + 6) % 7)) S.push({ d, j: a.jours[S.length % a.jours.length] }); }
+ const court = (d, o) => d.toLocaleDateString('fr-FR', o).replace('.', '');
+ const charges = [...new Map(S.flatMap(x => x.j.ex).filter(x => x.poids).map(x => [x.cle, x])).values()].slice(0, 5);
+ return `<div class="qz-card qz-prog"><small>${a.garde ? 'Ton programme actuel, gardé' : 'Programme proposé'}</small><b>${esc(a.nom)}</b><small>${a.garde ? 'Tu peux en changer dans Muscu.' : esc(pr.sub)}</small></div>`
+  + seg('debut', departs(), v => Q.debut === v, 'Tu commences quand ?')
+  + `<p class="qz-lab">Ta première semaine</p><ol class="qz-seances">${S.map(({ d, j }, k) => `<li style="--i:${k}"><span class="qz-date"><small>${court(d, { weekday: 'short' })}</small><b>${d.getDate()}</b><small>${court(d, { month: 'short' })}</small></span><div><b>${esc(j.nom)}</b><small>${j.min} min · ${j.ex.length} exercice${j.ex.length > 1 ? 's' : ''}</small><p>${j.muscles.map(m => `<span>${esc(m)}</span>`).join('')}</p><details data-d="s${k}"><summary>Voir les exercices</summary>${j.ex.map(x => `<small>${esc(x.nom)} · ${esc(x.series)}</small>`).join('')}</details></div></li>`).join('')}</ol>`
+  + (charges.length ? `<details class="qz-plus" data-d="charges"${Object.values(Q.dep).some(Boolean) ? ' open' : ''}><summary>Tes charges de départ (facultatif)</summary><p class="qz-m">Une charge que tu soulèves proprement. Tu ne sais pas ? Laisse vide, tu la noteras à la première séance.</p>${charges.map(x => `<label class="qz-charge"><span>${esc(x.nom)}</span><input data-qzd="${esc(x.cle)}" inputmode="decimal" value="${esc(Q.dep[x.cle] || '')}" placeholder="kg" autocomplete="off"></label>`).join('')}</details>` : '');
 }
 function plan() {
  const u = toi(), r = u && window.MX?.calc?.(reglages()), pr = Q.but.includes('muscu') ? programme(Q.obj, sportDe(Q)) : null;
  const L = Q.but.includes('cuis') || Q.but.includes('cal') ? window.RP?.idees?.({ nogo: Q.nogo, non: Q.non, aime: Q.aime }, butQ().goal, Q.temps) || [] : [];
  return carteCible() + (Q.but.includes('cal') ? (r ? `<div class="qz-card hero"><small>Chaque jour</small><b class="qz-big">${r.kcal.toLocaleString('fr-FR')} kcal</b><small>${r.p} g de protéines · ${esc(OBJ.find(x => x[0] === Q.obj)[1].toLowerCase())}${butQ().goal === 'slow' ? ' en douceur' : ''}</small></div>` : '<div class="qz-card"><b>Calories à calculer</b><small>Il manque ton sexe, ton âge, ta taille ou ton poids. Tu pourras les donner dans ton profil.</small></div>') : '')
-  + (pr ? `<div class="qz-card"><small>Programme proposé</small><b>${esc(pr.nom)}</b><small>${esc(pr.sub)}</small><details class="qz-det"><summary>Voir les séances</summary>${pr.jours.map((j, k) => `<small>${k + 1}. ${esc(j)}</small>`).join('')}</details>${Q.dur !== 'full' ? `<small>Séances raccourcies à ${parseInt(Q.dur, 10)} min</small>` : ''}${window.MU?.actuel?.() ? '<small>Tu as déjà un programme : il est gardé. Tu peux changer dans Muscu.</small>' : '<small>Tu peux en choisir un autre dans Muscu.</small>'}</div>` : '')
+  + semaineProg(pr)
   + (Q.but.includes('cal') && r && butQ().cible?.date ? `<p class="mut qz-suit">Tes parts dans les plats suivent ces calories (réglage « Auto »).${pr && butQ().goal === 'cut' ? ' La date est serrée : 15 min de marche inclinée s’ajoutent à la fin des séances de muscu, sans séance en plus.' : ''}</p>` : '')
   + (L.length ? `<p class="qz-lab">Des plats pour toi</p>${L.map(d => `<div class="qz-meal">${window.DA?.svg ? `<span>${DA.svg(d)}</span>` : ''}<span><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></div>`).join('')}` : '');
 }
@@ -176,20 +209,23 @@ function finir() {
  else save({ ...extra, ...butQ(), ...(u || {}) });
  if (muscu && !window.MU?.actuel?.()) { const pr = programme(Q.obj, sportDe(Q)); if (pr) MU.installer(pr, Q.dur); }
  else if (muscu) window.MU?.duree?.(Q.dur); /* le programme gardé suit aussi le temps choisi */
+ const dep = Object.fromEntries(Object.entries(Q.dep).map(([k, v]) => [k, num(v)]).filter(([, v]) => v > 0 && v <= 400));
+ if (muscu && Object.keys(dep).length) save({ dep: { ...P().dep, ...dep } });
  marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') ? 'repas' : 'jour');
 }
 function clic(k, v) {
  const bas = (L, x) => L.includes(x) ? L.filter(y => y !== x) : [...L, x];
  if (k === 'prec') Q.i--;
+ else if (k === 'revoir') Q.i = +v;
  else if (k === 'passer') { marque(); return fermer(); }
  else if (k === 'coach') { marque(); fermer(); return window.CO?.join(); }
  else if (k === 'suiv') { const E = etapes(), e = E[Q.i];
   if (e === 'but' && !Q.but.length) return window.MM?.toast?.('Choisis au moins une réponse');
   if (e === 'toi' && Q.but.includes('cal') && !toi()) return window.MM?.toast?.('Indique Homme ou Femme, ton âge (16 ans et plus), ta taille et ton poids');
   if (e === 'jours' && Q.jours.length < 2) return window.MM?.toast?.('Choisis au moins 2 jours');
-  if (e === 'cible') { const v = visee(); if (v?.err) return window.MM?.toast?.(v.err); }
-  if (e === 'zone' && Q.zones.length) { const bas = Q.zones.includes('fes') && Q.zones.every(z => z === 'fes' || z === 'jambes'); if (bas) Q.pri = 'fessiers'; else if (Q.pri === 'fessiers') Q.pri = 'tout'; }
-  if (e === 'plan') return finir(); Q.i++; const s = $('#qz .qz-b'); if (s) s.scrollTop = 0; }
+  if (e === 'toi' && (Q.obj === 'perdre' || Q.obj === 'prendre')) { const v = visee(); if (v?.err) return window.MM?.toast?.(v.err); }
+  if (e === 'eq' && Q.zones.length) { const bas = Q.zones.includes('fes') && Q.zones.every(z => z === 'fes' || z === 'jambes'); if (bas) Q.pri = 'fessiers'; else if (Q.pri === 'fessiers') Q.pri = 'tout'; }
+  if (e === 'plan') return finir(); Q.i++; }
  else if (k === 'zone') Q.zones = bas(Q.zones, v);
  else if (k === 'jour') { if (!Q.jours.includes(+v) && Q.jours.length >= 5) return window.MM?.toast?.('5 jours maximum : garde du repos'); Q.jours = bas(Q.jours, +v).sort(); Q.n = Math.max(2, Q.jours.length); }
  else if (k === 'but') Q.but = bas(Q.but, v);
@@ -202,7 +238,7 @@ function clic(k, v) {
  else Q[k] = v;
  draw();
  /* un seul choix sur l'écran : on passe à la suite tout seul */
- if (['obj', 'act', 'temps', 'eq', 'dur'].includes(k)) { const i = Q.i; setTimeout(() => { if (Q && Q.i === i) clic('suiv'); }, 260); }
+ if (k === 'obj') { const i = Q.i; setTimeout(() => { if (Q && Q.i === i) clic('suiv'); }, 260); }
 }
 
 /* ---------- Changer d'objectif depuis le profil ---------- */
@@ -246,7 +282,8 @@ document.addEventListener('click', e => {
  else if (k === 'cok') appliquer(true); else if (k === 'cgarde') appliquer(false); else if (k === 'cmesures') { appliquer(false); window.MM?.go?.('obj'); }
  else if (Q) clic(k, v);
 });
-document.addEventListener('input', e => { const k = e.target.dataset?.qzi; if (k && Q) Q[k] = e.target.value.slice(0, 10); });
+document.addEventListener('input', e => { const d = e.target.dataset?.qzd; if (d && Q) Q.dep[d] = e.target.value.slice(0, 6);
+ const k = e.target.dataset?.qzi; if (k && Q) Q[k] = e.target.value.slice(0, 10); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (C) { C = null; $('#qzc')?.remove(); } else if (Q) { marque(); fermer(); } } });
 
 window.QZ = {
