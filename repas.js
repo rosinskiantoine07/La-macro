@@ -1424,7 +1424,8 @@ function sheet() {
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
 const vHint = d => d?.vf ? '<small class="tf-vhint">Viande au choix</small>' : '';
-const sgBadge = d => d?.tags?.includes('sg') ? '<span class="tf-sgb">Sans gluten</span>' : '';
+/* Repères des cartes et des fiches : « Glucides maîtrisés » (filtre Diabète, en bleu) et « Sans gluten » (en orange) */
+const sgBadge = d => (d?.tags?.includes('diab') ? '<span class="tf-sgb tf-dib">Glucides maîtrisés</span>' : '') + (d?.tags?.includes('sg') ? '<span class="tf-sgb">Sans gluten</span>' : '');
 const regBadges = d => { const b = [d.tags.includes('vegan') ? 'Vegan' : '', d.tags.includes('diab') ? 'Glucides maîtrisés' : '', d.tags.includes('sg') ? 'Sans gluten' : ''].filter(Boolean); return b.length ? `<span class="tf-regb">${b.map(x => `<i>${x}</i>`).join('')}</span>` : ''; };
 const REGINFO = {
  diab: 'Glucides maîtrisés : 50 g max la portion, féculents complets ou légumineuses, beaucoup de légumes et pas de sucre ajouté. Ça ne remplace pas les conseils de ton médecin.',
