@@ -2756,7 +2756,7 @@ const SPONSORS = {
  decouvrir: { nom: 'Ta marque de sport ici', txt: 'Un partenaire qui équipe tes séances : haltères, tapis, élastiques.' },
  courses: { nom: 'Ta marque alimentaire ici', txt: 'Un partenaire pour tes repas : son produit présenté en une phrase.' }
 };
-const pubSpon = place => { if (!window.AB?.pubs?.()) return ''; const x = SPONSORS[place]; if (!x) return '';
+const pubSpon = place => { if (!window.AB?.pubs?.()) return ''; const x = SPONSORS[place]; if (!x?.url) return '';   // emplacement sans partenaire : rien n'est affiché
  const url = x.url || 'mailto:toqueforme@gmail.com?subject=Partenariat%20Toque%20%26%20Forme';
  return `<aside class="tf-pubf tf-pubp" aria-label="Contenu sponsorisé${x.url ? '' : ', emplacement libre'}"><small>Sponsorisé${x.url ? '' : ' · emplacement libre'}</small><h3>${x.nom}</h3><p>${x.txt}</p><a class="tf-publ" href="${url}"${x.url ? ' target="_blank" rel="noopener noreferrer sponsored"' : ''}>${x.lien || 'Devenir partenaire'}</a></aside>`; };
 function feedHtml(L) {
