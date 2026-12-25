@@ -2728,3 +2728,12 @@ body:has(#hyx.on) #mufab{display:none}
 .qz-charge{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}.qz-charge span{flex:1}.qz-charge input{width:96px;flex:none;min-height:46px;border-radius:14px;text-align:center}
 @media (prefers-reduced-motion:reduce){#qz .qz-pts{display:none}}
 html.no-motion #qz .qz-pts{display:none}
+
+/* Semaine plus légère et remplacements plus doux */
+.mu-leger{margin:0 0 10px}
+.mu-leger .s{margin-top:8px}
+.mu-legerb{display:flex;gap:8px;flex-wrap:wrap}
+.mug-warn .s,.mu-rx .mug-warn .s{display:block;margin-top:8px;white-space:normal;text-align:left}
+/* Rappel douleur dans la liste (fond clair) : texte lisible ; en sombre et en séance guidée, on garde le texte clair */
+.mu-rx .mug-warn{color:#7A4300}
+html.th-dark .mu-rx .mug-warn{color:#FFD9A0}@media (prefers-color-scheme:dark){html:not(.th-light) .mu-rx .mug-warn{color:#FFD9A0}}
