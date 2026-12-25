@@ -2671,3 +2671,14 @@ html.no-motion :is(.tf-rq,.ux-q,.tf-cherche,.tf-danse) *{animation:none!importan
 .qz-corps{display:flex;justify-content:center;gap:24px}.qz-corps figure{margin:0;text-align:center;color:var(--mut);font-size:var(--t-xs)}
 .qz-corps svg{display:block;width:118px;height:auto}.qz-corps .s{fill:var(--fill)}
 .qz-corps .z{cursor:pointer;fill:color-mix(in srgb,var(--mut) 34%,var(--card));stroke:var(--card);stroke-width:1.5}.qz-corps .z.on{fill:var(--pri)}
+/* Course chronométrée (hyrox.js) */
+#hyx{position:fixed;inset:0;z-index:15;background:var(--ink);color:#F2F4EF;display:none}#hyx.on{display:block}
+body:has(#hyx.on) #mufab{display:none}
+.hy-big{font:700 calc(72*var(--u))/1 var(--fd);text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}
+.hy-tot{display:flex;justify-content:center;gap:20px}
+.hy-splits{list-style:none;margin:12px 0;padding:0}.hy-splits li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.12);font-variant-numeric:tabular-nums}
+.hy-del{background:none;border:0;color:#AEB8B1;text-decoration:underline}
+.hy-count{display:flex;align-items:baseline;gap:12px;margin:4px 0 10px}.hy-count b{font:700 calc(44*var(--u))/1 var(--fd);color:var(--pri)}
+.hy-card input[type=date]{width:100%}
+.hy-res{display:flex;align-items:center;width:100%;text-align:left;gap:10px;margin-top:8px}.hy-res small{display:block;color:var(--mut)}
+#hyx .hy-big{font-size:calc(76*var(--u));color:#fff}#hyx .seg button:not(.on){color:#DDE5DF}
