@@ -284,6 +284,8 @@ function render() {
  pending = false;
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
+ /* Aucun profil choisi (appareil neuf) : on revient à « Qui utilise ce téléphone ? », sinon la page s'affiche sans onglets */
+ if (window.MX && !window.MX.ready()) tab = 'jour';
  /* Venu seulement pour les repas : l'app s'ouvre sur Repas, pas sur le compteur de calories */
  if (premierAffichage && window.MX?.ready?.() && window.MX.me?.()) { premierAffichage = false; const p = S?.mxp?.[window.MX.me()]; if (tab === 'jour' && p && !p.targets && Array.isArray(p.but) && p.but.includes('cuis') && !p.but.includes('cal')) tab = 'repas'; }
  let v;
@@ -308,7 +310,7 @@ function render() {
  const who = window.MX?.who?.();
  /* Changement d'onglet : les cartes arrivent en cascade, l'anneau et les barres se remplissent */
  if (render.last !== tab) { const c = $('#app'); c.classList.remove('tf-in'); void c.offsetWidth; c.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => c.classList.remove('tf-in'), 1500); render.last = tab; }
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && window.RP?.liste ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && window.RP?.liste && window.MX?.ready?.() ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
