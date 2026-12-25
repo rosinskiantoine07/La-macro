@@ -2773,3 +2773,7 @@ html.th-dark .mu-rx .mug-warn{color:#FFD9A0}@media (prefers-color-scheme:dark){h
 .mu-cours{display:flex;gap:12px;align-items:center;width:100%;height:auto;padding:0!important;overflow:hidden;text-align:left;margin:0 0 10px}
 .mu-cours img{width:104px;height:86px;object-fit:cover;flex:none}
 .mu-cours span{display:flex;flex-direction:column;gap:2px;padding-right:12px;min-width:0;white-space:normal}.mu-cours small{opacity:.7;font-weight:500}
+.tf-sgb+.tf-sgb{margin-left:4px}
+.tf-sgb.tf-dib{background:rgba(47,109,181,.14);color:#245A99}
+html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
+@media (prefers-color-scheme:dark){html:not(.th-light) .tf-sgb.tf-dib{color:#9CC6F5}}
