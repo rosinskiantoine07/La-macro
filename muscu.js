@@ -1097,7 +1097,7 @@ const VIDS = [
 let vidCat = 0;
 function vVideos() {
  const cat = VIDS[vidCat];
- return `<div class="card" id="muvids"><div class="mx-mh"><h3>Vidéos</h3></div>
+ return `${carteCours()}<div class="card" id="muvids"><div class="mx-mh"><h3>Vidéos</h3></div>
  <p class="mut" style="margin:4px 0 0">Pilates, fessiers, abdos : touche une vidéo pour l’ouvrir dans YouTube, puis « Fait » pour la noter.</p>
  <div class="chips">${VIDS.map((x, k) => `<button data-mu="vcat" data-v="${k}" class="${k === vidCat ? 'on' : ''}">${esc(x.c)}</button>`).join('')}</div>
  ${cat.l.map(([t, ch, lg, mn, url], k) => `<div class="mu-v"><a class="grow" href="${esc(url)}" target="_blank" rel="noopener"><b>${esc(t)}</b><small>${esc(ch)} · ${lg === 'fr' ? 'français' : 'anglais'} · ~${mn} min</small></a><button class="s" data-mu="vdone" data-k="${k}">Fait</button></div>`).join('')}
@@ -1129,6 +1129,9 @@ const MUS = [
 /* Étirements : muscles travaillés → zones (etirements.js, chargé seulement quand on s'en sert) */
 const ZMUS = { 'les épaules': ['epa'], 'les pectoraux': ['pec'], 'le dos': ['dos'], 'les biceps': ['bic'], 'les triceps': ['tri'], 'les jambes': ['qua', 'fes'], 'les ischios': ['isc'], 'les fessiers': ['fes'], 'les mollets': ['mol'], 'les abdos': ['abd'], 'le cardio': ['cardio'] };
 const zonesOf = exs => { const c = {}; exs.forEach(x => { const n = norm(nm(x)); MUS.forEach(([l, , re]) => (ZMUS[l] || []).forEach(z => { if (re.test(n)) c[z] = (c[z] || 0) + 1; })); }); const k = Object.keys(c).sort((a, b) => c[b] - c[a]); return k.length > 1 ? k.filter(z => z !== 'cardio') : k; };
+/* Cours à la maison (cours.js, chargé seulement quand on s'en sert) */
+const cours = () => { if (window.CR) return window.CR.choose(); const s = document.createElement('script'); s.src = 'cours.js'; s.onload = () => window.CR?.choose(); document.head.appendChild(s); };
+const carteCours = () => `<button class="mu-cours" data-mu="cours"><img src="cours/chatvache.jpg" alt="" width="104" height="86"><span><b>Cours à la maison</b><small>Pilates guidé, 10 à 20 min, sans matériel</small></span></button>`;
 const etir = fn => { if (window.ET) return fn(window.ET); const s = document.createElement('script'); s.src = 'etirements.js'; s.onload = () => window.ET && fn(window.ET); document.head.appendChild(s); };
 const musOf = q => { let n = norm(q); if (n.length > 3) n = n.replace(/s$/, ''); return n.length < 3 ? null : MUS.find(([, k]) => k.some(w => w.startsWith(n) || n.startsWith(w))) || null; };
 /* Exercices de salle courants en plus de ceux expliqués (sans fiche « comment faire ») */
@@ -1464,7 +1467,7 @@ function view() {
  <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (r?.sid === 'hyrox' || window.HY?.actif() ? window.HY.card() : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
+ if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (r?.sid === 'hyrox' || window.HY?.actif() ? window.HY.card() : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + carteCours() + pages;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') h = vSimple(has);
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -1852,6 +1855,7 @@ document.addEventListener('click', e => {
    rr(); toast(dr.low ? 'Charges baissées de 10 % pour aujourd’hui' : 'Charges normales'); break; }
   case 'gclose': guideClose(); break;
   case 'etir': etir(E => E.choose()); break;
+  case 'cours': cours(); break;
   /* − et + changent la valeur sur place (pas de redessin : le champ garde sa place et le lecteur d'écran annonce la nouvelle valeur) */
   case 'gkg': { GD.kg = Math.max(0, Math.round((GD.kg + num(b.dataset.d.replace('-', '')) * (b.dataset.d[0] === '-' ? -1 : 1)) * 100) / 100); const i = $('#mugkg'); if (i) { i.value = kg(GD.kg); i.style.width = gw(i.value); } else guideDraw(); break; }
   case 'grep': { GD.reps = Math.max(0, GD.reps + +b.dataset.d); const i = $('#mugrp'); if (i) { i.value = GD.reps; i.style.width = gw(i.value); } else guideDraw(); break; }
@@ -1934,6 +1938,7 @@ document.addEventListener('input', e => {
 });
 
 window.MU = {
+ noterCours: (nom, min) => { if (!me() || !min) return; set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: nom, kind: 'v', dur: min * 60 } }); },
  /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
  apercu: (c, dur) => { const garde = RTN(), pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
   return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
