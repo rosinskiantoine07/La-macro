@@ -1,17 +1,23 @@
-/* Repas écrit en une phrase (phrase.js). Lancer : node tests/phrase.js */
+/* Repas écrit en une phrase (phrase.js), avec la vraie base d'aliments de l'app. Lancer : node tests/phrase.js [-v] */
 global.window = {};
-require('../aliments.js'); require('../phrase.js');
-const base = window.ALIM.map(([name, kcal, p, c, f, serving, servingLabel]) => ({ id: name, name, per100: { kcal, p, c, f }, serving, servingLabel, base: true }))
-  .concat([['Blanc de poulet cuit', 120, '1 filet'], ['Riz blanc cuit', 150, '1 portion'], ['Œuf entier', 55, '1 œuf'], ['Banane', 120, '1 banane'], ['Avocat', 80, '½ avocat'], ['Jambon blanc', 40, '1 tranche']].map(([name, serving, servingLabel]) => ({ id: name, name, per100: { kcal: 100, p: 1, c: 1, f: 1 }, serving, servingLabel, base: true })));
-const lu = t => window.PH.lire(t, { base }).items.map(x => `${x.g} ${x.food.name}`).join(', ');
+const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..');
+for (const f of ['aliments.js', 'phrase.js', 'aliments-ciqual.js', 'aliments-marques.js']) require(path.join(R, f));
+const macros = fs.readFileSync(path.join(R, 'macros.js'), 'utf8');
+const norm = s => String(s || '').replace(/œ/gi, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const dCat = () => '';
+const debut = macros.indexOf('const BASE'), BASE = eval(macros.slice(debut, macros.indexOf('\nfunction dCat', debut)).replace('const BASE =', '') .replace(/;\s*$/, ''));
+const src = {
+  base: BASE.filter(f => !f.hide || /^(Vin rouge|Bière)$/.test(f.name)),
+  ciqual: window.CIQUAL.map(([code, name, kcal, p, c, f, serving, servingLabel, syn]) => ({ id: 'cq' + code, name, syn, per100: { kcal, p, c, f }, serving: serving || 0, servingLabel: servingLabel || '' })),
+  marques: window.MARQUES.map(([code, name, brand, kcal, p, c, f, serving]) => ({ id: 'mq' + code, name, brand, per100: { kcal, p, c, f }, serving: serving || 0 }))
+};
+/* phrase → aliments attendus, dans l'ordre. « ? » = non reconnu, on demande. Un nom seul se compare au début ; « 110 Œuf » vérifie aussi les grammes. */
+const CAS = require('./phrase-cas.json');
 let ko = 0;
-for (const [t, v] of [
-  ['180 g de poulet, 150 g de riz', '180 Blanc de poulet cuit, 150 Riz blanc cuit'],
-  ['poulet 180g riz 150g', '180 Blanc de poulet cuit, 150 Riz blanc cuit'],
-  ['2 oeufs et une banane', '110 Œuf entier, 120 Banane'],
-  ['j’ai mangé un demi avocat + 2 tranches de jambon', '80 Avocat, 80 Jambon blanc'],
-  ['pavé de saumon', '125 Saumon cuit'],
-  ['un grec frites', '350 Kebab complet (sandwich), 150 Frites au four'],
-  ['cordon bleu purée', '100 Cordon bleu, 200 Purée de pommes de terre']
-]) if (lu(t) !== v) { ko++; console.log('ÉCHEC', t, '→', lu(t)); }
-console.log(ko ? `${ko} en échec` : 'phrase : tout passe'); process.exit(ko ? 1 : 0);
+for (const [t, attendu] of CAS) {
+  const lu = window.PH.lire(t, src).items.map(x => x.food ? `${x.g} ${x.food.name}` : `? ${x.txt}`);
+  const ok = lu.length === attendu.length && attendu.every((a, i) => a === '?' ? lu[i].startsWith('?') : /^\d/.test(a) ? lu[i].startsWith(a) : lu[i].replace(/^\d+ /, '').startsWith(a));
+  if (!ok) ko++;
+  if (!ok || process.argv[2] === '-v') console.log(ok ? 'ok   ' : 'ÉCHEC', t, '→', lu.join(' | '));
+}
+console.log(ko ? `${ko} en échec sur ${CAS.length}` : `phrase : ${CAS.length} phrases, tout passe`); process.exit(ko ? 1 : 0);
