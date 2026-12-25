@@ -9,7 +9,7 @@
   ['gratin', /gratin|lasagne|tartiflette|parmentier|hachis|moussaka|cannelloni|clafoutis sal|raclette|fondue/],
   ['oeuf', /omelette|\boeufs?\b|shakshuka|frittata|brouill/],
   ['poisson', /saumon|thon|cabillaud|poisson|crevette|colin|merlu|sardine|truite|moule|lieu|dorade|bar\b|maquereau/],
-  ['dessert', /gateau|crepe|cookie|muffin|pancake|brownie|dessert|compote|chocolat|porridge|granola|yaourt|skyr|fromage blanc|smoothie|bowl sucre/],
+  ['dessert', /tiramisu|cheesecake|baked oats|yaourt a la coque|glace|fraises|mousse|toast facon flan|cafe glace|verrine|gateau|crepe|cookie|muffin|pancake|brownie|dessert|compote|chocolat|porridge|granola|yaourt|skyr|fromage blanc|smoothie|bowl sucre/],
   ['pates', /pates|spaghetti|penne|tagliatelle|fusilli|macaroni|gnocchi|carbonara|bolognaise|ravioli|nouille/],
   ['wok', /wok|saute|sauté|nems?|riz cantonais|thai|pad |chow|bo bun|sushi|poke/],
   ['curry', /curry|dahl|dal\b|tajine|couscous|chili|chile|ragout|colombo|mafe|biryani|lentille|pois chiche|haricots? rouge|boeuf bourguignon|blanquette|daube|navarin/],
