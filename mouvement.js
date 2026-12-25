@@ -267,7 +267,7 @@ function coche(o) {
 function medaille() {
  if (calme() || $('.mv-medaille')) return; const e = document.createElement('div'); e.className = 'mv-medaille';
  e.innerHTML = '<svg viewBox="0 0 150 170"><path d="M44 0h26l14 62H66Z" fill="#E5543B"/><path d="M106 0H80L66 62h18Z" fill="#C8402A"/><circle cx="75" cy="108" r="50" fill="#D99A1B"/><circle cx="75" cy="105" r="50" fill="#FFC93C"/><circle cx="75" cy="105" r="38" fill="none" stroke="#E9A91F" stroke-width="5"/><path d="M75 78l8.500 17 19 2.800-13.700 13.400 3.200 18.800L75 121l-17 9 3.200-18.800L47.500 97.800l19-2.800Z" fill="#fff"/><path d="M40 84c6-10 14-16 24-18" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity=".7"/></svg><b>Nouveau record</b>'; couche().appendChild(e);
- e.animate([{ transform: 'translateY(-110vh)' }, { transform: 'translateY(24px)', offset: .22 }, { transform: 'none', offset: .3 }, { transform: 'none', offset: .84, opacity: 1 }, { transform: 'translateY(-30px) scale(.8)', opacity: 0 }], { duration: 2600, easing: DOUX, fill: 'both' }).onfinish = () => e.remove();
+ e.animate([{ transform: 'translateY(-110vh)', easing: 'cubic-bezier(.3,.6,.5,1)' }, { transform: 'translateY(24px)', offset: .22 }, { transform: 'none', offset: .3 }, { transform: 'none', offset: .84, opacity: 1 }, { transform: 'translateY(-30px) scale(.8)', opacity: 0 }], { duration: 2600, fill: 'both' }).onfinish = () => e.remove();
  e.firstChild.animate([0, 16, -12, 8, -5, 3, 0].map(d => ({ transform: `rotate(${d}deg)`, transformOrigin: '50% 0' })), { duration: 1700, delay: 420, easing: 'ease-in-out' }); setTimeout(() => { const r = boite(e.firstChild); eclats(r.left + 75, r.top + 105, { n: 22, r: 120 }); }, 640);
 }
 /* Fin de cuisine : la cloche se lève sur le plat */

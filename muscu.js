@@ -1865,7 +1865,7 @@ document.addEventListener('click', e => {
   case 'gskip': if (DAY(RTN()).circuit) guideNext(false); else { GD.j = 1e3; guideNext(false); } break;
   case 'gend': GD.end = true; stopRest(); guideDraw(); break;
   case 'gback': GD.end = false; GD.vu = 0; GD.k = 0; GD.j = 0; guideSet(); guideDraw(); break;
-  case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); const exs = DAY(r).ex.filter((x, k) => rdraft(r).ex[k].rs.some(v => num(v))).map(x => x.ex), dn = DAY(r).n; rValidate(); guideClose(); etirOffer(exs, dn); break; }
+  case 'gsave': { const r = RTN(); if (!rdraft(r).ex.some(q => q.rs.some(v => num(v)))) return toast('Aucune série notée'); const exs = DAY(r).ex.filter((x, k) => rdraft(r).ex[k].rs.some(v => num(v))).map(x => x.ex), dn = DAY(r).n, av = exs.map(best); rValidate(); guideClose(); if (exs.some((x, i) => av[i] && best(x) > av[i])) setTimeout(() => window.MV?.medaille?.(), 900); etirOffer(exs, dn); break; }
   case 'rfill': { const r = RTN(), k = +b.dataset.k, x = DAY(r).ex[k], q = rdraft(r).ex[k]; q.rs = q.rs.map((v, j) => v || String(repTarget(x, j))); rr(); break; }
   case 'how': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k]; if (x) open({ mode: 'how', k: x.oi, x, lib: x.fin ? 1 : 0 }); break; }
   case 'swap': { const r = RTN(), k = SH.k, [nx, inc] = altsOf(SH.x.ex)[+b.dataset.v]; const days = structuredClone(r.days); days[r.i].ex[k] = { ...days[r.i].ex[k], ex: nx, inc }; const y = days[r.i].ex[k]; if (y.d && !['Vélo', 'Burpees', 'Fentes marchées', 'Fentes marchées haltères'].includes(nx)) { delete y.d; delete y.u; y.s = Math.max(y.s, 3); y.lo = 12; y.hi = 15; }
