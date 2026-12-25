@@ -268,7 +268,9 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('nouvelles collations : tous les ingrédients ont leurs valeurs', !r.inconnu.length, r.inconnu.join(', '));
   await q('[data-rp=pxt][data-v=col]');
   const c0 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, h: [...document.querySelectorAll('.tf-pxh')].map(x => x.textContent) }));
-  check('collations : rangées qui défilent (miennes, desserts, sucrées, salées)', c0.rows === 5 && /Mes collations/.test(c0.h[0]) && /légers/.test(c0.h[1]) && /gourmands/.test(c0.h[2]) && /sucrées/.test(c0.h[3]) && /salées/.test(c0.h[4]), JSON.stringify(c0));
+  check('collations : rangées qui défilent (miennes, desserts, sucrées, salées)', c0.rows === 6 && /Mes collations/.test(c0.h[0]) && /réseaux/.test(c0.h[1]) && /légers/.test(c0.h[2]) && /gourmands/.test(c0.h[3]) && /sucrées/.test(c0.h[4]) && /salées/.test(c0.h[5]), JSON.stringify(c0));
+  const rs = await p.evaluate(() => [...RP.PLATS.filter(d => d.tags.includes('reseaux')), ...RP.PETITS.filter(d => d.dz === 'reseaux')].map(d => ({ n: d.nom, k: d.kcal, p: d.p, ko: Object.keys(d.ing).filter(n => !RP.ING[n]) })));
+  check('vus sur les réseaux : légers et protéinés, ingrédients connus', rs.length >= 25 && rs.every(d => d.k <= 560 && d.p >= 18 && !d.ko.length), rs.filter(d => d.k > 560 || d.p < 18 || d.ko.length).map(d => d.n).join(', '));
   await q('[data-rp=pxs][data-v=sale]');
   const c1 = await p.evaluate(() => ({ rows: document.querySelectorAll('.tf-pxr').length, sucre: [...document.querySelectorAll('.tf-pxc small.mut')].filter(x => /Sucré/.test(x.textContent)).length }));
   check('filtre Salé : plus de collations sucrées', c1.rows === 2 && c1.sucre === 0, JSON.stringify(c1));
@@ -673,7 +675,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
   check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : 7 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps,Prépa Hyrox' && r.more, JSON.stringify(r.list));
+  check('Programmes : 8 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Reprise en douceur,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps,Prépa Hyrox' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos + épaules,Bras + abdos,Jambes,Rappel pecs + épaules' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);

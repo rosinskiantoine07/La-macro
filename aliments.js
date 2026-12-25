@@ -53,7 +53,7 @@ window.ALIM = [
  ['Yaourt à boire',75,3,12,1.5,250,'1 bouteille'],['Fromage blanc 3 %',75,7,4,3.2,100,''],['Petit-suisse',110,9,4,6.5,60,'1 petit-suisse'],['Faisselle',70,6,4,3,100,''],
  ['Skyr aux fruits',80,9,10,0.2,150,'1 pot'],['Yaourt protéiné (type HiPro)',55,10,3.5,0.2,160,'1 pot'],['Crème dessert chocolat',130,3.3,20,3.5,125,'1 pot'],['Riz au lait',130,3.3,21,3.5,125,'1 pot'],
  ['Crème fraîche épaisse 30 %',300,2.3,3,30,15,'1 c. à soupe'],['Crème fraîche légère 15 %',160,2.8,4,15,15,'1 c. à soupe'],['Crème liquide 30 %',290,2,3,30,20,''],
- ['Comté',410,28,0,33,30,'1 portion'],['Gruyère râpé',390,28,0,31,20,''],['Parmesan',400,33,0,29,10,'1 c. à soupe'],['Chèvre (bûche)',300,18,1,25,30,'1 rondelle'],['Feta',265,16,1,21,30,''],
+ ['Comté',410,28,0,33,30,'1 portion'],['Cheddar',399,24.7,1.2,32.6,30,'1 tranche'],['Gruyère râpé',390,28,0,31,20,''],['Parmesan',400,33,0,29,10,'1 c. à soupe'],['Chèvre (bûche)',300,18,1,25,30,'1 rondelle'],['Feta',265,16,1,21,30,''],
  ['Raclette (fromage)',340,24,0.5,27,50,'1 tranche'],['Brie',330,20,0.5,28,30,''],['Roquefort',370,20,0,32,30,''],['Mozzarella light',165,18,1,10,60,''],['Ricotta',140,8,4,10,50,''],
  ['Cottage cheese',100,11,3.5,4.5,100,''],['Fromage frais (type Saint Moret)',230,6.5,3,21,20,''],['Fromage fondu en tranches',270,13,6,21,20,'1 tranche'],['Fromage à tartiner allégé',150,10,5,10,20,''],
  ['Glace vanille',200,3.5,24,10,60,'1 boule'],['Sorbet',130,0.3,31,0.2,60,'1 boule'],

@@ -205,7 +205,7 @@ const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] 
 let PK = { g: 'h', n: 3, eq: 'salle', open: false, sid: null, more: false, intense: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => x.d ? `${x.s > 1 ? `${x.s} × ` : ''}${x.d}` : x.u === 's' && x.lo >= 300 && x.lo === x.hi && x.s === 1 ? `${x.lo / 60} min` : `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
-function lastRt(ex, k) { return logs().find(e => norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
+function lastRt(ex, k) { return logs().find(e => !e.lg && norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
 /* Programmes de force : un même mouvement a plusieurs types de séance (volume, léger, record...). La première séance du programme
    où il apparaît sert de départ : les autres types en découlent (léger = 80 %, record = 110 %...). Changer la charge de départ
    (tapée dans la séance, ou validée) recalcule donc toutes les autres. r.base.<mouvement> = { kg, at } = dernière charge de départ tapée. */
@@ -228,12 +228,17 @@ function derived(x) {
  return { kg: rnd(S0.kg * KR[x.k] / KR[S0.k], INC(x) || 2.5), from: S0 };
 }
 function advice(x, own) {
+ const a = conseil(x, own); if (x.d || !leger(RTN())) return a;
+ return { kg: num(a.kg) ? Math.round(num(a.kg) * 0.9 * 2) / 2 : a.kg, txt: 'Semaine légère : reste loin de tes limites.' };
+}
+function conseil(x, own) {
  if (x.d) { const l = lastRt(x.ex); return l ? { kg: l.kg || '', txt: `Dernière fois : ${l.rs.join(', ')} s${l.kg ? ` avec ${kg(l.kg)} kg` : ''}.` } : { kg: '', txt: 'Lance ton chrono et note ton temps en secondes.' }; }
  const dv = !own && derived(x); if (dv) { const l0 = lastRt(x.ex, x.k);
   return { kg: dv.kg, txt: `${l0 ? `Dernière fois : ${l0.rs.join(', ')}${l0.kg ? ` à ${kg(l0.kg)} kg` : ''}. ` : ''}Calculé depuis ${dv.from.n} (${kg(dv.from.kg)} kg) : ${Math.round(KR[x.k] / KR[dv.from.k] * 100)} %.` }; }
  if (!own && x.k && x.inc) { const r = RTN(), R = refOf(x.ex, r), b = r?.base?.[nkey(x.ex)], l1 = lastRt(x.ex, x.k);
   if (R && R.k === x.k && b && b.kg && b.at > (l1 ? `${l1.d}T${l1.t || '00:00'}` : '')) return { kg: b.kg, txt: `Charge de départ : ${kg(b.kg)} kg. Les autres séances suivent.` }; }
- const l = lastRt(x.ex, x.k); if (!l) return { kg: '', txt: '', first: 1 };
+ const l = lastRt(x.ex, x.k); if (!l) { const d = x.inc && S().mxp?.[me()]?.dep?.[nkey(x.ex)]; /* charge de départ donnée au questionnaire */
+  return d ? { kg: d, txt: `Charge de départ : ${kg(d)} kg. Ajuste si c’est trop lourd ou trop léger.` } : { kg: '', txt: '', first: 1 }; }
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
  if (top && x.inc && l.kg) return { kg: Math.round((l.kg + INC(x)) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + INC(x))} kg.`, up: 1 };
@@ -241,6 +246,23 @@ function advice(x, own) {
  if (low && x.t1 && l.kg) return { kg: l.kg, txt: `${base} Bloqué : garde la charge et fais plus de séries plus courtes (6 × 2, puis 10 × 1). Quand ça repasse, reviens à 5 × 3 avec +${kg(INC(x))} kg.` };
  if (low && l.kg && l.kg - INC(x) > 0 && l.rs.every(r => r < x.lo)) return { kg: l.kg, txt: `${base} Trop dur : garde la charge, ou baisse à ${kg(l.kg - INC(x))} kg.` };
  return { kg: l.kg || '', txt: `${base} Garde la charge et gagne des reps.` };
+}
+
+/* ---------- Semaine plus légère : proposée quand les performances baissent, jamais à date fixe ---------- */
+const plusJours = n => { const d = new Date(`${today()}T12:00`); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const leger = r => !!(r?.leger && today() <= r.leger);
+/* Exercices du programme en baisse deux fois de suite (plus de 3 % à chaque fois). Charge : maximum estimé ; sans charge : total des reps. */
+function enBaisse(r) {
+ if (!r?.days) return [];
+ const noms = [...new Set(r.days.flatMap(d => d.ex.filter(x => !x.d && x.u !== 's').map(x => r.doux?.[x.ex] || x.ex)))], L = logs(), limite = plusJours(-35);
+ return noms.filter(n => { const par = new Map(); L.forEach(e => { if (e.lg || e.lw || e.k || e.d <= (r.legerVu || '') || e.d < limite || norm(e.ex) !== norm(n) || !e.rs?.length || par.has(e.d)) return;
+   par.set(e.d, e.kg ? { kg: 1, v: e.kg * (1 + Math.max(...e.rs) / 30) } : { kg: 0, v: e.rs.reduce((a, b) => a + b, 0) }); });
+  const [c, b, a] = [...par.values()]; return !!a && a.kg === b.kg && b.kg === c.kg && b.v < a.v * 0.97 && c.v < b.v * 0.97; });
+}
+function carteLeger(r) {
+ if (leger(r)) return `<div class="ban mu-leger">Semaine plus légère jusqu’au ${new Date(`${r.leger}T12:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}. <button class="s" data-mu="legerstop">Revenir à la normale</button></div>`;
+ const b = enBaisse(r); if (b.length < 2) return '';
+ return `<div class="ban mu-leger"><b>Tes performances baissent</b> sur ${b.slice(0, 2).map(n => esc(nm(n))).join(' et ')}. Une semaine plus légère aide souvent à récupérer. <span class="mu-legerb"><button class="s" data-mu="legeroui">Alléger 7 jours</button><button class="s" data-mu="legernon">Non merci</button></span></div>`;
 }
 
 /* ---------- Durée de séance : complète, 45, 30 min, ou 20 min intense (circuit) ---------- */
@@ -278,7 +300,7 @@ const varOf = r => r.perso || r.fixe ? 0 : +(r.v?.[r.i] || 0) % VERS.length; // 
 /* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
 const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
 const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
-const SECX = /^(gainage|chaise contre|mountain|curl serviette|v[ée]lo|port de charges)/i;
+const SECX = /^(gainage|chaise contre|équilibre|marche talon|mountain|curl serviette|v[ée]lo|port de charges)/i;
 /* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
    Un exercice avec charge garde un remplaçant avec charge ; un exercice au poids du corps reste au poids du corps. */
 function altsFor(x, eq) {
@@ -315,7 +337,7 @@ function marcheFin(r, ex) {
 }
 function DAY(r) {
  const v = varOf(r), base0 = { ...r.days[r.i], n: plain(r.days[r.i].n) }, base = v ? { ...base0, ex: versionEx(base0.ex, v, r.eq) } : base0;
- const d = r.dur || 'full', ex = base.ex.map((x, oi) => ({ ...x, oi }));
+ const d = r.dur || 'full', lg = leger(r), ex = appliquerDoux(r, base.ex).map((x, oi) => ({ ...x, ...(lg && x.s > 2 ? { s: x.s - 1 } : {}), oi }));
  const m = marcheFin(r, ex), avec = e => m ? [...e, m] : e;
  if (d === 'full') return { n: base.n, ex: avec(ex), est: estSec(avec(ex)) };
  if (d === '20i') { // circuit : 3 tours, 40 s d'effort, 20 s pour changer, 1 min entre les tours
@@ -327,11 +349,14 @@ function DAY(r) {
  for (let g = 0; estSec(e) > T && g < 30; g++) { const big = [...e].reverse().find(x => x.s > 2); if (big) big.s--; else if (e.length > 3) e.pop(); else break; }
  return { n: base.n, ex: avec(e), est: estSec(avec(e)) };
 }
-const dkey = r => `${r.id}:${r.i}:${r.dur || 'full'}:${varOf(r)}:${marcheFin(r, r.days[r.i].ex) ? 'm' : ''}`;
+const dkey = r => `${leger(r) ? 'l:' : ''}${r.id}:${r.i}:${r.dur || 'full'}:${varOf(r)}:${marcheFin(r, r.days[r.i].ex) ? 'm' : ''}`;
 const RD = {};
 function rdraft(r) {
- const k = dkey(r); if (RD[k]) return RD[k];
- return (RD[k] = { ex: DAY(r).ex.map(x => ({ kg: advice(x).kg, rs: Array(x.s).fill('') })) });
+ const k = dkey(r), ex = DAY(r).ex, neuf = x => ({ nom: x.ex, kg: advice(x).kg, rs: Array(x.s).fill('') });
+ const d = RD[k] || (RD[k] = { ex: ex.map(neuf) });
+ ex.forEach((x, i) => { const q = d.ex[i]; if (!q || q.nom !== x.ex) { d.ex[i] = neuf(x); if (d.low && x.inc && d.ex[i].kg) d.ex[i].kg = Math.round(d.ex[i].kg * 0.9 * 2) / 2; } else { while (q.rs.length < x.s) q.rs.push(''); while (q.rs.length > x.s && !num(q.rs[q.rs.length - 1])) q.rs.pop(); } });
+ d.ex.length = ex.length;
+ return d;
 }
 
 // « Squat » sans matériel = au poids du corps : autre animation que la version à la barre
@@ -415,6 +440,12 @@ const HOW = {
  'Hip thrust': ['Haut du dos contre un banc, barre sur les hanches (avec une mousse), pieds au sol.', 'Pousse les hanches vers le haut et serre les fessiers 1 seconde.', 'Ne cambre pas en haut : rentre le menton et le bassin.'],
  'Hip thrust haltère': ['Haut du dos contre le canapé, haltère sur les hanches.', 'Pousse les hanches vers le haut, serre les fessiers 1 seconde.', 'Ne cambre pas en haut.'],
  'Pont fessier': ['Allongé sur le dos, genoux pliés, pieds au sol.', 'Monte les hanches en serrant les fessiers, tiens 1 seconde.', 'Pousse dans les talons, pas dans les pointes.'],
+ 'Lever de chaise': ['Assis au bord d’une chaise stable calée contre un mur, pieds à la largeur des hanches, bras croisés ou tendus devant.', 'Penche un peu le buste, lève-toi en poussant dans les talons, puis rassieds-toi doucement.', 'Ne te laisse pas tomber sur la chaise. Aide-toi des mains si besoin.'],
+ 'Pompes contre un mur': ['Face à un mur, à un bras de distance, mains à plat à hauteur des épaules.', 'Plie les coudes pour approcher la poitrine du mur, corps droit, puis repousse.', 'Ne creuse pas le dos et vérifie que le sol ne glisse pas.'],
+ 'Rowing avec bouteilles': ['Une bouteille d’eau dans chaque main, genoux un peu pliés, buste penché, dos droit.', 'Tire les coudes vers l’arrière en serrant les omoplates, puis redescends lentement.', 'N’arrondis pas le dos. Si c’est fatigant, appuie le front contre un dossier stable.'],
+ 'Équilibre sur une jambe': ['Debout près d’un mur ou d’une table solide, à portée de main.', 'Lève un pied et tiens sans bouger, puis change de jambe.', 'Ne le fais jamais sans appui à côté de toi.'],
+ 'Marche talon-pointe': ['Le long d’un mur ou d’un plan de travail, une main prête à s’y poser.', 'Avance en posant le talon juste devant la pointe de l’autre pied, comme sur un fil.', 'Ne le fais pas loin d’un appui. Regarde devant toi plutôt que tes pieds.'],
+ 'Montée sur la pointe des pieds': ['Debout, mains sur un dossier de chaise ou contre un mur.', 'Monte sur la pointe des pieds, tiens 1 seconde, redescends lentement.', 'Ne te jette pas en avant sur l’appui.'],
  'Pont fessier élastique': ['Allongé, genoux pliés, élastique au-dessus des genoux.', 'Monte les hanches en écartant les genoux contre l’élastique.', 'Ne laisse pas les genoux se rapprocher.'],
  'Pont fessier une jambe': ['Allongé, un pied au sol, l’autre jambe tendue en l’air.', 'Monte les hanches avec la jambe au sol.', 'Garde le bassin bien horizontal.'],
  'Kickback fessier poulie': ['Face à la poulie basse, sangle à la cheville.', 'Pousse la jambe vers l’arrière en serrant le fessier.', 'Ne cambre pas le bas du dos.'],
@@ -703,13 +734,18 @@ const SIMPLE = {
  hyrox: { n: 'Prépa Hyrox', per: 3, ns: [2, 3], tag: '6 semaines', plus: true, fixe: 1, nodur: 1, sub: 'Course et stations, pour ta première course', txt: 'Six semaines pour préparer une première course : on alterne course et stations, on renforce les jambes et le dos, et la semaine 5 tu fais toute la course en demi-distances. Tu peux marcher quand tu en as besoin.', limit: 'Programme indépendant, sans lien avec la marque HYROX. ' + HYTXT, days: (eq, m) => HPLUS(eq, m) },
  fess: { n: 'Fessiers + haut du corps', per: 3, ns: [2, 3, 4, 5], tag: '', plus: true, sub: 'Priorité fessiers et jambes', txt: 'Fessiers et cuisses en alternance avec le haut du corps.', days: (eq, m, niv) => FESSES(eq, m, niv) }
 };
-const SORDER = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess', 'hyrox'];
+/* Reprise en douceur : grand public, seniors, retour après une longue pause. Chaise, mur et deux bouteilles, avec de l'équilibre à chaque séance. */
+const DOUX = () => { const com = [X('Lever de chaise', 3, 8, 12, 0, 90)], fin = [X('Équilibre sur une jambe', 3, 15, 30, 0, 45, 's'), X('Marche talon-pointe', 2, 30, 45, 0, 45, 's')];
+ return [dy('Reprise A · jambes, poussée, équilibre', ...com, X('Pompes contre un mur', 3, 8, 15, 0, 75), X('Rowing avec bouteilles', 3, 10, 15, 0, 75), X('Montée sur la pointe des pieds', 3, 10, 15, 0, 60), ...fin),
+  dy('Reprise B · jambes, dos, équilibre', ...com, X('Rowing avec bouteilles', 3, 10, 15, 0, 75), X('Pont fessier', 3, 8, 15, 0, 60), X('Pompes contre un mur', 2, 8, 15, 0, 75), ...fin)]; };
+SIMPLE.doux = { n: 'Reprise en douceur', per: 2, ns: [2, 3], tag: 'Seniors', plus: false, eqs: ['P'], fixe: 1, nodur: 1, sub: 'Chaise, mur et équilibre, pour (re)commencer', txt: 'Des mouvements simples avec une chaise, un mur et deux bouteilles d’eau, et de l’équilibre à chaque séance. Marche un peu les autres jours.', limit: 'Fais l’équilibre près d’un mur ou d’une chaise solide. Si tu as un problème de santé, des vertiges ou des chutes récentes, demande d’abord à ton médecin.', days: (eq, m) => { const d = DOUX(); return Array.from({ length: m }, (_, i) => clone(d[i % 2])); } };
+const SORDER = ['corps3', 'doux', 'hautbas', 'muscle5', 'masse', 'gras', 'fess', 'hyrox'];
 /* Marches ajoutées après les séances de muscu ; « plus intense » remplace la première par des intervalles */
 const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40, 45, 50, 40][k % 4]; return dy(`Marche inclinée · ${m} min${k > 2 ? ' (bis)' : ''}`, eq === 'salle' ? EASY(m) : OUT(m)); },
   iv = () => dy('Intervalles', ...(eq === 'salle' ? [MX_WARM, { ...MX_INT }] : [CF('Marche rapide ou course', 1, 300, 60, '5 min facile'), CF('Course à pied', 10, 30, 30, '30 s vite · 30 s lent')]));
  const W = Array.from({ length: w }, (_, k) => intense && !k ? iv() : walk(k)), out = [];
  days.forEach(d => { out.push(d); if (W.length) out.push(W.shift()); }); return out.concat(W); };
-const eqOf = (P, eq) => (P.eqs || ['salle', 'H', 'P']).includes(eq) ? eq : 'salle';
+const eqOf = (P, eq) => { const l = P.eqs || ['salle', 'H', 'P']; return l.includes(eq) ? eq : l[0]; };
 const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = id === 'gras' ? (total === 4 ? 2 : Math.min(total, 3)) : m ?? total; // perdre du gras à 4 jours : muscu et marche en alternance
  const days = withWalks(P.days(e, mu, niv).map(clone), Math.max(0, total - mu), e, intense);
  return spreadDups({ ...(P.fixe ? { fixe: 1 } : {}), name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
@@ -762,7 +798,36 @@ const BOBO = [['epaule', 'Épaule', 'ton épaule', /militaire|developpe|elevatio
 const bobos = () => window.MX?.profil?.()?.bobo;
 const setBobo = v => { MM()?.setMany?.({ [`mxp.${me()}.bobo`]: v }); };
 const boboChips = () => BOBO.map(([k, l]) => { const on = (bobos() || []).includes(k); return `<button data-mu="bobo" data-v="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${l}</button>`; }).join('');
-const boboWarn = ex => { const z = BOBO.filter(([k, , , re]) => (bobos() || []).includes(k) && re.test(norm(ex))).map(b => b[2]); return z.length ? `<p class="mug-warn" role="note">Attention à ${z.join(' et ')} : vas-y léger et arrête si ça fait mal. Tu peux passer cet exercice.</p>` : ''; };
+/* Exercices plus doux par zone, du plus proche au plus prudent. Le remplacement est gardé dans le programme (r.doux)
+   et ne s'applique que tant que la zone reste signalée : on retrouve l'exercice d'origine dès qu'on la retire. */
+const DOUCEUR = {
+ genou: [[/squat|presse|fentes|step-up|leg ext|chaise|burpee|saut/, ['Hip thrust', 'Hip thrust haltère', 'Pont fessier', 'Leg curl', 'Donkey kick']]],
+ dos: [[/souleve|roumain|good morning/, ['Leg curl', 'Hip thrust haltère', 'Pont fessier']], [/squat/, ['Presse à cuisses', 'Fentes arrière haltères', 'Pont fessier', 'Fentes arrière']], [/rowing barre/, ['Rowing assis poulie', 'Rowing haltère']], [/superman/, ['Pont fessier', 'Gainage']]],
+ epaule: [[/militaire|arnold|pike|piquee|menton/, ['Face pull', 'Oiseau haltères', 'Gainage']], [/elevation/, ['Face pull', 'Oiseau haltères']], [/tirage vertical|traction/, ['Rowing assis poulie', 'Rowing haltère']], [/developpe|^dips$/, ['Développé couché haltères au sol', 'Pompes contre un mur']], [/dips/, ['Extension triceps corde', 'Pompes contre un mur']], [/pompes/, ['Pompes contre un mur']]],
+ poignet: [[/pompes/, ['Pec deck (butterfly)', 'Pompes contre un mur']], [/developpe couche/, ['Pec deck (butterfly)', 'Pompes contre un mur']], [/curl barre/, ['Curl marteau']], [/planche$|mountain|burpee/, ['Pont fessier', 'Crunch']]]
+};
+const signales = ex => BOBO.filter(([k, , , re]) => (bobos() || []).includes(k) && re.test(norm(ex)));
+function douxDe(x, eq, pris) {
+ for (const [k] of signales(x.ex)) { const regle = DOUCEUR[k].find(([re]) => re.test(norm(x.ex))); if (!regle) continue;
+  const bons = regle[1].filter(n => norm(n) !== norm(x.ex) && !pris.has(norm(n)) && fitsEq(n, eq || 'salle') && !((eq || 'salle') === 'salle' && / au sol$/.test(n) && k !== 'epaule'));
+  /* de préférence un exercice qui ne sollicite aucune autre zone signalée */
+  const n = bons.find(c => !signales(c).length) || bons.find(c => c === 'Pompes contre un mur' || c === 'Développé couché haltères au sol');
+  if (n) return n;
+ }
+ return '';
+}
+function adouci(x, nom) {
+ const m = (!x.inc && Object.values(HOME.P).flatMap(d => d.ex).find(e => e.ex === nom)) || BIB()[nom] || exoPerso(nom), sec = m.u === 's', meme = sec === (x.u === 's');
+ return { ...x, ex: m.ex, inc: m.inc, u: m.u, d: undefined, fm: undefined, k: undefined, t1: undefined, avant: x.ex, ...(meme ? (m.inc ? {} : sec ? {} : { lo: Math.max(x.lo, 8), hi: Math.max(x.hi, 15) }) : { lo: sec ? 30 : 10, hi: sec ? 45 : 15 }) };
+}
+const appliquerDoux = (r, ex) => ex.map(x => { const n = r.doux?.[x.ex]; return n && signales(x.ex).length ? adouci(x, n) : x; });
+function boboWarn(x) {
+ const r = RTN(), zones = b => b.map(z => z[2]).join(' et ');
+ if (x.avant) return `<p class="mug-warn" role="note">Version plus douce pour ${zones(signales(x.avant))}. Si la douleur persiste, vois un médecin ou un kiné. <button class="s" data-mu="douxnon" data-v="${esc(x.avant)}">Revenir à ${esc(nm(x.avant))}</button></p>`;
+ const z = signales(x.ex); if (!z.length) return '';
+ const n = r && !x.fin ? douxDe(x, r.eq, new Set(DAY(r).ex.map(y => norm(y.ex)))) : '';
+ return `<p class="mug-warn" role="note">Attention à ${zones(z)} : vas-y léger et arrête si ça fait mal. Tu peux passer cet exercice.${n ? ` <button class="s" data-mu="douxoui" data-v="${esc(x.ex)}" data-n="${esc(n)}">Remplacer par plus doux : ${esc(nm(n))}</button>` : ''}</p>`;
+}
 const muscles = ex => MUS.filter(([l, , re]) => l !== 'les bras' && l !== 'le cardio' && re.test(norm(ex))).map(([l]) => l.replace(/^les? /, ''));
 /* La même série la dernière fois, à côté de la saisie */
 function prevSet(x, j) {
@@ -782,7 +847,7 @@ function guideDraw() {
  <div class="mug-h"><button class="mug-x" data-mu="gclose" aria-label="Fermer">${ico(I.x, 22)}</button><span>${day.circuit ? `Tour ${GD.j + 1}/3 · ` : ''}Exercice ${GD.k + 1}/${day.ex.length}<b id="mugt" class="mug-t"></b></span><button class="s" data-mu="how" data-k="${GD.k}">Comment faire ?</button></div>
  <div class="mug-bar"><i style="width:${Math.round((day.circuit ? (GD.j * day.ex.length + GD.k) / (3 * day.ex.length) : (GD.k + GD.j / x.s) / day.ex.length) * 100)}%"></i></div>
  ${fig(x.ex, 140, true) ? `<div class="mug-fig">${fig(x.ex, 140, true, 1)}</div>` : ''}
- <div class="mug-c"><div class="mug-l"><h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}</div>${boboWarn(x.ex)}<div class="mug-l"><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.d ? `${x.d}, note ton temps` : `${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}`}</p>
+ <div class="mug-c"><div class="mug-l"><h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}</div>${boboWarn(x)}<div class="mug-l"><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.d ? `${x.d}, note ton temps` : `${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}`}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div></div>
   ${prevSet(x, GD.j)}
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
@@ -825,11 +890,13 @@ function vRoutine(r) {
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   </div>
+ ${carteLeger(r)}
  ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.filter(x => !x.fin).length < r.days[r.i].ex.length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length} exercice${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance' : 'Commencer la séance'}</button>
  ${SAISIE && day.ex.some(x => x.inc && advice(x).first) ? '<p class="mut mu-tip">Nouvel exercice : commence léger et note le poids que tu prends. Les 2 dernières reps doivent être dures mais propres.</p>' : ''}
  ${day.ex.map((x, k) => { const a = advice(x), q = dr.ex[k]; return `<div class="mu-rx">
   <div class="row" style="align-items:flex-start">${fig(x.ex, 44, true) ? `<button class="mu-th" data-mu="how" data-k="${k}" aria-label="Voir ${esc(x.ex)}">${fig(x.ex, 44, true)}</button>` : ''}<div class="grow"><b>${esc(nm(x.ex))} <button class="mu-q" data-mu="how" data-k="${k}" aria-label="Comment faire ${esc(x.ex)}">?</button></b><small>${tgtOf(x)}${a.txt ? ` · ${esc(a.txt)}` : ''}</small></div><button class="s mu-rb" data-mu="rest" data-s="${x.r}" aria-label="Repos ${x.r} secondes">${ico(I.clock, 14)} ${x.r >= 120 ? Math.round(x.r / 60) + ' min' : x.r + ' s'}</button></div>
+  ${boboWarn(x)}
   <div class="mu-sets">${x.inc ? `<label class="${a.up ? 'up' : ''}"><input inputmode="decimal" data-ri="kg" data-k="${k}" value="${esc(show(q.kg))}" placeholder="–" aria-label="Charge en kg"><span>kg</span></label>` : ''}${q.rs.map((v, j) => `<input inputmode="numeric" data-ri="r" data-k="${k}" data-j="${j}" value="${esc(v)}" placeholder="${x.lo}-${x.hi}" aria-label="Série ${j + 1}">`).join('')}<span class="mut">${x.u === 's' ? 's' : 'reps'}</span><button class="s mu-ok2" data-mu="rfill" data-k="${k}" aria-label="Comme prévu">${ico('<path d="m5 12.5 4.5 4.5L19 7.5"/>', 16)}</button></div>${linked(r, x, k)}</div>`; }).join('')}
  ${SAISIE || rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? `<p class="mut mu-next">Remplis seulement les séries faites ; un exercice vide n’est pas noté.</p><button class="p big" data-mu="rdone">Valider la séance</button>` : ''}
  <button class="mu-sais" data-mu="saisie" aria-pressed="${SAISIE}">${SAISIE ? 'Revenir à la liste simple' : 'Noter mes séries moi-même'}</button>
@@ -849,7 +916,7 @@ const VOLR = [[/leg curl/, { isc: 1 }], [/leg extension/, { qua: 1 }], [/prise s
  [/elevation|oiseau|face pull|y-t-w/, { epa: 1 }], [/dips sur chaise/, { tri: 1 }], [/developpe|pompes|^dips/, { pec: 1, tri: 0.5, epa: 0.5 }], [/ecarte|pec deck/, { pec: 1 }],
  [/pull-?over|superman/, { dos: 1 }], [/tirage|rowing|traction/, { dos: 1, bic: 0.5 }], [/triceps|barre au front/, { tri: 1 }], [/curl/, { bic: 1 }],
  [/roumain/, { isc: 1, fes: 0.5 }], [/souleve de terre/, { fes: 1, isc: 0.5, dos: 0.5 }], [/hip thrust|pont fessier|kickback|abduction|donkey|hydrant|clamshell/, { fes: 1 }],
- [/fentes|step-up/, { qua: 1, fes: 1 }], [/squat|presse|chaise contre/, { qua: 1, fes: 0.5 }]];
+ [/fentes|step-up/, { qua: 1, fes: 1 }], [/squat|presse|chaise contre|lever de chaise/, { qua: 1, fes: 0.5 }]];
 const volOf = ex => { const n = norm(ex); return (VOLR.find(r => r.length === 3 ? r[0].test(n) && r[1].test(n) : r[0].test(n)) || []).at(-1) || {}; };
 const volume = days => { const v = {}; days.forEach(d => d.ex.forEach(x => { for (const [m, w] of Object.entries(volOf(x.ex))) v[m] = (v[m] || 0) + w * x.s; })); return v; };
 const freqOf = (days, m) => days.filter(d => d.ex.some(x => volOf(x.ex)[m])).length;
@@ -907,7 +974,7 @@ function pgOpen(id) {
 /* Exercice ajouté : repris de la bibliothèque s'il y est (repos, pas de charge), sinon réglages courants */
 function exoPerso(n) {
  const e = Object.values(EXL).find(x => norm(x.ex) === norm(n)); if (e) return { ...e };
- const sec = /ergom|tra[îi]neau|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique/i.test(n);
+ const sec = /ergom|tra[îi]neau|[ée]quilibre|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique/i.test(n);
  return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
 }
 /* Une séance du carnet devient une séance de programme : mêmes exercices, mêmes nombres de séries et de reps */
@@ -952,7 +1019,7 @@ function vMine() {
 }
 
 /* Fiche claire d'un programme : niveau, durée, matériel, séances par semaine */
-const NIVS = { hyrox: 'Débutant', corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
+const NIVS = { doux: 'Débutant', hyrox: 'Débutant', corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
 const NIVQ = { debutant: 'Débutant', inter: 'Intermédiaire', confirme: 'Confirmé' };
 const MATS = { salle: 'Salle de sport', H: 'Haltères, élastique', P: 'Aucun' };
 function minutesDe(days, dur) {
@@ -972,7 +1039,7 @@ function vSimple(has) {
  if (PK.sid && SIMPLE[PK.sid]) {
   const P = SIMPLE[PK.sid], eqs = P.eqs || ['salle', 'H', 'P'], eq = eqs.includes(PK.eq) ? PK.eq : eqs[0], total = P.ns.includes(PK.sn) ? PK.sn : P.per, pr = simpleProg(PK.sid, eq, { n: total, intense: PK.intense });
   return back('sback', 'Programmes', P.n) + `<div class="card"><h4 class="mu-h4" style="margin-top:0">${esc(pr.name)}</h4><p class="mut" style="margin:4px 0 10px">${esc(P.txt)}</p>
-  ${fiche(NIVS[PK.sid] || 'Tous niveaux', minutesDe(pr.days, PK.dur), MATS[eq], nbSeances(total))}
+  ${fiche(NIVS[PK.sid] || 'Tous niveaux', minutesDe(pr.days, P.nodur ? 'full' : PK.dur), PK.sid === 'doux' ? 'Chaise, bouteilles' : MATS[eq], nbSeances(total))}
   ${eqs.length > 1 ? `<p class="mu-lab">Où ?</p><div class="seg mu-eq">${eqs.map(k => `<button data-mu="pkeq" data-v="${k}" class="${eq === k ? 'on' : ''}">${SEQ[k]}</button>`).join('')}</div>` : ''}
   <p class="mu-lab">Séances par semaine</p><div class="seg mu-eq">${P.ns.map(k => `<button data-mu="sn" data-v="${k}" class="${total === k ? 'on' : ''}">${k}</button>`).join('')}</div>
   ${P.intense && total > 3 ? `<p class="mu-lab">Cardio</p><div class="seg mu-eq"><button data-mu="sint" data-v="0" class="${PK.intense ? '' : 'on'}">Facile</button><button data-mu="sint" data-v="1" class="${PK.intense ? 'on' : ''}">Plus intense</button></div>` : ''}
@@ -980,7 +1047,7 @@ function vSimple(has) {
   <div class="mu-pds" style="margin-top:12px">${pr.days.map((dd, k) => `${dd.sem && dd.sem !== pr.days[k - 1]?.sem ? `<p class="mu-lab">${esc(dd.sem)}</p>` : ''}<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
   ${P.limit ? `<p class="mut" style="font-size:var(--t-s);margin:10px 0 0"><b>À savoir :</b> ${esc(P.limit)}</p>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les séances s’enchaînent dans l’ordre, au rythme que tu choisis.</p>
-  <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>`;
+  <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>${PK.sid === 'hyrox' ? window.HY?.card() || '' : ''}`;
  }
  if (PK.more) { PK.open = true; return back('sback', 'Programmes', 'Plus de programmes') + vPicker(has) + `<div class="mu-pages"><button data-mu="mv" data-v="cycles"><span class="grow"><b>Cycles de force</b><small>Pour progresser sur 1 mouvement</small></span>${CH}</button></div>`; }
  return `${vMine()}<div class="mu-pages">${SORDER.map(id => { const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${P.tag && P.tag !== P.n ? `<span class="mu-tags"><i>${esc(P.tag)}</i></span>` : ''}${CH}</button>`; }).join('')}<button data-mu="nael"><span class="grow"><b>Nael DC Force +</b><small>Force au développé couché, 2 séances par semaine</small></span><span class="mu-tags"><i>Force</i></span>${CH}</button><button data-mu="smore"><span class="grow"><b>Plus de programmes</b><small>Force, poussée-tirage-jambes, courir mieux, circuits</small></span>${CH}</button></div>`;
@@ -1005,7 +1072,7 @@ function vPicker(has) {
 function rValidate() {
  const r = RTN(); if (!r) return; const day = DAY(r), dr = rdraft(r), D = today(), t = hm(), ops = {}, ids = [];
  day.ex.forEach((x, k) => { const q = dr.ex[k], rs = q.rs.map(v => Math.round(num(v))).filter(Boolean); if (!rs.length) return;
-  const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}) }; });
+  const eid = uid(); ids.push(eid); ops[`mxml.${me()}.${eid}`] = { d: D, t, ex: x.ex, kg: num(q.kg), reps: Math.max(...rs), rs, sets: rs.length, rt: r.id, day: day.n, ...(x.u ? { u: x.u } : {}), ...(x.k ? { k: x.k } : {}), ...(leger(r) ? { lg: 1 } : {}), ...(dr.low ? { lw: 1 } : {}) }; });
  if (!ids.length) return toast('Note au moins une série');
  ops[`mxr.${me()}`] = { ...r, i: nextDay(r), back: null, base: {}, v: { ...(r.v || {}), [r.i]: (varOf(r) + 1) % VERS.length }, undo: { i: r.i, ids, d: D, v: r.v || {}, back: r.back ?? null } };
  set(ops); delete RD[dkey(r)]; window.FB?.go('done'); toast(`Séance validée · ${ids.length} exercice${ids.length > 1 ? 's' : ''}`);
@@ -1397,7 +1464,7 @@ function view() {
  <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
- if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
+ if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (r?.sid === 'hyrox' || window.HY?.actif() ? window.HY.card() : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + pages;
  else if (tab === 'libre') h = vLibre();
  else if (tab === 'progs') h = vSimple(has);
  else if (tab === 'cycles') { CYO = true; h = vStart(); }
@@ -1815,6 +1882,11 @@ document.addEventListener('click', e => {
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
   case 'rest20': if (RT) { RT.end += 20000; tick(); window.NATIVE?.restAt(RT.end, `${RT.lab} terminé : à toi !`); } break;
+  case 'douxoui': case 'douxnon': { const r = RTN(); if (!r) break; const d = { ...(r.doux || {}) }; if (a === 'douxoui') d[b.dataset.v] = b.dataset.n; else delete d[b.dataset.v];
+   set({ [`mxr.${me()}`]: { ...r, doux: d } }); toast(a === 'douxoui' ? `Remplacé par ${nm(b.dataset.n)}` : 'Exercice d’origine remis'); if (GD) { guideSet(); guideDraw(); } break; }
+  case 'legeroui': case 'legernon': case 'legerstop': { const r = RTN(); if (!r) break;
+   set({ [`mxr.${me()}`]: { ...r, leger: a === 'legeroui' ? plusJours(6) : null, legerVu: today() } });
+   toast(a === 'legeroui' ? 'Semaine plus légère activée' : a === 'legerstop' ? 'Retour aux séances normales' : 'D’accord, on continue comme ça'); break; }
   case 'bobo': { const v = b.dataset.v, l = bobos() || []; setBobo(!v ? [] : l.includes(v) ? l.filter(y => y !== v) : [...l, v]); if (GD) guideDraw(); else MM()?.rerender?.(); break; }
   case 'rest30': if (RT) { RT.end += 30000; tick(); } break;
   case 'restm30': if (RT) { RT.end = Math.max(Date.now() + 1000, RT.end - 30000); tick(); } break;
@@ -1862,6 +1934,10 @@ document.addEventListener('input', e => {
 });
 
 window.MU = {
+ /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
+ apercu: (c, dur) => { const garde = RTN(), pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
+  return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
+   ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
  installer: (c, dur) => { if (!c || !me()) return; set({ [`mxr.${me()}`]: { ...composed(c), id: uid(), i: 0, dur: dur || 'full', created: new Date().toISOString() } }); },
  duree: dur => { const r = RTN(); if (r && dur) set({ [`mxr.${me()}`]: { ...r, dur } }); },

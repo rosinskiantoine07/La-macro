@@ -162,6 +162,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   if (!(await p.$eval('#qz [data-qz=but][data-v=cal]', x => x.classList.contains('on')))) await p.click('#qz [data-qz=but][data-v=cal]');
   await p.click('#qz [data-qz=suiv]'); await p.click('#qz [data-qz=obj][data-v=perdre]');
   for (let i = 0; i < 4 && !(await p.$('#qz [data-qzi=cible]')); i++) { await p.waitForTimeout(400); if (!(await p.$('#qz [data-qzi=cible]'))) await p.click('#qz [data-qz=suiv]'); }
+  await p.click('#qz details[data-d=cible] summary');
   await p.fill('#qz [data-qzi=cible]', '74'); await p.fill('#qz [data-qzi=date]', '2027-06-12'); await p.click('#qz [data-qz=evt][data-v=mariage]');
   await shot(p, 'qz-date'); await p.click('#qz [data-qz=suiv]');
   for (let i = 0; i < 12 && !/Ton plan/.test(await p.textContent('#qzt')); i++) await p.click('#qz [data-qz=suiv]');

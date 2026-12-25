@@ -440,8 +440,9 @@ document.head.insertAdjacentHTML('beforeend', `<style id="mx-css">
 .mx-sm{display:flex;align-items:center;gap:6px}.mx-sm .mx-fr{flex:1}.mx-sm .mx-x{flex:none}
 .mx-phq{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 10px;padding:12px 14px}.mx-phq span{display:grid;gap:2px;min-width:0}.mx-phq small{color:var(--mut);font-weight:400}
 #mxphtxt{width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:max(17px,var(--t-b));padding:12px;border-radius:14px}
-.mx-phr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}.mx-phr select{width:100%;min-width:0;margin:0}.mx-phr .mx-x{justify-self:end}
+.mx-phr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.mx-phr select{width:100%;min-width:0;margin:0}.mx-phr .mx-x{justify-self:end}
 .mx-phg{display:flex;align-items:center;gap:6px}.mx-phg input{width:5.5em;margin:0}.mx-phg em{font-size:var(--t-s);color:var(--mut);font-style:normal}.mx-phr>b{justify-self:end;white-space:nowrap}
+.mx-phd p{margin:0}.mx-phc,.mx-phd input{grid-column:1/-1}.mx-phc{display:flex;flex-wrap:wrap;gap:6px}.mx-phc button{text-align:left}.mx-phd input{margin:0;width:100%;box-sizing:border-box}
 #mxphok{margin-top:12px;width:100%}
 .mx-ed{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:transparent;color:var(--pri)}
 .mx-favsave{width:100%;justify-content:flex-start;margin:8px 0 4px;flex-wrap:wrap;color:var(--pri);text-align:left}.mx-favsave .mx-i{color:#FF9500}.mx-favsave small{flex-basis:100%;padding-left:24px;color:var(--mut);font-weight:400;font-size:var(--t-xs)}
@@ -1419,35 +1420,46 @@ function sheetForm() {
 let phTxt = '';
 const phSources = () => ({ mine: [...Object.values(X.foods), ...fpFoods()], base: BASE.filter(f => !f.hide || /^(Vin rouge|Bière)$/.test(f.name)), ciqual: XT?.c || [], marques: XT?.m || [] });
 function sheetPhrase() {
- return head('Écris ton repas') + mealSeg(SH.meal, 'qmeal') + `<label class="sr" for="mxphtxt">Ce que tu as mangé</label><textarea id="mxphtxt" rows="3" placeholder="180 g de poulet, 150 g de riz et une banane" autocomplete="off">${esc(SH.txt)}</textarea><div id="mxpl" aria-live="polite"></div>`;
+ return head('Écris ton repas') + mealSeg(SH.meal, 'qmeal') + `<label class="sr" for="mxphtxt">Ce que tu as mangé</label><textarea id="mxphtxt" rows="2" placeholder="180 g de poulet, 150 g de riz et une banane" autocomplete="off">${esc(SH.txt)}</textarea><div id="mxpl" aria-live="polite"></div>`;
 }
 function phCalc() {
  const r = window.PH.lire(SH.txt, phSources());
  if (r.meal && r.meal !== SH.lu) { SH.lu = SH.meal = r.meal; document.querySelectorAll('#mxs .mx-mseg button').forEach(b => { b.classList.toggle('on', b.dataset.m === r.meal); b.setAttribute('aria-pressed', b.dataset.m === r.meal); }); }
- SH.rates = r.rates;
  SH.rows = r.items.map(it => {
-  const o = SH.ov[it.cle] || {}, food = it.alts.find(f => f.id === o.id) || it.food, avant = !it.dit && food.id ? dernierePrise(food.id) : null;
-  const g = o.g ?? Math.round(avant ? avant.grams : window.PH.grammes(food, it.q, it.u));
-  return { ...it, food, g, off: !!o.off };
+  const o = SH.ov[it.cle] || {}, food = o.food !== undefined ? o.food : it.food;
+  if (!food) return { ...it, food: null, sugg: it.sugg.length ? it.sugg : it.alts, g: 0, off: !!o.off };
+  const avant = !it.dit && food.id ? dernierePrise(food.id) : null;
+  return { ...it, food, g: o.g ?? Math.round(avant ? avant.grams : window.PH.grammes(food, it.q, it.u)), off: !!o.off };
  }).filter(x => !x.off);
 }
 const phKcal = x => x.food.per100.kcal * x.g / 100;
-const phBouton = () => { const L = SH.rows.filter(x => x.g > 0), t = L.reduce((a, x) => a + phKcal(x), 0), p = L.reduce((a, x) => a + x.food.per100.p * x.g / 100, 0); return L.length ? `Ajouter · ${MN[SH.meal]} · ${fmt(t)} kcal · P ${r0(p)} g` : 'Rien à ajouter'; };
+const phOk = () => SH.rows.filter(x => x.food && x.g > 0);
+const phBouton = () => { const L = phOk(), t = L.reduce((a, x) => a + phKcal(x), 0), p = L.reduce((a, x) => a + x.food.per100.p * x.g / 100, 0); return L.length ? `Ajouter · ${MN[SH.meal]} · ${fmt(t)} kcal · P ${r0(p)} g` : 'Rien à ajouter'; };
+const phNom = f => esc(f.name) + (f.brand ? ' · ' + esc(f.brand) : '');
+const phChips = (i, L) => L.map(f => `<button class="s mx-chip" data-mx="phpick" data-i="${i}" data-f="${esc(f.id)}">${phNom(f)}</button>`).join('');
+const phX = (i, nom) => `<button class="mx-x" data-mx="phdel" data-i="${i}" aria-label="Retirer ${esc(nom)}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button>`;
+/* aliment pas reconnu : on demande, rien n'est choisi à sa place */
+const phDoute = (x, i) => `<div class="mx-phr mx-phd"><p><b>« ${esc(x.txt)} »</b> : c’est lequel ?</p>${phX(i, x.txt)}<div class="mx-phc" data-phc="${i}">${phChips(i, x.sugg)}</div><input type="search" data-phf="${i}" placeholder="Ou cherche un aliment" aria-label="Chercher un aliment pour ${esc(x.txt)}" autocomplete="off"></div>`;
 function majPhrase() {
  const el = $('#mxpl'); if (!el || !window.PH) return;
  phCalc();
  if (!SH.txt.trim()) { el.innerHTML = '<p class="mx-fine">Écris ou dicte (micro du clavier) tout ton repas. Tu vérifies, puis tu ajoutes.</p>'; return; }
- el.innerHTML = SH.rows.map((x, i) => `<div class="mx-phr"><select data-phs="${i}" aria-label="Aliment">${x.alts.map(f => `<option value="${esc(f.id)}" ${f.id === x.food.id ? 'selected' : ''}>${esc(f.name)}${f.brand ? ' · ' + esc(f.brand) : ''}</option>`).join('')}</select><button class="mx-x" data-mx="phdel" data-i="${i}" aria-label="Retirer ${esc(x.food.name)}">${ico('<path d="M6 6l12 12M18 6L6 18"/>', 18)}</button><span class="mx-phg"><input type="number" inputmode="decimal" data-phg="${i}" value="${x.g}" aria-label="Quantité de ${esc(x.food.name)}"> ${UM(x.food)}${x.dit ? '' : ' <em>portion habituelle</em>'}</span><b data-phk="${i}">${fmt(phKcal(x))} kcal</b></div>`).join('')
-  + (SH.rates.length ? `<p class="ban w">Pas trouvé : ${SH.rates.map(n => `<button class="s" data-mx="phfind" data-q="${esc(n)}">${esc(n)}</button>`).join(' ')}<br>Écris-le autrement, ou touche le mot pour le chercher.</p>` : '')
-  + (SH.rows.length ? `<button class="p big" id="mxphok" data-mx="phok">${phBouton()}</button>` : '');
+ const nd = SH.rows.filter(x => !x.food).length;
+ el.innerHTML = SH.rows.map((x, i) => !x.food ? phDoute(x, i) : `<div class="mx-phr"><select data-phs="${i}" aria-label="Aliment">${(x.alts.some(f => f.id === x.food.id) ? x.alts : [x.food, ...x.alts]).map(f => `<option value="${esc(f.id)}" ${f.id === x.food.id ? 'selected' : ''}>${phNom(f)}</option>`).join('')}<option value="?">Autre aliment…</option></select>${phX(i, x.food.name)}<span class="mx-phg"><input type="number" inputmode="decimal" data-phg="${i}" value="${x.g}" aria-label="Quantité de ${esc(x.food.name)}"> ${UM(x.food)}${x.dit ? '' : ' <em>portion habituelle</em>'}</span><b data-phk="${i}">${fmt(phKcal(x))} kcal</b></div>`).join('')
+  + (nd ? `<p class="mx-fine">${nd > 1 ? nd + ' aliments à préciser : ils ne seront pas ajoutés' : '1 aliment à préciser : il ne sera pas ajouté'} tant que tu n’as pas choisi.</p>` : '')
+  + (SH.rows.length ? `<button class="p big" id="mxphok" data-mx="phok" ${phOk().length ? '' : 'disabled'}>${phBouton()}</button>` : '');
+}
+function phChoisir(i, id) {
+ const x = SH.rows[i], f = [...(x.sugg || []), ...(x.alts || []), ...(x.trouves || [])].find(a => String(a.id) === id); if (!f) return;
+ const o = (SH.ov[x.cle] ||= {}); o.food = f; delete o.g; majPhrase();
 }
 function ouvrirPhrase(txt, meal) {
- openSheet({ mode: 'phrase', meal: meal || mealNow(), txt: txt ?? phTxt, ov: {}, rows: [], rates: [] });
+ openSheet({ mode: 'phrase', meal: meal || mealNow(), txt: txt ?? phTxt, ov: {}, rows: [] });
  const t = $('#mxphtxt'); t?.focus(); t?.setSelectionRange?.(t.value.length, t.value.length); // tout de suite : le clavier de l'iPhone s'ouvre
  xtLoad().then(() => { if (SH?.mode === 'phrase') majPhrase(); });
 }
 function ajouterPhrase() {
- const L = SH.rows.filter(x => x.g > 0); if (!L.length) return toast('Rien à ajouter');
+ const L = phOk(); if (!L.length) return toast('Rien à ajouter');
  undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) };
  const d = dayOf(day), meal = SH.meal;
  L.forEach(({ food: f, g }) => {
@@ -1462,6 +1474,10 @@ document.addEventListener('input', e => {
  if (SH?.mode !== 'phrase') return;
  const t = e.target;
  if (t.id === 'mxphtxt') { SH.txt = phTxt = t.value; majPhrase(); }
+ else if (t.dataset?.phf != null) { // recherche dans la ligne à préciser : seules les propositions changent
+  const i = +t.dataset.phf, x = SH.rows[i]; x.trouves = t.value.trim() ? window.PH.chercher(t.value, phSources()) : x.sugg;
+  const c = document.querySelector(`#mxpl [data-phc="${i}"]`); if (c) c.innerHTML = phChips(i, x.trouves) || '<span class="mx-fine">Rien trouvé</span>';
+ }
  else if (t.dataset?.phg != null) { // on ne redessine pas : le champ garde le curseur
   const x = SH.rows[+t.dataset.phg]; x.g = num(t.value); (SH.ov[x.cle] ||= {}).g = x.g;
   const k = document.querySelector(`#mxpl [data-phk="${t.dataset.phg}"]`); if (k) k.textContent = fmt(phKcal(x)) + ' kcal';
@@ -1470,7 +1486,9 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
  const t = e.target; if (SH?.mode !== 'phrase' || t.dataset?.phs == null) return;
- const x = SH.rows[+t.dataset.phs], o = (SH.ov[x.cle] ||= {}); o.id = t.value; delete o.g; majPhrase();
+ const i = +t.dataset.phs, x = SH.rows[i];
+ if (t.value === '?') { (SH.ov[x.cle] ||= {}).food = null; majPhrase(); document.querySelector(`#mxpl [data-phf="${i}"]`)?.focus(); }
+ else phChoisir(i, t.value);
 });
 
 /* ---------- Actions ---------- */
@@ -1859,7 +1877,7 @@ document.addEventListener('click', e => {
   case 'plus': basculer(b.dataset.f); break;
   case 'phrase': ouvrirPhrase(b.dataset.q, SH?.meal || (day === today() ? mealNow() : 'l')); break;
   case 'phdel': { const x = SH.rows[+b.dataset.i]; (SH.ov[x.cle] ||= {}).off = true; majPhrase(); break; }
-  case 'phfind': openSheet({ mode: 'add', meal: SH.meal, q: b.dataset.q }); break;
+  case 'phpick': phChoisir(+b.dataset.i, b.dataset.f); break;
   case 'phok': ajouterPhrase(); break;
   case 'cat': SH.cat = SH.cat === b.dataset.v ? '' : b.dataset.v; { const l = $('#mxl'); if (l) l.innerHTML = list(); } break;
   case 'dsv': { const [l, ml] = SH.food.sv[+b.dataset.i]; SH.pcs = num($('#mxpc')?.value) || SH.pcs || 1; SH.food = { ...SH.food, unit: { g: ml, l } }; SH.byUnit = true; drawSheet(); break; }
