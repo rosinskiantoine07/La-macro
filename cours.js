@@ -121,9 +121,14 @@ function noter() {
  try { const f = faits(); f[S.c.id] = (f[S.c.id] || 0) + 1; localStorage.setItem(`tf_cours.${me()}`, JSON.stringify(f)); } catch (e) {}
  window.MU?.noterCours?.(S.c.n, Math.max(1, Math.round(S.actif / 60)));
 }
+/* La musique est chargée d'avance, en entier : la lecture démarre au toucher de « Commencer » (exigé par l'iPhone) */
+let MUS = '', MUSP = null;
+const chargeMusique = () => MUSP || (MUSP = fetch('cours/musique.m4a').then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => MUS = URL.createObjectURL(new Blob([b], { type: 'audio/mp4' }))).catch(() => { MUSP = null; }));
 function musique(on) {
- if (!AU) { AU = new Audio('cours/musique.m4a'); AU.loop = true; AU.volume = .7; }
- if (on) AU.play().catch(() => {}); else AU.pause();
+ if (!AU) { AU = new Audio(); AU.loop = true; AU.volume = .7; }
+ if (!on) return AU.pause();
+ const joue = () => { if (!AU.src) AU.src = MUS; AU.play().catch(() => {}); };
+ if (MUS) joue(); else chargeMusique().then(() => { if (MUS && S?.v === 'run' && !S.paused && son()) joue(); });
 }
 const eveil = () => navigator.wakeLock?.request('screen').then(l => { if (S?.v === 'run') WL = l; else l.release(); }).catch(() => {});
 function start() {
@@ -141,7 +146,7 @@ document.addEventListener('click', ev => {
  const b = ev.target.closest('[data-cr]'); if (!b || !S) return;
  switch (b.dataset.cr) {
   case 'close': close(); break;
-  case 'voir': S = { v: 'detail', c: COURS.find(c => c.id === b.dataset.v) }; S.c.l.slice(0, 2).forEach(x => video(x.m)); draw(); el().scrollTop = 0; break;
+  case 'voir': S = { v: 'detail', c: COURS.find(c => c.id === b.dataset.v) }; S.c.l.slice(0, 2).forEach(x => video(x.m)); chargeMusique(); draw(); el().scrollTop = 0; break;
   case 'retour': S = { v: 'choix' }; draw(); break;
   case 'start': start(); break;
   case 'stop': if (S.actif >= 60) fin(); else close(); break;
