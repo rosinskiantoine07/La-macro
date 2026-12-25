@@ -1,0 +1,187 @@
+/* Toque & Forme — mouvements (mouvement.js) et scènes de cuisine (scenes.js).
+   Uniquement transform et opacity, pour rester fluide sur iPhone et iPad.
+   Tout est dans « no-preference » : si « Réduire les animations » est actif (iPhone ou Réglages de l'app), rien ne bouge. */
+:root{--mv:cubic-bezier(.34,1.56,.64,1);--mvo:cubic-bezier(.2,.8,.2,1)}
+@supports (transition-timing-function:linear(0,1)){:root{--mv:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1)}}
+
+/* Couche des objets qui volent, au-dessus de tout, jamais touchable */
+#mvl{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden;contain:strict}
+#mvl>*{position:absolute;left:0;top:0;will-change:transform,opacity}
+.mv-vol{border-radius:14px;display:grid;place-items:center}
+.mv-vol>*{width:100%;height:100%;display:block}
+.mv-vol.viz{overflow:hidden;box-shadow:0 10px 24px rgba(23,33,28,.28)}
+.mv-vol svg,.mv-vol img{width:100%;height:100%;object-fit:cover;display:block}
+.mv-pt{border-radius:50%}
+.mv-kcal{padding:8px 15px;border-radius:99px;background:var(--pri);color:var(--onp,#fff);font:800 var(--t-b)/1 var(--fd);white-space:nowrap;box-shadow:0 6px 18px rgba(20,128,74,.35)}
+.mv-kcal.moins{background:var(--mut);color:var(--bg)}
+.mv-anneau{border:4px solid var(--pri);border-radius:50%}
+.mv-chariot{width:116px;height:104px}.mv-chariot svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 5px 8px rgba(23,33,28,.22))}
+.mv-nb{position:absolute;right:-8px;top:14px;min-width:52px;padding:6px 10px;border-radius:99px;background:var(--pri);color:var(--onp,#fff);font:800 var(--t-m)/1 var(--fd);text-align:center;box-shadow:0 0 0 3px var(--card)}
+.mv-coche{width:112px;height:112px;border-radius:50%;background:#5FD39B;color:#0F2A1D;display:grid;place-items:center}
+.mv-coche svg{width:64px;height:64px}
+.mv-medaille{left:50%!important;top:24%!important;width:230px;margin-left:-115px;text-align:center}
+.mv-medaille svg{width:150px;height:170px;overflow:visible;display:block;margin:0 auto}
+.mv-medaille b{display:inline-block;margin-top:6px;padding:9px 18px;border-radius:99px;background:#17211C;color:#FFD866;font:800 var(--t-l)/1.1 var(--fd);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.mv-prete{inset:0!important;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(18,26,22,.86);color:#fff}
+.mv-prete .sc{width:min(86vw,420px)}.mv-prete b{font:800 calc(30*var(--u))/1.1 var(--fd)}
+
+/* Fiche recette : le plat en grand, vivant */
+.mv-hero{position:relative;display:grid;place-items:center;height:168px;margin:10px 0 12px;border-radius:26px;overflow:hidden;background:radial-gradient(80% 90% at 30% 15%,rgba(255,255,255,.55),transparent 60%),linear-gradient(140deg,var(--a),var(--b))}
+.mv-hero .tf-da{width:auto;height:158px;max-width:100%;filter:drop-shadow(0 8px 10px rgba(80,50,30,.18))}
+.mv-hero>img{width:100%;height:100%;object-fit:cover}
+.mv-hero .mv-assiette{display:block;height:100%}
+.mv-fum{position:absolute;left:50%;top:6px;width:120px;height:96px;margin-left:-60px;pointer-events:none;overflow:visible;opacity:.9}
+@media (min-width:740px){.mv-hero{height:210px}.mv-hero .tf-da{height:196px}}
+
+/* Mode cuisine : la scène au-dessus de l'étape */
+.sc{border-radius:28px;overflow:hidden;background:linear-gradient(#FCEFD8 0 80%,#C98F5B 80% 83%,#DDA670 83%);flex:none}
+.sc svg{display:block;width:100%;height:auto;max-height:min(30vh,270px);overflow:visible}
+.sc svg svg{max-height:none;overflow:visible}
+.ux-kc>.sc{margin-bottom:8px}
+@media (max-height:640px){.ux-kc>.sc svg{max-height:22vh}}
+@media (orientation:landscape) and (max-height:520px){.ux-kc>.sc{display:none}}
+
+/* Repos : le niveau remonte pendant que tu récupères */
+#mug.on~#murest.full>:not(.mv-liq){position:relative;z-index:1}
+.mv-liq{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.mv-liq>i{position:absolute;left:0;right:0;top:0;height:112%;display:block;will-change:transform}
+.mv-liq svg{position:absolute;left:0;top:-30px;width:200%;height:32px;display:block}
+.mv-liq i>u{position:absolute;left:0;right:0;top:0;bottom:0;display:block}
+.mv-liq>i:nth-child(1){color:rgba(95,211,155,.13)}.mv-liq>i:nth-child(2){color:rgba(95,211,155,.17)}
+.mv-liq u{background:currentColor}
+.mv-finrec{position:relative;width:132px;height:128px;margin:0 auto -4px}
+.mv-finrec svg{display:block;overflow:visible;width:100%;height:auto}
+
+.mv-reel{position:absolute;left:0;top:0;width:100%;display:block;will-change:transform}
+.mv-reel>*{display:block;width:100%}
+.tf-gpic{position:relative}
+.mv-pil{position:absolute!important;z-index:0;pointer-events:none;margin:0!important;border-radius:999px;background:var(--ongon);box-shadow:0 3px 12px rgba(31,92,71,.13)}
+.seg.mv-g{position:relative}.seg.mv-g button{position:relative;z-index:1}.seg.mv-g button.on{background:transparent!important;box-shadow:none!important}
+.sc *{transform-box:fill-box}
+.sc [style*="transform-origin"]{transform-box:view-box}
+
+@media (prefers-reduced-motion:no-preference){
+/* Pages : elles arrivent du côté de l'onglet touché. --ec : temps déjà joué, pour ne pas recommencer si l'écran se redessine */
+#app.tf-in{overflow-x:clip}
+#app.tf-in>*:not(header){animation:mvpage .62s var(--mv) both!important;animation-delay:calc(var(--ec,0s) + var(--ei,0)*.045s)!important}
+#app.tf-in>:nth-child(3){--ei:1}#app.tf-in>:nth-child(4){--ei:2}#app.tf-in>:nth-child(5){--ei:3}#app.tf-in>:nth-child(6){--ei:4}#app.tf-in>:nth-child(n+7){--ei:5}
+#app.tf-in>header h1{animation:mvtitre .45s var(--mvo) both;animation-delay:var(--ec,0s)}
+@keyframes mvpage{from{opacity:0;transform:translate3d(var(--mx,0px),16px,0) scale(.98)}}
+@keyframes mvtitre{from{opacity:0;transform:translate3d(calc(var(--mx,0px)*.5),0,0)}}
+
+/* Icônes de la barre du bas : chacune a son geste, seulement quand on vient de la toucher */
+nav .tf-tabs button.on b{animation:none}
+nav .tf-tabs button b svg *{transform-box:view-box;transform-origin:12px 12px}
+.mv-tab nav .tf-tabs button.on b{animation:tfpop .45s var(--mv)}
+.mv-tab nav [data-t=jour].on path:nth-child(1){animation:mvmaison .6s var(--mv);transform-origin:12px 20px}
+.mv-tab nav [data-t=jour].on path:nth-child(2){stroke-dasharray:9;animation:mvtrait .5s .15s ease-out backwards}
+.mv-tab nav [data-t=repas].on path:nth-child(1){animation:mvbol .6s ease-in-out}
+.mv-tab nav [data-t=repas].on path:nth-child(2){animation:mvfumee .8s ease-out}
+.mv-tab nav [data-t=decouvrir].on path{animation:mvboussole 1s var(--mvo)}
+.mv-tab nav [data-t=muscu].on b svg *{animation:mvhaltere .75s ease-in-out}
+.mv-tab nav [data-t=courses].on b svg{animation:mvsac .7s ease-in-out;transform-origin:50% 10%}
+.tf-plus svg{transition:transform .4s var(--mv)}body.mv-plus .tf-plus svg{transform:rotate(135deg)}
+@keyframes mvmaison{0%{transform:scale(1.12,.78)}}
+@keyframes mvtrait{from{stroke-dashoffset:9}to{stroke-dashoffset:0}}
+@keyframes mvbol{30%{transform:rotate(-11deg)}65%{transform:rotate(8deg)}}
+@keyframes mvfumee{0%{transform:translateY(5px);opacity:0}60%{transform:translateY(-1.500px);opacity:1}}
+@keyframes mvboussole{from{transform:rotate(-300deg)}}
+@keyframes mvhaltere{0%,100%{transform:none}25%,70%{transform:translateY(-3.500px)}48%{transform:translateY(1.500px)}}
+@keyframes mvsac{25%{transform:rotate(-14deg)}55%{transform:rotate(10deg)}80%{transform:rotate(-4deg)}}
+
+/* Ce qui se touche répond sous le doigt */
+.tf-gb,.tf-pt,.tf-gsl,.opt,.tf-besoin button,.mu-pages button,.mu-cours,.tf-plat,.mx-jtt,.tf-gc{transition:transform .4s var(--mv)}
+.tf-gc:has(.tf-gb:active){transform:scale(.965)}.tf-gsl:active,.opt:active,.mu-pages button:active{transform:scale(.975)}.tf-pt:active,.mu-cours:active,.tf-besoin button:active{transform:scale(.95)}
+.tf-pt svg{transition:transform .45s var(--mv)}.tf-pt:active svg{transform:scale(1.22) rotate(-7deg)}
+.tf-tuiles .tf-list li{transition:transform .35s var(--mv)}.tf-tuiles .tf-list li:has(input:active){transform:scale(.9)}
+.tf-gb:active .tf-da{transform:rotate(9deg) scale(1.06)}.tf-gb .tf-da,.tf-gsl .tf-da,.tf-plat .tf-da{transition:transform .6s var(--mv)}.tf-gsl:active .tf-da,.tf-plat:active .tf-da{transform:rotate(20deg)}
+.tf-cart:active svg{animation:mvsac .6s ease-in-out}
+
+/* Plat vivant */
+.mv-hero .tf-da{animation:mvplat .8s var(--mv) both}
+@keyframes mvplat{from{transform:rotate(-70deg) scale(.6)}}
+.mv-fum path,.sc-vap{animation:mvvap 2.6s ease-in-out infinite}
+@keyframes mvvap{0%{transform:translateY(16px) scaleY(.6);opacity:0}35%{opacity:.75}100%{transform:translateY(-16px) scaleY(1.1);opacity:0}}
+.sheet .tf-ing li.mv-vu .tf-ia{animation:mvpose .5s var(--mv) both;animation-delay:calc(var(--i,0)*.05s)}
+@keyframes mvpose{from{transform:translateY(-16px) scale(.4) rotate(-25deg);opacity:0}}
+
+/* Scènes de cuisine */
+.ux-kc>.sc,.mv-prete .sc{animation:mvpage .5s var(--mv) both}
+#uxk .ux-kt,#uxk .ux-ks{animation:mvetape .4s .06s var(--mvo) both}
+@keyframes mvetape{from{opacity:0;transform:translate3d(var(--mx,28px),0,0)}}
+.sc-couteau{transform-origin:0% 100%;animation:sccoupe .55s cubic-bezier(.5,0,.4,1) infinite}
+@keyframes sccoupe{0%,100%{transform:none}50%{transform:translateY(-14px) rotate(-13deg)}}
+.sc-serre{animation:scserre .55s ease-in-out infinite;transform-origin:50% 100%}@keyframes scserre{0%,100%{transform:scale(1.03,.96)}50%{transform:none}}
+.sc-tranche{animation:sctranche 3.3s var(--mvo) infinite both;transform-origin:50% 100%}@keyframes sctranche{0%{transform:translate(-26px,-16px) scale(.3) rotate(-60deg);opacity:0}9%{opacity:1}14%,86%{transform:none;opacity:1}96%,100%{transform:translateY(10px) scale(.7);opacity:0}}
+.sc-bascule{transform-origin:100% 60%;animation:scpoele 1.3s ease-in-out infinite}@keyframes scpoele{0%,100%{transform:none}18%{transform:rotate(3.500deg)}34%{transform:rotate(-5deg)}52%{transform:none}}
+.sc-saute{animation:scsaute 1.3s cubic-bezier(.3,0,.6,1) infinite;transform-origin:50% 60%}@keyframes scsaute{0%,28%,100%{transform:none}52%{transform:translateY(var(--h,-54px)) rotate(170deg);animation-timing-function:cubic-bezier(.4,0,.7,1)}80%{transform:rotate(360deg)}}
+.sc-saute.s1{--h:-72px}.sc-saute.s2{--h:-46px}.sc-saute.s3{--h:-64px}
+.sc-feu{transform-origin:50% 100%;animation:scfeu .42s ease-in-out infinite alternate}@keyframes scfeu{from{transform:scale(.9,.8)}to{transform:scale(1.05,1.25)}}
+.sc-bulle{animation:scbulle 1.2s ease-out infinite;transform-origin:center}@keyframes scbulle{0%{transform:translateY(8px) scale(.2)}70%{transform:translateY(-5px) scale(1);opacity:1}100%{transform:translateY(-9px) scale(1.35);opacity:0}}
+.sc-flotte{animation:scflotte 1.7s ease-in-out infinite;transform-origin:center}@keyframes scflotte{0%,100%{transform:translateY(3px) rotate(-7deg)}50%{transform:translateY(-4px) rotate(8deg)}}
+.sc-couv{transform-origin:12% 100%;animation:sccouv 1.9s ease-in-out infinite}@keyframes sccouv{0%,42%,100%{transform:none}50%{transform:translateY(-6px) rotate(-3deg)}56%{transform:none}64%{transform:translateY(-9px) rotate(2.500deg)}72%{transform:none}80%{transform:translateY(-4px)}86%{transform:none}}
+.sc-tombe{animation:sctombe 2.1s cubic-bezier(.5,0,.8,.5) infinite backwards;transform-origin:center}@keyframes sctombe{0%{transform:translateY(-92px) rotate(-60deg);opacity:0}12%{opacity:1}46%,100%{transform:translateY(46px) rotate(70deg);opacity:1}}
+.sc-tombe2{animation:sctombe2 3.2s cubic-bezier(.5,0,.8,.5) infinite both}@keyframes sctombe2{0%{transform:translateY(-96px) rotate(-50deg);opacity:0}8%{opacity:1}24%,92%{transform:translateY(16px);opacity:1}100%{transform:translateY(16px);opacity:0}}
+.sc-ferme{animation:scferme 3.2s var(--mvo) infinite both}@keyframes scferme{0%,26%{transform:translate(14px,-54px) rotate(16deg);opacity:0}34%{opacity:1}46%,90%{transform:none;opacity:1}100%{transform:translate(-14px,-30px);opacity:0}}
+.sc-chaud{animation:scchaud 1.8s ease-in-out infinite alternate}@keyframes scchaud{from{opacity:.35}to{opacity:.8}}
+.sc-voyant{animation:scchaud .9s ease-in-out infinite alternate}
+.sc-gonfle{transform-origin:50% 100%;animation:scgonfle 1.9s ease-in-out infinite}@keyframes scgonfle{0%,100%{transform:none}50%{transform:scale(1.07,1.12)}}
+.sc-bouton{animation:scbouton 5s var(--mvo) infinite}@keyframes scbouton{0%,10%{transform:rotate(-120deg)}35%,90%{transform:rotate(70deg)}100%{transform:rotate(-120deg)}}
+.sc-fouet{transform-origin:50% 0%;animation:scfouet .85s linear infinite}@keyframes scfouet{0%,100%{transform:translate(-20px,0) rotate(5deg)}25%{transform:translate(4px,5px) rotate(0)}50%{transform:translate(26px,0) rotate(-6deg)}75%{transform:translate(4px,-6px) rotate(0)}}
+.sc-vague{animation:scvague 1s linear infinite}@keyframes scvague{to{stroke-dashoffset:-90}}
+.sc-mixer .sc-vague{animation:screbond .3s ease-in-out infinite}
+.sc-rebond{transform-origin:50% 100%;animation:screbond 1.4s ease-in-out infinite}@keyframes screbond{0%,100%{transform:scale(1.04,.95)}45%{transform:translateY(-7px) scale(.98,1.04)}}
+.sc-tremble{animation:sctremble .14s linear infinite}@keyframes sctremble{25%{transform:translate(1.500px,-1px) rotate(.5deg)}75%{transform:translate(-1.500px,1px) rotate(-.5deg)}}
+.sc-tourne{transform-origin:center;animation:sctourne .8s linear infinite}@keyframes sctourne{0%{transform:none}25%{transform:translate(14px,-10px) rotate(90deg)}50%{transform:translate(0,-18px) rotate(180deg)}75%{transform:translate(-14px,-8px) rotate(270deg)}100%{transform:rotate(360deg)}}
+.sc-pose{transform-origin:50% 100%;animation:scpose 3.4s var(--mvo) infinite both}@keyframes scpose{0%{transform:translateY(-90px) rotate(-20deg);opacity:0}10%{opacity:1}18%{transform:scale(1.12,.84)}25%,90%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+.sc-aiguille{animation:scaiguille 3.4s ease-out infinite}@keyframes scaiguille{0%,12%{transform:rotate(-70deg)}22%{transform:rotate(24deg)}28%{transform:rotate(4deg)}38%{transform:rotate(66deg)}45%{transform:rotate(42deg)}51%,92%{transform:rotate(50deg)}100%{transform:rotate(-70deg)}}
+.sc-plateau{animation:scplateau 3.4s ease-out infinite}@keyframes scplateau{0%,14%{transform:none}19%{transform:translateY(5px)}25%,31%{transform:translateY(2px)}35%{transform:translateY(6px)}43%,92%{transform:translateY(3px)}}
+.sc-etale{stroke-dasharray:130;animation:scetale 3.4s ease-in-out infinite}@keyframes scetale{0%{stroke-dashoffset:130}36%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.sc-lame{animation:sclame 3.4s ease-in-out infinite}@keyframes sclame{0%{transform:translate(0,0)}36%{transform:translate(118px,0)}50%,90%{transform:translate(120px,-90px);opacity:0}100%{transform:none;opacity:0}}
+.sc-eau{animation:sceau .45s linear infinite}@keyframes sceau{from{transform:translateY(-12px);opacity:.3}50%{opacity:1}to{transform:translateY(16px);opacity:.3}}
+.sc-goutte{animation:scgoutte 1.1s ease-in infinite}@keyframes scgoutte{from{transform:scale(.3)}30%{transform:none;opacity:1}to{transform:translateY(20px);opacity:0}}
+.sc-porte{transform-origin:0% 50%;animation:scporte 4.4s ease-in-out infinite}@keyframes scporte{0%,14%{transform:none}38%,66%{transform:scaleX(.1) skewY(-7deg)}90%,100%{transform:none}}
+.sc-flocon{transform-origin:center;animation:scflocon 2.800s ease-in-out infinite}@keyframes scflocon{0%,100%{transform:scale(.4) rotate(0);opacity:0}50%{transform:scale(1) rotate(90deg);opacity:1}}
+.sc-cloche{transform-origin:100% 60%;animation:sccloche 4.2s var(--mvo) infinite}@keyframes sccloche{0%,12%{transform:none;opacity:1}20%{transform:translateY(2px) scale(1.02,.98)}42%,82%{transform:translate(34px,-86px) rotate(24deg);opacity:0}94%{transform:translateY(-20px);opacity:0}100%{transform:none;opacity:1}}
+.sc-plat{transform-origin:50% 100%;animation:scplat 4.2s var(--mvo) infinite}@keyframes scplat{0%,18%{transform:scale(.86)}38%{transform:scale(1.06)}46%,100%{transform:none}}
+.sc-etoile{transform-origin:center;animation:scetoile 4.2s ease-out infinite both}@keyframes scetoile{0%,30%{transform:scale(0) rotate(-90deg)}46%{transform:scale(1.2)}70%{transform:scale(.8) rotate(30deg);opacity:1}84%,100%{transform:scale(0) rotate(90deg);opacity:0}}
+/* « C'est prêt » : la cloche se lève une seule fois */
+.mv-prete .sc *{animation-iteration-count:1!important;animation-fill-mode:both!important}.mv-prete .sc-vap{animation-iteration-count:infinite!important}.mv-prete .sc-cloche{animation-name:scclochef!important;animation-duration:1.1s!important}.mv-prete .sc-plat{animation-duration:1.8s!important}.mv-prete .sc-etoile{animation-duration:2.2s!important}
+@keyframes scclochef{0%,18%{transform:none}28%{transform:translateY(2px) scale(1.02,.98)}100%{transform:translate(46px,-120px) rotate(28deg);opacity:0}}
+
+/* Séance guidée */
+#murest.full span{will-change:transform}
+#murest.full.mv-3 span{animation:mvbat 1s ease-out infinite}@keyframes mvbat{0%{transform:scale(1.28);color:#fff}60%{transform:none}}
+.mv-liq svg{animation:mvvague 5s linear infinite}.mv-liq>i:nth-child(2) svg{animation-duration:3.200s;animation-direction:reverse}@keyframes mvvague{to{transform:translateX(-50%)}}
+#mug.mv-neuf .mug-fig{animation:mvfig .55s var(--mv) both}#mug.mv-neuf .mug-l,#mug.mv-neuf .mug-f{animation:mvetape .42s var(--mvo) both}#mug.mv-neuf .mug-f{animation-delay:.08s}
+@keyframes mvfig{from{opacity:0;transform:translate3d(64px,0,0) scale(.86)}}
+.mug-dots i.mv-ok{animation:mvpoint .6s var(--mv)}@keyframes mvpoint{0%{transform:scale(.2)}}
+.mug-dots i.cur{animation:mvcur 1.8s ease-in-out infinite}@keyframes mvcur{50%{transform:scale(1.1)}}
+
+/* Toqui : plusieurs réactions quand on le touche */
+.tf-toq .tq-yeux{transition:translate .18s ease-out}
+.tf-toq.hop[data-saut="1"] .tf-toqm{animation:mvsalto .95s cubic-bezier(.35,0,.3,1),tqvie 6.8s ease-in-out 1s infinite}
+.tf-toq.hop[data-saut="2"] .tf-toqm{animation:tqdanse .7s ease-in-out 2,tqvie 6.8s ease-in-out 1.5s infinite}
+.tf-toq.hop[data-saut="3"] .tf-toqm{animation:mvgelee .9s ease-out,tqvie 6.8s ease-in-out 1s infinite}
+@keyframes mvsalto{0%{transform:none}14%{transform:scale(1.14,.8)}50%{transform:translateY(-34px) rotate(190deg)}82%{transform:rotate(360deg) scale(1.12,.84)}100%{transform:rotate(360deg)}}
+@keyframes mvgelee{15%{transform:scale(1.22,.8)}32%{transform:scale(.85,1.16)}50%{transform:scale(1.1,.92)}68%{transform:scale(.95,1.05)}84%{transform:scale(1.02,.98)}}
+
+/* Eau : la vague clapote quand on ajoute un verre */
+.mx-cup.mv-plein i{animation:mvplein .9s var(--mvo) both;transform-origin:50% 100%}@keyframes mvplein{0%{transform:scaleY(0)}55%{transform:scaleY(1.1)}75%{transform:scaleY(.95)}}
+.mx-cup.mv-plein{animation:mvgelee .7s .1s ease-out}
+/* Replis : le contenu descend en place */
+details.mv-ouvre>:not(summary){animation:mvdeplie .38s var(--mvo) both}@keyframes mvdeplie{from{opacity:0;transform:translateY(-10px)}}
+details>summary .mx-jchev,details>summary>svg:last-child{transition:transform .35s var(--mv)}
+/* Attente : un reflet passe */
+[role=status].mv-att{animation:mvatt 1.2s ease-in-out infinite alternate}@keyframes mvatt{to{opacity:.45}}
+}
+html.no-motion #mvl{display:none}
+
+/* fiche redessinée (favori, viande…) : le plat ne rejoue pas son arrivée */
+.mv-hero.vu .tf-da{animation:none}
+.tf-gc>button[data-rp=rec]{align-content:start}
+.mv-dans{position:absolute;top:2px;width:30px;height:30px;z-index:-1}.mv-dans svg{width:100%;height:100%;display:block}
+.mv-finrec{margin-top:26px}
+.tf-toq.hop{position:relative;z-index:2}
+html.no-motion .mv-fum{display:none}
+@media (prefers-reduced-motion:reduce){.mv-fum{display:none}}

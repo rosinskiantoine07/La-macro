@@ -1484,11 +1484,13 @@ function rShare1(d) {
   build: () => ({ n: 1, data: { plats: [m ? { nom: m.nom, own: JSON.parse(JSON.stringify({ nom: m.nom, ing: m.ing, et: m.et, min: m.min, nut: m.nut, mac: m.mac })) } : { id: d.id, nom: d.nom }] } }) });
 }
 /* Fiche d'un dessert : une portion, pas de répartition sur la semaine */
+/* Grande image animée en haut de la fiche (photo du plat si c'est un plat à soi) ; mouvement.js */
+const heros = d => { if (!window.MV || !window.DA) return ''; const ph = d.mine && S().mxpl?.[d.mine]?.ph, photo = /^data:image\/jpeg;base64,/.test(ph || ''); return MV.hero(d, { viz: photo ? 'viande' : vizKind(d), html: photo ? `<img src="${ph}" alt="">` : DA.svg(d), photo }); };
 function recetteDessert(s, d) {
  const et = ETAPES[d.id], on = petitsSem(plan().wk).includes(d.id), no = refus(d, plan().who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion · ${d.min} min${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
-  ${actions(d)}
+  ${heros(d)}${actions(d)}
   ${avisSG(d, et)}
   <h4 class="tf-lab">Ingrédients pour 1 portion</h4>
   <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qty(n, g))}</b></li>`).join('')}</ul>
@@ -1501,7 +1503,7 @@ function recette() {
  const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
-  ${actions(d)}
+  ${heros(d)}${actions(d)}
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
@@ -1526,7 +1528,7 @@ function parts(d) {
 const recSrc = id => document.querySelector(`#app [data-rp=rec][data-id="${CSS.escape(String(id))}"]`) || lastFocus;
 function openRec(id, from) {
  if (from === 'view') { lastFocus = document.activeElement; document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); }
- REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; if (from === 'view') window.ANIM?.grow?.(recSrc(id), $('#rpm .sheet')); $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
+ REC = { id, from }; recette(); $('#rpm .sheet').scrollTop = 0; if (from === 'view' && !window.MV?.ouvreFiche?.(recSrc(id), $('#rpm .sheet'))) window.ANIM?.grow?.(recSrc(id), $('#rpm .sheet')); $('#rpm [data-rp=back], #rpm [data-rp=close]')?.focus();
 }
 /* Création d'un plat : nom, ingrédients et grammes pour une portion, calcul en direct */
 let NEW = null, IMP = null;
@@ -2958,7 +2960,7 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

@@ -1607,12 +1607,12 @@ function startRest(s, soft, lab) {
   el.innerHTML = `<span></span><p>Ensuite<b>${esc(nm(x.ex))}</b><small>${d.circuit ? `Tour ${GD.j + 1} sur 3` : `Série ${GD.j + 1} sur ${x.s}`} · ${x.d || `${x.lo}-${x.hi}${x.u === 's' ? ' s' : ' reps'}`}</small></p>${fig(x.ex, 150, true) ? `<div class="mug-fig">${fig(x.ex, 150, true, 1)}</div>` : ''}<div><button data-mu="rest20" aria-label="Ajouter 20 secondes">+20 s</button><button class="p" data-mu="reststop">Sauter le repos</button></div>`;
  } else el.innerHTML = '<span></span><button data-mu="restm30" aria-label="Enlever 30 secondes">−30 s</button><button data-mu="rest30" aria-label="Ajouter 30 secondes">+30 s</button><button data-mu="reststop">Arrêter</button>';
  el.insertAdjacentHTML('beforeend', '<i class="tf-rq" aria-hidden="true"></i>');
- RT = { end, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
+ RT = { end, s, lab: lab || 'Repos', iv: setInterval(tick, 500) }; tick(); window.MV?.repos?.(el, s, end); window.NATIVE?.restAt(end, `${lab || 'Repos'} terminé : à toi !`);
 }
 function tick() {
  if (!RT) return; const left = Math.max(0, Math.round((RT.end - Date.now()) / 1000)), el = $('#murest'); if (!el) return;
  el.querySelector('span').textContent = `${RT.lab} ${Math.floor(left / 60)}:${p2(left % 60)}`;
- reposToqui(el, left);
+ reposToqui(el, left); el.classList.toggle('mv-3', left <= 3);
  if (!left) { stopRest(); window.FB ? FB.go('rest') : navigator.vibrate?.([200, 100, 200]); toast('Repos terminé : à toi !'); }
 }
 /* Toqui pendant le repos : il reprend son souffle, puis t'encourage sur les 3 dernières secondes */
@@ -1887,7 +1887,7 @@ document.addEventListener('click', e => {
   case 'del': { const was = S()?.mxml?.[me()]?.[id]; set({ [`mxml.${me()}.${id}`]: undefined }); if (was) MM()?.toast?.('Perf supprimée', { label: 'Annuler', fn: () => set({ [`mxml.${me()}.${id}`]: was }) }); break; }
   case 'chart': chartEx = b.dataset.v; rr(); break;
   case 'rest': startRest(+b.dataset.s || 180); break;
-  case 'rest20': if (RT) { RT.end += 20000; tick(); window.NATIVE?.restAt(RT.end, `${RT.lab} terminé : à toi !`); } break;
+  case 'rest20': if (RT) { RT.end += 20000; RT.s += 20; tick(); window.MV?.repos?.($('#murest'), RT.s, RT.end); window.NATIVE?.restAt(RT.end, `${RT.lab} terminé : à toi !`); } break;
   case 'douxoui': case 'douxnon': { const r = RTN(); if (!r) break; const d = { ...(r.doux || {}) }; if (a === 'douxoui') d[b.dataset.v] = b.dataset.n; else delete d[b.dataset.v];
    set({ [`mxr.${me()}`]: { ...r, doux: d } }); toast(a === 'douxoui' ? `Remplacé par ${nm(b.dataset.n)}` : 'Exercice d’origine remis'); if (GD) { guideSet(); guideDraw(); } break; }
   case 'legeroui': case 'legernon': case 'legerstop': { const r = RTN(); if (!r) break;
