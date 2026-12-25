@@ -1,0 +1,88 @@
+/* Cours à la maison (cours.js) dans la vraie app avec un faux serveur. Lancer : node tests/cours.js */
+const path = require('path'), fs = require('fs'), https = require('https'), os = require('os'), { execSync } = require('child_process');
+let pw; try { pw = require('playwright'); } catch (e) { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const ROOT = path.resolve(__dirname, '..');
+const chrome = ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p => fs.existsSync(p));
+let ok = 0, ko = 0;
+const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+
+// Serveur https local (le service worker n'est installé qu'en https)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tf-')), key = path.join(tmp, 'k.pem'), cert = path.join(tmp, 'c.pem');
+execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout "${key}" -out "${cert}" -days 1 -subj /CN=localhost`, { stdio: 'ignore' });
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.m4a': 'audio/mp4', '.webmanifest': 'application/manifest+json' };
+const srv = https.createServer({ key: fs.readFileSync(key), cert: fs.readFileSync(cert) }, (q, r) => {
+ const f = path.join(ROOT, decodeURIComponent(new URL(q.url, 'https://x').pathname));
+ if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); }
+ r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+});
+
+// Faux serveur Supabase : un foyer, lecture (tf_get) et écritures par chemins (tf_patch)
+let wk = '', OFF = false;
+let DOC = { data: { mxp: { a: { name: 'Antoine', sex: 'h', age: 32, height: 180, weight: 80, ok: { v: 1, at: '2026-12-01' }, part: 'auto', targets: { kcal: 2600, p: 160, c: 300, f: 80 } } } }, rev: 1 }, patches = 0;
+const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
+const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
+async function fakeSupa(route) {
+ if (OFF) return route.abort('internetdisconnected');
+ const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
+ const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
+ if (u.pathname.includes('/auth/v1/')) return json({ access_token: 'x', refresh_token: 'y', expires_in: 3600, user: { email: 'test@exemple.fr' }, external: {} });
+ if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
+ if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
+ if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; patches++; return json(DOC.rev); }
+ if (f === 'recette') return json({ erreur: 'site' }, 400);
+ return json(null);
+}
+
+const E = (id, meal, kcal, p) => [id, meal, 'Plat ' + id, 100, kcal, p, 20, 10, {}];
+const good = d => ({ e: [E(d + 'a', 'b', 500, 35), E(d + 'b', 'l', 900, 60), E(d + 'c', 'd', 1100, 60)], w: 2.5, u: 1 });
+const add = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const BASE = JSON.parse(JSON.stringify(DOC));
+(async () => {
+ await new Promise(r => srv.listen(0, '127.0.0.1', r));
+ const URL0 = `https://localhost:${srv.address().port}/index.html`;
+ const b = await pw.chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), args: ['--ignore-certificate-errors'] });
+ const open = async (T0, seed) => {
+  DOC = JSON.parse(JSON.stringify(BASE)); DOC.data.mxp.a.but = ['cuis', 'muscu'];
+  const mxj = {}; for (let i = -15; i <= -1; i++) { const d = add('2026-12-15', i); if (![-6, -12, -13].includes(i)) mxj[d] = good(d); }
+  DOC.data.mxj = { a: mxj }; seed?.(DOC.data);
+  const ctx = await b.newContext({ ignoreHTTPSErrors: true, viewport: { width: 390, height: 844 }, hasTouch: true, locale: 'fr-FR' });
+  await ctx.route(/supabase\.co/, fakeSupa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
+  await ctx.addInitScript(() => { window.__au = []; const A = window.Audio; window.Audio = function (...a) { const x = new A(...a); window.__au.push(x); return x; }; });
+  await ctx.addInitScript(() => { if (localStorage.getItem('tf_sess')) return; localStorage.setItem('tf_sess', JSON.stringify({ at: 'x', rt: 'y', exp: Date.now() + 864e5, email: 'test@exemple.fr' })); localStorage.setItem('tf_foyer', 'f1'); localStorage.setItem('mx:me', 'a'); localStorage.setItem('tf_tuto.a', '1'); localStorage.setItem('lm_tab', 'jour'); });
+  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.clock.setSystemTime(new Date(T0)); await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(1200);
+  const txt = async () => ((await p.textContent('.tf-jr').catch(() => '')) || '').replace(/\s+/g, ' ');
+  return { p, ctx, errs, txt };
+ };
+
+ console.log('Cours à la maison');
+ { const { p, ctx, errs } = await open('2026-12-15T08:10:00');
+  for (let i = 0; i < 4 && await p.$('#srcel [data-sr=celok]'); i++) { await p.click('[data-sr=celok]'); await p.waitForTimeout(400); }
+  await p.click('nav [data-lm=tab][data-v=muscu]').catch(async () => { await p.evaluate(() => [...document.querySelectorAll('nav [data-lm=tab]')].find(b => /muscu/i.test(b.textContent)).click()); });
+  await p.waitForSelector('.mu-cours', { timeout: 8000 });
+  check('carte « Cours à la maison » dans Muscu', /Cours à la maison/.test(await p.textContent('.mu-cours')));
+  await p.waitForTimeout(1800); await p.locator('.mu-cours').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: path.join(os.tmpdir(), 'cours-muscu.png') });
+  await p.click('.mu-cours'); await p.waitForSelector('.cr-card');
+  check('3 cours proposés', (await p.$$('.cr-card')).length === 3);
+  const d = await p.evaluate(() => CR.COURS.map(c => Math.round(CR.total(c) / 60)));
+  check('durées de 10 à 20 min', d.every(m => m >= 10 && m <= 20), d.join(','));
+  const manque = await p.evaluate(async () => { const out = []; for (const m of Object.keys(CR.MV)) for (const f of [m + '.mp4', m + '.jpg']) if (!(await fetch('cours/' + f)).ok) out.push(f); if (!(await fetch('cours/musique.m4a')).ok) out.push('musique'); return out; });
+  check('toutes les vidéos et images existent', !manque.length, manque.join(','));
+  await p.click('[data-v=debutant]'); await p.click('[data-cr=start]'); await p.click('[data-cr=pass]'); await p.waitForTimeout(1200);
+  check('exercice en cours avec vidéo', await p.evaluate(() => document.querySelector('#cr-v').src.startsWith('blob:')));
+  check('la musique démarre', await p.evaluate(() => new Promise(r => setTimeout(() => r(window.__au?.some(a => !a.paused && a.src.startsWith('blob:'))), 800))));
+  await p.clock.fastForward(45000); await p.waitForTimeout(600);
+  check('le minuteur enchaîne sur le repos', /Repos/.test(await p.textContent('#cr-z')), await p.textContent('#cr-z'));
+  await p.click('[data-cr=pause]'); const t1 = await p.textContent('#cr-t'); await p.clock.fastForward(5000); await p.waitForTimeout(500);
+  check('pause : le temps ne bouge plus', (await p.textContent('#cr-t')) === t1);
+  await p.click('[data-cr=pause]');
+  for (let i = 0; i < 60 && !(await p.$('.cr-fin')); i++) { const s = await p.evaluate(() => CR._S().ph); if (s === 'go') await p.clock.fastForward(31000); else await p.click('[data-cr=pass]'); await p.waitForTimeout(250); }
+  check('écran de fin', !!(await p.$('.cr-fin')));
+  await p.waitForTimeout(1500);
+  const log = Object.values(DOC.data.mxml?.a || {}).find(x => x.kind === 'v' && x.ex === 'Pilates débutant');
+  check('séance notée dans l’activité', !!log && log.dur >= 60, JSON.stringify(log));
+  await p.click('.cr-fin [data-cr=close]');
+  check('aucune erreur', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ await b.close(); srv.close(); console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
+})();
