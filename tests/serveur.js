@@ -37,6 +37,16 @@ try {
   const sql = fs.readFileSync(path.join(DIR, f + '.sql'), 'utf8').replace(/^create extension.*$/gm, '').replace(/^select cron\.schedule[\s\S]*?\$cron\$\);/m, '');
   const r = run(sql); check(`${f}.sql s’installe`, r.ok, r.err.split('\n').slice(0, 2).join(' '));
  }
+ // chaque migration doit aussi passer sur une base qui contient déjà des données, même mauvaises (dans une copie, pour ne rien masquer ici)
+ const mig = process.env.SQL_MIGRATION || (!process.env.SQL_BASE && path.join(DIR, 'migrations/2026-12-26-corrections.sql'));
+ if (mig) {
+  admin('create database copie template postgres');
+  const r = run(`alter table tf_pub drop constraint if exists tf_pub_photo_jpeg; insert into auth.users(id) values ('${U(90)}');
+   insert into tf_pub(auteur, nom, data, photo) values ('${U(90)}', 'Vide', '{}', ''), ('${U(90)}', 'Piégée', '{}', 'data:image/jpeg;base64,/9j/4AAQ" onerror="x'), ('${U(90)}', 'Vraie', '{}', 'data:image/jpeg;base64,/9j/4AAQ');
+   ${fs.readFileSync(mig, 'utf8')}
+   select count(*) || '/' || count(photo) from tf_pub;`, 'copie');
+  check('la migration passe sur des données déjà mauvaises et garde les recettes', r.ok && r.out.split('\n').pop() === '3/1', r.err || r.out);
+ }
  if (process.env.SQL_MIGRATION) for (const n of [1, 2]) { const r = run(fs.readFileSync(process.env.SQL_MIGRATION, 'utf8')); check(`la migration passe (fois ${n})`, r.ok, r.err); }
 
  console.log('Règles valables pour toutes les tables et fonctions');
@@ -97,9 +107,12 @@ try {
  console.log('Suppression de compte');
  admin(`insert into tf_ia_acces(user_id) values ('${eleve}'); insert into tf_ia_usage(user_id) values ('${eleve}')`);
  comme(eleve, `select tf_create_foyer('{}')`); comme(eleve, `select tf_prof_save('eleve_test')`); comme(eleve, 'select tf_essai()');
+ comme(coach, `select tf_coach_dispo_save('${JSON.stringify({ plages: [0, 1, 2, 3, 4, 5, 6].map(j => ({ j, de: '17:00', a: '20:00' })) })}')`);
+ const libres = () => +admin(`select count(*) from tf_coach_libres('${coach}')`), avant = libres(), resa = comme(eleve, `select tf_coach_resa('${l2}', ${admin(`select quote_literal(jour) || ',' || quote_literal(heure) from tf_coach_libres('${coach}') limit 1`)})`), pris = libres();
  const sup = comme(eleve, 'select tf_delete_account()');
  check('un élève avec messages, photos, recettes et rendez-vous supprime son compte', sup.ok && admin(`select count(*) from auth.users where id = '${eleve}'`) === '0', sup.err);
- check('ses messages et photos sont effacés, l’agenda du coach reste', admin(`select (select count(*) from tf_coach_msg) || '/' || (select count(*) from tf_coach_rdv where lien is null)`) === '0/2');
+ check('ses messages et photos sont effacés, l’agenda du coach reste', admin(`select (select count(*) from tf_coach_msg) || '/' || (select count(*) from tf_coach_rdv where lien is null)`) === '0/3');
+ check('sa demande sans réponse ne bloque plus le créneau du coach', resa.ok && pris === avant - 1 && libres() === avant, `${resa.err} ${avant} ${pris} ${libres()}`);
  const agenda = comme(coach, 'select tf_coach_rdv_liste()'); check('le coach ouvre toujours son agenda', agenda.ok && /2027-01-05/.test(agenda.out), agenda.err);
  check('un coach avec élèves et agenda supprime son compte', comme(coach, 'select tf_delete_account()').ok && admin('select count(*) from tf_coach_rdv') === '0');
  check('le responsable d’un foyer partagé aussi, et l’autre membre garde le foyer', comme(chef, 'select tf_delete_account()').ok && comme(invite, `select tf_get('${foyer}')`).ok);

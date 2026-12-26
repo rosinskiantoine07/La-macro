@@ -66,6 +66,15 @@ const NOW = new Date('2026-12-29T12:30:00');
   await p.click('[data-lm=tfjoinok]'); await p.waitForTimeout(1200);
   check('« Rejoindre » : on entre dans le foyer', n('tf_join') === 1 && await p.evaluate(() => localStorage.getItem('tf_foyer')) === 'f2');
   await ctx.close(); }
+ { const { p, ctx, txt } = await open({ hash: '#rejoindre=ABCDE12345', rpc: { tf_join: { __err: 'invitation inconnue ou expirée' } } });
+  await p.click('[data-lm=tfjoinok]'); await p.waitForSelector('nav [data-lm=tab]');
+  check('invitation expirée : on reste chez soi et l’app le dit', /Invitation inconnue ou expirée/.test(await txt('body')) && await p.evaluate(() => localStorage.getItem('tf_foyer') === 'f1' && !localStorage.getItem('tf_join')));
+  await ctx.close(); }
+ { const { p, ctx, S, n } = await open({ hash: '#rejoindre=ABCDE12345' });
+  S.coupe = true; await p.click('[data-lm=tfjoinok]'); await p.click('[data-lm=tfretry]', { trial: true });
+  S.coupe = false; await p.click('[data-lm=tfretry]'); await p.waitForTimeout(1200);
+  check('coupure pendant « Rejoindre » : l’invitation n’est pas perdue, Réessayer suffit', n('tf_join') === 1 && await p.evaluate(() => localStorage.getItem('tf_foyer')) === 'f2');
+  await ctx.close(); }
  { const { p, ctx, n } = await open({ foyer: false });
   await p.click('.lm-has summary'); await p.fill('#tfinv', 'ABCDE-12345'); await p.click('[data-lm=tfjoin]'); await p.waitForTimeout(1000);
   check('code tapé à la main : c’est déjà un oui', n('tf_join') === 1); await ctx.close(); }

@@ -4,8 +4,8 @@
 
 1. **Tests** : `node tests/tout.js` (Chrome, Playwright et PostgreSQL). Tout doit passer. Après une correction, ne relancer que les fichiers tombés : `node tests/tout.js securite serveur`.
 2. **Relecture qualité** : l'agent `controleur-qualite` relit les changements.
-3. **Relecture sécurité** : l'agent `securite-donnees`, seulement si la publication touche aux données, aux comptes, au serveur, aux droits, aux paiements, aux accords ou aux pages légales.
-4. **Base en ligne** : si un fichier de `server/supabase/` a changé, écrire la migration dans `server/supabase/migrations/`, la tester, demander l'accord d'Antoine, l'appliquer, **puis** publier.
+3. **Relecture sécurité** : l'agent `securite-donnees`, à chaque fois : Sonnet, ou Opus si les données, les comptes, le serveur, les droits, les paiements ou les accords changent (règle dans `CLAUDE.md`).
+4. **Base en ligne** : si un fichier de `server/supabase/` a changé, écrire la migration dans `server/supabase/migrations/`, la tester aussi sur une base qui contient déjà des données, demander l'accord d'Antoine, l'appliquer, **puis** publier.
 5. **Version** : le même numéro dans `sw.js` et dans les `?v=` de `index.html`.
 6. **Accord** : Antoine a dit « publie ».
 

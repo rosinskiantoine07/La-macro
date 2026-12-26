@@ -526,18 +526,20 @@ async function afterLogin(msg) {
  if (FOYER && !LS.get('tf_join') && !msg) { try { return await connectTF(FOYER); } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } } }
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Connexion…</div>';
  try {
-  const inv = LS.get('tf_join'); if (inv && inv !== JOINOK) return joinScreen(); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
+  const inv = LS.get('tf_join'); if (inv && inv !== JOINOK) return joinScreen(); let refus = '';
+  // refus du serveur : on le dit et on oublie le code ; simple coupure : le code reste, « Réessayer » suffit
+  if (inv) { try { FOYER = await trpc('tf_join', { p_code: inv }); LS.del('tf_join'); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { if (!/inconnue|expir|complet/i.test(e.message)) throw e; LS.del('tf_join'); msg = refus = /complet/i.test(e.message) ? 'Ce foyer est complet.' : 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
   const L = await trpc('tf_my_foyers');
   if (!L?.length) { await forget(); FOYER = null; LS.del('tf_foyer'); return foyerScreen(msg); }
   if (!L.some(f => f.foyer_id === FOYER)) { await forget(); FOYER = L[0].foyer_id; LS.set('tf_foyer', FOYER); }
-  await connectTF(FOYER);
+  await connectTF(FOYER); if (refus) toast(refus);
  } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } $('#app').innerHTML = `<div class="card lm-pin"><p>Connexion impossible : vérifie le réseau.</p><button class="p big" data-lm="tfretry">Réessayer</button></div>`; }
 }
 /* Un lien d'invitation ne fait jamais entrer dans un foyer sans un « oui » : ceux qui y sont voient ce qu'on note */
 let JOINOK = '';
 function joinScreen() {
  welcome(`<h2 style="margin:0 0 6px;font:700 var(--t-l)/1.2 var(--fd);color:var(--txt)">Rejoindre ce foyer ?</h2>
-  <p>Tu as ouvert un lien d’invitation. Accepte seulement s’il vient de quelqu’un que tu connais. <b>Les personnes de ce foyer verront ce que tu notes</b> (repas, poids, séances).${FOYER ? ' Ton foyer actuel ne s’affichera plus.' : ''}</p>
+  <p>Tu as ouvert un lien d’invitation. Accepte seulement s’il vient de quelqu’un que tu connais. <b>Les personnes de ce foyer verront ce que tu notes</b> (repas, poids, séances).${FOYER ? ' Si ce n’est pas déjà ton foyer, il remplacera le tien à l’écran.' : ''}</p>
   <button class="p big" data-lm="tfjoinok">Rejoindre ce foyer</button>
   <button class="big" data-lm="tfjoinno" style="margin-top:8px">Non, ne pas rejoindre</button>`);
 }
