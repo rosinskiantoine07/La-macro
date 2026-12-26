@@ -78,8 +78,6 @@ const COURS = [
  { id: 'etirements', g: 'Étirements', n: 'Étirements du soir', sous: 'Pour relâcher avant de dormir', rep: 8, img: 'etcote',
   l: [e('souffle', 45, 'On se pose'), e('chatvache', 60), e('etenfant', 50), e('etcobra', 40), ...COTES('etfess', 35), ...COTES('etfente', 35), ...COTES('etischio', 30), ...COTES('etquad', 30), ...COTES('etcote', 30), ...COTES('etcroise', 25), ...COTES('ettri', 25), e('etenfant', 45, 'Retour au calme'), e('souffle', 45, 'Bonne soirée')] }
 ];
-const PRET = ['bridge','chatvache','cent','deadbug','birddog','clam','jambeseule','etcobra','nage','etenfant','souffle','stepjack','boxe','genoucoude','talons','squatbw','patineur',]; // animations déjà calculées
-COURS.splice(0, COURS.length, ...COURS.filter(c => c.l.every(x => PRET.includes(x.m))));
 const total = c => c.l.reduce((s, x, i) => s + x.s + (i ? c.rep : 0), 0);
 const minutes = c => Math.round(total(c) / 60);
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
