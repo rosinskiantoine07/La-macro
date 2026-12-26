@@ -298,9 +298,9 @@ const VALT = {
 const VERS = ['A', 'B', 'C', 'D'];
 const varOf = r => r.perso || r.fixe ? 0 : +(r.v?.[r.i] || 0) % VERS.length; // programme écrit ou retouché à la main : ses exercices ne tournent pas
 /* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
-const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde|face pull|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|^fentes bulgares$/i.test(n) ? 'H' : 'P';
+const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde(?! à sauter)|face pull|squat avant|soulev[ée] de terre sumo|good morning|lombaire|suspendu|pallof|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|curl concentr|mollets assis|roue abdo|^fentes bulgares$/i.test(n) ? 'H' : 'P';
 const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
-const SECX = /^(gainage|chaise contre|équilibre|marche talon|mountain|curl serviette|v[ée]lo|port de charges)/i;
+const SECX = /^(gainage|hollow|battements|corde à sauter|jumping|montées de genoux|talons-fesses|patineur|boxe|chaise contre|équilibre|marche talon|mountain|curl serviette|v[ée]lo|port de charges)/i;
 /* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
    Un exercice avec charge garde un remplaçant avec charge ; un exercice au poids du corps reste au poids du corps. */
 function altsFor(x, eq) {
@@ -502,7 +502,46 @@ const HOW = {
  'Hack squat': ['Dos et épaules collés à la machine, pieds largeur d’épaules sur la plateforme.', 'Descends jusqu’à ce que les cuisses soient parallèles, puis pousse.', 'Ne décolle pas les talons et ne verrouille pas les genoux.'],
  'Leg curl assis': ['Assis, cuisses bloquées, boudin au-dessus des talons.', 'Plie les genoux pour ramener les talons sous le siège, puis reviens lentement.', 'Ne donne pas d’élan.'],
  'Crunch poulie': ['À genoux face à la poulie haute, corde tenue près de la tête.', 'Enroule le buste vers le sol en contractant les abdos, puis remonte.', 'Ce sont les abdos qui tirent, pas les bras ni les hanches.'],
- 'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.']
+ 'Crunch': ['Allongé sur le dos, genoux pliés, mains derrière la tête.', 'Enroule le haut du dos pour décoller les épaules, puis redescends.', 'Ne tire pas sur la nuque.'],
+ 'Squat avant': ['Barre sur l’avant des épaules, coudes hauts devant toi, pieds largeur d’épaules.', 'Descends entre tes hanches en gardant le buste droit, puis pousse fort dans le sol.', 'Ne laisse pas les coudes tomber : la barre roulerait vers l’avant.'],
+ 'Kickback triceps haltères': ['Buste penché, dos plat, bras collés le long du corps, coudes pliés.', 'Tends les bras vers l’arrière, marque une pause, puis plie lentement.', 'Seul l’avant-bras bouge : ne balance pas les coudes.'],
+ 'Tractions supination': ['Suspendu à la barre, paumes vers toi, mains largeur d’épaules.', 'Tire les coudes vers le bas jusqu’à passer le menton au-dessus de la barre, puis redescends lentement.', 'Ne te balance pas et ne laisse pas les épaules remonter aux oreilles.'],
+ 'Soulevé de terre sumo': ['Pieds très écartés, pointes vers l’extérieur, mains entre les jambes, dos plat.', 'Pousse le sol avec les jambes en gardant la barre contre toi, puis finis debout, hanches tendues.', 'Ne laisse pas les genoux rentrer ni le dos s’arrondir.'],
+ 'Good morning': ['Barre posée sur le haut du dos, genoux légèrement pliés.', 'Recule les fesses en penchant le buste, dos plat, puis reviens en serrant les fessiers.', 'Prends léger et arrête la descente dès que le dos veut s’arrondir.'],
+ 'Curl inversé barre': ['Debout, barre tenue paumes vers le bas, coudes collés au corps.', 'Monte la barre vers les épaules, puis redescends lentement.', 'Ne casse pas les poignets : garde-les droits.'],
+ 'Curl concentré': ['Assis, jambes écartées, coude calé contre l’intérieur de la cuisse.', 'Monte l’haltère vers l’épaule, puis redescends lentement. Change de bras.', 'Ne décolle pas le coude et ne donne pas d’élan avec le dos.'],
+ 'Mollets assis': ['Assis, pointes de pieds sur une cale, un haltère posé sur chaque genou.', 'Monte sur la pointe des pieds, marque une pause, puis descends les talons sous la cale.', 'Va jusqu’en bas à chaque répétition, sans rebondir.'],
+ 'Adducteurs machine': ['Assis, dos contre le dossier, coussins à l’intérieur des genoux.', 'Rapproche les cuisses en serrant, puis laisse revenir lentement.', 'Ne laisse pas les poids claquer et n’ouvre pas plus loin que ton confort.'],
+ 'Extension lombaire au banc': ['Hanches sur le coussin, chevilles bloquées, bras croisés sur la poitrine.', 'Descends le buste dos droit, puis remonte jusqu’à l’alignement avec les jambes.', 'Ne te cambre pas en haut : arrête-toi quand le corps est droit.'],
+ 'Relevé de genoux suspendu': ['Suspendu à la barre, bras tendus, épaules actives.', 'Monte les genoux vers la poitrine en enroulant le bassin, puis redescends lentement.', 'Ne te balance pas : attends d’être stable avant de repartir.'],
+ 'Pallof press': ['De profil à la poulie, poignée contre la poitrine, pieds écartés.', 'Tends les bras devant toi, tiens 2 secondes, puis ramène les mains. Fais les deux côtés.', 'Ne laisse pas le câble te faire tourner : c’est tout l’exercice.'],
+ 'Bûcheron à la poulie': ['De profil à la poulie haute, poignée tenue à deux mains, bras presque tendus.', 'Tire en diagonale vers la hanche opposée en tournant le buste, puis reviens lentement. Fais les deux côtés.', 'Tourne avec le buste et les hanches, pas seulement avec les bras.'],
+ 'Écarté poulie basse': ['Entre deux poulies basses, un pas en avant, paumes vers l’avant.', 'Monte les mains devant toi jusqu’à hauteur de poitrine, puis redescends lentement.', 'Garde les coudes à peine pliés, sans hausser les épaules.'],
+ 'Rotation externe élastique': ['Debout, coudes collés au corps et pliés à 90°, élastique tendu entre les mains.', 'Écarte les mains sans décoller les coudes, puis reviens lentement.', 'Prends un élastique léger : le mouvement doit rester doux pour l’épaule.'],
+ 'Pull-apart élastique': ['Debout, bras tendus devant toi, élastique tenu à deux mains.', 'Écarte les bras jusqu’à toucher la poitrine avec l’élastique, en serrant les omoplates, puis reviens.', 'Ne hausse pas les épaules et ne cambre pas le dos.'],
+ 'Rowing élastique assis': ['Assis au sol, jambes devant toi, élastique passé derrière les pieds.', 'Tire les mains vers le ventre en serrant les omoplates, puis reviens lentement.', 'Vérifie que l’élastique est bien calé et garde le dos droit.'],
+ 'Crunch vélo': ['Sur le dos, mains derrière la tête, jambes décollées du sol.', 'Rapproche un coude du genou opposé pendant que l’autre jambe se tend, puis change de côté.', 'Va lentement et ne tire pas sur la nuque.'],
+ 'Crunch inversé': ['Sur le dos, genoux pliés au-dessus des hanches, bras le long du corps.', 'Enroule le bassin pour décoller les fesses du sol, puis redescends lentement.', 'Ne lance pas les jambes : ce sont les abdos qui montent le bassin.'],
+ 'Crunch jambes levées': ['Sur le dos, jambes tendues vers le plafond, bras levés.', 'Monte les mains vers les pieds en décollant les épaules, puis redescends.', 'Garde la nuque longue et le bas du dos au sol.'],
+ 'Battements de jambes': ['Sur le dos, bras le long du corps, jambes tendues juste au-dessus du sol.', 'Monte et descends les jambes l’une après l’autre, par petits battements.', 'Si le bas du dos se creuse, lève les jambes plus haut.'],
+ 'Hollow (gainage sur le dos)': ['Sur le dos, bras tendus derrière la tête, jambes tendues.', 'Décolle les épaules et les jambes, puis tiens la position en respirant.', 'Le bas du dos reste collé au sol : plie les genoux si c’est trop dur.'],
+ 'Gainage pieds écartés (plank jack)': ['En haut d’une pompe, mains sous les épaules, pieds joints.', 'Écarte les pieds d’un petit saut, puis ramène-les. Version douce : un pied après l’autre.', 'Ne laisse pas les hanches monter et descendre.'],
+ 'Roue abdominale': ['À genoux, mains sur la roue sous les épaules, ventre serré.', 'Roule vers l’avant aussi loin que tu tiens le dos droit, puis reviens avec les abdos.', 'Ne laisse pas le bas du dos se creuser : va moins loin au début.'],
+ 'Hip thrust une jambe': ['Haut du dos sur le banc, un pied au sol, l’autre genou levé.', 'Pousse dans le talon pour monter les hanches, serre le fessier, puis redescends. Change de jambe.', 'Garde les hanches au même niveau des deux côtés.'],
+ 'Fentes croisées': ['Debout, pieds largeur de hanches, mains devant la poitrine.', 'Recule une jambe en la croisant derrière l’autre, plie les genoux, puis reviens. Change de côté.', 'Le genou avant reste dans l’axe du pied.'],
+ 'Jumping jacks': ['Debout, pieds joints, bras le long du corps.', 'Saute en écartant les pieds et en levant les bras, puis reviens d’un saut.', 'Atterris souple, genoux un peu pliés.'],
+ 'Montées de genoux': ['Debout, buste droit, bras pliés.', 'Monte les genoux à hauteur de hanches l’un après l’autre, sur un rythme vif.', 'Reste grand : ne te penche pas en arrière.'],
+ 'Corde à sauter': ['Coudes près du corps, une poignée dans chaque main, corde derrière toi.', 'Fais tourner la corde avec les poignets et saute juste assez pour la laisser passer.', 'Petits sauts sur l’avant du pied. Pas de corde ? Fais le même geste sans.'],
+ 'Dead bug': ['Sur le dos, bras vers le plafond, genoux pliés au-dessus des hanches.', 'Descends un bras et la jambe opposée près du sol, reviens, puis change de côté.', 'Le bas du dos reste collé au sol tout le long.'],
+ 'Bird dog': ['À quatre pattes, mains sous les épaules, genoux sous les hanches.', 'Tends un bras devant et la jambe opposée derrière, tiens 2 secondes, puis change.', 'Garde le bassin à plat, comme si un verre était posé dessus.'],
+ 'Chat-vache': ['À quatre pattes, mains sous les épaules, dos plat.', 'Arrondis le dos en soufflant, puis creuse-le doucement en inspirant.', 'Va lentement et reste dans une amplitude confortable.'],
+ 'Nage au sol': ['À plat ventre, bras tendus devant toi, regard vers le sol.', 'Lève un bras et la jambe opposée, puis change de côté, comme si tu nageais.', 'Garde la nuque longue et ne cherche pas à monter très haut.'],
+ 'Genou-coude debout': ['Debout, mains derrière la tête, coudes ouverts.', 'Monte un genou en enroulant le buste vers lui, reviens droit, puis change de côté.', 'Ne tire pas sur la nuque.'],
+ 'Talons-fesses': ['Debout, buste droit, bras pliés.', 'Ramène un talon vers les fesses, puis l’autre, en gardant le rythme.', 'Garde les genoux vers le bas, sans les avancer.'],
+ 'Jumping jacks sans saut': ['Debout, pieds joints, bras le long du corps.', 'Fais un pas sur le côté en levant les bras, reviens, puis change de côté.', 'Garde les genoux souples et avance à ton rythme.'],
+ 'Patineur': ['Debout, genoux souples, buste légèrement penché.', 'Passe une jambe derrière l’autre en pliant le genou avant, puis change de côté en balançant les bras.', 'Le genou qui porte reste dans l’axe du pied.'],
+ 'Boxe dans le vide': ['Debout, pieds écartés, poings devant le visage.', 'Tends un poing devant toi, reviens en garde, puis envoie l’autre.', 'Ne claque pas les coudes : garde-les à peine pliés en bout de geste.'],
+ 'Abduction allongé sur le côté': ['Allongé sur le côté, tête sur le bras, jambes tendues l’une sur l’autre.', 'Monte la jambe du dessus, marque une pause, puis redescends lentement. Change de côté.', 'Garde les hanches l’une au-dessus de l’autre, sans basculer en arrière.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
 const ALT = [
@@ -976,8 +1015,8 @@ function pgOpen(id) {
 /* Exercice ajouté : repris de la bibliothèque s'il y est (repos, pas de charge), sinon réglages courants */
 function exoPerso(n) {
  const e = Object.values(EXL).find(x => norm(x.ex) === norm(n)); if (e) return { ...e };
- const sec = /ergom|tra[îi]neau|[ée]quilibre|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique/i.test(n);
- return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
+ const sec = /ergom|tra[îi]neau|[ée]quilibre|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique|hollow|battements|jumping|montées de genoux|talons-fesses|patineur|^boxe/i.test(n);
+ return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee|roue|dead bug|bird dog|chat-vache|nage|genou-coude|tractions|relevé|abduction allongé|fentes croisées)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
 }
 /* Une séance du carnet devient une séance de programme : mêmes exercices, mêmes nombres de séries et de reps */
 const exoDeLog = e => { const x = exoPerso(e.ex), rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 10), lo = Math.min(...rs), hi = Math.max(...rs); return { ...x, s: Math.min(10, rs.length), lo, hi: hi > lo ? hi : x.u === 's' ? lo : lo + 2 }; };
@@ -1116,18 +1155,18 @@ const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem
 /* Recherche par muscle : taper « épaule », « pecs », « dos »… propose les exercices de ce muscle.
    [nom affiché, mots qu'on peut taper (sans accents), exercices (regex sur le nom sans accents)] */
 const MUS = [
- ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement/],
- ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline(?!e)|decline|ecarte|pompes(?! piquee)|dips|butterfly/],
- ['le dos', ['dos', 'dorsa', 'lats', 'trapeze'], /tirage|rowing|traction|face pull|superman|y-t-w|soulevé de terre$|souleve de terre$|pull-over|shrug|haussement/],
- ['les biceps', ['bicep'], /^curl|curl (bic|mart|serv|pup|inc|bar)/],
+ ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement|rotation externe|pull-apart/],
+ ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline(?!e)|decline|ecarte(?!s)|pompes(?! piquee)|dips|butterfly/],
+ ['le dos', ['dos', 'dorsa', 'lats', 'trapeze'], /tirage|rowing|traction|face pull|superman|y-t-w|soulevé de terre$|souleve de terre$|pull-over|shrug|haussement|pull-apart|lombaire|bird dog|chat-vache|nage au sol/],
+ ['les biceps', ['bicep'], /^curl|curl (bic|mart|serv|pup|inc|bar|con)|supination/],
  ['les triceps', ['tricep'], /tricep|dips|barre au front|pompes diamant/],
  ['les bras', ['bras'], /^curl|curl (bic|mart|serv|pup|inc|bar)|tricep|dips|barre au front|pompes diamant/],
- ['les jambes', ['jambe', 'cuisse', 'quadri', 'quad'], /squat|presse|fente|leg |step-up|chaise contre|roumain|mollet|souleve de terre/],
- ['les ischios', ['ischio'], /leg curl|roumain|souleve de terre/],
- ['les fessiers', ['fess', 'fesse', 'glute', 'gluteaux'], /hip thrust|pont fessier|kickback (fessier|elastique)|donkey|fire hydrant|clamshell|abduction|fente|squat sumo|step-up|bulgare|roumain/],
+ ['les jambes', ['jambe', 'cuisse', 'quadri', 'quad'], /squat|presse|fente|leg |step-up|chaise contre|roumain|mollet|souleve de terre|adducteur|patineur|montees de genoux/],
+ ['les ischios', ['ischio'], /leg curl|roumain|souleve de terre|good morning|talons-fesses/],
+ ['les fessiers', ['fess', 'fesse', 'glute', 'gluteaux'], /hip thrust|pont fessier|kickback (fessier|elastique)|donkey|fire hydrant|clamshell|abduction|fente|squat sumo|step-up|bulgare|roumain|terre sumo|good morning|lombaire|bird dog|patineur/],
  ['les mollets', ['mollet'], /mollet/],
- ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo/],
- ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saute|swing|corde/]];
+ ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo|releve de genoux|pallof|bucheron|battements|hollow|dead bug|genou-coude/],
+ ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saut|swing|corde a|jacks|montees de genoux|talons-fesses|patineur|boxe/]];
 /* Étirements : muscles travaillés → zones (etirements.js, chargé seulement quand on s'en sert) */
 const ZMUS = { 'les épaules': ['epa'], 'les pectoraux': ['pec'], 'le dos': ['dos'], 'les biceps': ['bic'], 'les triceps': ['tri'], 'les jambes': ['qua', 'fes'], 'les ischios': ['isc'], 'les fessiers': ['fes'], 'les mollets': ['mol'], 'les abdos': ['abd'], 'le cardio': ['cardio'] };
 const zonesOf = exs => { const c = {}; exs.forEach(x => { const n = norm(nm(x)); MUS.forEach(([l, , re]) => (ZMUS[l] || []).forEach(z => { if (re.test(n)) c[z] = (c[z] || 0) + 1; })); }); const k = Object.keys(c).sort((a, b) => c[b] - c[a]); return k.length > 1 ? k.filter(z => z !== 'cardio') : k; };
@@ -1636,7 +1675,7 @@ function draw() {
   el.innerHTML = `<div class="mx-mh"><h3>${esc(nm(x.ex))}</h3><button class="s" data-mu="close">Fermer</button></div>
   ${fig(x.ex, 150, true) ? `<div class="mu-figbig">${fig(x.ex, 150, true)}</div>` : ''}
   ${h ? `<ol class="mu-how"><li><b>Position</b>${esc(h[0])}</li><li><b>Mouvement</b>${esc(h[1])}</li><li><b>À éviter</b>${esc(h[2])}</li></ol>` : ''}
-  ${/^(tapis|marche|course|velo|elliptique|escalier|rameur|gainage|chaise contre)/.test(norm(x.ex)) ? '' : `<p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>`}
+  ${/^(tapis|marche|course|velo|elliptique|escalier|rameur|gainage|chaise contre)/.test(norm(x.ex)) || SECX.test(x.ex) ? '' : `<p class="mut" style="font-size:var(--t-s)">Descends en 2 secondes, remonte en 1. Respire : souffle pendant l’effort.</p>`}
   ${al.length ? `<h4 class="mu-h4" style="margin-top:14px">Pas le matériel ? Remplacer par</h4><div class="mu-alt">${al.map(([n, inc], k) => `<button data-mu="swap" data-v="${k}">${esc(nm(n))}<small>${inc ? 'avec charge' : 'poids du corps / élastique'}</small></button>`).join('')}</div><p class="mut" style="font-size:var(--t-xs);margin-top:6px">Le remplacement est gardé pour les prochaines séances.</p>` : ''}`;
   return;
  }
