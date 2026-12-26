@@ -802,6 +802,12 @@ nav button{font-size:min(calc(12.5*var(--u)),15px)}
 .mu-lx .mu-ln{display:block;font:700 var(--t-b)/1.25 var(--fd)}.mu-lx .mu-th{flex:none}
 .mu-ls{margin:10px 0 2px}.mu-ls .mu-h{padding:6px 0}.mu-ln2{color:var(--mut);font-size:var(--t-s);min-width:64px}
 .mu-le{display:grid;gap:8px;margin:12px 0}
+.mu-lxa{display:flex;gap:8px;margin-top:8px}.mu-lxa button{flex:1;min-height:44px}.mu-lxa:empty{display:none}
+.mu-drop{padding-left:14px!important}.mu-drop b{font-weight:400!important}
+.mu-dmt{margin:0 0 8px;font-size:var(--t-s);font-weight:700}
+.mu-ss{border-left:4px solid var(--pri);padding-left:6px;margin:14px 0 14px -8px}
+.mu-ssh{display:flex;align-items:center;gap:10px}.mu-ssh b{display:block;font:700 var(--t-b)/1.25 var(--fd)}.mu-ssh small{display:block;color:var(--mut);font-size:var(--t-xs)}
+.mu-sstag{display:block;font-weight:700}
 .mu-lnote{display:flex;align-items:flex-start;gap:10px;margin:10px 0 0;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--txt) 5%,transparent);border:1px solid color-mix(in srgb,var(--txt) 9%,transparent)}
 .mu-lnote>span{flex:none;padding-top:3px;font-size:var(--t-xs);font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
 .mu-lnote textarea{flex:1;min-width:0;min-height:26px;border:0;background:none;padding:2px 0;margin:0;resize:none;overflow:hidden;font:inherit;font-size:var(--t-s);line-height:1.4;color:var(--txt);box-shadow:none}
