@@ -6,6 +6,7 @@ create table if not exists public.tf_pub (
   nom text not null check (char_length(nom) between 2 and 60),
   data jsonb not null,
   photo text check (photo is null or char_length(photo) <= 60000),
+  constraint tf_pub_photo_jpeg check (photo is null or photo ~ '^data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}$'),  -- une vraie photo entière, jamais de code collé derrière
   n_ajouts integer not null default 0,
   n_signal integer not null default 0,
   masque boolean not null default false,
@@ -95,7 +96,24 @@ grant execute on function public.tf_pub_publier(text, jsonb, text, uuid), public
 alter table public.tf_pub_ajouts add column if not exists added_at timestamptz not null default now();
 alter table public.tf_pub add column if not exists auteur_nom text check (auteur_nom is null or char_length(auteur_nom) <= 30);
 create index if not exists tf_pub_ajouts_date on public.tf_pub_ajouts (pub, added_at);
--- Fonctions tf_pub_publier2 (avec p_auteur) et tf_pub_liste2 (avec p_periode sem|mois|tout, n_per, auteur_nom) : voir la migration sur Supabase.
+-- Publier avec le pseudo de l'auteur (celle que l'app appelle)
+create or replace function public.tf_pub_publier2(p_nom text, p_data jsonb, p_photo text default null, p_id uuid default null, p_auteur text default null) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v uuid;
+begin
+  if auth.uid() is null then raise exception 'connexion requise'; end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 8000 then raise exception 'recette invalide'; end if;
+  if p_id is not null then
+    update tf_pub set nom = left(trim(p_nom), 60), data = p_data, photo = p_photo, auteur_nom = left(trim(p_auteur), 30) where id = p_id and auteur = auth.uid() and not masque returning id into v;
+    if v is not null then return v; end if;
+  end if;
+  if (select count(*) from tf_pub where auteur = auth.uid() and not masque) >= 20 then raise exception 'trop de recettes publiques'; end if;
+  insert into tf_pub (auteur, nom, data, photo, auteur_nom) values (auth.uid(), left(trim(p_nom), 60), p_data, p_photo, left(trim(p_auteur), 30)) returning id into v;
+  return v;
+end $$;
+revoke all on function public.tf_pub_publier2(text, jsonb, text, uuid, text) from public, anon;
+grant execute on function public.tf_pub_publier2(text, jsonb, text, uuid, text) to authenticated;
+-- tf_pub_liste2 (ancienne liste) existe encore sur Supabase ; l'app utilise tf_pub_liste3 ci-dessous.
 -- Profils publics (pseudo, bio, réseaux) et classement par semaine calendaire (lundi à dimanche, heure de Paris)
 create table if not exists public.tf_prof (
   user_id uuid primary key references auth.users(id) on delete cascade,

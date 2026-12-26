@@ -33,3 +33,7 @@ chemins hors `mx…` refusés, invitation, départ, suppression de compte.
 ## Migration
 À la première connexion, l'app propose « Reprendre mes données de l'ancien espace » : elle copie les
 données `mx…` de l'ancien code dans le nouveau foyer. L'ancien espace n'est pas effacé.
+
+## Changer la base
+Toute modification se fait dans les fichiers de ce dossier **et** dans `migrations/` (ce qui est à appliquer sur la base en ligne),
+puis `node tests/serveur.js` rejoue l'installation et les attaques sur une base locale jetable.

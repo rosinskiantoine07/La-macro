@@ -374,7 +374,7 @@ begin
     suivi = case when p_patch ? 'suivi' then p_patch->'suivi' else suivi end,
     nutri = case when p_patch ? 'nutri' then p_patch->'nutri' else nutri end,
     prog = case when p_patch ? 'prog' then (p_patch->>'prog')::uuid else prog end,
-    revoque = case when p_patch ? 'revoque' then (p_patch->>'revoque')::boolean else revoque end
+    revoque = revoque or coalesce((p_patch->>'revoque')::boolean, false)  -- un accès retiré ne se rouvre jamais : l'élève doit saisir un nouveau code
   where id = p_lien and coach = auth.uid();
 end $$;
 
