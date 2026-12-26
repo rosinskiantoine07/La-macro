@@ -1172,7 +1172,7 @@ const ZMUS = { 'les épaules': ['epa'], 'les pectoraux': ['pec'], 'le dos': ['do
 const zonesOf = exs => { const c = {}; exs.forEach(x => { const n = norm(nm(x)); MUS.forEach(([l, , re]) => (ZMUS[l] || []).forEach(z => { if (re.test(n)) c[z] = (c[z] || 0) + 1; })); }); const k = Object.keys(c).sort((a, b) => c[b] - c[a]); return k.length > 1 ? k.filter(z => z !== 'cardio') : k; };
 /* Cours à la maison (cours.js, chargé seulement quand on s'en sert) */
 const cours = () => { if (window.CR) return window.CR.choose(); const s = document.createElement('script'); s.src = 'cours.js'; s.onload = () => window.CR?.choose(); document.head.appendChild(s); };
-const carteCours = () => `<button class="mu-cours" data-mu="cours"><img src="cours/chatvache.jpg" alt="" width="104" height="86"><span><b>Cours à la maison</b><small>Pilates guidé, 10 à 20 min, sans matériel</small></span></button>`;
+const carteCours = () => `<button class="mu-cours" data-mu="cours"><img src="cours/chatvache.jpg" alt="" width="104" height="86"><span><b>Cours à la maison</b><small>Pilates, cardio sans saut, étirements</small></span></button>`;
 const etir = fn => { if (window.ET) return fn(window.ET); const s = document.createElement('script'); s.src = 'etirements.js'; s.onload = () => window.ET && fn(window.ET); document.head.appendChild(s); };
 const musOf = q => { let n = norm(q); if (n.length > 3) n = n.replace(/s$/, ''); return n.length < 3 ? null : MUS.find(([, k]) => k.some(w => w.startsWith(n) || n.startsWith(w))) || null; };
 /* Exercices de salle courants en plus de ceux expliqués (sans fiche « comment faire ») */
