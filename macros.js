@@ -864,6 +864,12 @@ function vSportWeek() {
  return `<div class="card"><div class="mx-mh"><h3>Sport sur 7 jours</h3><span>${acts.length} séance${acts.length > 1 ? 's' : ''}</span></div>
  <div class="mx-act"><div><b>${dur(t)}</b>d’effort</div><div><b>${fmt(k)}</b>kcal en séance</div><div><b>${dkm ? km(dkm) : '—'}</b>distance</div><div><b>${steps ? fmt(steps) : '—'}</b>pas / jour</div></div></div>`;
 }
+/* Séances notées dans Muscu sur la période affichée */
+function vSeances() {
+ const s = window.MU?.semaine?.(addDays(today(), 1 - range), today()); if (!s?.n) return '';
+ return `<div class="card"><div class="mx-mh"><h3>Séances de sport</h3><span>${range} jours</span></div>
+ <p style="margin:8px 0 0"><b>${s.n} séance${s.n > 1 ? 's' : ''}</b>${s.min ? ` · ${s.min} min au total` : ''}${s.recs.length ? ` · ${s.recs.length} record${s.recs.length > 1 ? 's' : ''}` : ''}</p></div>`;
+}
 function rowsFor(n) { return Array.from({ length: n }, (_, i) => { const d = addDays(today(), i - n + 1), e = peek(d).entries; return { d, n: e.length, t: totals(e) }; }); }
 /* Poids visé : la date vient de la pente des pesées des 6 dernières semaines, toujours présentée comme une estimation. */
 function estimation(cible) {
@@ -897,6 +903,7 @@ function vProg() {
  return `<div class="seg" style="margin-bottom:10px">${[[7, '7 jours'], [30, '30 jours']].map(([n, l]) => `<button data-mx="range" data-n="${n}" class="${range === n ? 'on' : ''}">${l}</button>`).join('')}</div>
  <div class="card"><div class="mx-mh"><h3>Calories par jour</h3><span>objectif ${fmt(T.kcal)}</span></div>
  ${lg.length ? `<div class="mx-fig" id="mxk" role="img" aria-label="${esc(`Calories sur ${range} jours : moyenne ${fmt(avg('kcal'))} kcal par jour pour un objectif de ${fmt(T.kcal)}, ${lg.filter(r => r.t.kcal > T.kcal).length} jour${lg.filter(r => r.t.kcal > T.kcal).length > 1 ? 's' : ''} au-dessus sur ${lg.length} noté${lg.length > 1 ? 's' : ''}.`)}"><svg></svg></div>` : `<p class="mut">Rien de noté sur cette période pour l’instant.</p>`}</div>
+ ${vSeances()}
  ${vSportWeek()}
  <div class="card"><div class="mx-mh"><h3>Moyennes</h3><span>${lg.length} jour${lg.length > 1 ? 's' : ''} noté${lg.length > 1 ? 's' : ''}</span></div>
  <div class="mx-stats"><div><b>${fmt(avg('kcal'))}</b>kcal / jour</div><div><b>${streak} j</b>série en cours</div></div>${bars({ p: avg('p'), c: avg('c'), f: avg('f') }, T)}</div>
@@ -1112,7 +1119,8 @@ function updGoals() {
  const btn = document.querySelector('[data-mx="apply"]'); if (btn) btn.disabled = !ok;
  if (!ok) { box.innerHTML = `<p class="mut" style="margin:0">Vérifie l’âge, la taille et le poids.</p>`; return; }
  const r = compute(G), pc = k => r.kcal ? Math.round(r[k] * (k === 'f' ? 9 : 4) / r.kcal * 100) : 0;
- box.innerHTML = `<div class="mx-mh"><h3>Ton objectif</h3><span>par jour</span></div><div class="mx-big">${fmt(r.kcal)} <span style="font-size:var(--t-l);font-weight:500">kcal</span></div>
+ const actuel = window.CO?.obj?.()?.kcal || P()?.targets?.kcal, autre = actuel && Math.round(actuel) !== Math.round(r.kcal);
+ box.innerHTML = `<div class="mx-mh"><h3>${autre ? 'Nouveau calcul' : 'Ton objectif'}</h3><span>par jour</span></div>${autre ? `<p class="mx-fine" style="margin:0 0 6px">Ton objectif actuel reste <b>${fmt(actuel)} kcal</b> tant que tu n’appliques pas ce calcul.</p>` : ''}<div class="mx-big">${fmt(r.kcal)} <span style="font-size:var(--t-l);font-weight:500">kcal</span></div>
  <div class="mx-stats" style="margin:12px 0">${MK.map(([k, n]) => `<div><b style="color:var(--m${k})">${r[k]} g</b>${n} · ${pc(k)} %</div>`).join('')}<div><b>${fmt(r.tdee)}</b>kcal brûlées par jour</div></div>
  <p class="mx-fine" style="margin:0">Au repos, ton corps brûle ${fmt(r.bmr)} kcal par jour${r.floored ? ` · ramené au minimum conseillé de ${fmt(r.kcal)} kcal` : ''}.</p>`;
 }

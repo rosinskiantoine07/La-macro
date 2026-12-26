@@ -1011,6 +1011,7 @@ html.th-dark{--bg:#171F1B;--card:#1F2823;--txt:#D9E0DB}
 /* Choix de la semaine (Repas et Courses) : 4 pastilles en verre, la semaine choisie en vert */
 .tf-wsel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;margin:0 -16px 12px;padding:2px 16px 4px;scrollbar-width:none}
 .tf-wsel::-webkit-scrollbar{display:none}
+.tf-quil{background:none;border:0;box-shadow:none;padding:10px 4px;margin:-10px 0;color:var(--pri);font:inherit;font-weight:700;text-decoration:underline}
 .tf-wsel button{position:relative;flex:0 0 auto;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:52px;min-width:118px;padding:8px 14px;border-radius:18px;text-align:left;background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);border:1px solid var(--glass-bd);box-shadow:var(--glass-sh);color:var(--txt)}
 .tf-wsel button b{font-size:var(--t-s);font-weight:700;line-height:1.2}
 .tf-wsel button small{font-size:var(--t-xs);color:var(--mut);line-height:1.2}
@@ -2789,6 +2790,7 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 
 /* v374 : journal des repas sur grand écran, les lignes ne collent plus au bord de la carte */
 @media (min-width:740px){html body .mx-jn{padding:6px 24px 10px}.mx-jn .mx-jt{margin:0 -24px;padding:12px 24px 6px}}
+.co-b small a{color:var(--pri);font-weight:600;text-decoration:underline;padding:6px 4px}
 
 /* Choix des onglets (questionnaire et réglages) */
 .tf-ongbar{display:flex;gap:4px;border:1px solid var(--bd);border-radius:999px;padding:5px;margin:0 0 8px;background:var(--card)}

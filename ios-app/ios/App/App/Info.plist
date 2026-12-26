@@ -52,7 +52,7 @@
 	<key>NSHealthShareUsageDescription</key>
 	<string>Toque &amp; Forme lit tes calories actives, tes pas, tes séances et ton poids dans Apple Santé pour ajuster tes objectifs du jour. Ces données ne servent jamais à la publicité.</string>
 	<key>NSHealthUpdateUsageDescription</key>
-	<string>Toque &amp; Forme peut enregistrer tes pesées et les calories de tes repas dans Apple Santé, si tu l’autorises.</string>
+	<string>Toque &amp; Forme n’enregistre aucune donnée dans Apple Santé : elle la lit seulement.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

@@ -6,6 +6,10 @@
 const SUPA_URL = 'https://ypbtyxhdpxlmgmypiipv.supabase.co';
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlwYnR5eGhkcHhsbWdteXBpaXB2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjM4NTIsImV4cCI6MjExMTM5OTg1Mn0.H5PGaNV4-HLhU_5fMH_FqRwyRFoLeKlzVm_sQmNimtc';
 const $ = s => document.querySelector(s);
+/* Filtre des insultes avant envoi ou publication (messages coach, avis, recettes partagées) : mots entiers seulement,
+   pour ne pas bloquer « pique-nique » ou un pain « bâtard ». */
+const GROS = /(^|[^a-z0-9-])(connards?|connasses?|salopes?|salauds?|pouffiasses?|putes?|encul[a-z]*|niquer?|ntm|fdp|couilles?|bites?|negres?|bougnoules?|youpins?|pedes?|tapettes?|fuck[a-z]*|bitch[a-z]*|niggers?|faggots?)(?![a-z0-9-])/;
+window.PROPRE = (...textes) => !GROS.test(textes.join(' \n ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const LS = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');

@@ -46,6 +46,7 @@ document.addEventListener('click', e => {
  if (a === 'pub') {
   const f = c.form; if (!f.et || !f.diff) return toast('Choisis une note et une difficulté');
   const pid = window.MX?.me?.();
+  if (window.PROPRE && !window.PROPRE(f.texte || '')) return window.MM?.toast?.('Ton avis contient une insulte : reformule-le');
   return act('publier', { p_plat: P, p_etoiles: f.et, p_diff: f.diff, p_texte: f.texte, p_nom: window.MX?.who?.() || '', p_masc: window.MASC && pid ? window.MASC.of(pid) : null }, 'Ton avis est publié');
  }
  if (a === 'suppr') return act('supprimer', { p_plat: P }, 'Avis supprimé');
