@@ -44,13 +44,29 @@ puis ▶ dans Xcode. Pour publier : augmenter la version (cible App → General 
 
 Le code est prêt (`abo.js` pour l'écran, `native.js` → `NATIVE.store` pour RevenueCat). Tant que la clé n'est pas renseignée, l'app reste entièrement gratuite et l'écran indique « bientôt ».
 
-1. **App Store Connect → ton app → Abonnements** : créer le groupe « Toque & Forme+ » et 6 abonnements, avec ces identifiants exacts :
-   `tf_solo_mois`, `tf_solo_an`, `tf_duo_mois`, `tf_duo_an`, `tf_famille_mois`, `tf_famille_an`.
-   Prix validés : Solo 6,99 €/mois ou 49,99 €/an, Duo 9,99 €/mois ou 69,99 €/an, Famille 12,99 €/mois ou 89,99 €/an. Ordre du groupe : Famille au-dessus de Duo, au-dessus de Solo.
-2. Sur chaque abonnement : **offre de lancement** « essai gratuit 14 jours » (nouveaux abonnés). Cocher **Partage familial** uniquement sur les deux abonnements Famille.
+1. **App Store Connect → ton app → Abonnements** : créer le groupe « Toque & Forme+ » et ses abonnements, avec ces identifiants exacts (la référence reste l'en-tête de `abo.js`) :
+
+   | Formule | Au mois | À l'année |
+   |---|---|---|
+   | Solo | `tf_solo_mois` 9,99 € | `tf_solo_an` 62,99 € |
+   | Famille | `tf_famille_mois` 13,99 € | `tf_famille_an` 91,99 € |
+   | Coach (10 élèves) | `tf_coach10_mois` 14,99 € | `tf_coach10_an` 134,99 € |
+   | Coach 30 | `tf_coach30_mois` 24,99 € | `tf_coach30_an` 224,99 € |
+   | Coach illimité | `tf_coachx_mois` 39,99 € | `tf_coachx_an` 359,99 € |
+
+   Il n'y a pas de formule Duo. Prix fidélité (jamais montrés aux nouveaux) : `tf_solo_mois_f6` 8,49 €, `tf_solo_mois_f12` 6,99 €, `tf_famille_mois_f6` 11,99 €, `tf_famille_mois_f12` 9,99 €.
+2. **Pas d'essai gratuit Apple** : les 14 jours sont offerts dans l'app, sans carte, avec une date tenue par le serveur (`server/supabase/essai.sql`). L'offre de lancement Apple sert au −20 % de la première période. Cocher **Partage familial** uniquement sur les abonnements Famille.
 3. Remplir les accords **Apps payantes** (banque, fiscalité) et s'inscrire au **Small Business Program** (commission 15 %).
-4. **RevenueCat** (gratuit jusqu'à 2 500 $/mois) : créer le projet, ajouter l'app iOS (clé App Store Connect « In-App Purchase »), importer les 6 produits, créer le droit d'accès `plus` qui les contient tous, et l'offre `default` avec 6 packages.
+4. **RevenueCat** (gratuit jusqu'à 2 500 $/mois) : créer le projet, ajouter l'app iOS (clé App Store Connect « In-App Purchase »), importer tous les produits, créer le droit d'accès `plus` qui les contient tous, le droit `coach` pour les formules Coach, et l'offre `default` avec un package par produit.
 5. Copier la **clé publique iOS** (`appl_…`) dans `abo.js` à la ligne `const RC_KEY = '';`, puis `npm run sync`.
 6. Tester avec un compte **Sandbox** (Réglages → App Store → Compte sandbox) : achat, essai, « Restaurer mes achats », résiliation.
 7. **Codes cadeaux et influenceurs** : App Store Connect → Abonnements → **Codes d'offre**. Par exemple, un code à usage unique « 1 an offert » pour un cadeau, ou un code personnalisé (JULIEFIT) avec une réduction. Les codes se saisissent dans l'app (bouton « Code cadeau »). Le **code créateur** tapé avant l'achat est enregistré dans RevenueCat (attribut `creator_code`) : c'est ce qui permet de calculer ce que tu dois à chaque créateur.
 8. Avant l'envoi à Apple, joindre une capture de l'écran d'abonnement à chaque produit (Review Information).
+
+## Compte de démonstration pour les testeurs d'Apple
+
+La connexion normale passe par un code reçu par e-mail : les testeurs d'Apple ne peuvent pas le recevoir. Une seule adresse, `toqueforme+apple@gmail.com`, demande donc un mot de passe à la place du code.
+
+1. Supabase → Authentication → Users → **Add user** : cette adresse, un mot de passe long, et cocher **Auto Confirm User**.
+2. Se connecter une fois avec, créer un profil et noter quelques repas, pour que l'app ne soit pas vide.
+3. App Store Connect → ta version → **App Review Information** → « Sign-in required » : la même adresse et le même mot de passe. Ne jamais écrire ce mot de passe dans le dépôt.

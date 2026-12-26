@@ -560,6 +560,8 @@ function weekDays() {
   return `<button data-mx="dgo" data-d="${d}" class="${d === day ? 'on' : ''}${ok ? ' y' : ''}${d === td ? ' td' : ''}" aria-label="${nom}${ok ? ', journée réussie' : ''}"${d === day ? ' aria-current="date"' : ''}>${l}<b>${parseYmd(d).getDate()}</b><span class="tf-calf" aria-hidden="true">${ok ? window.SR?.flame?.(14) || '' : ''}</span></button>`;
  }).join('');
 }
+/* « Pile comme il faut » : calories à 5 % près ET protéines à 90 % au moins (si un objectif est fixé) */
+const jourOk = (t, T) => T.kcal > 0 && Math.abs(t.kcal - T.kcal) <= T.kcal * 0.05 && (!(T.p > 0) || t.p >= T.p * 0.9);
 function vJour() {
  autoPrep(); autoCoach();
  const d = peek(day), t = totals(d.entries), T = targetsFor(day), rem = Math.round(T.kcal) - Math.round(t.kcal), C = 2 * Math.PI * 54, pct = Math.min(1, T.kcal ? t.kcal / T.kcal : 0);
@@ -567,7 +569,7 @@ function vJour() {
  if (T.type) h += `<div class="mx-type"><button class="s ${T.type === 'sport' ? 'on' : ''}" data-mx="dtype" data-v="sport">Jour sport</button><button class="s ${T.type === 'repos' ? 'on' : ''}" data-mx="dtype" data-v="repos">Jour repos</button></div>`;
  const sansCal = Array.isArray(P().but) && !P().but.includes('cal'); /* venu pour les repas ou le sport : on ne réclame pas ses mensurations */
  if (!P().targets && !sansCal) h += `<div class="ban" style="cursor:pointer" data-mx="sub" data-v="obj"><b>Commence par tes objectifs →</b><br>Calories et macros calculées selon ton âge, ta taille, ton poids et ton activité.</div>`;
- h += `<div class="card mx-hero" data-goal="${pct >= 0.95 && rem > -T.kcal * 0.1 ? 1 : 0}" data-day="${day}"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="--c:${C}"/></svg>
+ h += `<div class="card mx-hero" data-goal="${jourOk(t, T) ? 1 : 0}" data-day="${day}"><div class="mx-sum"><div class="mx-ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="t" cx="66" cy="66" r="54"/><circle class="v ${rem < 0 ? 'over' : ''}" cx="66" cy="66" r="54" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" style="--c:${C}"/></svg>
   <div class="mx-rt"><b>${fmt(Math.abs(rem))}</b><span>${rem < 0 ? 'kcal en trop' : 'kcal restantes'}</span></div></div>
   <div class="mx-side">${bars(t, T)}</div></div><p class="mx-eat">${fmt(t.kcal)} mangées sur ${fmt(T.kcal)}${T.coach ? ` · objectif de ${esc(T.coach)}` : ''}</p></div>`;
  if (P().targets && day === today()) h += window.UX?.boire?.(Math.round(T.kcal - t.kcal)) || '';
@@ -780,20 +782,10 @@ async function stravaSync(force) {
 }
 function vSport() {
  const srv = stServer(), L = stLink(), app = location.origin + location.pathname;
- if (!L) return ''; // plus de mode d'emploi Strava / Cloudflare : la liaison directe viendra dans l'app
+ if (!L || !srv) return ''; // plus de mode d'emploi Strava / Cloudflare : la liaison directe viendra dans l'app
  const cb = (k, l) => `<button class="s mx-ib" data-mx="cp" data-k="${k}">${ico(I.copy, 15)}${l}</button>`;
  let h = `<h2 id="mxsport">Strava</h2><div class="card">`;
- if (!srv) {
-  if (!CP.secret) CP.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), b => b.toString(16).padStart(2, '0')).join(''); CP.appurl = app;
-  if (!CP.worker) fetch('server/strava-worker.js').then(r => r.ok ? r.text() : '').then(t => { CP.worker = t; }).catch(() => {});
-  h += `<div class="ban" style="margin-top:0"><b>Sans abonnement Strava :</b> dans l’appli Strava, Réglages → Gérer les applis et appareils → Santé → « Envoyer vers Santé ». Tes séances et leurs calories arrivent alors par le raccourci Apple Santé ci-dessous. Gratuit, rien d’autre à faire.</div>
-  <p class="mut">Liaison directe (abonnement Strava obligatoire depuis juin 2026 pour créer l’appli API) : un petit serveur garde la clé secrète de Strava. À installer une seule fois pour le foyer.</p>
-  <ol class="mx-steps">
-  <li><b>Cloudflare</b> : crée un compte gratuit sur <b>dash.cloudflare.com</b>, puis Workers → <b>Create</b> → « Hello world », nomme-le <i>la-macro-strava</i> et <b>Deploy</b>. Ensuite <b>Edit code</b> : remplace tout par le code du serveur, puis <b>Deploy</b>.<div class="mx-kv"><span>Code du serveur</span>${cb('worker', 'Copier')}</div><div class="mx-kv"><span>Ton adresse ressemble à</span><code>la-macro-strava.<i>toi</i>.workers.dev</code></div></li>
-  <li><b>Strava</b> : sur <b>strava.com/settings/api</b>, crée une appli « Toque & Forme ». Site web : l’adresse de Toque & Forme. <i>Authorization Callback Domain</i> : l’adresse Cloudflare sans https://.<div class="mx-kv"><span>Adresse de Toque & Forme</span>${cb('appurl', 'Copier')}</div></li>
-  <li><b>Cloudflare</b> → ton Worker → Settings → <b>Variables and Secrets</b> : ajoute <code>STRAVA_CLIENT_ID</code> et <code>STRAVA_CLIENT_SECRET</code> (donnés par Strava), <code>SECRET</code> et <code>APP_URL</code>.<div class="mx-kv"><span>SECRET (généré pour toi)</span>${cb('secret', 'Copier')}</div><div class="mx-kv"><span>APP_URL</span>${cb('appurl', 'Copier')}</div></li>
-  <li>Colle ici l’adresse du serveur :<div class="row" style="margin-top:6px"><input id="mxsrv" inputmode="url" placeholder="https://la-macro-strava.toi.workers.dev" autocomplete="off"><button class="p" data-mx="stsrv">OK</button></div></li></ol>`;
- } else if (!L?.t) {
+ if (!L?.t) {
   h += `<p class="mut" style="margin-top:0">Tes séances Strava (course, vélo, muscu…) avec leurs calories arrivent toutes seules dans le Journal et passent le jour en « jour sport ».</p>
   <button class="p big mx-ib" data-mx="stlink">Connecter Strava</button>
   <p class="mx-fine" style="margin-bottom:0">Strava ouvre sa page d’autorisation, puis te ramène ici.</p>`;
@@ -1068,7 +1060,7 @@ function vObj() {
  ${bloc('sante', 'Pas, calories et séances', vHealth())}
  ${bloc('foyer', `${np} profil${np > 1 ? 's' : ''}`, vFoyer())}
  ${li('sauv', 'Sauvegarde et suppression', 'Exporter, importer, supprimer le profil', `<p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
- <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div>
+ <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div>${iaAccord() ? '<div class="mx-kv" style="margin-top:10px"><span>Repas en photo : tu as accepté l’envoi à Anthropic</span><button class="s" data-mx="iaretire">Retirer</button></div>' : ''}
  <button class="big tf-dang" data-mx="delp" style="margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
  <p class="mx-fine">Efface le profil, son journal, ses pesées, ses séances et ses liens Strava / Apple Santé, sur ce téléphone et dans le foyer.</p>`)}</div>
  <p class="mx-fine">Valeurs nutritionnelles des produits : <a href="https://fr.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, base libre (licence ODbL). <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a> · <a href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme">Nous écrire</a></p>`;
@@ -1800,6 +1792,8 @@ async function iaPhoto(file) {
  try { S.full = await iaImage(file); S.fullUrl = S.full.toDataURL('image/jpeg', .8); } catch (e) { Object.assign(S, { st: 'err', msg: IAERR.image }); if (SH === S) drawSheet(); return; }
  Object.assign(S, { st: 'crop', crop: { x: .04, y: .04, w: .92, h: .92 } }); if (SH === S) drawSheet();
 }
+/* Accord avant le tout premier envoi (Apple 5.1.2(i), RGPD) : la photo part chez Anthropic. Gardé dans le profil, il se retire dans Réglages → Sauvegarde et suppression. */
+const iaAccord = () => !!P()?.iaok;
 function iaGo(S) { S.img = iaCrop(S); iaRun(S, S.indice || ''); }
 /* Déplacer le cadre (glisser dedans) ou le redimensionner (glisser un coin) */
 let CR = null;
@@ -1824,6 +1818,7 @@ document.addEventListener('pointerup', e => { if (CR && e.pointerId === CR.id) C
 document.addEventListener('pointercancel', () => { CR = null; });
 /* Analyse (ou nouvelle analyse avec ce que la personne précise : « c'est une bruschetta ») */
 async function iaRun(S, indice) {
+ if (!iaAccord()) { S.indice = indice; S.st = 'accord'; if (SH === S) drawSheet(); return; }
  Object.assign(S, { st: 'load', indice }); if (SH === S) drawSheet();
  try {
   const j = await iaCall({ image: S.img.split(',')[1], type: 'image/jpeg', ...(indice ? { indice } : {}) }, 75000);
@@ -1843,6 +1838,7 @@ const iaFix = () => `<div class="mx-iafix"><p class="mx-h4" style="margin:12px 0
 function sheetIA() {
  const ph = SH.img ? `<img class="mx-iaimg" src="${SH.img}" alt="Ta photo">` : '';
  if (SH.st === 'crop') { const k = SH.crop; return head('Recadre ta photo') + `<p class="mut" style="margin-top:-4px">Garde seulement ce que tu manges : glisse le cadre, tire ses coins.</p><div class="mx-crop" id="mxcrop"><img src="${SH.fullUrl}" alt="Ta photo" draggable="false"><div class="mx-cropf" style="left:${k.x * 100}%;top:${k.y * 100}%;width:${k.w * 100}%;height:${k.h * 100}%">${['nw', 'ne', 'sw', 'se'].map(h => `<i class="mx-croph mx-croph-${h}" data-h="${h}"></i>`).join('')}</div></div><div class="row" style="margin-top:12px"><button class="mx-ib" data-mx="icall" style="flex:1">Toute la photo</button><button class="p mx-ib" data-mx="icrop" style="flex:1.4">Analyser</button></div>`; }
+ if (SH.st === 'accord') return head('Envoyer ta photo à une IA ?') + `<p style="margin-top:0">Pour reconnaître les aliments, ta photo est envoyée à <b>Anthropic</b>, une entreprise américaine, et analysée par son IA, <b>Claude</b>.</p><ul class="tf-okl"><li>Seule la photo recadrée part${SH.indice ? ', avec le nom de plat que tu as tapé' : ' (et le nom du plat, si tu le précises)'}. Ni ton nom, ni ton e-mail, ni ton poids.</li><li>Toque &amp; Forme ne garde pas la photo.</li><li>Tu peux changer d’avis dans Réglages → Sauvegarde et suppression.</li></ul><p class="mx-fine"><a href="confidentialite.html">Confidentialité</a></p><div class="row" style="margin-top:12px"><button class="mx-ib" data-mx="iano" style="flex:1">Non</button><button class="p mx-ib" data-mx="iaoui" style="flex:1.4">Oui, envoyer</button></div>`;
  if (SH.st === 'load') return head('Repas en photo') + `${SH.img && window.SCAN ? SCAN.cadre(SH.img) : `<div class="mx-iaw">${ph}<span class="mx-iaveil" aria-hidden="true"><span class="mx-iaspin"></span></span></div>`}<p class="mx-st mx-iast" role="status">${SH.img ? (SH.indice ? `Je recalcule pour « ${esc(SH.indice)} »…` : 'J’analyse ton assiette… (quelques secondes)') : 'Préparation de la photo…'}</p>`;
  if (SH.st === 'err') return head('Repas en photo') + `${ph ? `<div class="mx-iaw">${ph}</div>` : ''}<p class="ban w" role="alert">${esc(SH.msg)}</p><div class="row" style="margin-top:10px">${SH.full ? '<button class="mx-ib" data-mx="irecad" style="flex:1">Recadrer</button>' : ''}${iaPick('Reprendre', 1)}<button class="mx-ib" data-mx="add" data-m="${SH.meal}" style="flex:1">${ico(I.search)}Chercher</button></div>`;
  return head(esc(SH.plat || 'Repas en photo')) + `<div class="mx-iah"><span class="mx-iaph">${ph}</span><p class="mut">Estimation de l’IA d’après ta photo. Vérifie les grammes : change-les ou décoche un aliment avant d’ajouter.</p></div>${SH.rem ? `<p class="ban w" style="margin:8px 0">${esc(SH.rem)}</p>` : ''}<div>${SH.items.map(iaRow).join('')}</div>${iaFix()}${SH.full ? '<button class="s" data-mx="irecad" style="margin-top:8px">Recadrer la photo</button>' : ''}${mealSeg(SH.meal, 'qmeal')}<div class="bar">${iaBtn()}</div>${IA?.reste != null ? `<p class="mx-fine" style="text-align:center">Encore ${IA.reste} photo${IA.reste > 1 ? 's' : ''} aujourd’hui.</p>` : ''}`;
@@ -1907,6 +1903,9 @@ document.addEventListener('click', e => {
   case 'isave': saveIA(); break;
   case 'icrop': if (SH?.mode === 'ia' && SH.full) iaGo(SH); break;
   case 'icall': if (SH?.mode === 'ia' && SH.full) { SH.crop = { x: 0, y: 0, w: 1, h: 1 }; iaGo(SH); } break;
+  case 'iaoui': if (SH?.mode === 'ia' && SH.st === 'accord') { const S = SH; MM().setMany({ [`mxp.${me}.iaok`]: { v: 1, at: today() } }); iaRun(S, S.indice || ''); } break;
+  case 'iano': closeSheet(); toast('Photo non envoyée. Tu peux chercher l’aliment ou faire un ajout rapide.'); break;
+  case 'iaretire': MM().setMany({ [`mxp.${me}.iaok`]: undefined }); toast('Accord retiré : tes photos ne partent plus sans ton oui'); rerender(); break;
   case 'irecad': if (SH?.mode === 'ia' && SH.full) { SH.st = 'crop'; drawSheet(); } break;
   case 'ire': { if (SH?.mode !== 'ia') break; const v = (b.dataset.v || $('#mxiai')?.value || '').trim(); if (!v) { $('#mxiai')?.focus(); break; } iaRun(SH, v); break; }
   case 'mfind': { const it = SH.items[+b.dataset.i], ret = SH, q = [it.name, it.brand].filter(Boolean).join(' ');
@@ -1949,12 +1948,8 @@ document.addEventListener('click', e => {
   case 'stoff': { const L = stLink(); if (delArm !== 'st') { delArm = 'st'; setTimeout(() => { if (delArm === 'st') delArm = null; }, 3000); toast('Touche encore pour déconnecter Strava'); break; } delArm = null;
    fetch(stServer() + '/disconnect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t: L?.t }) }).catch(() => {});
    MM().setMany({ [`mxst.${me}`]: undefined, [`mxsa.${me}`]: undefined }); toast('Strava déconnecté'); break; }
-  case 'stsrv': { let u = ($('#mxsrv')?.value || '').trim().replace(/\/+$/, ''); if (!u) break; if (!/^https?:\/\//.test(u)) u = 'https://' + u;
-   fetch(u + '/').then(r => r.json()).then(j => { if (j.service !== 'Toque & Forme · Strava') throw 0; if (!j.ok) { toast('Serveur trouvé, mais il manque : ' + (j.missing || []).join(', ')); return; } MM().setMany({ 'mxcfg.strava': u }); toast('Serveur Strava relié pour tout le foyer'); })
-    .catch(() => toast('Adresse injoignable : vérifie-la (elle finit par .workers.dev)')); break; }
   case 'runsc': location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(SC_NAME); break;
-  case 'cp': if (b.dataset.k === 'worker' && !CP.worker) { toast('Préparation… touche encore Copier dans 1 seconde'); fetch('server/strava-worker.js').then(r => r.text()).then(t => { CP.worker = t; return navigator.clipboard.writeText(t); }).then(() => toast('Code du serveur copié')).catch(() => { toast('Copie impossible : ouvre server/strava-worker.js sur GitHub'); }); break; }
-  {  const t = CP[b.dataset.k] || ''; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copié')).catch(() => { prompt0(t); }); break; }
+  case 'cp': {  const t = CP[b.dataset.k] || ''; (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast('Copié')).catch(() => { prompt0(t); }); break; }
   case 'save': saveEntry(); break;
   case 'del': { undo = { d: day, e: JSON.parse(JSON.stringify(peek(day).entries)) }; const dd = d(day); dd.entries = dd.entries.filter(x => x.id !== SH.entryId); save(); closeSheet(); rerender(); undoToast('Supprimé'); break; }
   case 'editfood': { const f = X.foods[SH.food.id]; openSheet({ mode: 'form', meal: SH.meal, form: { ...f, kcal: f.per100.kcal, p: f.per100.p, c: f.per100.c, f: f.per100.f } }); break; }

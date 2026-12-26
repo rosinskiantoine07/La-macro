@@ -398,9 +398,9 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('tant que l’abonnement est coupé, tout est gratuit', r.every(Boolean), JSON.stringify(r));
   await p.close(); }
  { const { p } = await fresh('test');
-  const e = await p.evaluate(() => [AB.gate('scan'), AB.gate('prog'), AB.gate('plats', 9), AB.essaiJours(), !!MM.S.tfessai, !!document.querySelector('#abm')]);
+  const e = await p.evaluate(() => [AB.gate('scan'), AB.gate('prog'), AB.gate('plats', 9), AB.essaiJours(), !!localStorage.getItem('tf_essai'), !!document.querySelector('#abm')]);
   check('essai : 14 jours de toute l’app, sans carte', e[0] && e[1] && e[2] && e[3] === 14 && e[4] && !e[5], JSON.stringify(e));
-  await p.evaluate(() => { MM.S.tfessai = new Date(Date.now() - 15 * 864e5).toISOString(); });
+  await p.evaluate(() => { localStorage.setItem('tf_essai', JSON.stringify({ d: new Date(Date.now() - 15 * 864e5).toISOString() })); });
   const r = await p.evaluate(() => { const o = [AB.gate('plats', 1), AB.gate('plats', 2), AB.gate('plats', 3)]; o.push(!!document.querySelector('#abm')); return o; });
   check('après l’essai : 2 plats par semaine', r[0] && r[1] && !r[2], JSON.stringify(r));
   check('au 3e plat, l’écran d’abonnement s’ouvre', r[3]);
@@ -525,9 +525,9 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
     { nom: 'Blanc de poulet grillé', grammes: 150, kcal100: 165, prot100: 31, gluc100: 0, lip100: 3.6, confiance: 'moyenne' },
     { nom: 'Brocolis vapeur', grammes: 100, kcal100: 35, prot100: 2.8, gluc100: 4, lip100: 0.4, confiance: 'basse' }] }) }); });
   await p.goto(url);
-  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); });
+  await p.evaluate(() => { document.body.innerHTML = '<main id="app"></main>'; window.MM = { standalone: true, S: { mxorg: { m: 'prep' } }, setMany(o) { Object.assign(MM.S, o); }, toast() {}, sync() {}, meal: () => ({}), fn: { url: 'https://test.supabase.co', key: 'k', token: async () => 'jeton' } }; localStorage.removeItem('tf_ia'); localStorage.setItem('mx:me', 'a'); });
   for (const f of ['aliments.js', 'macros.js']) await p.addScriptTag({ path: path.join(ROOT, f) });
-  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
+  await p.evaluate(() => { MM.S.mxp = { a: { name: 'A', iaok: { v: 1, at: '2026-12-26' }, targets: { kcal: 2000, p: 120, c: 220, f: 70 } } }; localStorage.setItem('mx:me', 'a'); });
   await p.evaluate(() => { document.getElementById('app').innerHTML = MX.view(); MX.add('l'); }); await p.waitForTimeout(300);
   check('serveur activé : bouton « Photo de mon repas » dans Ajouter', await p.isVisible('#mxs #mxia >> xpath=..') && appels[0] === 'etat', appels.join());
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64');
@@ -1208,7 +1208,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
  { const { p, errs } = await fresh('appl_test');
   const r = await p.evaluate(() => { const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }; MX.ready = () => true; MM.rerender = draw; localStorage.clear();
    const tap = (mu, d) => { const b = document.createElement('button'); b.dataset.mu = mu; Object.assign(b.dataset, d || {}); document.body.append(b); b.click(); b.remove(); };
-   const o = {}; MM.S.tfessai = '2020-01-01T00:00:00Z'; draw(); tap('new', { t: 'nadc' }); o.cycle = !!document.querySelector('#abm') && !document.querySelector('[data-pf=name]');
+   const o = {}; localStorage.setItem('tf_essai', JSON.stringify({ d: '2020-01-01T00:00:00Z' })); draw(); tap('new', { t: 'nadc' }); o.cycle = !!document.querySelector('#abm') && !document.querySelector('[data-pf=name]');
    document.querySelector('#abm')?.remove(); tap('pgnew'); o.libre = !document.querySelector('#abm') && !!document.querySelector('[data-pg=name]'); return o; });
   check('cycle de force réservé à Forme+', r.cycle); check('créer son programme reste gratuit', r.libre); check('pas d’erreur JavaScript (abonnement muscu)', !errs.length, errs.join(' | '));
   await p.close(); }

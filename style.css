@@ -2786,3 +2786,6 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 #crs h3{font:700 20px var(--fd);margin:6px 0 -4px;color:#17211C}
 .cr-mot{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#17211C;color:#fff;border-radius:99px;padding:6px 16px;font-weight:600;white-space:nowrap}
 .cr-mot[hidden]{display:none}
+
+/* v374 : journal des repas sur grand écran, les lignes ne collent plus au bord de la carte */
+@media (min-width:740px){html body .mx-jn{padding:6px 24px 10px}.mx-jn .mx-jt{margin:0 -24px;padding:12px 24px 6px}}

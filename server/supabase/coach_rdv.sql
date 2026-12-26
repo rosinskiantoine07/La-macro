@@ -3,7 +3,7 @@
 create table if not exists public.tf_coach_rdv (
   id uuid primary key default gen_random_uuid(),
   coach uuid not null references auth.users(id) on delete cascade,
-  lien uuid references public.tf_coach_liens(id),
+  lien uuid references public.tf_coach_liens(id) on delete set null,  -- sans cela, l'élève ne pourrait pas supprimer son compte
   fiche uuid,
   nom text not null check (char_length(nom) between 1 and 60),
   jour date not null,

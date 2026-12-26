@@ -85,8 +85,7 @@ async function supaStore(code, cb, api = codeApi(code)) {
   d = cached.d; rev = cached.rev; setOffline(true);
  }
  const flush = () => flushing || (flushing = (async () => {
-  while (Q.length) {
-   if (!navigator.onLine) { setOffline(true); return false; }
+  while (Q.length) { // on essaie toujours : navigator.onLine reste parfois faux sur iPhone alors que le réseau est revenu
    const prev = rev;
    try { const nr = await withTimeout(api.patch(Q[0]), 15000); rev = nr !== prev + 1 ? -1 : nr; Q.shift(); saveQ(); sent++; ch?.send({ type: 'broadcast', event: 'chg', payload: {} }); }
    catch (e) { if (isNet(e)) { setOffline(true); return false; } toast('Modification refusée par le serveur : ' + e.message); Q.shift(); saveQ(); }
@@ -96,13 +95,13 @@ async function supaStore(code, cb, api = codeApi(code)) {
  const pull = async () => {
   if (busy || flushing) return;
   if (Q.length && !(await flush())) return;
-  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); else if (/accès refusé/.test(e.message)) location.reload(); return null; });
+  const r = await api.get().catch(e => { if (isNet(e)) setOffline(true); else { setOffline(false); if (/accès refusé/.test(e.message)) location.reload(); } return null; });
   if (!r) return; setOffline(false);
   if (r.rev !== rev && !Q.length && !busy) { d = r.data; rev = r.rev; keep(); cb(structuredClone(d)); }
  };
  const live = async () => { try { const { createClient } = await loadSB(); const sb = createClient(api.url, api.key); ch = sb.channel('f' + (await sha(api.chan)).slice(0, 24)); ch.on('broadcast', { event: 'chg' }, () => setTimeout(pull, 300)).subscribe(st => { LIVE = st === 'SUBSCRIBED'; if (LIVE) pull(); }); } catch (e) {} };
  // filet de sécurité : si le direct ne répond pas, on relit souvent (seulement appli ouverte)
- let LIVE = false, last = 0; const tick = () => { if (!document.hidden && Date.now() - last >= (LIVE ? 30000 : 8000)) { last = Date.now(); pull(); } };
+ let LIVE = false, last = 0; const tick = () => { if (!document.hidden && Date.now() - last >= (LIVE && !OFFLINE ? 30000 : 8000)) { last = Date.now(); pull(); } };
  return {
   exists: () => !!d,
   start: () => {
@@ -254,9 +253,10 @@ let pending = false, stravaShown = !!STRAVA_RET;
 const WIDE = matchMedia('(min-width: 740px)');
 addEventListener('scroll', () => { const c = document.body.classList; if (scrollY > 64) c.add('tf-scr'); else if (scrollY < 8) c.remove('tf-scr'); }, { passive: true });
 WIDE.addEventListener?.('change', () => render());
+/* Grand écran : l'anneau et les raccourcis à gauche, le journal des repas (la partie longue) à droite, pour ne laisser aucune colonne vide */
 function deuxCol(v) {
  const t = document.createElement('div'); t.innerHTML = v; const top = [], L = [], R = [];
- [...t.children].forEach(c => (c.matches('.tf-cal,.tf-toq,.mx-type,.ban') ? top : c.matches('.mx-hero,.mx-jn') ? L : R).push(c.outerHTML));
+ [...t.children].forEach(c => (c.matches('.tf-cal,.tf-toq,.mx-type,.ban') ? top : c.matches('.mx-jn') ? R : L).push(c.outerHTML));
  return R.length && L.length ? `${top.join('')}<div class="tf-j2"><div>${L.join('')}</div><div>${R.join('')}</div></div>` : v;
 }
 /* Pastille de l'onglet actif : elle glisse depuis l'onglet précédent */
@@ -466,9 +466,24 @@ async function tfResend() {
  try { await authCall('otp', { email: EMAIL, create_user: true }); SENT_AT = Date.now(); otpScreen(); toast('Nouveau code envoyé. Utilise le dernier reçu.'); }
  catch (e) { otpScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
+/* Compte de démonstration des testeurs d'Apple : ils ne reçoivent pas l'e-mail du code, ce seul compte entre donc avec un mot de passe.
+   Le mot de passe n'est pas ici : il se règle dans Supabase et se donne à Apple dans App Store Connect (ios-app/README.md). */
+const DEMO = 'toqueforme+apple@gmail.com';
+function demoScreen(msg) {
+ welcome(`<p>Compte de démonstration <b>${esc(DEMO)}</b></p>
+  <label class="mut" for="tfpass">Mot de passe</label><input id="tfpass" type="password" autocomplete="current-password" enterkeyhint="go">
+  <p class="lm-err" role="alert">${msg ? esc(msg) : ''}</p>
+  <button class="p big" data-lm="tfdemo">Me connecter</button>
+  <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
+}
+async function tfDemo() {
+ const password = $('#tfpass')?.value || ''; if (!password) return demoScreen('Écris le mot de passe.');
+ try { saveSess(await authCall('token?grant_type=password', { email: DEMO, password })); } catch (e) { return demoScreen('Mot de passe incorrect, ou pas de réseau.'); }
+ afterLogin();
+}
 async function tfSend() {
  const m = ($('#tfmail')?.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return loginScreen('Écris une adresse e-mail valide.');
- EMAIL = m; $('[data-lm=tfsend]')?.setAttribute('disabled', '');
+ EMAIL = m; if (m.toLowerCase() === DEMO) return demoScreen(); $('[data-lm=tfsend]')?.setAttribute('disabled', '');
  try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfVerify() {
@@ -511,12 +526,20 @@ async function afterLogin(msg) {
  if (FOYER && !LS.get('tf_join') && !msg) { try { return await connectTF(FOYER); } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } } }
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Connexion…</div>';
  try {
-  const inv = LS.get('tf_join'); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
+  const inv = LS.get('tf_join'); if (inv && inv !== JOINOK) return joinScreen(); if (inv) { LS.del('tf_join'); try { FOYER = await trpc('tf_join', { p_code: inv }); LS.set('tf_foyer', FOYER); toast('Tu as rejoint le foyer'); } catch (e) { msg = 'Invitation inconnue ou expirée : demande un nouveau lien.'; } }
   const L = await trpc('tf_my_foyers');
   if (!L?.length) { await forget(); FOYER = null; LS.del('tf_foyer'); return foyerScreen(msg); }
   if (!L.some(f => f.foyer_id === FOYER)) { await forget(); FOYER = L[0].foyer_id; LS.set('tf_foyer', FOYER); }
   await connectTF(FOYER);
  } catch (e) { if (/non connecté|JWT|401|refresh/i.test(e.message)) { tfLogout(true); return loginScreen('Reconnecte-toi.'); } $('#app').innerHTML = `<div class="card lm-pin"><p>Connexion impossible : vérifie le réseau.</p><button class="p big" data-lm="tfretry">Réessayer</button></div>`; }
+}
+/* Un lien d'invitation ne fait jamais entrer dans un foyer sans un « oui » : ceux qui y sont voient ce qu'on note */
+let JOINOK = '';
+function joinScreen() {
+ welcome(`<h2 style="margin:0 0 6px;font:700 var(--t-l)/1.2 var(--fd);color:var(--txt)">Rejoindre ce foyer ?</h2>
+  <p>Tu as ouvert un lien d’invitation. Accepte seulement s’il vient de quelqu’un que tu connais. <b>Les personnes de ce foyer verront ce que tu notes</b> (repas, poids, séances).${FOYER ? ' Ton foyer actuel ne s’affichera plus.' : ''}</p>
+  <button class="p big" data-lm="tfjoinok">Rejoindre ce foyer</button>
+  <button class="big" data-lm="tfjoinno" style="margin-top:8px">Non, ne pas rejoindre</button>`);
 }
 function foyerScreen(msg) {
  const old = oldCode();
@@ -548,7 +571,7 @@ async function tfInvite() {
 }
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
 const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
-function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); LS.del('tf_coach_rs'); LS.del('tf_coach_dm'); window.NATIVE?.rdv?.([]); LS.del('tf_push'); const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {}); SESS = null; FOYER = null; if (!silent) Promise.allSettled([f, Promise.race([desabo, new Promise(ok => setTimeout(ok, 1500))])]).then(() => location.reload()); }
+function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); LS.del('tf_coach_rs'); LS.del('tf_coach_dm'); window.NATIVE?.rdv?.([]); LS.del('tf_push'); LS.del('tf_essai'); const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {}); SESS = null; FOYER = null; if (!silent) Promise.allSettled([f, Promise.race([desabo, new Promise(ok => setTimeout(ok, 1500))])]).then(() => location.reload()); }
 /* Quitter sans supprimer son compte. Seul dans le foyer, on ne part pas : cela effacerait tout (c'est « Supprimer mon compte »). */
 let quitArm = 0;
 async function tfLeave() {
@@ -579,7 +602,7 @@ async function tfProfil(id) {
  if (kickArm !== id) { kickArm = id; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour effacer ce profil et toutes ses données. Impossible à annuler'); }
  kickArm = ''; window.MX?.effacerProfil?.(id); toast('Profil effacé'); await tfMembres();
 }
-async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab'].forEach(k => LS.del(k)); location.reload(); }
+async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai'].forEach(k => LS.del(k)); location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
@@ -610,6 +633,7 @@ document.addEventListener('click', e => {
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
  else if (a === 'tfsend') tfSend();
  else if (a === 'tfverify') tfVerify();
+ else if (a === 'tfdemo') tfDemo();
  else if (a === 'oauth') tfOAuth(b.dataset.p);
  else if (a === 'tfresend') tfResend();
  else if (a === 'tfback') loginScreen();
@@ -617,7 +641,9 @@ document.addEventListener('click', e => {
  else if (a === 'tfcreate') tfCreate();
  else if (a === 'ptinst') partageScreen(LS.get('tf_partage') || '', 'inst');
  else if (a === 'ptlogin') loginScreen(LS.get('tf_partage') ? 'Connecte-toi : ce qu’on t’a partagé s’ouvrira juste après.' : '');
- else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); afterLogin(); } }
+ else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); JOINOK = v; afterLogin(); } }
+ else if (a === 'tfjoinok') { JOINOK = LS.get('tf_join') || ''; afterLogin(); }
+ else if (a === 'tfjoinno') { LS.del('tf_join'); afterLogin(); }
  else if (a === 'tfleave') tfLeave().catch(e => toast('Impossible de quitter le foyer : ' + e.message));
  else if (a === 'tfmembres') tfMembres().catch(e => toast(/tf_membres_liste|404/.test(e.message) ? 'Bientôt disponible' : 'Impossible pour le moment : ' + e.message));
  else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
@@ -626,7 +652,7 @@ document.addEventListener('click', e => {
  else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
 document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); cases(); if (e.target.value.length >= 6) tfVerify(); });
 document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; $('#tfotpb')?.classList.remove('faux'); cases(); });
 
