@@ -218,7 +218,7 @@ function quick() {
  const H = window.MX?.habituels?.() || { L: [] };
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
  const sport = has('muscu') || !buts(), ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
- const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, 'Démarrer ma séance', '', 'qsport') : '',
+ const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, window.MU?.enCours?.() ? 'Reprendre ma séance' : 'Séance libre', '', 'qsport') : '',
   row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), window.TK ? row('<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', 'Photo de mon ticket ou drive', 'coche ma liste', 'qticket') : '', row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
  ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list">${L.join('')}</div>`);
@@ -369,7 +369,7 @@ document.addEventListener('click', e => {
   case 'qscan': closeSheet(); window.MX?.scan?.(); break;
   case 'qcourse': closeSheet(); MM()?.go?.('courses'); setTimeout(() => { if (!$('#rpadd')) $('[data-rp=cv][data-v=liste]')?.click(); setTimeout(() => $('#rpadd')?.focus(), 60); }, 60); break;
   case 'qticket': closeSheet(); if (window.AB && !AB.gate('drive')) break; window.TK?.ouvrir(); break;
-  case 'qsport': closeSheet(); fire('mu', 'gotoday'); break;
+  case 'qsport': closeSheet(); fire('mu', 'libnow'); break;
   case 'qwater': closeSheet(); window.MX?.water?.(0.25); break;
   case 'qweight': closeSheet(); MM()?.go?.('prog'); setTimeout(() => { const w = $('#mxw'); if (w) { w.scrollIntoView({ block: 'center' }); w.focus(); } }, 120); break;
   case 'mprog': closeSheet(); MM()?.go?.('prog'); break;

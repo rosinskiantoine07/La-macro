@@ -1213,6 +1213,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('cycle de force réservé à Forme+', r.cycle); check('créer son programme reste gratuit', r.libre); check('pas d’erreur JavaScript (abonnement muscu)', !errs.length, errs.join(' | '));
   await p.close(); }
 
+ { const { p, errs } = await fresh();
+  const r = await p.evaluate(() => {
+   const app = document.getElementById('app'); MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); MM.S.mxml = {}; MM.S.mxr = {};
+   const o = {}, go = () => { const b = document.createElement('button'); b.dataset.mu = 'libnow'; document.body.append(b); b.click(); b.remove(); };
+   o.avant = MU.enCours(); go(); o.choix = !!document.querySelector('[data-lq]'); document.querySelector('#mulpl [data-mu=ladd]').click();
+   const L = localStorage.getItem('tf_libre.a'); o.apres = MU.enCours(); go(); o.garde = localStorage.getItem('tf_libre.a') === L && !document.querySelector('#mum.on'); return o; });
+  check('bouton + : démarre une séance libre sur le choix de l’exercice', r.avant === '' && r.choix, JSON.stringify(r));
+  check('bouton + : reprend la séance en cours sans la perdre', r.apres === 'libre' && r.garde, JSON.stringify(r));
+  check('pas d’erreur JavaScript (raccourci séance)', !errs.length, errs.join(' | '));
+  await p.close(); }
+
  await b.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();
