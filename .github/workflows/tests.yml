@@ -1,0 +1,30 @@
+# Tests automatiques de Toque & Forme : à chaque PR et à chaque changement de main. Aucun agent, aucun crédit Claude.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Installer Playwright
+        run: npm i -g playwright && npx playwright install --with-deps chromium
+      - name: Installer PostgreSQL si absent
+        run: ls /usr/lib/postgresql/*/bin/initdb || (sudo apt-get update && sudo apt-get install -y postgresql)
+      - name: Lancer les tests
+        run: |
+          if [ -f tests/tout.js ]; then node tests/tout.js; exit; fi
+          rouge=0
+          for f in tests/*.js; do
+            echo "== $f"
+            node "$f" || rouge=1
+          done
+          exit $rouge

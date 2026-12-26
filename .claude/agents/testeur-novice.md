@@ -1,6 +1,6 @@
 ---
 name: testeur-novice
-description: Découvre l'app comme quelqu'un qui ne l'a jamais vue et dit où il se perd. À lancer seulement à la demande d'Antoine, après un changement d'écran ou avant de faire tester des proches.
+description: Découvre l'app comme quelqu'un qui ne l'a jamais vue et dit où il se perd. À lancer quand un écran ou un parcours change nettement, ou à la demande d'Antoine.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
