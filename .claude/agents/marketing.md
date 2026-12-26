@@ -1,6 +1,6 @@
 ---
 name: marketing
-description: Rédige des brouillons de posts, scripts de vidéos courtes sans visage, textes de fiche magasin et messages aux créateurs. Ne publie et n'envoie jamais rien. À lancer seulement à la demande d'Antoine.
+description: Rédige des brouillons de posts, scripts de vidéos courtes sans visage, textes de fiche magasin et messages aux créateurs. Ne publie et n'envoie jamais rien. À lancer quand des textes publics sont à écrire.
 model: sonnet
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---
