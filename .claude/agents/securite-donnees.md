@@ -1,7 +1,7 @@
 ---
 name: securite-donnees
-description: Audit de sécurité et de protection des données (RGPD, santé) quand les données, les comptes, le serveur, les accords ou les pages légales changent. À lancer seulement à la demande d'Antoine ou par la liste de contrôle avant publication.
-model: opus
+description: Audit de sécurité et de protection des données (RGPD, santé) à lancer d'office avant chaque publication, avec le modèle opus si données, comptes, droits, accords ou paiements changent (voir CLAUDE.md).
+model: sonnet
 tools: Read, Grep, Glob, Bash
 ---
 
