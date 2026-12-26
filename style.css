@@ -2789,3 +2789,11 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 
 /* v374 : journal des repas sur grand écran, les lignes ne collent plus au bord de la carte */
 @media (min-width:740px){html body .mx-jn{padding:6px 24px 10px}.mx-jn .mx-jt{margin:0 -24px;padding:12px 24px 6px}}
+
+/* Choix des onglets (questionnaire et réglages) */
+.tf-ongbar{display:flex;gap:4px;border:1px solid var(--bd);border-radius:999px;padding:5px;margin:0 0 8px;background:var(--card)}
+.tf-ongbar span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);padding:4px 0}
+.tf-ongbar small{font-size:var(--t-xs,12px);white-space:nowrap}
+.tf-ongch{display:flex;flex-wrap:wrap;gap:8px}
+.tf-ongch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);font-size:var(--t-s)}
+.tf-ongch button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:700}

@@ -145,6 +145,31 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   let n = 0; while (await p.$('#tfu [data-tu=next]')) { await p.click('#tfu [data-tu=next]'); await p.waitForTimeout(350); if (++n > 9) break; }
   check('tutoriel complet sans l’étape muscu', n === 6 && !!(await p.$('#tfu [data-tu=end]')), String(n));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+ console.log('Choix des onglets : dès la première question, puis dans les réglages');
+ { const { p, ctx, errs } = await open('2026-12-15T08:10:00', d => { d.mxj = {}; delete d.mxp.a.targets; delete d.mxp.a.but; });
+  await p.waitForSelector('#qz', { timeout: 8000 }).catch(() => {});
+  const barre = () => p.$$eval('#qz .tf-ongbar small', l => l.map(x => x.textContent).join(' · '));
+  await p.click('#qz [data-qz=but][data-v=cuis]'); await p.waitForTimeout(250);
+  check('sans sport : la barre proposée met Courses à la place de Muscu', await barre() === 'Aujourd’hui · Repas · Courses · Découvrir', await barre());
+  await p.click('#qz [data-qz=ong][data-v=prog]'); await p.waitForTimeout(300);
+  check('3 onglets au plus', await barre() === 'Aujourd’hui · Repas · Courses · Découvrir', await barre());
+  await p.click('#qz [data-qz=ong][data-v=decouvrir]'); await p.click('#qz [data-qz=ong][data-v=prog]'); await p.waitForTimeout(300); await shot(p, 'onglets-1');
+  check('on remplace Découvrir par Progrès', await barre() === 'Aujourd’hui · Repas · Courses · Progrès', await barre());
+  for (let i = 0; i < 6 && await p.$('#qz'); i++) { await p.click('#qz [data-qz=suiv]'); await p.waitForTimeout(350); }
+  await p.waitForTimeout(800); await clean(p);
+  const nav = async () => (await p.$$eval('nav [data-lm=tab]', l => l.map(x => x.dataset.t))).join();
+  check('la barre choisie est appliquée', String(DOC.data.mxp.a.nav) === 'repas,courses,prog' && await nav() === 'jour,repas,courses,prog', await nav());
+  await p.click('.lm-who'); await p.waitForTimeout(600); await shot(p, 'onglets-profil');
+  check('les pages sorties de la barre restent dans le profil', !!(await p.$('.tf-ptiles [data-t=decouvrir]')) && !!(await p.$('.tf-ptiles [data-t=muscu]')));
+  await p.click('.tf-ptiles [data-t=decouvrir]'); await p.waitForTimeout(500);
+  check('avec un bouton pour revenir', !!(await p.$('.tf-back[data-t=profil]')));
+  await p.click('nav [data-t=jour]'); await p.click('nav .tf-plus').catch(() => {}); await p.keyboard.press('Escape');
+  await p.evaluate(() => MM.go('reglages')); await p.click('[data-rg=sec][data-v=moi]'); await p.waitForTimeout(400); await shot(p, 'onglets-reglages');
+  await p.click('[data-lm=ong][data-v=prog]'); await p.click('[data-lm=ong][data-v=muscu]'); await p.waitForTimeout(600);
+  check('réglages : la barre change tout de suite', await nav() === 'jour,repas,courses,muscu', await nav());
+  await p.click('[data-lm=ongauto]'); await p.waitForTimeout(600);
+  check('retour au choix automatique', await nav() === 'jour,repas,courses,decouvrir' && !DOC.data.mxp.a.nav?.length, await nav());
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
  await b.close(); srv.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();

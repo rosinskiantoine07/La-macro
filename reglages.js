@@ -108,7 +108,7 @@ const RAP = [['repas', 'Le soir, si ma journée n’est pas complète', '20:30']
 
 function view() {
  const p = get(), S = MM()?.S || {}, me = window.MX?.me?.(), prof = S.mxp?.[me] || {}, fy = S.mxfoyer || {}, boss = !fy.owner || fy.owner === me, nat = !!window.NATIVE;
- let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
+ let h = `${window.UX && window.MX?.ready?.() ? `<h2>${svg(IC.heart, 18)} Ce qui t’intéresse</h2><div class="card"><p class="mut" style="font-size:var(--t-s);margin:0 0 8px">L’app met en avant ce que tu coches.</p>${UX.butsHTML()}<p class="tf-lab">Ta barre en bas</p>${window.ONG ? ONG.html(prof.nav, UX.buts(), 'data-lm="ong"') : ''}<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Aujourd’hui reste toujours, puis 3 onglets au choix. Les autres pages restent dans ton profil.</p>${prof.nav?.length ? '<button class="tf-implnk" data-lm="ongauto">Revenir au choix automatique</button>' : ''}</div>` : ''}<h2>${svg(IC.sun, 18)} Apparence</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Thème</p>${vign(p.theme)}<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Système suit le réglage de ${APPAREIL()}.</p>
   <div class="tf-sws">${sw('motion', p.motion !== 'off', IC.mvt, 'Animations', 'Cartes qui glissent, figures d’exercices animées', p.motion !== 'off' ? 'off' : 'auto')}
   ${sw('vib', p.vib, IC.vibr, 'Vibrations', window.FB?.canVib?.() ? '' : 'Sur iPhone, elles marcheront dans l’app de l’App Store')}
@@ -160,7 +160,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
 /* Réglages en 5 pages : la liste d'abord, puis une page par thème */
 let SEC = null;
 const PAGES = [
- ['moi', IC.user, 'Moi et mon foyer', 'Ce qui t’intéresse, régime, nom du foyer', /Ce qui t’intéresse|Mon alimentation|Foyer<\/h2>|Apple Santé/],
+ ['moi', IC.user, 'Moi et mon foyer', 'Ce qui t’intéresse, onglets, régime, foyer', /Ce qui t’intéresse|Mon alimentation|Foyer<\/h2>|Apple Santé/],
  ['vue', IC.sun, 'Apparence et confort', 'Thème, animations, sons, grands boutons', /Apparence<\/h2>|Accessibilité<\/h2>/],
  ['rap', IC.bell, 'Rappels', 'Repas, séance, liste, jour de cuisine', /Rappels<\/h2>/],
  ['mc', IC.cart, 'Muscu et courses', 'Repos, pas, charges, jour de cuisine', /Muscu<\/h2>|Courses<\/h2>/],

@@ -243,12 +243,33 @@ function profilPage() {
  const pid = window.MX?.me?.(), nom = window.MX?.who?.() || '', m = window.MASC && pid ? MASC.img(pid, 96, MASC.humeur()) : '';
  const t = (tb, l, ic) => `<button class="tf-pt" data-lm="tab" data-t="${tb}">${svg(IC[ic] || IC.obj, 26)}<b>${l}</b></button>`;
  return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2>${pid ? niveauHTML(pid) : ''}<div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Ma mascotte</button><button class="tf-pfb" data-rp="monprofil">Profil public</button></div></div>
- ${window.QZ?.cartes?.() || ''}<div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${t('reglages', 'Réglages', 'reg')}${window.AB?.soutien ? `<button class="tf-pt" data-ab="soutien">${svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.600 12 20 12 20z"/>', 26)}<b>Soutenir l’app</b></button>` : ''}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button>${window.AB && !AB.card?.().includes('actif') ? `<button class="tf-pt" data-ab="open">${svg('<path d="m12 4 2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z"/>', 26)}<b>Forme+</b></button>` : ''}</div>`;
+ ${window.QZ?.cartes?.() || ''}<div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${['repas', 'muscu', 'decouvrir'].filter(k => !onglet(k)).map(k => t(k, ONGLETS[k], k)).join('')}${t('reglages', 'Réglages', 'reg')}${window.AB?.soutien ? `<button class="tf-pt" data-ab="soutien">${svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.600 12 20 12 20z"/>', 26)}<b>Soutenir l’app</b></button>` : ''}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button>${window.AB && !AB.card?.().includes('actif') ? `<button class="tf-pt" data-ab="open">${svg('<path d="m12 4 2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z"/>', 26)}<b>Forme+</b></button>` : ''}</div>`;
 }
 const TITLES = { jour: 'Aujourd’hui', decouvrir: 'Découvrir', profil: 'Profil', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
 const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Découvrir'], ['muscu', 'Muscu']];
-// Quelqu'un qui vient surtout pour la muscu (sans cuisiner) a l'onglet Muscu juste après Aujourd'hui
-const navTabs = () => { const b = window.UX?.buts?.(); return !b ? NAV0 : !b.includes('muscu') ? [NAV0[0], NAV0[1], ['courses', 'Courses'], NAV0[2]] : !b.includes('cuis') ? [NAV0[0], NAV0[3], NAV0[1], NAV0[2]] : NAV0; };
+/* Onglets : Aujourd’hui reste toujours, les 3 autres se choisissent (au démarrage ou dans les réglages, mxp.<id>.nav).
+   Sans choix, ils suivent ce qu’on vient chercher : sans sport, Courses prend la place de Muscu ;
+   quelqu’un qui vient pour la muscu (sans cuisiner) a l’onglet Muscu juste après Aujourd’hui. */
+const ONGLETS = { repas: 'Repas', courses: 'Courses', decouvrir: 'Découvrir', muscu: 'Muscu', prog: 'Progrès' };
+const navAuto = b => !b || !b.length ? ['repas', 'decouvrir', 'muscu'] : !b.includes('muscu') ? ['repas', 'courses', 'decouvrir'] : !b.includes('cuis') ? ['muscu', 'repas', 'decouvrir'] : ['repas', 'decouvrir', 'muscu'];
+const navChoix = (nav, b) => { const c = Array.isArray(nav) ? Object.keys(ONGLETS).filter(k => nav.includes(k)).slice(0, 3) : []; return c.length ? c : navAuto(b); };
+const navPerso = () => window.MX?.ready?.() ? window.MX.profil?.()?.nav : null;
+const navTabs = () => [['jour', 'Aujourd’hui'], ...navChoix(navPerso(), window.UX?.buts?.()).map(k => [k, ONGLETS[k]])];
+const onglet = t => navTabs().some(x => x[0] === t);
+/* Le choix : la barre telle qu’elle sera, puis les 5 onglets à cocher. attr = attribut du bouton (questionnaire ou réglages) */
+function ongletsHTML(nav, b, attr) {
+ const c = navChoix(nav, b), ic = k => svg(IC[k], 20);
+ return `<div class="tf-ongbar" aria-hidden="true">${['jour', ...c].map(k => `<span>${ic(k)}<small>${k === 'jour' ? 'Aujourd’hui' : ONGLETS[k]}</small></span>`).join('')}</div>
+ <div class="tf-ongch" role="group" aria-label="Choisir 3 onglets au plus">${Object.entries(ONGLETS).map(([k, l]) => `<button ${attr} data-v="${k}" class="${c.includes(k) ? 'on' : ''}" aria-pressed="${c.includes(k)}">${ic(k)}${l}</button>`).join('')}</div>`;
+}
+/* Coche ou décoche un onglet ; rend la nouvelle liste, ou null (avec un mot) si ce n’est pas possible */
+function ongletBascule(nav, b, k) {
+ const c = navChoix(nav, b);
+ if (c.includes(k)) { if (c.length === 1) { toast('Garde au moins un onglet'); return null; } return c.filter(x => x !== k); }
+ if (c.length >= 3) { toast('3 onglets au choix : décoche-en un d’abord'); return null; }
+ return Object.keys(ONGLETS).filter(x => x === k || c.includes(x));
+}
+window.ONG = { html: ongletsHTML, bascule: ongletBascule, choix: navChoix };
 let pending = false, stravaShown = !!STRAVA_RET;
 const WIDE = matchMedia('(min-width: 740px)');
 addEventListener('scroll', () => { const c = document.body.classList; if (scrollY > 64) c.add('tf-scr'); else if (scrollY < 8) c.remove('tf-scr'); }, { passive: true });
@@ -288,9 +309,11 @@ function render() {
  /* Aucun profil choisi (appareil neuf) : on revient à « Qui utilise ce téléphone ? », sinon la page s'affiche sans onglets */
  if (window.MX && !window.MX.ready()) tab = 'jour';
  /* Venu seulement pour les repas : l'app s'ouvre sur Repas, pas sur le compteur de calories */
- if (premierAffichage && window.MX?.ready?.() && window.MX.me?.()) { premierAffichage = false; const p = S?.mxp?.[window.MX.me()]; if (tab === 'jour' && p && !p.targets && Array.isArray(p.but) && p.but.includes('cuis') && !p.but.includes('cal')) tab = 'repas'; }
+ if (premierAffichage && window.MX?.ready?.() && window.MX.me?.()) { premierAffichage = false; const p = S?.mxp?.[window.MX.me()]; if (tab === 'jour' && p && !p.targets && Array.isArray(p.but) && p.but.includes('cuis') && !p.but.includes('cal') && onglet('repas')) tab = 'repas'; }
  let v;
- try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'decouvrir' ? (window.RP ? RP.decPage() : '') : tab === 'profil' ? profilPage() : tab === 'courses' ? (navTabs().some(x => x[0] === 'courses') ? '' : '<button class="tf-back" data-lm="tab" data-t="repas">‹ Repas</button>') + (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+ try { v = tab === 'reglages' ? (window.RG ? RG.view() : '') : tab === 'repas' ? (window.RP ? RP.view() : '') : tab === 'decouvrir' ? (window.RP ? RP.decPage() : '') : tab === 'profil' ? profilPage() : tab === 'courses' ? (window.RP ? RP.courses() : (window.DR ? DR.view() : '')) : tab === 'muscu' ? (window.MU ? MU.view() : '') : (window.MX ? MX.view(tab) : '');
+  /* Page sortie de la barre : un bouton pour revenir */
+  if (ONGLETS[tab] && tab !== 'prog' && window.MX?.ready?.() && !onglet(tab)) v = (tab === 'courses' && onglet('repas') ? '<button class="tf-back" data-lm="tab" data-t="repas">‹ Repas</button>' : '<button class="tf-back" data-lm="tab" data-t="profil">‹ Profil</button>') + v;
   if (tab === 'obj' && window.TU && window.MX?.ready?.()) v += TU.card();
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée et réglages passent sous le journal */
@@ -316,7 +339,7 @@ function render() {
  try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !navTabs().some(x => x[0] === 'courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !onglet('courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
  pastille();
  window.MV?.apres(tab, navTabs().map(x => x[0]));
  if (tab === 'decouvrir') window.RP?.decMount?.(); else if (tab === 'profil') {} else if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
@@ -646,6 +669,8 @@ document.addEventListener('click', e => {
  else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); JOINOK = v; afterLogin(); } }
  else if (a === 'tfjoinok') { JOINOK = LS.get('tf_join') || ''; afterLogin(); }
  else if (a === 'tfjoinno') { LS.del('tf_join'); afterLogin(); }
+ else if (a === 'ong') { const id = window.MX?.me?.(), n = id && ongletBascule(MX.profil().nav, window.UX?.buts?.(), b.dataset.v); if (n) MM.setMany({ [`mxp.${id}.nav`]: n }); }
+ else if (a === 'ongauto') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.nav`]: [] }); }
  else if (a === 'tfleave') tfLeave().catch(e => toast('Impossible de quitter le foyer : ' + e.message));
  else if (a === 'tfmembres') tfMembres().catch(e => toast(/tf_membres_liste|404/.test(e.message) ? 'Bientôt disponible' : 'Impossible pour le moment : ' + e.message));
  else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
