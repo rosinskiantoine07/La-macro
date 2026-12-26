@@ -1415,7 +1415,7 @@ function creerDepuis() {
  else if (nr) { q = nr.q; NR = null; closePick(); openPick(); ADD = 'livre'; retour = () => { closePick(); openNos(); NR.q = q; nosSheet(); }; }
  else if ($('#rpm')) { q = QS; retour = () => { NEW = null; sheet(); }; }
  else { q = RT.q; openPick(); ADD = 'livre'; retour = () => closePick(); }
- const n = q.trim(); ICAT = null; window.MX?.xtLoad?.(); OFFR = null; IMP = null;
+ const n = q.trim().slice(0, 60).trim(); ICAT = null; window.MX?.xtLoad?.(); OFFR = null; IMP = null;
  NEW = { nom: n.charAt(0).toUpperCase() + n.slice(1), rows: [], q: '', retour, slot: g };
  sheetNew(); $('#rpis')?.focus();
 }
@@ -2518,7 +2518,7 @@ function nosSheet() {
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Les plats que vous faites souvent. Ils passent en premier quand tu remplis la semaine. ${L1.length && !NR.q ? `${L1.length} pour l’instant.` : ''}</p>
   <div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rgnq" data-rgi="nq" type="search" value="${esc(NR.q)}" placeholder="Chercher : croque, carbonara, pilons…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div></div>
   <div class="tf-gres">${gList(L1.map(d => d), L2, row, 'Mon livre', NR.q)}
-  ${!all.length && NR.q.trim() ? creerBtn(NR.q) : `<button class="opt ux-opt tf-addpl" data-rg="nosadd" style="margin-top:12px"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Un plat qui n’est pas dans la liste ?</b><small>Crée-le à la main ou depuis un lien : il arrive dans ton livre</small></span></button>`}</div>`;
+  ${!all.length ? creerBtn(NR.q) : ''}<button class="opt ux-opt tf-addpl" data-rg="nosadd" style="margin-top:12px"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Un plat qui n’est pas dans la liste ?</b><small>Crée-le à la main ou depuis un lien : il arrive dans ton livre</small></span></button></div>`;
 }
 function setG(g, msg, avant) {
  const pl = plan(), d = [...new Set(GK.map(k => g[k]).filter(Boolean))];
