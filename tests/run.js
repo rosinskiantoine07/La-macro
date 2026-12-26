@@ -762,6 +762,38 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('note : enregistrée avec l’exercice', sq && sq.note === 'Siège cran 4' && mx && !mx.note, JSON.stringify(r.logs));
   check('note : visible dans l’historique', /Siège cran 4/.test(r.hist));
   check('note : reprise la fois suivante pour le même exercice', r.noteBack === 'Siège cran 4' && r.note2 === '', r.noteBack + ' / ' + r.note2);
+  const d = await p.evaluate(async () => {
+   const w = () => new Promise(r => setTimeout(r, 90)), q = s => document.querySelector(s), click = s => q(s).click(), o = {};
+   const go = (m, v) => { const b = document.createElement('button'); b.dataset.mu = m; if (v) b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
+   const add = async n => { click('[data-mu=lpick]'); await w(); const i = q('[data-lq]'); i.value = n; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w(); };
+   const names = () => [...document.querySelectorAll('.mu-lx .mu-ln')].map(e => e.textContent.replace('?', '').trim());
+   const at = n => names().indexOf(n), kgv = (n, v) => { const i = q(`[data-li=kg][data-k="${at(n)}"]`); i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); };
+   const serie = n => click(`[data-mu=lok][data-k="${at(n)}"]`);
+   localStorage.removeItem('tf_libre.a'); MM.S.mxml = { a: {} }; MM.rerender(); go('mv', 'libre');
+   await add('Développé couché'); await add('Squat'); await add('Curl marteau');
+   o.noDrop = !q('[data-mu=ldm]');
+   click(`[data-mu=ssopen][data-k="${at('Développé couché')}"]`); await w();
+   click(`[data-mu=sspick][data-j="${at('Curl marteau')}"]`); await w();
+   o.order = names().join(','); o.block = q('.mu-ss')?.querySelectorAll('.mu-lx').length;
+   go('reststop'); kgv('Développé couché', '60'); serie('Développé couché'); o.restA = !!q('#murest');
+   kgv('Curl marteau', '14'); serie('Curl marteau'); o.restB = !!q('#murest');
+   click(`[data-mu=ldm][data-k="${at('Développé couché')}"]`); o.restDrop = !!q('#murest'); o.dropKg = q(`[data-li=kg][data-k="${at('Développé couché')}"]`).value;
+   serie('Développé couché'); o.after = q(`[data-li=kg][data-k="${at('Développé couché')}"]`).value; o.dropRow = q('.mu-drop')?.textContent.replace(/\s+/g, ' ');
+   click('[data-mu=lend]'); await w(); click('[data-mu=lsave]'); await w();
+   const es = Object.values(MM.S.mxml.a).sort((a, b) => a.o - b.o); o.es = es.map(e => ({ ex: e.ex, rs: e.rs, ks: e.ks, dg: e.dg, ss: !!e.ss }));
+   go('mv', 'libre'); click('[data-mu=lagain]'); o.againBlock = q('.mu-ss')?.querySelectorAll('.mu-lx').length; o.prev = q('.mu-prev')?.textContent;
+   click('[data-mu=ssoff]'); o.off = !q('.mu-ss');
+   click('[data-mu=ssopen]'); await w(); click('[data-mu=ssnew]'); await w(); const i = q('[data-lq]'); i.value = 'Squat'; i.dispatchEvent(new Event('input', { bubbles: true })); click('#mulpl [data-mu=ladd]'); await w(); o.newBlock = q('.mu-ss')?.querySelectorAll('.mu-lx').length;
+   click('.mu-ss [data-mu=lrmex]'); o.lone = !q('.mu-ss');
+   return o; });
+  check('dégressive : proposée seulement après une série', d.noDrop);
+  check('superset : les deux exercices sont réunis et voisins', d.block === 2 && d.order === 'Développé couché,Curl marteau,Squat', d.order);
+  check('superset : pas de repos entre les deux, repos après le dernier', !d.restA && d.restB);
+  check('dégressive : charge baissée d’environ 20 %, sans repos', d.dropKg === '47,5' && !d.restDrop, d.dropKg);
+  check('dégressive notée sous la série, charge de travail retrouvée', d.after === '60' && /47,5/.test(d.dropRow || ''), d.after + ' ' + d.dropRow);
+  check('enregistrées : dégressive et superset', d.es.length === 2 && d.es[0].dg?.[0]?.[0]?.kg === 47.5 && d.es[0].rs.length === 1 && d.es.every(e => e.ss), JSON.stringify(d.es));
+  check('refaire : le superset et la dégressive reviennent', d.againBlock === 2 && /dégressive/.test(d.prev || ''), d.prev);
+  check('superset : séparer, ajouter un autre exercice, retirer', d.off && d.newBlock === 2 && d.lone);
   check('muscu libre : aucune erreur', errs.length === 0, errs.join(' | '));
   await p.close(); }
 
