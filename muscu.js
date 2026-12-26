@@ -298,9 +298,9 @@ const VALT = {
 const VERS = ['A', 'B', 'C', 'D'];
 const varOf = r => r.perso || r.fixe ? 0 : +(r.v?.[r.i] || 0) % VERS.length; // programme écrit ou retouché à la main : ses exercices ne tournent pas
 /* Matériel demandé par un exercice : 'salle' (barre, poulie, machine), 'H' (haltères, élastique, banc), 'P' (rien) */
-const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde(?! à sauter)|face pull|squat avant|soulev[ée] de terre sumo|good morning|lombaire|suspendu|pallof|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|curl concentr|mollets assis|roue abdo|^fentes bulgares$/i.test(n) ? 'H' : 'P';
+const NEED = n => /ergom[èe]tre|tra[îi]neau|balle au mur|avec sac|barre|poulie|machine|^dips$|tractions|pec deck|hack|pupitre|écarté haltères|curl incliné|presse|leg curl|leg extension|tirage vertical|corde(?! à sauter)|face pull|squat avant|soulev[ée] de terre sumo|good morning|lombaire|suspendu|pallof|sur caisse|^hip thrust$|v[ée]lo|rameur|^d[ée]velopp[ée] couch[ée]$|soulev[ée] de terre( roumain)?$|^mollets debout$|^d[ée]velopp[ée] (couch[ée]|inclin[ée]) halt[èe]res$/i.test(n) ? 'salle' : /halt[èe]re|[ée]lastique|kettlebell|curl concentr|mollets assis|roue abdo|^fentes bulgares$/i.test(n) ? 'H' : 'P';
 const fitsEq = (n, eq) => eq === 'P' ? NEED(n) === 'P' : eq === 'H' ? NEED(n) !== 'salle' : true;
-const SECX = /^(gainage|hollow|battements|corde à sauter|jumping|montées de genoux|talons-fesses|patineur|boxe|chaise contre|équilibre|marche talon|mountain|curl serviette|v[ée]lo|port de charges)/i;
+const SECX = /^(gainage|hollow|battements|planche|ciseaux|corde à sauter|jumping|montées de genoux|talons-fesses|patineur|boxe|chaise contre|équilibre|marche talon|mountain|curl serviette|v[ée]lo|port de charges)/i;
 /* Remplaçants possibles d'un exercice dans un programme : même muscle, même matériel, même mesure (reps ou secondes).
    Un exercice avec charge garde un remplaçant avec charge ; un exercice au poids du corps reste au poids du corps. */
 function altsFor(x, eq) {
@@ -541,7 +541,22 @@ const HOW = {
  'Jumping jacks sans saut': ['Debout, pieds joints, bras le long du corps.', 'Fais un pas sur le côté en levant les bras, reviens, puis change de côté.', 'Garde les genoux souples et avance à ton rythme.'],
  'Patineur': ['Debout, genoux souples, buste légèrement penché.', 'Passe une jambe derrière l’autre en pliant le genou avant, puis change de côté en balançant les bras.', 'Le genou qui porte reste dans l’axe du pied.'],
  'Boxe dans le vide': ['Debout, pieds écartés, poings devant le visage.', 'Tends un poing devant toi, reviens en garde, puis envoie l’autre.', 'Ne claque pas les coudes : garde-les à peine pliés en bout de geste.'],
- 'Abduction allongé sur le côté': ['Allongé sur le côté, tête sur le bras, jambes tendues l’une sur l’autre.', 'Monte la jambe du dessus, marque une pause, puis redescends lentement. Change de côté.', 'Garde les hanches l’une au-dessus de l’autre, sans basculer en arrière.']
+ 'Abduction allongé sur le côté': ['Allongé sur le côté, tête sur le bras, jambes tendues l’une sur l’autre.', 'Monte la jambe du dessus, marque une pause, puis redescends lentement. Change de côté.', 'Garde les hanches l’une au-dessus de l’autre, sans basculer en arrière.'],
+ 'Curl élastique': ['Debout, élastique sous les pieds, une poignée dans chaque main, paumes vers l’avant.', 'Monte les mains vers les épaules sans bouger les coudes, puis redescends lentement.', 'Contrôle bien le retour : l’élastique ne doit pas te ramener d’un coup.'],
+ 'Développé militaire élastique': ['Debout, élastique sous les pieds, mains à hauteur d’épaules, paumes vers l’avant.', 'Pousse les mains au-dessus de la tête, puis redescends lentement aux épaules.', 'Serre le ventre et les fessiers pour ne pas cambrer.'],
+ 'Élévations latérales élastique': ['Debout, élastique sous les pieds, bras le long du corps.', 'Monte les bras sur les côtés jusqu’à hauteur d’épaules, puis redescends lentement.', 'Ne hausse pas les épaules et garde les coudes à peine pliés.'],
+ 'Soulevé de terre roumain élastique': ['Debout sur l’élastique, une extrémité dans chaque main, genoux à peine pliés.', 'Recule les fesses en gardant le dos plat, puis reviens debout en serrant les fessiers.', 'Garde les mains près des jambes et arrête la descente si le dos s’arrondit.'],
+ 'Push press barre': ['Barre sur l’avant des épaules, pieds largeur de hanches.', 'Plie un peu les genoux, pousse fort dans les jambes et finis le geste avec les bras.', 'Garde le buste droit pendant la flexion et serre le ventre en haut.'],
+ 'Pont fessier grenouille': ['Sur le dos, plantes de pieds collées, genoux ouverts sur les côtés.', 'Monte les hanches en serrant les fessiers, marque une pause, puis redescends.', 'Monte avec les fessiers, sans creuser le bas du dos.'],
+ 'Sit-up': ['Sur le dos, genoux pliés, pieds à plat, bras vers l’avant.', 'Enroule le dos pour monter jusqu’à être assis, puis redescends vertèbre par vertèbre.', 'Ne te lance pas avec les bras et garde les pieds au sol.'],
+ 'V-up (portefeuille)': ['Allongé sur le dos, bras tendus derrière la tête, jambes tendues.', 'Monte en même temps les jambes et le buste pour rapprocher les mains des pieds, puis redescends lentement.', 'Trop dur ? Plie les genoux. Arrête si tu sens le bas du dos tirer.'],
+ 'Gainage latéral jambe levée': ['Sur un avant-bras, coude sous l’épaule, corps aligné de la tête aux pieds.', 'Monte la jambe du dessus, tiens un instant, puis redescends sans laisser tomber les hanches. Change de côté.', 'Garde les hanches hautes et l’épaule loin de l’oreille.'],
+ 'Fentes sautées': ['En fente, un pied devant, buste droit, ventre serré.', 'Saute et change de jambe en l’air, puis atterris souple en fente.', 'Genoux ou chevilles fragiles : fais plutôt des fentes arrière.'],
+ 'Squat une jambe (pistol)': ['Debout sur une jambe, l’autre tendue devant toi, bras vers l’avant.', 'Descends lentement en gardant le talon au sol, puis remonte. Change de jambe.', 'Tiens-toi à un appui ou descends sur une chaise pour débuter.'],
+ 'Saut sur caisse': ['Debout face à une caisse stable, pieds largeur de hanches.', 'Plie les jambes, saute des deux pieds sur la caisse, puis redresse-toi. Redescends en marchant.', 'Commence par une caisse basse et atterris en douceur, pied entier dessus.'],
+ 'Planche inversée': ['Assis, jambes tendues, mains au sol derrière toi.', 'Pousse dans les mains et les talons pour monter les hanches, corps aligné, puis tiens.', 'Garde les épaules loin des oreilles et serre les fessiers.'],
+ 'Ciseaux de jambes': ['Sur le dos, tête et épaules décollées, jambes tendues au-dessus du sol.', 'Écarte les jambes puis croise-les, une fois l’une dessus, une fois l’autre.', 'Si le bas du dos se creuse, lève les jambes plus haut.'],
+ 'Gainage ours (à quatre pattes)': ['À quatre pattes, mains sous les épaules, genoux sous les hanches, orteils au sol.', 'Décolle les genoux de quelques centimètres et tiens en respirant.', 'Garde le dos plat et les hanches à hauteur des épaules.']
 };
 // Remplacements : mêmes muscles, autre matériel (le même type de mesure : reps ou secondes)
 const ALT = [
@@ -1015,8 +1030,8 @@ function pgOpen(id) {
 /* Exercice ajouté : repris de la bibliothèque s'il y est (repos, pas de charge), sinon réglages courants */
 function exoPerso(n) {
  const e = Object.values(EXL).find(x => norm(x.ex) === norm(n)); if (e) return { ...e };
- const sec = /ergom|tra[îi]neau|[ée]quilibre|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique|hollow|battements|jumping|montées de genoux|talons-fesses|patineur|^boxe/i.test(n);
- return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee|roue|dead bug|bird dog|chat-vache|nage|genou-coude|tractions|relevé|abduction allongé|fentes croisées)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
+ const sec = /ergom|tra[îi]neau|[ée]quilibre|gainage|planche|chaise contre|v[ée]lo|rameur|corde à sauter|marche|course|elliptique|hollow|battements|^ciseaux|jumping|montées de genoux|talons-fesses|patineur|^boxe/i.test(n);
+ return X(n, 3, sec ? 30 : 8, sec ? 45 : 12, sec || /^(pompes|crunch|mountain|superman|burpee|roue|dead bug|bird dog|chat-vache|nage|genou-coude|tractions|relevé|abduction allongé|fentes croisées|fentes sautées|squat une jambe|saut sur|sit-up|v-up|pont fessier grenouille)/i.test(n) ? 0 : 2.5, sec ? 60 : 90, sec ? 's' : undefined);
 }
 /* Une séance du carnet devient une séance de programme : mêmes exercices, mêmes nombres de séries et de reps */
 const exoDeLog = e => { const x = exoPerso(e.ex), rs = e.rs || Array(Math.max(1, e.sets || 1)).fill(e.reps || 10), lo = Math.min(...rs), hi = Math.max(...rs); return { ...x, s: Math.min(10, rs.length), lo, hi: hi > lo ? hi : x.u === 's' ? lo : lo + 2 }; };
@@ -1155,17 +1170,17 @@ const LSTEP = () => { let sm = false; try { sm = JSON.parse(localStorage.getItem
 /* Recherche par muscle : taper « épaule », « pecs », « dos »… propose les exercices de ce muscle.
    [nom affiché, mots qu'on peut taper (sans accents), exercices (regex sur le nom sans accents)] */
 const MUS = [
- ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement|rotation externe|pull-apart/],
+ ['les épaules', ['epaule', 'deltoide', 'delt'], /militaire|elevation|face pull|oiseau|piquee|y-t-w|arnold|rowing menton|shrug|haussement|rotation externe|pull-apart|push press/],
  ['les pectoraux', ['pec', 'pectora', 'poitrine', 'torse'], /couche|incline(?!e)|decline|ecarte(?!s)|pompes(?! piquee)|dips|butterfly/],
  ['le dos', ['dos', 'dorsa', 'lats', 'trapeze'], /tirage|rowing|traction|face pull|superman|y-t-w|soulevé de terre$|souleve de terre$|pull-over|shrug|haussement|pull-apart|lombaire|bird dog|chat-vache|nage au sol/],
  ['les biceps', ['bicep'], /^curl|curl (bic|mart|serv|pup|inc|bar|con)|supination/],
  ['les triceps', ['tricep'], /tricep|dips|barre au front|pompes diamant/],
  ['les bras', ['bras'], /^curl|curl (bic|mart|serv|pup|inc|bar)|tricep|dips|barre au front|pompes diamant/],
- ['les jambes', ['jambe', 'cuisse', 'quadri', 'quad'], /squat|presse|fente|leg |step-up|chaise contre|roumain|mollet|souleve de terre|adducteur|patineur|montees de genoux/],
+ ['les jambes', ['jambe', 'cuisse', 'quadri', 'quad'], /squat|presse|fente|leg |step-up|chaise contre|roumain|mollet|souleve de terre|adducteur|patineur|montees de genoux|saut sur caisse/],
  ['les ischios', ['ischio'], /leg curl|roumain|souleve de terre|good morning|talons-fesses/],
- ['les fessiers', ['fess', 'fesse', 'glute', 'gluteaux'], /hip thrust|pont fessier|kickback (fessier|elastique)|donkey|fire hydrant|clamshell|abduction|fente|squat sumo|step-up|bulgare|roumain|terre sumo|good morning|lombaire|bird dog|patineur/],
+ ['les fessiers', ['fess', 'fesse', 'glute', 'gluteaux'], /hip thrust|pont fessier|kickback (fessier|elastique)|donkey|fire hydrant|clamshell|abduction|fente|squat sumo|step-up|bulgare|roumain|terre sumo|good morning|lombaire|bird dog|patineur|squat une jambe|planche inversee/],
  ['les mollets', ['mollet'], /mollet/],
- ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo|releve de genoux|pallof|bucheron|battements|hollow|dead bug|genou-coude/],
+ ['les abdos', ['abdo', 'abdomina', 'ventre', 'gainage', 'sangle', 'core', 'oblique'], /crunch|gainage|mountain|releve de jambes|planche|russian twist|roue abdo|releve de genoux|pallof|bucheron|battements|hollow|dead bug|genou-coude|sit-up|v-up|ciseaux/],
  ['le cardio', ['cardio'], /burpee|velo|rameur|mountain|saut|swing|corde a|jacks|montees de genoux|talons-fesses|patineur|boxe/]];
 /* Étirements : muscles travaillés → zones (etirements.js, chargé seulement quand on s'en sert) */
 const ZMUS = { 'les épaules': ['epa'], 'les pectoraux': ['pec'], 'le dos': ['dos'], 'les biceps': ['bic'], 'les triceps': ['tri'], 'les jambes': ['qua', 'fes'], 'les ischios': ['isc'], 'les fessiers': ['fes'], 'les mollets': ['mol'], 'les abdos': ['abd'], 'le cardio': ['cardio'] };
