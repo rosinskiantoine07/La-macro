@@ -844,6 +844,8 @@ function guideOpen() { const r = RTN(); if (!r) return; const dr = rdraft(r), da
  else { k = dr.ex.findIndex(q => q.rs.some(v => !v)); if (k < 0) k = 0; j = Math.max(0, dr.ex[k].rs.findIndex(v => !v)); }
  GD = { k, j, t0: GD?.t0 || Date.now() }; clearInterval(GT); GT = setInterval(() => { const e = $('#mugt'); if (e && GD) { const s = Math.floor((Date.now() - GD.t0) / 1000); e.textContent = `${Math.floor(s / 60)}:${p2(s % 60)}`; } }, 1000); guideSet(); $('#mug').classList.add('on'); document.body.style.overflow = 'hidden'; guideDraw(); }
 let GT = null;
+/* Séance commencée et pas terminée : libre (gardée sur l'appareil) ou guidée (des séries cochées) */
+function enCours() { if (LIB()) return 'libre'; const r = RTN(); return r && RD[dkey(r)]?.ex.some(q => q.rs.some(Boolean)) ? 'guide' : ''; }
 function guideClose() { if ($('#murest.full')) stopRest(); clearInterval(GT); GD = null; $('#mug').classList.remove('on'); document.body.style.overflow = ''; MM()?.rerender?.(); }
 function guideSet() { const r = RTN(), x = DAY(r).ex[GD.k], q = rdraft(r).ex[GD.k]; GD.kg = num(q.kg) || (typeof q.kg === 'number' ? q.kg : 0); GD.reps = num(q.rs[GD.j]) || repTarget(x, GD.j); }
 /* largeur du champ = longueur du nombre (122,5 tient sans défiler) */
@@ -1914,6 +1916,9 @@ document.addEventListener('click', e => {
   case 'leff': { const v = +b.dataset.v; SH.eff = SH.eff === v ? 0 : v; libNameDraw(); break; }
   case 'lsave': { const nom = (SH?.nom || '').trim().slice(0, 40); libEnd(nom, SH?.eff || 0); MM()?.rerender?.(); break; }
   case 'golibre': MV = 'libre'; MM()?.go?.('muscu'); break;
+  /* Raccourci du bouton + : reprend la séance commencée, sinon démarre une séance libre sur le choix du premier exercice */
+  case 'libnow': { const c = enCours(); if (c === 'guide') { MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break; }
+   MV = 'libre'; MM()?.go?.('muscu'); rr(); scrollTo(0, 0); if (!c) { open({ mode: 'lpick', q: '' }); setTimeout(() => $('[data-lq]')?.focus(), 60); } break; }
   case 'vcat': vidCat = +b.dataset.v; rr(); break;
   case 'vdone': { const [t, ch, , mn] = VIDS[vidCat].l[+b.dataset.k]; open({ mode: 'vid', e: { ex: `${t} (${ch})`, min: mn } }); break; }
   case 'run': { const w = window.MX?.poids?.() || 0; open({ mode: 'run', e: { km: '', min: '', w } }); break; }
@@ -2049,6 +2054,7 @@ window.MU = {
  apercu: (c, dur, garder = true) => { const garde = garder ? RTN() : null, pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
   return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
    ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
+ enCours: () => { try { return me() ? enCours() : ''; } catch (e) { return ''; } },
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
  installer: (c, dur) => { if (!c || !me()) return; set({ [`mxr.${me()}`]: { ...composed(c), id: uid(), i: 0, dur: dur || 'full', created: new Date().toISOString() } }); },
  duree: dur => { const r = RTN(); if (r && dur) set({ [`mxr.${me()}`]: { ...r, dur } }); },
