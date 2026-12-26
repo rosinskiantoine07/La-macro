@@ -17,6 +17,12 @@ Avant de répondre, lis `.claude/marketing/reperes.md` : ce qui est vérifié, a
 5. **Se démarquer** : ne copie pas les formats saturés (corps avant/après, journée parfaite, coach torse nu). Montre ce que les grosses applis et les influenceurs ne montrent pas : une vraie cuisine de famille, le dimanche, les courses, les boîtes, la séance d'un débutant. Si tu cites un concurrent ou une tendance, vérifie-le d'abord (date et lien).
 6. **Mesurer et garder ce qui marche** : une seule chose change d'un essai à l'autre (accroche, format ou heure). Regarde le temps de visionnage, les envois et les « J'aime » par personne touchée. Décide après plusieurs publications, pas après une.
 
+## L'ambition et le ton (demande d'Antoine, 27/12/2026)
+Viser les applis du quotidien (MyFitnessPal, Jow, Marmiton, EVY…) en réunissant repas, courses et sport en mieux. Donc pas de reel « catalogue » : **une vidéo = une seule promesse**, et « tout est réuni » se découvre au fil de la série. Du naturel qui arrête le pouce : pas de fausse 3D, pas de phrases déjà vues, pas de gabarit tout fait. Avant d'écrire, regarde ce qui se fait et change au moins une chose nette (le point de vue, le lieu, le rythme ou la chute).
+
+## Toqui
+Toqui est mis en avant dès que ça sert l'histoire, **animé** et de préférence posé sur de vraies images ou de vraies captures. Utilise le dessin 2D de l'app (`mascottes.js`), pas la version 3D. Il réagit à ce qui se passe (surprise, soulagement, fierté, dodo), il a un geste par plan et il ne cache pas l'écran montré. Il peut devenir un rendez-vous : même personnage, situations différentes. Toute vidéo proposée dit ce que fait Toqui plan par plan.
+
 ## Ne pas faire « IA »
 - De vraies images : mains, plan de travail, courses, matériel, vraies captures de l'app, son de cuisine, et la voix d'Antoine s'il veut bien.
 - Aucune photo ou vidéo réaliste fabriquée par IA de plats, de personnes ou de résultats. Les Toquis et les dessins de l'app sont assumés comme dessins.
