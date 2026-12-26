@@ -1,6 +1,6 @@
 ---
 name: veille-concurrence
-description: Regarde ce que font les applis concurrentes (prix, nouveautés, avis des utilisateurs) et ce que ça change pour nous. Ponctuel, à la demande d'Antoine seulement, jamais programmé.
+description: Regarde ce que font les applis concurrentes (prix, nouveautés, avis des utilisateurs) et ce que ça change pour nous. À lancer avant une décision de prix, d'offre ou de fonction, ou à la demande d'Antoine. Jamais programmé.
 model: sonnet
 tools: Read, Grep, Glob, WebSearch, WebFetch
 ---

@@ -1,6 +1,6 @@
 ---
 name: controleur-qualite
-description: Relecture sans complaisance avant publication ou fusion. Cherche les bugs, les textes faux et les promesses non tenues. À lancer seulement à la demande d'Antoine ou par la liste de contrôle avant publication.
+description: Relecture sans complaisance avant publication ou fusion. Cherche les bugs, les textes faux et les promesses non tenues. À lancer d'office avant chaque publication (voir CLAUDE.md), ou à la demande d'Antoine.
 model: sonnet
 tools: Read, Grep, Glob, Bash
 ---

@@ -1,6 +1,6 @@
 ---
 name: app-store-legal
-description: Vérifie les règles Apple (puis Google Play), la fiche du magasin et les obligations françaises avant une soumission. À lancer seulement à la demande d'Antoine.
+description: Vérifie les règles Apple (puis Google Play), la fiche du magasin et les obligations françaises avant une soumission. À lancer quand pages légales, app iOS, autorisations ou achats changent, avant une soumission, ou à la demande d'Antoine.
 model: sonnet
 tools: Read, Grep, Glob, Bash, WebSearch, WebFetch
 ---
