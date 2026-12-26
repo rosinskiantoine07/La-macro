@@ -279,7 +279,7 @@ function drawCook() {
  $('#uxk').innerHTML = `<div class="ux-k">
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
- <div class="ux-kc">${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
+ <div class="ux-kc">${window.SCENE?.html(s.t, s.id) || ''}${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
  ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
  <div id="uxq" class="ux-q" aria-hidden="true"></div><div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
@@ -382,7 +382,7 @@ document.addEventListener('click', e => {
   case 'mhas': if (MS) { const A = window.MASC, pk = l => l[Math.floor(Math.random() * l.length)]; MS.m = pk(A.IDS); MS.fond = pk(Object.values(A.FONDS)); MS.acc = undefined; mascDraw(); $('#uxs [data-ux="mhas"]')?.focus?.(); } break;
   case 'mok': if (MS && id) { const v = { m: MS.m, fond: MS.fond }; if (MS.acc !== undefined) v.acc = MS.acc; MM()?.setMany?.({ [`mxp.${id}.masc`]: v }); MS = null; closeSheet(); MM()?.toast?.('C’est ta mascotte'); MM()?.rerender?.(); window.FB?.go?.('done'); } break;
   case 'kclose': closeCook(); break;
-  case 'kdone': { const ids = CK?.plan ? CK.ids : null; closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
+  case 'kdone': { const ids = CK?.plan ? CK.ids : null; window.MV?.prete?.(CK?.ids[0]); closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
   case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
   case 'kprev': CK.k = Math.max(0, CK.k - 1); drawCook(); break;
   case 'ktimer': { const st = CK?.s[CK.k]; if (st) addTimer(+b.dataset.m, `Étape ${st.j + 1}${CK.ids.length > 1 ? ' · ' + st.nom : ''}`, `${st.id}|${st.j}`); break; }

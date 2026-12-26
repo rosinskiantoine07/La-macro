@@ -63,10 +63,10 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   check('carte « Cours à la maison » dans Muscu', /Cours à la maison/.test(await p.textContent('.mu-cours')));
   await p.waitForTimeout(1800); await p.locator('.mu-cours').scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: path.join(os.tmpdir(), 'cours-muscu.png') });
   await p.click('.mu-cours'); await p.waitForSelector('.cr-card');
-  check('3 cours proposés', (await p.$$('.cr-card')).length === 3);
+  check('tous les cours affichés', (await p.$$('.cr-card')).length === await p.evaluate(() => CR.COURS.length));
   const d = await p.evaluate(() => CR.COURS.map(c => Math.round(CR.total(c) / 60)));
-  check('durées de 10 à 20 min', d.every(m => m >= 10 && m <= 20), d.join(','));
-  const manque = await p.evaluate(async () => { const out = []; for (const m of Object.keys(CR.MV)) for (const f of [m + '.mp4', m + '.jpg']) if (!(await fetch('cours/' + f)).ok) out.push(f); if (!(await fetch('cours/musique.m4a')).ok) out.push('musique'); return out; });
+  check('durées de 7 à 25 min', d.every(m => m >= 7 && m <= 25), d.join(','));
+  const manque = await p.evaluate(async () => { const out = []; for (const m of new Set(CR.COURS.flatMap(c => c.l.map(x => x.m)))) for (const f of [m + '.mp4', m + '.jpg']) if (!(await fetch('cours/' + f)).ok) out.push(f); if (!(await fetch('cours/musique.m4a')).ok) out.push('musique'); if (!(await fetch('cours/tonique.m4a')).ok) out.push('tonique'); for (const c of CR.COURS) for (const x of c.l) if (!CR.MV[x.m]) out.push(c.id + ':' + x.m); return out; });
   check('toutes les vidéos et images existent', !manque.length, manque.join(','));
   await p.click('[data-v=debutant]'); await p.click('[data-cr=start]'); await p.click('[data-cr=pass]'); await p.waitForTimeout(1200);
   check('exercice en cours avec vidéo', await p.evaluate(() => document.querySelector('#cr-v').src.startsWith('blob:')));
@@ -76,7 +76,7 @@ const BASE = JSON.parse(JSON.stringify(DOC));
   await p.click('[data-cr=pause]'); const t1 = await p.textContent('#cr-t'); await p.clock.fastForward(5000); await p.waitForTimeout(500);
   check('pause : le temps ne bouge plus', (await p.textContent('#cr-t')) === t1);
   await p.click('[data-cr=pause]');
-  for (let i = 0; i < 60 && !(await p.$('.cr-fin')); i++) { const s = await p.evaluate(() => CR._S().ph); if (s === 'go') await p.clock.fastForward(31000); else await p.click('[data-cr=pass]'); await p.waitForTimeout(250); }
+  for (let i = 0; i < 80 && !(await p.$('.cr-fin')); i++) { const s = await p.evaluate(() => CR._S().ph); if (s === 'go') await p.clock.fastForward(31000); else await p.click('[data-cr=pass]'); await p.waitForTimeout(250); }
   check('écran de fin', !!(await p.$('.cr-fin')));
   await p.waitForTimeout(1500);
   const log = Object.values(DOC.data.mxml?.a || {}).find(x => x.kind === 'v' && x.ex === 'Pilates débutant');

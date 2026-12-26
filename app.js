@@ -18,7 +18,8 @@ function toast(m, act) {
  const t = $('#toast'); t.textContent = '';
  const sp = document.createElement('span'); sp.textContent = m; t.appendChild(sp);
  if (act?.fn) { const b = document.createElement('button'); b.className = 'tf-tb'; b.textContent = act.label || 'Annuler'; b.addEventListener('click', () => { t.style.display = 'none'; act.fn(); }); t.appendChild(b); }
- t.style.display = 'flex'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', act?.fn ? 8000 : 5500);
+ t.style.display = 'flex'; clearTimeout(t._h); t._h = setTimeout(() => { if (!calme()) t.animate([{}, { opacity: 0, transform: 'translateY(-24px) scale(.94)' }], { duration: 200, easing: 'ease-in' }); t._h = setTimeout(() => t.style.display = 'none', calme() ? 0 : 180); }, act?.fn ? 8000 : 5500);
+ if (/record/i.test(m)) window.MV?.medaille?.();
 }
 
 /* ---------- Données du foyer (Supabase de Menu Maison) ---------- */
@@ -310,12 +311,14 @@ function render() {
  const who = window.MX?.who?.();
  /* Changement d'onglet : les cartes arrivent en cascade, l'anneau et les barres se remplissent */
  if (render.last !== tab) { const c = $('#app'); c.classList.remove('tf-in'); void c.offsetWidth; c.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => c.classList.remove('tf-in'), 1500); render.last = tab; }
+ window.MV?.avant();
  $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && window.RP?.liste && window.MX?.ready?.() ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
  if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !navTabs().some(x => x[0] === 'courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
  pastille();
+ window.MV?.apres(tab, navTabs().map(x => x[0]));
  if (tab === 'decouvrir') window.RP?.decMount?.(); else if (tab === 'profil') {} else if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();
  window.QZ?.maybe?.();
  window.TU?.maybe?.(tab);
@@ -737,7 +740,8 @@ window.tfSemaine = (me, lun, n) => {
    et la nouvelle ligne du journal se glisse à sa place. À l'arrivée sur l'onglet, le compteur part de zéro. */
 let vuJ = null;
 function compte(el, de, a) {
- const fin = el.textContent, t0 = performance.now();
+ /* redessiné pendant le décompte : il continue au lieu de repartir */
+ const fin = el.textContent, k = compte.k, suite = k && k.a === a && performance.now() - k.t0 < 900, t0 = suite ? k.t0 : performance.now(); if (suite) de = k.de; compte.k = { de, a, t0 };
  (function f(t) { const p = Math.max(0, Math.min(1, (t - t0) / 900)); el.textContent = p < 1 ? Math.round(de + (a - de) * (1 - Math.pow(1 - p, 3))).toLocaleString('fr-FR') : fin; if (p < 1 && el.isConnected) requestAnimationFrame(f); })(t0);
 }
 function tfJauges() {
@@ -745,17 +749,19 @@ function tfJauges() {
  if (document.querySelector('#mxm.on, #uxm.on')) return; // caché derrière une fenêtre : on jouera à la fermeture
  const rond = h.querySelector('.mx-ring .v'), barres = [...h.querySelectorAll('.mx-bar i')], n = h.querySelector('.mx-rt b');
  if (!rond || !n) return;
- const now = { k: h.dataset.day + (window.MX?.me?.() || ''), o: +rond.getAttribute('stroke-dashoffset'), w: barres.map(b => b.style.width), n: parseInt(n.textContent.replace(/\D/g, ''), 10) || 0,
+ const now = { k: h.dataset.day + (window.MX?.me?.() || ''), o: +rond.getAttribute('stroke-dashoffset'), w: barres.map(b => b.style.width), n: parseInt(n.textContent.replace(/\D/g, ''), 10) || 0, trop: /en trop/.test(h.querySelector('.mx-rt span')?.textContent || ''),
   ids: [...document.querySelectorAll('#app .mx-e[data-id]')].map(x => x.dataset.id) };
  const av = vuJ; vuJ = now;
  if (calme()) return;
  if (document.querySelector('#app.tf-in')) { if (now.n > 0) compte(n, 0, now.n); return; }
  if (!av || av.k !== now.k) return;
+ if (av.n === now.n && compte.k?.a === now.n && performance.now() - compte.k.t0 < 900) compte(n, av.n, now.n);
  const o = { duration: 900, easing: 'cubic-bezier(.2,.8,.2,1)' };
- if (av.o !== now.o) rond.animate([{ strokeDashoffset: av.o }, { strokeDashoffset: now.o }], o);
- barres.forEach((b, i) => { if (av.w[i] !== now.w[i]) b.animate([{ width: av.w[i] }, { width: now.w[i] }], o); });
- if (av.n !== now.n) compte(n, av.n, now.n);
- document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) el.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(52,199,89,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(52,199,89,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
+ const V = window.MV?.vif || ((c, g, kf, op) => g()?.animate(kf, op));
+ if (av.o !== now.o) V('rond', () => document.querySelector('#app .mx-ring .v'), [{ strokeDashoffset: av.o }, { strokeDashoffset: now.o }], o);
+ barres.forEach((b, i) => { if (av.w[i] !== now.w[i]) V('mac' + i, () => document.querySelectorAll('#app .mx-hero .mx-bar i')[i], [{ width: av.w[i] }, { width: now.w[i] }], o); });
+ if (av.n !== now.n) { compte(n, av.n, now.n); window.MV?.jauge?.(av.trop ? av.n : -av.n, now.trop ? now.n : -now.n); }
+ document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) V('li' + el.dataset.id, () => document.querySelector(`#app .mx-e[data-id="${CSS.escape(el.dataset.id)}"]`), [{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(52,199,89,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(52,199,89,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
 }
 window.tfJauges = tfJauges;
 function tfFinish() {
