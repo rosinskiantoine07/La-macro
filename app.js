@@ -473,9 +473,11 @@ function otpScreen(msg) {
   <button class="big" data-lm="tfback" style="margin-top:8px">Changer d’e-mail</button>`);
  cases(); setTimeout(() => $('#tfotp')?.focus(), 50); resendTick();
 }
-/* Cases du code : un seul champ (invisible) par-dessus, pour garder le remplissage automatique et le collage ; une case de plus si le code est plus long */
+/* Cases du code : un seul champ (invisible) par-dessus, pour garder le remplissage automatique et le collage ; une case de plus si le code est plus long.
+   OTP_LEN = « Email OTP Length » réglé dans Supabase. */
+const OTP_LEN = 8;
 function cases() {
- const c = $('#tfotpb .tf-otpc'), i = $('#tfotp'); if (!c || !i) return; const v = i.value.replace(/\D/g, ''), n = Math.max(6, v.length);
+ const c = $('#tfotpb .tf-otpc'), i = $('#tfotp'); if (!c || !i) return; const v = i.value.replace(/\D/g, ''), n = Math.max(OTP_LEN, v.length);
  c.innerHTML = Array.from({ length: n }, (_, k) => `<span class="${v[k] ? 'plein' : k === v.length ? 'ici' : ''}">${v[k] || ''}</span>`).join('');
 }
 let OTPV = false;
@@ -518,7 +520,7 @@ async function tfSend() {
  try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
 async function tfVerify() {
- const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < 6) return otpFaux('Tape le code complet reçu par e-mail.');
+ const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < OTP_LEN) return otpFaux('Tape le code complet reçu par e-mail.');
  if (OTPV) return; OTPV = true; const bt = $('[data-lm=tfverify]'), b = $('#tfotpb'); if (bt) { bt.disabled = true; bt.textContent = 'Vérification…'; }
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
  try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); }
@@ -688,7 +690,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
-document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); cases(); if (e.target.value.length >= 6) tfVerify(); });
+document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); cases(); if (e.target.value.length >= OTP_LEN) tfVerify(); });
 document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; $('#tfotpb')?.classList.remove('faux'); cases(); });
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
