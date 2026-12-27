@@ -2813,3 +2813,7 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 .tf-ongch{display:flex;flex-wrap:wrap;gap:8px}
 .tf-ongch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);font-size:var(--t-s)}
 .tf-ongch button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:700}
+/* Zones à toucher d'au moins 44 px (recommandation Apple) et titres sans mot isolé */
+.tf-chips .tf-chip, .tf-motb .tf-chip, .tf-inv button { min-height: 44px; }
+.row > .tf-ic { min-width: 44px; min-height: 44px; }
+h1, h2, h3, h4, .tf-toqb > b { text-wrap: balance; }
