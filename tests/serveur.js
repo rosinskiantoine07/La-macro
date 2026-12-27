@@ -1,0 +1,121 @@
+/* Droits du serveur : installe server/supabase/*.sql dans une base PostgreSQL locale jetable, puis rejoue des attaques.
+   Aucune connexion à la vraie base. Lancer : node tests/serveur.js   (il faut PostgreSQL 14 ou plus : apt install postgresql)
+   Tester la migration sur une ancienne version : SQL_BASE=<dossier des anciens .sql> SQL_MIGRATION=<fichier.sql> node tests/serveur.js */
+const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
+let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
+const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'avis', 'essai', 'repas_photo'];
+/* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
+const PUBLIQUES = ['tf_share_peek(text)'];
+
+const vers = fs.existsSync('/usr/lib/postgresql') ? fs.readdirSync('/usr/lib/postgresql').sort((a, b) => b - a) : [];
+const BIN = vers.length ? `/usr/lib/postgresql/${vers[0]}/bin/` : '';
+if (spawnSync(BIN + 'initdb', ['--version']).status !== 0) { console.log('ÉCHEC  PostgreSQL est introuvable : ce test est obligatoire avant de publier.'); process.exit(1); }
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tfpg-')), root = process.getuid?.() === 0;
+if (root) execFileSync('chown', ['postgres', tmp]);
+const pg = (cmd, args) => execFileSync(root ? 'su' : BIN + cmd, root ? ['postgres', '-s', '/bin/sh', '-c', [BIN + cmd, ...args].map(x => `'${x}'`).join(' ')] : args, { stdio: 'ignore', cwd: tmp });
+const run = (sql, db = 'postgres') => { const r = spawnSync(BIN + 'psql', ['-h', tmp, '-U', 'postgres', '-d', db, '-qAtX', '-v', 'ON_ERROR_STOP=1'], { input: sql, encoding: 'utf8' }); return { ok: r.status === 0, out: r.stdout.trim(), err: r.stderr.trim() }; };
+const admin = sql => { const r = run(sql); if (!r.ok) throw new Error(r.err); return r.out; };
+/* Exécute comme le ferait l'app : connecté avec ce compte (ou sans compte si uid est vide) */
+const comme = (uid, sql) => run(`set role ${uid ? 'authenticated' : 'anon'}; select set_config('request.jwt.claim.sub', '${uid || ''}', false) \\g /dev/null\n${sql}`);
+const U = n => `00000000-0000-0000-0000-0000000000${String(n).padStart(2, '0')}`;
+const lignes = s => admin(s).split('\n').filter(Boolean);
+
+try {
+ pg('initdb', ['-D', tmp + '/d', '-U', 'postgres', '-A', 'trust', '-E', 'UTF8', '--locale=C']);
+ pg('pg_ctl', ['-D', tmp + '/d', '-w', '-o', `-k ${tmp} -c listen_addresses=`, '-l', tmp + '/log', 'start']);
+ // comme Supabase : tout nouvel objet est ouvert par défaut à anon et authenticated, donc un « revoke » oublié se voit
+ admin(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth, public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;`);
+ const connus = fs.readdirSync(DIR).filter(f => f.endsWith('.sql')).map(f => f.slice(0, -4));
+ check('chaque fichier SQL est testé', connus.every(f => ORDRE.includes(f)), connus.filter(f => !ORDRE.includes(f)).join(', '));
+ for (const f of ORDRE.filter(f => connus.includes(f))) {
+  const sql = fs.readFileSync(path.join(DIR, f + '.sql'), 'utf8').replace(/^create extension.*$/gm, '').replace(/^select cron\.schedule[\s\S]*?\$cron\$\);/m, '');
+  const r = run(sql); check(`${f}.sql s’installe`, r.ok, r.err.split('\n').slice(0, 2).join(' '));
+ }
+ // chaque migration doit aussi passer sur une base qui contient déjà des données, même mauvaises (dans une copie, pour ne rien masquer ici)
+ const mig = process.env.SQL_MIGRATION || (!process.env.SQL_BASE && path.join(DIR, 'migrations/2026-12-26-corrections.sql'));
+ if (mig) {
+  admin('create database copie template postgres');
+  const r = run(`alter table tf_pub drop constraint if exists tf_pub_photo_jpeg; insert into auth.users(id) values ('${U(90)}');
+   insert into tf_pub(auteur, nom, data, photo) values ('${U(90)}', 'Vide', '{}', ''), ('${U(90)}', 'Piégée', '{}', 'data:image/jpeg;base64,/9j/4AAQ" onerror="x'), ('${U(90)}', 'Vraie', '{}', 'data:image/jpeg;base64,/9j/4AAQ');
+   ${fs.readFileSync(mig, 'utf8')}
+   select count(*) || '/' || count(photo) from tf_pub;`, 'copie');
+  check('la migration passe sur des données déjà mauvaises et garde les recettes', r.ok && r.out.split('\n').pop() === '3/1', r.err || r.out);
+ }
+ if (process.env.SQL_MIGRATION) for (const n of [1, 2]) { const r = run(fs.readFileSync(process.env.SQL_MIGRATION, 'utf8')); check(`la migration passe (fois ${n})`, r.ok, r.err); }
+
+ console.log('Règles valables pour toutes les tables et fonctions');
+ let l = lignes(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity`);
+ check('toutes les tables sont fermées (RLS)', !l.length, l.join(', '));
+ l = lignes(`select distinct c.relname || ' (' || r || ')' from pg_class c, unnest(array['anon', 'authenticated']) r, unnest(array['select', 'insert', 'update', 'delete']) p where relnamespace = 'public'::regnamespace and relkind in ('r', 'p', 'v', 'm') and has_table_privilege(r, c.oid, p)`);
+ check('aucune table lisible ou modifiable directement', !l.length, l.join(', '));
+ l = lignes(`select p.oid::regprocedure from pg_proc p where pronamespace = 'public'::regnamespace and prorettype <> 'trigger'::regtype and has_function_privilege('anon', p.oid, 'execute')`).filter(f => !PUBLIQUES.includes(f));
+ check('aucune fonction ouverte sans compte, sauf l’aperçu d’un partage', !l.length, l.join(', '));
+ l = lignes(`select p.oid::regprocedure from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef and not coalesce(proconfig::text, '') like '%search_path%'`);
+ check('chaque fonction privilégiée fixe son search_path', !l.length, l.join(', '));
+ l = lignes(`select p.oid::regprocedure from pg_proc p where pronamespace = 'public'::regnamespace and prosecdef and prorettype <> 'trigger'::regtype and has_function_privilege('authenticated', p.oid, 'execute') and prosrc !~ 'auth\\.uid\\(\\)|tf_is_member|tf_coach_role'`).filter(f => !PUBLIQUES.includes(f));
+ check('chaque fonction appelable vérifie qui appelle', !l.length, l.join(', '));
+ l = lignes(`select conrelid::regclass || '.' || conname from pg_constraint where contype = 'f' and connamespace = 'public'::regnamespace and confdeltype not in ('c', 'n')`);
+ check('aucun lien entre tables ne peut bloquer une suppression de compte', !l.length, l.join(', '));
+
+ console.log('Coach et élève');
+ const [coach, eleve, tiers, chef, invite] = [1, 2, 3, 4, 5].map(U);
+ admin([1, 2, 3, 4, 5].map(n => `insert into auth.users(id, email) values ('${U(n)}', 'u${n}@exemple.fr');`).join('\n'));
+ const [lien, l2] = [1, 2].map(n => admin(`insert into tf_coach_liens(code, coach, coach_nom, eleve, eleve_nom, joined_at) values ('TESTCODE${n}', '${coach}', 'Coach', '${eleve}', 'Élève', now()) returning id`));
+ const msgs = uid => comme(uid, `select tf_coach_msg_liste('${lien}')`);
+ comme(eleve, `select tf_coach_chat_ok('${lien}')`);
+ const jpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+ const env = comme(eleve, `select tf_coach_msg_envoyer('${lien}', 'privé', '${jpg}')`);
+ check('l’élève écrit, le coach lit', env.ok && /privé/.test(msgs(coach).out), env.err);
+ check('un autre compte ne lit pas les messages', !msgs(tiers).ok);
+ check('une photo piégée est refusée dans les messages', !comme(eleve, `select tf_coach_msg_envoyer('${lien}', null, '${jpg}" x="')`).ok);
+ comme(coach, `select tf_coach_rdv_save(null, '{"nom":"Élève","lien":"${lien}","jour":"2027-01-05","heure":"10:00"}')`);
+ comme(coach, `select tf_coach_rdv_save(null, '{"nom":"Élève","lien":"${l2}","jour":"2027-01-06","heure":"10:00"}')`);
+ const rdv = admin(`select id from tf_coach_rdv where lien = '${l2}'`); comme(coach, `select tf_coach_rdv_save('${rdv}', '{"annule":true}')`);
+ check('deux rendez-vous en place, dont un annulé', admin(`select count(*) || '/' || count(*) filter (where annule) from tf_coach_rdv`) === '2/1');
+ comme(eleve, `select tf_coach_eleve_set('${lien}', '{"quitter":true}')`);
+ check('l’élève parti : le coach ne lit plus rien', !msgs(coach).ok);
+ for (const v of ['false', '"false"', 'null']) comme(coach, `select tf_coach_lien_set('${lien}', '{"revoque":${v}}')`);
+ check('le coach ne peut pas rouvrir son accès', !msgs(coach).ok && admin(`select revoque from tf_coach_liens where id = '${lien}'`) === 't');
+ check('ni relire la photo', comme(coach, `select coalesce(tf_coach_msg_photo((select 1)), 'rien')`).out === 'rien');
+ comme(coach, `select tf_coach_lien_set('${l2}', '{"nutri":{"kcal":2000}}')`);
+ check('le coach règle toujours un élève actif', admin(`select nutri->>'kcal' from tf_coach_liens where id = '${l2}'`) === '2000');
+
+ console.log('Foyer, essai et recettes partagées');
+ const foyer = comme(chef, `select tf_create_foyer('{"mxp":{"a":{"name":"Chef"}}}')`).out;
+ check('un non-membre ne lit ni ne modifie un foyer', !comme(tiers, `select tf_get('${foyer}')`).ok && !comme(tiers, `select tf_patch('${foyer}', '[{"p":"mxp.a.name","v":"x"}]')`).ok);
+ const code = comme(chef, `select tf_invite('${foyer}')`).out;
+ check('sans compte, une invitation ne marche pas', !comme('', `select tf_join('${code}')`).ok);
+ check('avec un compte et le bon code, on rejoint', comme(invite, `select tf_join('${code}')`).out === foyer);
+ check('un simple membre ne peut retirer personne', !comme(invite, `select tf_retirer('${foyer}', '${chef}')`).ok);
+ const d1 = comme(chef, 'select tf_essai()'); admin(`update tf_essais set debut = now() - interval '15 days' where user_id = '${chef}'`);
+ const d2 = comme(chef, 'select tf_essai()').out; comme(chef, `select tf_create_foyer('{}')`);
+ check('l’essai garde sa date de début, même avec un nouveau foyer', d1.ok && d1.out !== d2 && comme(chef, 'select tf_essai()').out === d2, d1.err);
+ check('la date d’essai ne se modifie pas directement', !comme(chef, 'update tf_essais set debut = now()').ok && !comme('', 'select tf_essai()').ok);
+ const pub = (fn, ph) => comme(eleve, `select ${fn}('Recette', '{"ing":{"riz":100}}', ${ph === null ? 'null' : `'${ph}'`})`);
+ for (const fn of ['tf_pub_publier', 'tf_pub_publier2']) {
+  check(`${fn} : une vraie photo ou aucune photo passe`, pub(fn, jpg).ok && pub(fn, null).ok);
+  const pieges = [jpg + '" style="position:fixed;inset:0', jpg + '"><a href="https://exemple.fr">', 'https://exemple.fr/x.jpg', 'data:image/svg+xml;base64,PHN2Zz4=', jpg + '\n"><b>', ''];
+  check(`${fn} : une photo piégée est refusée`, pieges.every(x => !pub(fn, x).ok), pieges.filter(x => pub(fn, x).ok).join(' | '));
+ }
+
+ console.log('Suppression de compte');
+ admin(`insert into tf_ia_acces(user_id) values ('${eleve}'); insert into tf_ia_usage(user_id) values ('${eleve}')`);
+ comme(eleve, `select tf_create_foyer('{}')`); comme(eleve, `select tf_prof_save('eleve_test')`); comme(eleve, 'select tf_essai()');
+ comme(coach, `select tf_coach_dispo_save('${JSON.stringify({ plages: [0, 1, 2, 3, 4, 5, 6].map(j => ({ j, de: '17:00', a: '20:00' })) })}')`);
+ const libres = () => +admin(`select count(*) from tf_coach_libres('${coach}')`), avant = libres(), resa = comme(eleve, `select tf_coach_resa('${l2}', ${admin(`select quote_literal(jour) || ',' || quote_literal(heure) from tf_coach_libres('${coach}') limit 1`)})`), pris = libres();
+ const sup = comme(eleve, 'select tf_delete_account()');
+ check('un élève avec messages, photos, recettes et rendez-vous supprime son compte', sup.ok && admin(`select count(*) from auth.users where id = '${eleve}'`) === '0', sup.err);
+ check('ses messages et photos sont effacés, l’agenda du coach reste', admin(`select (select count(*) from tf_coach_msg) || '/' || (select count(*) from tf_coach_rdv where lien is null)`) === '0/3');
+ check('sa demande sans réponse ne bloque plus le créneau du coach', resa.ok && pris === avant - 1 && libres() === avant, `${resa.err} ${avant} ${pris} ${libres()}`);
+ const agenda = comme(coach, 'select tf_coach_rdv_liste()'); check('le coach ouvre toujours son agenda', agenda.ok && /2027-01-05/.test(agenda.out), agenda.err);
+ check('un coach avec élèves et agenda supprime son compte', comme(coach, 'select tf_delete_account()').ok && admin('select count(*) from tf_coach_rdv') === '0');
+ check('le responsable d’un foyer partagé aussi, et l’autre membre garde le foyer', comme(chef, 'select tf_delete_account()').ok && comme(invite, `select tf_get('${foyer}')`).ok);
+} catch (e) { ko++; console.log('  ÉCHEC  ' + e.message); }
+finally { try { pg('pg_ctl', ['-D', tmp + '/d', '-m', 'immediate', 'stop']); } catch (e) {} fs.rmSync(tmp, { recursive: true, force: true }); }
+console.log(`\n${ok} vérifications passées, ${ko} échec${ko > 1 ? 's' : ''}`); process.exit(ko ? 1 : 0);

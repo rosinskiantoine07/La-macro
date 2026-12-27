@@ -21,7 +21,8 @@
   { t: 'jour', sel: 'nav .tf-plus', h: 'Le bouton +', p: 'Pour noter ce que tu manges : <b>scanne</b> un code-barres ou cherche un aliment. Il ajoute aussi un repas, un article, une séance, ou lit <b>ton ticket et ton drive</b>.', btn: 'Terminer' }
  ];
  let STEPS = ALL;
- const preparer = () => { STEPS = ALL.filter(s => !s.si || !window.UX?.has || window.UX.has(s.si)); };
+ /* une étape qui montre un onglet sorti de la barre est sautée */
+ const preparer = () => { STEPS = ALL.filter(s => (!s.si || !window.UX?.has || window.UX.has(s.si)) && (!s.sel.includes('data-t=') || $(s.sel))); };
  const KEY = () => 'tf_tuto.' + (window.MX?.me?.() || '');
  const seen = () => { try { return !!localStorage.getItem(KEY()); } catch (e) { return true; } };
  const mark = () => { try { localStorage.setItem(KEY(), '1'); } catch (e) {} };

@@ -165,7 +165,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#qz details[data-d=cible] summary');
   await p.fill('#qz [data-qzi=cible]', '74'); await p.fill('#qz [data-qzi=date]', '2027-06-12'); await p.click('#qz [data-qz=evt][data-v=mariage]');
   await shot(p, 'qz-date'); await p.click('#qz [data-qz=suiv]');
-  for (let i = 0; i < 12 && !/Ton plan/.test(await p.textContent('#qzt')); i++) await p.click('#qz [data-qz=suiv]');
+  for (let i = 0; i < 12 && !/prêt !/.test(await p.textContent('#qzt')); i++) await p.click('#qz [data-qz=suiv]');
   const plan = await p.textContent('#qz'); await shot(p, 'qz-plan');
   check('plan : « Pour le mariage, le 12 juin 2027 », 80 → 74 kg', /Pour le mariage, le 12 juin 2027/.test(plan) && /80 → 74 kg/.test(plan) && /par semaine/.test(plan), plan.slice(0, 400));
   await p.click('#qz [data-qz=suiv]'); await p.waitForTimeout(1800);

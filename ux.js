@@ -171,7 +171,9 @@ function accueil() {
  const w = X.semaines(so ? !!so.ok : undefined), pill = w.n >= 4 ? 'Semaine tenue' : `${w.n} jour${w.n > 1 ? 's' : ''} sur 4`;
  const sem = { txt: `${pill}${w.n >= 4 ? '' : ' cette semaine'}` };
  window.tfSemaine?.(me(), w.cur[0].d, w.n);
- return { now: carteNow + plat, sem };
+ const lt = st.seance && has('muscu') ? mu?.lastToday?.() : null;
+ const faite = lt ? `<button class="card tf-plat" data-ux="jmuscu" aria-label="Séance faite, voir Muscu"><span class="tf-plv">${svg(IC.muscu, 30)}</span><span class="grow"><small>Aujourd’hui</small><b>Séance faite</b><em>${esc(lt.n)}${lt.dur ? ` · ${Math.round(lt.dur / 60)} min` : ''}</em></span><i class="tf-plok">${svg(IC.check, 16)}</i></button>` : '';
+ return { now: carteNow + faite + plat, sem };
 }
 /* ---------- La mascotte sur Aujourd'hui : elle salue, réagit à la journée et dit une phrase utile ----------
    Un appui donne la phrase suivante. Aucun jugement sur le poids ni sur les calories. */

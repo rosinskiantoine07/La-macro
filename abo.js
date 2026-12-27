@@ -7,7 +7,7 @@
    Produits à créer dans App Store Connect (groupe « Toque & Forme+ ») :
      tf_solo_mois 9,99 €, tf_solo_an 62,99 €, tf_famille_mois 13,99 €, tf_famille_an 91,99 € (mois relevé par Antoine le 19/12/2026) (Partage familial sur Famille),
      année ≈ −30 % (proposé le 14/12/2026 pour garder de la marge : −20 % au lancement, codes influenceurs plus forts).
-     Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date dans le foyer « tfessai »),
+     Nouvelle règle d'Antoine (14/12/2026) : 14 jours de toute l'app SANS carte, comptés dans l'app (ESSAI_J, date tenue par le serveur, une par compte : server/supabase/essai.sql),
      donc plus d'essai gratuit Apple. L'offre d'introduction Apple sert au −20 % de lancement (« payer d'avance », 1re période),
      affiché ici depuis introPrice. Un code d'offre influenceur remplace ce −20 % (Apple n'en applique qu'une) : le régler plus fort (ex. −30 %).
      Pas de Duo. En gratuit, des encarts « Publicité » (Forme+) et « Sponsorisé » (partenaires) dans Découvrir et Courses, sans régie ni pistage. Textes légaux : conditions.html (CGU), cgv.html (vente), confidentialite.html, mentions-legales.html.
@@ -68,11 +68,27 @@ function fidDue() {
  return best;
 }
 const enabled = () => !!(RC_KEY && N()?.store?.ready && ST.off);
-/* Essai de 14 jours dans l'app, sans carte : démarre au premier lancement une fois l'abonnement branché, date gardée dans le foyer */
+/* Essai de 14 jours dans l'app, sans carte : démarre au premier lancement une fois l'abonnement branché.
+   Le serveur garde la date (tf_essai) ; le téléphone n'en a qu'une copie, pour que l'essai se termine aussi sans réseau. */
+let essT = 0;
+function essaiDebut() {
+ let e = null; try { e = JSON.parse(localStorage.getItem('tf_essai') || 'null'); } catch (x) {}
+ const garde = v => { try { localStorage.setItem('tf_essai', JSON.stringify(v)); } catch (x) {} return v; };
+ if (!e || isNaN(new Date(e.d))) e = garde({ d: new Date().toISOString() });
+ const fn = MM()?.fn;
+ if (!e.srv && fn?.url && Date.now() - essT > 6e4) {
+  essT = Date.now();
+  (async () => {
+   const r = await fetch(`${fn.url}/rest/v1/rpc/tf_essai`, { method: 'POST', headers: { apikey: fn.key, Authorization: 'Bearer ' + await fn.token(), 'Content-Type': 'application/json' }, body: '{}' });
+   const d = r.ok ? await r.json() : null; if (!d || isNaN(new Date(d))) return;
+   garde({ d, srv: 1 }); MM()?.rerender?.();
+  })().catch(() => {});
+ }
+ return new Date(e.d);
+}
 function essaiJours() {
- if (!RC_KEY) return ESSAI_J; const S = MM()?.S; if (!S) return ESSAI_J;
- if (!S.tfessai) { MM().setMany?.({ tfessai: new Date().toISOString() }); return ESSAI_J; }
- return Math.max(0, ESSAI_J - Math.floor((Date.now() - new Date(S.tfessai)) / 864e5));
+ if (!RC_KEY || !MM()?.S) return ESSAI_J;
+ return Math.min(ESSAI_J, Math.max(0, ESSAI_J - Math.floor((Date.now() - essaiDebut()) / 864e5)));
 }
 const enEssai = () => essaiJours() > 0;
 /* Vrai si c'est permis, sans rien ouvrir (cartes, rappels, courbes) */

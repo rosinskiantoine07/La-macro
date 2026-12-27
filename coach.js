@@ -520,7 +520,7 @@ function chatDraw(o) {
  else {
   let jour = '';
   body = `<div class="co-chat">${CH.msgs.map(m => { const d = dfr(m.at), sep = d !== jour ? `<p class="co-jour">${d === dfr(Date.now()) ? 'Aujourd’hui' : d}</p>` : ''; jour = d;
-   return `${sep}<div class="co-b${m.moi ? ' moi' : ''}${m.photo ? ' ph' : ''}">${m.photo ? (PH[m.id] ? `<img src="${PH[m.id]}" alt="Photo de suivi">` : '<span class="mut">Photo…</span>') : ''}${m.texte ? `<p>${esc(m.texte)}</p>` : ''}<small>${new Date(m.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${m.moi ? `<button data-co="msgsup" data-v="${m.id}">Supprimer</button>` : ''}</small></div>`; }).join('') || `<div class="co-chat0">${svg(IC.msg, 34)}<b>Dis bonjour à ${esc(autre)}</b><p class="mut">Vos messages apparaîtront ici.</p></div>`}</div>
+   return `${sep}<div class="co-b${m.moi ? ' moi' : ''}${m.photo ? ' ph' : ''}">${m.photo ? (PH[m.id] ? `<img src="${PH[m.id]}" alt="Photo de suivi">` : '<span class="mut">Photo…</span>') : ''}${m.texte ? `<p>${esc(m.texte)}</p>` : ''}<small>${new Date(m.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${m.moi ? `<button data-co="msgsup" data-v="${m.id}">Supprimer</button>` : `<a class="co-sig" href="mailto:toqueforme@gmail.com?subject=${encodeURIComponent('Signalement d’un message')}&body=${encodeURIComponent(`Message n° ${m.id} (conversation ${l.id}) du ${new Date(m.at).toLocaleString('fr-FR')}.\nCe qui pose problème : `)}">Signaler</a>`}</small></div>`; }).join('') || `<div class="co-chat0">${svg(IC.msg, 34)}<b>Dis bonjour à ${esc(autre)}</b><p class="mut">Vos messages apparaîtront ici.</p></div>`}</div>
   <div class="co-envoi">${coach ? '' : `<label class="co-ic co-ph" aria-label="Envoyer une photo de suivi">${svg(IC.photo, 22)}<input type="file" accept="image/*" data-cf="photo" hidden></label>`}<textarea data-cf="msg" rows="1" maxlength="1000" placeholder="Ton message" aria-label="Ton message">${esc(ST.msg || '')}</textarea><button class="p co-ic" data-co="msgsend" data-id="${l.id}" aria-label="Envoyer">${svg(IC.up, 22)}</button></div>`;
  }
  shell(`${head('Messages', autre)}${body}`);
@@ -721,7 +721,7 @@ document.addEventListener('click', async ev => {
  if (a === 'tufin') { try { localStorage.setItem('tf_coach_tuto', '1'); } catch { } return draw(); }
  if (a === 'chat') { ST.msg = ''; CH = null; return go('chat', { id: b.dataset.id }); }
  if (a === 'chatok') { await api('chat_ok', { p_lien: b.dataset.id }); return draw(); }
- if (a === 'msgsend') { const t = (ST.msg || '').trim(); if (!t) return toast('Écris ton message'); b.disabled = true; try { await api('msg_envoyer', { p_lien: b.dataset.id, p_texte: t }); ST.msg = ''; } finally { b.disabled = false; } return draw(); }
+ if (a === 'msgsend') { const t = (ST.msg || '').trim(); if (!t) return toast('Écris ton message'); if (window.PROPRE && !window.PROPRE(t)) return toast('Ce message contient une insulte : reformule-le'); b.disabled = true; try { await api('msg_envoyer', { p_lien: b.dataset.id, p_texte: t }); ST.msg = ''; } finally { b.disabled = false; } return draw(); }
  if (a === 'msgsup') { if (!confirm('Supprimer ?')) return; await api('msg_suppr', { p_id: +b.dataset.v }); delete PH[b.dataset.v]; return draw(); }
  if (a === 'turevoir') { try { localStorage.removeItem('tf_coach_tuto'); } catch { } return draw(); }
  if (a === 'addeleve') { if (ST.fiches) { ST.fc = null; return go('client', { id: '', lien: '' }); }   // sa fiche d'abord : pas besoin de programme

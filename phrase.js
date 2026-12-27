@@ -10,7 +10,7 @@ const UNITS = [
   ['kg|kilos?', 1000], ['g|gr|grammes?', 1], ['ml', 1], ['cl', 10], ['l|litres?', 1000],
   ['cuill?eres? a soupe|c a soupe|c a s|cas|cs', 15, 'soupe'], ['cuill?eres? a cafe|c a cafe|c a c|cac|cc', 5, 'cafe'], ['cuill?eres?', 15, 'soupe'],
   ['tranches?', 30, 'tranche'], ['verres?', 200, 'verre'], ['bols?', 250, 'bol'], ['pots?', 125, 'pot'], ['poignees?', 30, 'poignee'], ['carres?|carreaux?', 10, 'carreau'],
-  ['boules?', 60, 'boule'], ['canettes?', 330, 'canette'], ['bouteilles?', 500, 'bouteille'], ['parts?', 120, 'part'], ['assiettes?', 350, 'assiette'], ['tasses?', 150, 'tasse'],
+  ['boules?', 60, 'boule'], ['louches?', 150, 'louche'], ['canettes?', 330, 'canette'], ['bouteilles?', 500, 'bouteille'], ['parts?', 120, 'part'], ['assiettes?', 350, 'assiette'], ['tasses?', 150, 'tasse'],
   ['boites?', 120, 'boite'], ['doses?', 30, 'dose'], ['portions?', 0, 'portion'], ['morceaux?', 10, 'morceau'], ['filets?', 0, 'filet'], ['paves?', 0, 'pave']
 ].map(([re, g, mot]) => ({ re, g, mot, poids: !mot }));
 const UALT = UNITS.map(u => u.re).join('|');

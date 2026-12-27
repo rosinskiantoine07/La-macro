@@ -797,16 +797,23 @@ function curWeek() { const d = new Date(), w = d.getDay(); d.setDate(d.getDate()
    Gardée sur l'appareil (tf_wksel) ; une semaine passée est oubliée toute seule. */
 const nwk = () => Math.max(4, crs().n * 2); // courses toutes les 3 ou 4 semaines : on peut choisir ses plats plus loin
 const addWk = (wk, n) => { const d = new Date(wk + 'T12:00'); d.setDate(d.getDate() + 7 * n); return ymd(d); };
-function weekKey() { const c = curWeek(); let v = ''; try { v = localStorage.getItem('tf_wksel') || ''; } catch {} return /^\d{4}-\d\d-\d\d$/.test(v) && v > c && v <= addWk(c, nwk() - 1) ? v : c; }
+/* Lundi de la semaine du calendrier. Le week-end, curWeek est déjà la suivante : celle qui se termine reste
+   accessible (repas du samedi et du dimanche, liste en cours) si elle a des plats ou avec le planning midi et soir. */
+const lundi = () => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+function finie() { const w = lundi(); if (w === curWeek()) return ''; const r = S().mxmp?.[w] || {}; return orgG() || arr(r.d).length || Object.keys(r.g || {}).length ? w : ''; }
+const semaines = () => [finie(), ...Array.from({ length: nwk() }, (_, i) => addWk(curWeek(), i))].filter(Boolean);
+function weekKey() { const c = curWeek(); let v = ''; try { v = localStorage.getItem('tf_wksel') || ''; } catch {} return /^\d{4}-\d\d-\d\d$/.test(v) && (v === finie() || (v > c && v <= addWk(c, nwk() - 1))) ? v : c; }
 function setWeek(wk) { try { wk && wk !== curWeek() ? localStorage.setItem('tf_wksel', wk) : localStorage.removeItem('tf_wksel'); } catch {} }
 const wkOff = wk => Math.round((new Date(wk + 'T12:00') - new Date(curWeek() + 'T12:00')) / 6048e5);
 /* « Cette semaine » = la semaine du jour (le week-end, on est déjà sur la suivante) */
 function wkNom(wk) { const t = new Date(), w = t.getDay(); t.setDate(t.getDate() - (w === 0 ? 6 : w - 1)); const n = Math.round((new Date(wk + 'T12:00') - new Date(ymd(t) + 'T12:00')) / 6048e5); return n <= 0 ? 'Cette semaine' : n === 1 ? 'Semaine prochaine' : `Dans ${n} semaines`; }
-function wkDates(wk) { const a = new Date(wk + 'T12:00'), b = new Date(a); b.setDate(b.getDate() + 4); const m = x => x.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`; }
+/* Dernier jour affiché : dimanche avec le planning midi et soir, vendredi en meal prep (5 jours de plats) */
+const finSem = () => orgG() ? 6 : 4;
+function wkDates(wk) { const a = new Date(wk + 'T12:00'), b = new Date(a); b.setDate(b.getDate() + finSem()); const m = x => x.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', ''); return a.getMonth() === b.getMonth() ? `${a.getDate()}–${b.getDate()} ${m(b)}` : `${a.getDate()} ${m(a)} – ${b.getDate()} ${m(b)}`; }
 function weekSel(where) {
  const c = curWeek(), sel = weekKey();
- return `<div class="tf-wsel" role="group" aria-label="Choisir la semaine${where === 'courses' ? ' de la liste' : ''}" data-noelastic>${Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i), on = wk === sel, n = (S().mxmp?.[wk]?.d || []).filter(byId).length, nom = wkNom(wk);
-  return `<button data-rp="wk" data-v="${wk}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${nom}, du ${wkDates(wk)}${n ? `, ${n} plat${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}` : ''}"><b>${i === 0 ? 'Cette sem.' : i === 1 ? 'Prochaine' : `Dans ${i} sem.`}${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</b><small>${wkDates(wk)}</small></button>`; }).join('')}</div>`;
+ return `<div class="tf-wsel" role="group" aria-label="Choisir la semaine${where === 'courses' ? ' de la liste' : ''}" data-noelastic>${semaines().map(wk => { const on = wk === sel, n = (S().mxmp?.[wk]?.d || []).filter(byId).length, nom = wkNom(wk);
+  return `<button data-rp="wk" data-v="${wk}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="${nom}, du ${wkDates(wk)}${n ? `, ${n} plat${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''}` : ''}"><b>${nom === 'Semaine prochaine' ? 'Prochaine' : nom.replace(/semaines?$/, 'sem.')}${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</b><small>${wkDates(wk)}</small></button>`; }).join('')}</div>`;
 }
 /* ---------- Jour et rythme des courses ----------
    mxcrs = { j: jour (0 dimanche … 6 samedi), n: 1 à 4 semaines, a: date d'un jour de courses (ymd, fixe le rythme) } — réglage du foyer.
@@ -833,12 +840,13 @@ const jourCourt = v => new Date(v + 'T12:00').toLocaleDateString('fr-FR', { week
 const er = t => t.replace(/(^|\s)1 (?=[a-zé])/g, '$11er '); // « 1er janvier »
 const jourLong = v => er(new Date(v + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }));
 const rythme = c => c.n === 1 ? `chaque ${JS7[c.j]}` : `le ${JS7[c.j]}, toutes les ${c.n} semaines`;
-function perDates(pr) { const a = new Date(pr.weeks[0] + 'T12:00'), b = new Date(addD(pr.weeks[pr.weeks.length - 1], 4) + 'T12:00'), m = x => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); return er(`du ${m(a)} au ${m(b)}`); }
+function perDates(pr) { const a = new Date(pr.weeks[0] + 'T12:00'), b = new Date(addD(pr.weeks[pr.weeks.length - 1], finSem()) + 'T12:00'), m = x => x.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''); return er(`du ${m(a)} au ${m(b)}`); }
 /* Sélecteur des courses quand on les fait toutes les 2 à 4 semaines : la période en cours et la suivante */
 function tripSel() {
- const p0 = periode(curWeek()), p1 = periode(addWk(p0.weeks[p0.weeks.length - 1], 1)), sel = periode(weekKey()).key;
- return `<div class="tf-wsel tf-tsel" role="group" aria-label="Choisir les courses" data-noelastic>${[p0, p1].map((pr, i) => { const on = pr.key === sel, n = pr.weeks.reduce((a, w) => a + (S().mxmp?.[w]?.d || []).filter(byId).length, 0), nom = i ? 'Les suivantes' : dnum(pr.t) < dnum(ymd(new Date())) ? 'En cours' : 'Prochaines';
-  return `<button data-rp="wk" data-v="${i ? pr.key : curWeek()}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="Courses ${nom.toLowerCase()} : ${jourLong(pr.t)}, plats ${perDates(pr)}${n ? `, ${n} plat${n > 1 ? 's' : ''}` : ''}"><b>${nom} · ${jourCourt(pr.t)}${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</b><small>Plats ${perDates(pr)}</small></button>`; }).join('')}</div>`;
+ const p0 = periode(curWeek()), p1 = periode(addWk(p0.weeks[p0.weeks.length - 1], 1)), sel = periode(weekKey()).key, f = finie(), pf = f && periode(f);
+ const choix = [...(pf && pf.key !== p0.key ? [[pf, f, 'En cours']] : []), [p0, curWeek(), dnum(p0.t) < dnum(ymd(new Date())) ? 'En cours' : 'Prochaines'], [p1, p1.key, 'Les suivantes']];
+ return `<div class="tf-wsel tf-tsel" role="group" aria-label="Choisir les courses" data-noelastic>${choix.map(([pr, v, nom]) => { const on = pr.key === sel, n = pr.weeks.reduce((a, w) => a + (S().mxmp?.[w]?.d || []).filter(byId).length, 0);
+  return `<button data-rp="wk" data-v="${v}" class="${on ? 'on' : ''}" aria-pressed="${on}" aria-label="Courses ${nom.toLowerCase()} : ${jourLong(pr.t)}, plats ${perDates(pr)}${n ? `, ${n} plat${n > 1 ? 's' : ''}` : ''}"><b>${nom} · ${jourCourt(pr.t)}${n ? `<span class="tf-wn" aria-hidden="true">${n}</span>` : ''}</b><small>Plats ${perDates(pr)}</small></button>`; }).join('')}</div>`;
 }
 /* Feuille de réglage : jour, rythme, et (toutes les 2+ semaines) la date des prochaines courses */
 let CRS = null;
@@ -923,7 +931,7 @@ const save = (wk, v) => {
  return Object.keys(o).length ? MM()?.setMany?.(o) : undefined;
 };
 /* Une personne ajoutée au foyer (profil ou enfant) entre dans les semaines déjà réglées, à partir de celle-ci */
-const ajouteAuxSemaines = id => Object.fromEntries(Object.entries(S().mxmp || {}).filter(([w, r]) => w >= curWeek() && r?.who && !r.who.includes(id)).map(([w, r]) => [`mxmp.${w}.who`, [...r.who, id]]));
+const ajouteAuxSemaines = id => Object.fromEntries(Object.entries(S().mxmp || {}).filter(([w, r]) => w >= lundi() && r?.who && !r.who.includes(id)).map(([w, r]) => [`mxmp.${w}.who`, [...r.who, id]]));
 
 /* Répartition : chaque plat occupe des repas consécutifs (on cuisine le dimanche, on mange chaque plat 2 ou 3 fois) */
 function slots(pl) {
@@ -1072,7 +1080,7 @@ function depCarte(pr) {
 function depSave(v, auto) {
  const a = montant(v), m = MM(); if (!a) { m?.toast?.('Écris le montant du ticket, par exemple 84,50'); return; }
  const { items, pr } = liste(), b = items.length ? budget(items) : null, old = S().mxdep?.[pr.key];
- m?.setMany?.({ [`mxdep.${pr.key}`]: { d: old?.d || ymd(new Date()), a, ...(b ? { lo: Math.round(b.lo), hi: Math.round(b.hi) } : {}) } });
+ m?.setMany?.({ [`mxdep.${pr.key}`]: { d: old?.d || ymd(new Date()), a, ...(b ? { lo: Math.floor(b.lo), hi: Math.ceil(b.hi) } : {}) } });
  if (!auto) m?.toast?.(`${eur(a)} noté dans ton budget courses`, { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxdep.${pr.key}`]: old }); m?.rerender?.(); } }); m?.rerender?.();
 }
 const pas = v => v < 20 ? 1 : v < 100 ? 5 : 10;
@@ -1184,7 +1192,7 @@ function view() {
   <p class="tf-lab">Quel plat chaque jour ?</p><div class="seg" role="group" aria-label="Quel plat chaque jour"><button data-rp="jfix" data-v="choix" class="${pl.j === 'choix' ? 'on' : ''}" aria-pressed="${pl.j === 'choix'}">Au choix, le jour même</button><button data-rp="jfix" data-v="fixe" class="${pl.j === 'fixe' ? 'on' : ''}" aria-pressed="${pl.j === 'fixe'}">Jours fixes</button></div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${pl.j === 'choix' ? 'Dans le journal, tu touches le plat que tu as envie de manger : la portion restante se met à jour.' : 'Chaque plat a ses jours, il arrive tout seul dans le journal.'}</p>`}
   ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.kid ? ` · ${p.age} ans` : p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
-  <div class="tf-lnks tf-lrow">${ps.filter(p => p.kid).map(p => `<button data-rp="kidedit" data-id="${esc(p.id)}">Modifier ${esc(p.name)}</button>`).join('')}<button data-rp="kidnew">${svg(IC.plus, 16)} Ajouter un enfant</button></div>
+  <div class="tf-lnks tf-lrow">${ps.filter(p => p.kid).map(p => `<button data-rp="kidedit" data-id="${esc(p.id)}">Modifier ${esc(p.name)}</button>`).join('')}<button data-rp="kidnew">${svg(IC.plus, 16)} Ajouter un enfant</button>${MM()?.tf ? '<button data-lm="tfinvite">Inviter un adulte</button>' : ''}</div>
   ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); const g = Math.round(poidsCuit(d) * x / 10) * 10; return p.kid ? `${esc(p.name)} ≈ ${g} g, ${assiette(g, true)}` : `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal · ≈ ${g} g, ${assiette(g, true)}`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
  </details>`;
@@ -1281,7 +1289,7 @@ let CRSM = (() => { try { return localStorage.getItem('tf_crsm') === '1'; } catc
 document.addEventListener('toggle', e => { if (e.target.classList?.contains('tf-crsm')) { CRSM = e.target.open; try { localStorage.setItem('tf_crsm', CRSM ? '1' : '0'); } catch {} } }, true);
 /* Listes des semaines passées (lecture seule) : ce qui avait été acheté ou pas */
 function passe() {
- const cur = curWeek(), ws = Object.keys(S().mxmp || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && k < cur && (S().mxmp[k]?.d || []).length).sort().reverse().slice(0, 12);
+ const cur = lundi(), ws = Object.keys(S().mxmp || {}).filter(k => /^\d{4}-\d\d-\d\d$/.test(k) && k < cur && (S().mxmp[k]?.d || []).length).sort().reverse().slice(0, 12);
  let h = `<button class="tf-implnk" data-rp="cv" data-v="liste" style="margin-top:6px">‹ Ma liste</button><h2 class="sr">Mes listes précédentes</h2>`;
  if (!ws.length) return h + `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Pas encore de liste passée.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les listes des semaines terminées apparaîtront ici.</p></div>`;
  return h + ws.map(w => { const { items } = liste(w), k = items.filter(x => x.ok).length;
@@ -1296,7 +1304,7 @@ function courses() {
  if (CV === 'passe') return h + passe();
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
- let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
+ let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; if (profils().length) h += `<p class="mut tf-wfor">Liste pour ${pl.who.length} personne${pl.who.length > 1 ? 's' : ''} · <button class="tf-quil" data-rp="qui" aria-label="Changer pour qui est la liste">changer</button></p>`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
  h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café, chips…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : ''}</p></div>`;
  { const n = items.length, k = items.filter(x => x.ok).length; if (n) h += `<div class="tf-cprog"><i class="tf-prog" aria-hidden="true"><i style="width:${Math.round(k / n * 100)}%"></i></i><span>${k} sur ${n} dans le chariot</span>${n > k ? `<button class="tf-shq" data-rp="share" aria-label="Partager la liste par message, WhatsApp ou e-mail">${svg(IC.share, 18)} Partager</button>` : ''}</div>`; }
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
@@ -1499,7 +1507,7 @@ function rShare1(d) {
 }
 /* Fiche d'un dessert : une portion, pas de répartition sur la semaine */
 /* Grande image animée en haut de la fiche (photo du plat si c'est un plat à soi) ; mouvement.js */
-const heros = d => { if (!window.MV || !window.DA) return ''; const ph = d.mine && S().mxpl?.[d.mine]?.ph, photo = /^data:image\/jpeg;base64,/.test(ph || ''); return MV.hero(d, { viz: photo ? 'viande' : vizKind(d), html: photo ? `<img src="${ph}" alt="">` : DA.svg(d), photo }); };
+const heros = d => { if (!window.MV || !window.DA) return ''; const ph = d.mine && S().mxpl?.[d.mine]?.ph, photo = jpg(ph); return MV.hero(d, { viz: photo ? 'viande' : vizKind(d), html: photo ? `<img src="${ph}" alt="">` : DA.svg(d), photo }); };
 function recetteDessert(s, d) {
  const et = ETAPES[d.id], on = petitsSem(plan().wk).includes(d.id), no = refus(d, plan().who);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
@@ -1694,7 +1702,7 @@ function sheetNew() {
   <ol class="tf-nst">${(NEW.et || []).map((t, i) => `<li><span class="tf-nsn" aria-hidden="true">${i + 1}</span><textarea data-rpi="et" data-i="${i}" rows="2" maxlength="300" placeholder="Ex. Chauffer 3 min à feu moyen" aria-label="Étape ${i + 1}">${esc(t)}</textarea><button type="button" class="tf-x" data-rp="etdel" data-i="${i}" aria-label="Supprimer l’étape ${i + 1}">${svg(IC.x, 16)}</button></li>`).join('')}</ol>
   <button type="button" class="tf-implnk" data-rp="etadd">${svg(IC.plus, 16)} Ajouter une étape</button>
   <p class="tf-lab">Photo du plat (facultatif)</p>
-  <div class="tf-nph">${NEW.ph ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
+  <div class="tf-nph">${jpg(NEW.ph) ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
   ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
   ${NEW.pub ? `<label class="tf-lab" for="rpps">Ton pseudo public (3 à 20 caractères)</label><input id="rpps" data-rpi="pseudo" value="${esc(NEW.pseudo ?? pseudoGet())}" maxlength="20" placeholder="Ex. ChefLéa" autocomplete="off">` : ''}` : ''}
   <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
@@ -1873,6 +1881,7 @@ document.addEventListener('click', async e => {
  else if (a === 'depsave') depSave(document.getElementById('rpdep')?.value);
  else if (a === 'habk') { const k = b.dataset.k; if (HAB) HAB.on[k] = b.checked; const y = window.scrollY; m?.rerender?.(); window.scrollTo(0, y); setTimeout(() => $(`[data-rp=habk][data-k="${k}"]`)?.focus(), 30); }
  else if (a === 'habok') habOk();
+ else if (a === 'qui') { RT.tab = 'plan'; FOLD.add('reg'); m?.go?.('repas'); setTimeout(() => { const d = $('details.tf-more'); if (d) d.open = true; const r = $('[data-fold=reg]'); if (r) { r.open = true; r.scrollIntoView({ block: 'start' }); r.querySelector('[data-rp=who]')?.focus({ preventScroll: true }); } }, 80); }
  else if (a === 'habpas') { const key = periode(weekKey()).key; m?.setMany?.({ [`mxhab.${key}`]: 2 }); m?.rerender?.(); m?.toast?.('D’accord, pas cette fois', { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxhab.${key}`]: undefined }); m?.rerender?.(); } }); }
  else if (a === 'habvoir') { m?.setMany?.({ [`mxhab.${periode(weekKey()).key}`]: undefined }); m?.rerender?.(); setTimeout(() => $('.tf-hab [data-rp=habk]')?.focus(), 60); }
  else if (a === 'habno') { const k = b.dataset.k; m?.setMany?.({ [`mxhno.${k}`]: 1 }); m?.rerender?.(); m?.toast?.(`On ne te propose plus : ${b.dataset.n}`, { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxhno.${k}`]: undefined }); m?.rerender?.(); } }); }
@@ -2399,7 +2408,7 @@ function grilleCard(pl) {
 /* ---------- Repas : semaine discrète + onglet Recettes (chercher, ajouter au livre ou à un menu) ---------- */
 let RT = { tab: 'plan', f: 'tout', q: '', L: null, err: '', n: 40 }, MN = null;
 function rtHead(pl) {
- const c = curWeek(), opts = Array.from({ length: nwk() }, (_, i) => { const wk = addWk(c, i); return `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${i === 0 ? 'Cette semaine' : i === 1 ? 'Semaine prochaine' : `Dans ${i} semaines`} · ${wkDates(wk)}</option>`; }).join('');
+ const opts = semaines().map(wk => `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${wkNom(wk)} · ${wkDates(wk)}</option>`).join('');
  return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
@@ -2411,7 +2420,7 @@ function rtMine(d) {
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
- const d = pubPlat(c), vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+ const d = pubPlat(c), vis = jpg(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
  return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}${coeur(c.added || c.mine)}</b><small class="mut">${c.auteur_nom ? 'par ' + esc(c.auteur_nom) + ' · ' : ''}${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small><small>${d.kcal} kcal · ${d.p} g prot.</small>${sgBadge(d)}${placardBadge(d)}</span><div class="tf-ccb tf-rtb">${c.mine ? '<button disabled>Ta recette</button>' : `<button class="tf-rl" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Dans mon livre' : '+ Livre'}</button>`}</div></div>`;
 }
 function rtView() {
@@ -2540,7 +2549,7 @@ function remplir() {
  }
  const used = new Set(Object.values(g)), next = (L, j = 0) => { const x = L.find(d => !used.has(d.id)) || L[j % L.length]; used.add(x.id); return x.id; };
  let n = 0;
- const debut = pl.wk === curWeek() ? (new Date().getDay() + 6) % 7 : 0; /* les jours passés restent vides : rien à acheter pour eux */
+ const debut = pl.wk === lundi() ? (new Date().getDay() + 6) % 7 : 0; /* les jours passés restent vides : rien à acheter pour eux */
  for (let i = debut; i < 7; i++) { if (!g['l' + i]) { const id = next(M1, i); g['l' + i] = id; n++; if (i < 6 && !g['l' + (i + 1)]) { g['l' + (i + 1)] = id; n++; i++; } } }
  for (let i = debut; i < 7; i++) if (!g['d' + i]) { g['d' + i] = next(S1, i); n++; }
  if (!n) return MM()?.toast?.('La semaine est déjà complète');
@@ -2552,7 +2561,7 @@ document.addEventListener('click', e => {
  if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
  else if (a === 'two') { if (GS) { GS.two = b.checked; GS.twoChoisi = true; } }
- else if (a === 'set' && GS) { const d = byId(b.dataset.id); if (d?.vf && !GS.v) { GS.y = $('#rpm .sheet')?.scrollTop || 0; GS.v = d.id; slotSheet(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rg=vback]')?.focus(); } else slotSet(b.dataset.id); }
+ else if (a === 'set' && GS) { let id = b.dataset.id; const d = byId(id); if (d?.vf && !GS.v && id === baseOf(id)) id = vDefaut(d, plan().who).id; slotSet(id); }
  else if (a === 'vch' && GS) { GS.v = b.dataset.id; slotSheet(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rg=vback]')?.focus(); }
  else if (a === 'vback' && GS) { GS.v = ''; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = GS.y || 0; }
  else if (a === 'setpub' && GS) slotPub(b.dataset.id);
@@ -2600,6 +2609,8 @@ document.addEventListener('input', e => {
 const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || ''); };
 const pseudoOk = v => String(v || '').trim().replace(/[^\p{L}\p{N}_.\- ]/gu, '').slice(0, 20).trim();
 const pseudoSave = v => { const me = window.MX?.me?.(), p = pseudoOk(v); if (me && p.length >= 3) MM()?.setMany?.({ [`mxp.${me}.pseudo`]: p }); return p.length >= 3 ? p : ''; };
+/* Une photo venue d'ailleurs n'est affichée que si c'est une vraie image JPEG entière : rien ne peut être collé derrière */
+function jpg(x) { return typeof x === 'string' && x.length <= 4e5 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(x); }
 const pubRpc = async (f, b) => { const fn = MM()?.fn; if (!fn) throw new Error('hors ligne'); const r = await fetch(`${fn.url}/rest/v1/rpc/${f}`, { method: 'POST', headers: { apikey: fn.key, Authorization: 'Bearer ' + await fn.token(), 'Content-Type': 'application/json' }, body: JSON.stringify(b) }); if (!r.ok) throw new Error((await r.text()).slice(0, 120)); const t = await r.text(); return t ? JSON.parse(t) : null; };
 /* Photo réduite (320×240, JPEG léger) : gardée dans le plat, envoyée au public seulement si la recette est partagée */
 function photoSmall(file) {
@@ -2615,7 +2626,7 @@ document.addEventListener('change', async e => {
 const pubData = x => JSON.parse(JSON.stringify({ ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min }));
 async function pubAfter(id, N) {
  if (!N?.pub || !MM()?.fn) return;
- try { const x = S().mxpl?.[id] || {}, pre = pseudoGet(), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null }; let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
+ try { const x = S().mxpl?.[id] || {}, pre = pseudoGet(), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null }; if (window.PROPRE && !window.PROPRE(a.p_nom, pre || '', JSON.stringify(a.p_data))) return MM()?.toast?.('Plat enregistré, mais pas partagé : retire l’insulte du texte'); let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
   MM()?.setMany?.({ [`mxpl.${id}.pub`]: uid }); MM()?.toast?.('Recette partagée avec les autres'); }
  catch (er) { MM()?.toast?.('Plat enregistré, mais le partage n’a pas marché : ' + (/trop/.test(er.message) ? '20 recettes publiques au maximum' : 'vérifie ta connexion')); }
 }
@@ -2633,7 +2644,7 @@ function regNut(x) { for (const n in x.nut || {}) if (!ING[n] && Array.isArray(x
 function sheetComm() {
  const s = $('#rpm .sheet'); if (!s) return;
  const card = (c, i) => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
-  const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+  const vis = jpg(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
   return `<div class="tf-gc tf-cc">${COMM.tri === 'top' && i < 3 && c.n_per > 0 ? `<span class="tf-rk r${i + 1}" aria-label="Place ${i + 1}">${i + 1}</span>` : ''}${vis}<span class="tf-gt"><b>${esc(c.nom)}</b>${c.auteur_nom ? `<small class="mut">par ${c.auteur ? `<button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(c.auteur_nom)}</button>` : esc(c.auteur_nom)}</small>` : ''}<small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_per} personne${c.n_per > 1 ? 's' : ''} l’${c.n_per > 1 ? 'ont' : 'a'} ajoutée${c.n_per > 1 ? 's' : ''}${COMM.per === 'sem' && !COMM.simple ? ' cette semaine' : COMM.per === 'mois' && !COMM.simple ? ' ce mois-ci' : ''}</small></span>
    <div class="tf-ccb">${c.mine ? `<button class="s" data-rp="cret" data-id="${c.id}">Retirer du public</button>` : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button><button class="tf-implnk" data-rp="crep" data-id="${c.id}" aria-expanded="${COMM.rep === c.id}">Signaler</button>`}</div>
    ${COMM.rep === c.id ? `<div class="tf-crm" role="group" aria-label="Motif du signalement"><small class="mut">Pourquoi signaler cette recette ?</small>${[['inapproprie', 'Contenu choquant'], ['spam', 'Publicité ou spam'], ['faux', 'Photo ou recette fausse']].map(([k, l]) => `<button class="tf-chip" data-rp="crepm" data-id="${c.id}" data-v="${k}">${l}</button>`).join('')}</div>` : ''}</div>`; };
@@ -2692,7 +2703,7 @@ function sheetProf() {
  s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa tf-ring2" aria-hidden="true">${window.MASC ? window.MASC.rond(mid, { fond: fo }, 96) : ''}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
   <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
   <div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
-  ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(sCard).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
+  ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(sCard).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = jpg(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
    return `<div class="tf-gc tf-cc">${vis}<span class="tf-gt"><b>${esc(c.nom)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('') || '<p class="mut">Aucune recette publiée.</p>'}</div>`}
   ${PF.mine ? `<button class="tf-implnk" data-rp="pfedit">Modifier mon profil</button>` : `<button class="tf-implnk" data-rp="pfrep">Signaler ce profil</button><button class="tf-implnk" data-rp="pfblk">Bloquer ce profil</button>`}`;
 }
@@ -2755,7 +2766,7 @@ function postSeance(c, i) {
 }
 function recVis(c) {
  const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {});
- const img = c.photo && /^data:image\/jpeg;base64,/.test(c.photo) ? `<img class="tf-pimg" src="${c.photo}" alt="">` : (window.DA ? DA.svg({ id: c.id, nom: c.nom, ing: x.ing || {} }) : '');
+ const img = jpg(c.photo) ? `<img class="tf-pimg" src="${c.photo}" alt="">` : (window.DA ? DA.svg({ id: c.id, nom: c.nom, ing: x.ing || {} }) : '');
  return { x, d, img, bg: FOND[hsh(c.id, 13, 5) % FOND.length] };
 }
 function postFeat(c, i) {
@@ -2840,7 +2851,7 @@ function vizKind(d) {
  if (/(pates|riz|quinoa|semoule|boulgour|nouille|gnocchi|patate|pommes? de terre)/.test(nrm(d?.nom || ''))) return 'feculent';
  return 'vege';
 }
-const thBig = d => { const ph = d.mine && S().mxpl?.[d.mine]?.ph; if (ph && /^data:image\/jpeg;base64,/.test(ph)) return `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${ph}" alt=""></span>`; const k = vizKind(d); return `<span class="tf-gv tf-viz${window.DA ? ' tf-art' : ''}" data-viz="${k}" aria-hidden="true">${window.DA ? window.DA.svg(d) : svg(VIZ[k], 34)}</span>`; };
+const thBig = d => { const ph = d.mine && S().mxpl?.[d.mine]?.ph; if (jpg(ph)) return `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${ph}" alt=""></span>`; const k = vizKind(d); return `<span class="tf-gv tf-viz${window.DA ? ' tf-art' : ''}" data-viz="${k}" aria-hidden="true">${window.DA ? window.DA.svg(d) : svg(VIZ[k], 34)}</span>`; };
 const th = d => { const k = vizKind(d); return `<span class="tf-th tf-viz" data-viz="${k}" aria-hidden="true">${svg(VIZ[k], 24)}</span>`; };
 
 /* ---------- Repas plaisir ----------
@@ -2973,7 +2984,7 @@ function importSemaine(data, wk, de) {
  if (window.AB && !AB.can() && d.length > Math.max(pl.d.length, AB.LIMITS.plats)) { AB.gate('plats', d.length); d = d.slice(0, Math.max(pl.d.length, AB.LIMITS.plats)); ids.length = d.length; }
  ops[`mxmp.${w}`] = { d, c: pl.c, l: pl.l, who: pl.who, k: pl.k };
  MM()?.setMany?.(ops); setWeek(w); MM()?.go?.('repas');
- MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === curWeek() ? 'cette semaine' : 'la semaine choisie'} · liste de courses à jour`);
+ MM()?.toast?.(`${ids.length} plat${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} à ${w === lundi() ? 'cette semaine' : w === addWk(lundi(), 1) ? 'la semaine prochaine' : 'la semaine choisie'} · liste de courses à jour`);
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);

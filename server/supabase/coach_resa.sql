@@ -204,3 +204,14 @@ begin
   end loop;
   return res::json;
 end $$;
+
+-- Élève parti (compte supprimé) : sa demande encore sans réponse est annulée, sinon elle bloquerait un créneau sans que le coach la voie
+create or replace function public.tf_coach_lien_parti() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  update tf_coach_rdv set annule = true where lien = old.id and statut = 'demande';
+  return old;
+end $$;
+revoke all on function public.tf_coach_lien_parti() from public, anon, authenticated;
+drop trigger if exists tf_coach_lien_parti on public.tf_coach_liens;
+create trigger tf_coach_lien_parti before delete on public.tf_coach_liens for each row execute function public.tf_coach_lien_parti();
