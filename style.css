@@ -2813,6 +2813,15 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 .tf-ongch{display:flex;flex-wrap:wrap;gap:8px}
 .tf-ongch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);font-size:var(--t-s)}
 .tf-ongch button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:700}
+
+/* Recette partagée : la carte et son titre ouvrent la fiche */
+.tf-ouvre{cursor:pointer}
+button.tf-titre,.tf-cc button.tf-titre{all:unset;cursor:pointer;font:inherit;color:inherit}
+button.tf-titre:focus-visible,.tf-cc button.tf-titre:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+.tf-fvis{height:200px;border-radius:18px;overflow:hidden;display:grid;place-items:center;margin:8px 0}
+.tf-fvis svg{width:70%;height:90%}.tf-fvis img{width:100%;height:100%;object-fit:cover}
+.tf-fing{list-style:none;margin:0 0 8px;padding:0}.tf-fing li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.tf-fet{margin:0 0 14px;padding-left:22px}.tf-fet li{margin:0 0 10px;line-height:1.45}
 /* Zones à toucher d'au moins 44 px (recommandation Apple) et titres sans mot isolé */
 .tf-chips .tf-chip, .tf-motb .tf-chip, .tf-inv button { min-height: 44px; }
 .row > .tf-ic { min-width: 44px; min-height: 44px; }

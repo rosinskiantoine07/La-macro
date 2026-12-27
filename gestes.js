@@ -4,8 +4,8 @@
    2. Toucher le haut d'une fiche remonte sa liste (l'onglet déjà ouvert fait pareil pour la page : app.js). */
 (() => {
 const BORD = 26, SEUIL = 90;
-const FICHES = '#tkm,#srm,#abm,#rplp,#rpm,#uxm.on,#uxk.on,#mxm.on,#mum.on,#drm.on,#ptm,.co-ov,dialog[open]';
-const RETOUR = '[data-rp="back"],[data-rp="pfback"],[data-mx="dhback"],[data-mu="gback"],[data-co="back"]';
+const FICHES = '#tkm,#srm,#abm,#rplp,#rpm,#rpf,#uxm.on,#uxk.on,#mxm.on,#mum.on,#drm.on,#ptm,.co-ov,dialog[open]';
+const RETOUR = '[data-rp="back"],[data-rp="pfback"],[data-rp="pfx"],[data-mx="dhback"],[data-mu="gback"],[data-co="back"]';
 const PARENT = { courses: 'repas', prog: 'profil', obj: 'profil', reglages: 'profil' };
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('no-motion');
 const visible = e => !!e && e.getClientRects().length > 0;

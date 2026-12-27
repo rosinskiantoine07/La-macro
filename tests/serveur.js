@@ -104,6 +104,17 @@ try {
   check(`${fn} : une photo piégée est refusée`, pieges.every(x => !pub(fn, x).ok), pieges.filter(x => pub(fn, x).ok).join(' | '));
  }
 
+ console.log('Mascotte du profil public');
+ comme(invite, `select tf_prof_save('invite_test')`);
+ const M = uid => comme(uid, `select tf_prof_mascs(array['${invite}']::uuid[])`).out, set = (uid, ps, v) => comme(uid, `select tf_prof_masc_set('${ps}', '${JSON.stringify(v)}')`);
+ const bon = { m: 'avo', fond: '#DCEBE3', acc: 'toque' };
+ check('ma mascotte est vue par les autres comptes', set(invite, 'invite_test', bon).ok && /avo/.test(M(tiers)), M(tiers));
+ check('une mascotte piégée est refusée', [{ m: 'avo" onload="x', fond: '#DCEBE3' }, { m: 'avo', fond: 'red" x="' }, { m: 'avo', fond: '#DCEBE3', acc: '<b>' }, [1]].every(v => !set(invite, 'invite_test', v).ok));
+ set(tiers, 'invite_test', { m: 'coco', fond: '#DCEBE3' }); check('personne ne change la mascotte d’un autre', /avo/.test(M(tiers)));
+ comme(tiers, `select tf_bloquer('${invite}')`); check('bloqué : la mascotte n’est plus donnée', M(tiers) === '{}', M(tiers));
+ check('sans compte, rien', !comme('', `select tf_prof_mascs(array['${invite}']::uuid[])`).ok);
+ check('la migration des mascottes se rejoue sans erreur', run(fs.readFileSync(path.join(DIR, 'migrations/2026-12-27-mascottes.sql'), 'utf8')).ok);
+
  console.log('Suppression de compte');
  admin(`insert into tf_ia_acces(user_id) values ('${eleve}'); insert into tf_ia_usage(user_id) values ('${eleve}')`);
  comme(eleve, `select tf_create_foyer('{}')`); comme(eleve, `select tf_prof_save('eleve_test')`); comme(eleve, 'select tf_essai()');
