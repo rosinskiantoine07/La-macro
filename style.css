@@ -2846,3 +2846,30 @@ html body .tf-gday:not(:has(.tf-gsl.on)){flex-direction:row;flex-wrap:wrap;colum
 /* Courses dans la barre : le nombre à acheter est sur l'onglet, plus de panier en haut */
 nav .tf-tabs button b{position:relative}
 nav .tf-nb{position:absolute;top:-6px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#FFC93C;color:#3a2300;font:800 10.5px/17px var(--fu);font-style:normal;text-align:center;padding:0 4px}
+
+/* Recettes : onglets et filtres plus petits (la zone à toucher reste grande), cœur sur l'image */
+html body #app .tf-rtseg{margin-bottom:10px;padding:3px}
+html body #app .tf-rtseg button{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:13px}
+html body #app .tf-rtch{gap:6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:nowrap}
+html body #app .tf-rtch:not(.tf-envies) button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
+html body #app .tf-envies button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 11px;font-size:12.5px}
+html body #app .tf-rtch button{position:relative}
+html body #app .tf-rtch:not(.tf-envies) button::after{content:'';position:absolute;inset:-5px 0}
+html body #app .tf-flt{display:inline-flex;align-items:center;gap:4px}
+html body #app .tf-rtb button{min-height:38px;padding:7px 6px}
+.tf-grid .tf-gc{position:relative}
+html body .tf-grid .tf-gc button.tf-coeur{position:absolute;top:8px;right:8px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#14804A;border:0;box-shadow:0 1px 6px rgba(0,0,0,.15);z-index:2}
+html body .tf-grid .tf-gc button.tf-coeur[aria-pressed=true] svg{fill:currentColor}
+html.th-dark body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);color:#5BD89A}
+@media (prefers-color-scheme:dark){html:not(.th-light) body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);color:#5BD89A}}
+/* Cuisine : ce qu'il faut sortir, les quantités de l'étape, la lecture à voix haute */
+.ux-ings{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#uxk .ux-ing{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:600 16px/1.25 var(--fu);text-align:left;box-shadow:none}
+.ux-ia{width:30px;height:30px;flex:none}.ux-ia svg{width:100%;height:100%}.ux-in{flex:1}.ux-ing b{white-space:nowrap}
+.ux-ing i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #5BD89A;display:grid;place-items:center;color:#0d1b14}
+#uxk .ux-ing.on{opacity:.55}.ux-ing.on .ux-in{text-decoration:line-through}.ux-ing.on i{background:#5BD89A}
+.ux-kc.ux-prep{justify-content:flex-start;gap:8px}
+#uxk .ux-lire{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important}
+.ux-kc:has(.ux-ings)>.sc svg{max-height:min(20vh,170px)}
+.ux-kc{min-height:max-content}
+.ux-k .mug-b .big{min-height:46px}.ux-kc{padding:12px 0}

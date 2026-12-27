@@ -266,30 +266,53 @@ function reopen(c) {
  CK = c; try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
  back = document.activeElement; $('#uxk').classList.add('on'); document.body.style.overflow = 'hidden'; drawCook();
 }
+/* Les ingrédients nommés dans une étape : on compare le mot qui distingue chaque aliment */
+const plat = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
+const VAGUES = new Set('blanc escalope pave dos haut hauts cuisse filet leger legere vert verte rouge jaune demi ecreme entier basmati complet completes frais fraiche nature grec sauce pate boisson ferme cuit cuite eminee emince hache decortiquees mignon type douce douces mozzarella'.split(' '));
+function cite(nom, texte) {
+ const t = plat(texte); let mots = plat(nom).split(/[^a-z]+/).filter(m => m.length > 2 && !VAGUES.has(m) && !VAGUES.has(m.replace(/[sx]$/, '')) && !['aux', 'des'].includes(m));
+ if (mots.includes('coco')) mots = ['coco']; if (!mots.length) mots = [plat(nom).split(' ')[0]];
+ return mots.some(m => new RegExp(`\\b${m.replace(/[sx]$/, '')}[sx]?\\b`).test(t));
+}
+const ligne = x => `<span class="ux-ia">${window.RP.img(x.nom)}</span><span class="ux-in">${esc(x.nom)}</span><b>${esc(x.txt)}</b>`;
+const pourEtape = s => /^(Pèse avant|Remplis les boîtes)/.test(s.t) ? [] : (window.RP.aSortir?.(s.id)?.l || []).filter(x => cite(x.nom, s.t));
+function parler(t) { const v = window.speechSynthesis; if (!v) return; v.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/c\. à s\./g, 'cuillères à soupe').replace(/c\. à c\./g, 'cuillères à café')); u.lang = 'fr-FR'; v.speak(u); }
+const taire = () => window.speechSynthesis?.cancel();
 function cook(ids, title) {
  const RP = window.RP; if (!RP?.byId) return;
  // plan du dimanche : les plats les plus longs d'abord, pour lancer les cuissons pendant qu'on prépare le reste
  ids = [...ids].sort((a, b) => (+RP.byId(b)?.min || 0) - (+RP.byId(a)?.min || 0));
- CK = { ids, plan: ids.every(id => RP.plan?.().d?.includes(id)), s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom) };
+ CK = { ids, plan: ids.every(id => RP.plan?.().d?.includes(id)), s: stepsOf(ids), k: 0, title: title || (ids.length > 1 ? 'Plan de cuisson' : RP.byId(ids[0])?.nom), prep: true, ok: new Set() };
  if (!CK.s.length) return;
  try { navigator.wakeLock?.request?.('screen').then(w => { WL = w; }).catch(() => {}); } catch (e) {}
  if (!$('#uxk')) document.body.insertAdjacentHTML('beforeend', '<div id="uxk" role="dialog" aria-modal="true" aria-labelledby="uxkt"></div>');
  back = document.activeElement; $('#uxk').classList.add('on'); document.body.style.overflow = 'hidden'; drawCook();
 }
+function drawPrep() {
+ const L = CK.ids.map(id => ({ id, d: window.RP.byId(id), a: window.RP.aSortir?.(id) })).filter(x => x.a);
+ const min = CK.ids.reduce((a, id) => a + (+window.RP.byId(id)?.min || 0), 0), haut = $('#uxk .ux-k')?.scrollTop || 0;
+ $('#uxk').innerHTML = `<div class="ux-k">
+ <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span></div>
+ <div class="ux-kc ux-prep"><p class="ux-kt">Sors tout avant de commencer</p><p class="ux-ks">${min ? `${min} min · ` : ''}touche ce qui est prêt</p>
+ ${L.map(x => `${L.length > 1 || x.a.n > 1 ? `<small>${L.length > 1 ? esc(x.d.nom) : ''}${x.a.n > 1 ? `${L.length > 1 ? ' · ' : ''}Pour ${x.a.n} repas` : ''}</small>` : ''}${x.a.l.map(i => { const k = `${x.id}|${i.nom}`, on = CK.ok.has(k); return `<button class="ux-ing${on ? ' on' : ''}" data-ux="kck" data-v="${esc(k)}" aria-pressed="${on}">${ligne(i)}<i aria-hidden="true">${on ? svg(IC.check, 14) : ''}</i></button>`; }).join('')}`).join('')}</div>
+ <div class="mug-b"><button class="p big" data-ux="kgo">Commencer</button></div></div>`;
+ const b = $('#uxk .ux-k'); if (b) b.scrollTop = haut;
+}
 function drawCook() {
+ if (CK.prep) { drawPrep(); return; }
  const s = CK.s[CK.k], last = CK.k === CK.s.length - 1, m = minsIn(s.t), multi = CK.ids.length > 1, key = `${s.id}|${s.j}`, on = TMS.find(t => t.key === key && !t.done);
  $('#uxk').innerHTML = `<div class="ux-k">
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
- <div class="ux-kc">${window.SCENE?.html(s.t, s.id) || ''}${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p><p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
- ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
+ <div class="ux-kc">${window.SCENE?.html(s.t, s.id) || ''}${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p>${(L => L.length ? `<ul class="ux-ings" aria-label="Pour cette étape">${L.map(x => `<li class="ux-ing">${ligne(x)}</li>`).join('')}</ul>` : '')(pourEtape(s))}<p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
+ ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${window.speechSynthesis ? '<button class="big ux-lire" data-ux="kread">Lire à voix haute</button>' : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
  <div id="uxq" class="ux-q" aria-hidden="true"></div><div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;
  $('#uxk .ux-kt')?.focus?.();
  cuistot(); mini();
 }
 function closeCook() {
- try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = '';
+ taire(); try { WL?.release?.(); } catch (e) {} WL = null; $('#uxk')?.classList.remove('on'); document.body.style.overflow = '';
  LAST = TMS.length ? CK : null; CK = null; PICKT = false; mini(); back?.focus?.();
 }
 
@@ -385,8 +408,11 @@ document.addEventListener('click', e => {
   case 'mok': if (MS && id) { const v = { m: MS.m, fond: MS.fond }; if (MS.acc !== undefined) v.acc = MS.acc; MM()?.setMany?.({ [`mxp.${id}.masc`]: v }); MS = null; closeSheet(); MM()?.toast?.('C’est ta mascotte'); MM()?.rerender?.(); window.FB?.go?.('done'); } break;
   case 'kclose': closeCook(); break;
   case 'kdone': { const ids = CK?.plan ? CK.ids : null; window.MV?.prete?.(CK?.ids[0]); closeCook(); if (ids) { if (!window.RP?.cuisinerTout?.(ids)) MM()?.toast?.('Bravo, la cuisine est faite !'); } else MM()?.toast?.('Bravo, c’est prêt !'); break; }
-  case 'knext': CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
-  case 'kprev': CK.k = Math.max(0, CK.k - 1); drawCook(); break;
+  case 'knext': taire(); CK.k = Math.min(CK.s.length - 1, CK.k + 1); drawCook(); break;
+  case 'kgo': CK.prep = false; drawCook(); break;
+  case 'kck': { const v = b.dataset.v; CK.ok.has(v) ? CK.ok.delete(v) : CK.ok.add(v); drawCook(); document.querySelector(`#uxk [data-v="${CSS.escape(v)}"]`)?.focus(); break; }
+  case 'kread': if (CK) parler(CK.s[CK.k].t); break;
+  case 'kprev': taire(); CK.k = Math.max(0, CK.k - 1); drawCook(); break;
   case 'ktimer': { const st = CK?.s[CK.k]; if (st) addTimer(+b.dataset.m, `Étape ${st.j + 1}${CK.ids.length > 1 ? ' · ' + st.nom : ''}`, `${st.id}|${st.j}`); break; }
   case 'tpick': PICKT = !PICKT; redraw(); if (PICKT) $('#uxtb [data-ux=tnew]')?.focus?.(); break;
   case 'tnew': { PICKT = false; addTimer(+b.dataset.m, `Minuteur ${b.dataset.m} min`); break; }
@@ -399,8 +425,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#uxk.on
 /* Mode cuisine : un toucher sur la moitié droite passe à l'étape suivante, à gauche à la précédente (comme une story). Les boutons et les minuteurs gardent leur rôle ;
    le toucher ne termine jamais le plat. */
 document.addEventListener('click', e => {
- if (!CK || e.target.closest('button, a, input, select, label, .ux-tb, .mug-b, .ux-kh') || !e.target.closest('#uxk.on') || String(window.getSelection?.() || '')) return;
- const k = Math.max(0, Math.min(CK.s.length - 1, CK.k + (e.clientX > innerWidth / 2 ? 1 : -1))); if (k !== CK.k) { CK.k = k; drawCook(); }
+ if (!CK || CK.prep || e.target.closest('button, a, input, select, label, .ux-tb, .mug-b, .ux-kh') || !e.target.closest('#uxk.on') || String(window.getSelection?.() || '')) return;
+ const k = Math.max(0, Math.min(CK.s.length - 1, CK.k + (e.clientX > innerWidth / 2 ? 1 : -1))); if (k !== CK.k) { taire(); CK.k = k; drawCook(); }
 });
 
 document.addEventListener('change', e => { if (e.target.id === 'mxia' && e.target.files?.length && document.querySelector('#uxt')) closeSheet(); }, true);

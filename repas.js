@@ -972,6 +972,13 @@ function parPersonne(id, pl = plan()) {
 }
 const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + partOf(p, d), 0) || 1;
 
+/* Ce qu’on sort pour cuisiner un plat : le même total que l’étape « Pèse avant de cuire » (tout le foyer), sinon une portion */
+function aSortir(id) {
+ const d = byId(id); if (!d) return null;
+ const pp = parPersonne(id), k = pp ? factor(plan(), d) * pp.n : 1;
+ return { n: pp ? pp.n : 0, l: Object.entries(d.ing).filter(([n]) => ING[n]).map(([nom, g]) => ({ nom, txt: qty(nom, g * k).split(' · ')[0] })) };
+}
+
 /* Liste de courses calculée */
 /* Besoin brut par ingrédient (grammes), plats déjà cuisinés exclus */
 function besoin(pl, seul) {
@@ -2417,7 +2424,7 @@ function rtHead(pl) {
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
- return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button>${d.mine ? '' : `<button class="tf-rl" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${enNos(d) ? '✓ Livre' : '+ Livre'}</button>`}</div></div>`;
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
@@ -2426,7 +2433,10 @@ function rtPub(c) {
 }
 function rtView() {
  const q = RT.q, f = RT.f, ok = trouve(q);
- const chips = RTF().map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('');
+ const chip = ([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`;
+ const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
+ /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
+ const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
  const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? allPlats().filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? PLATS.map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
@@ -2436,7 +2446,7 @@ function rtView() {
  else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
  else if (f === 'livre') body += `<button class="big tf-rtmore" data-rg="nosadd">${svg(IC.plus, 18)} Créer une recette</button>`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
- return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${envies(RT.e, 'rte')}<div id="rtres">${body}</div>`;
+ return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
 }
 /* Redessine sans perdre le curseur dans la recherche */
 function rtDraw() { /* on ne redessine que les résultats : le clavier reste ouvert pendant qu'on tape */
@@ -2574,6 +2584,7 @@ document.addEventListener('click', e => {
  else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; RT.n = 40; m?.rerender?.(); window.scrollTo?.({ top: 0 }); if (RT.tab === 'rec' && !RT.L) rtLoad(); }
  else if (a === 'rte') { RT.e = RT.e === b.dataset.v ? '' : b.dataset.v; RT.n = 40; m?.rerender?.(); }
  else if (a === 'gse' && GS) { GS.e = GS.e === b.dataset.v ? '' : b.dataset.v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gse][data-v=${b.dataset.v}]`)?.focus(); }
+ else if (a === 'rtfo') { RT.fo = !RT.fo; m?.rerender?.(); }
  else if (a === 'rtf') { const v = b.dataset.v; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
@@ -2989,7 +3000,7 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

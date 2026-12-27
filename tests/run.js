@@ -890,7 +890,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(async () => {
    const q = s => document.querySelector(s), click = s => q(s).click(), o = {};
    const ids = RP.PLATS.filter(d => RP.etapes(d.id).some(t => /\d+\s*min/.test(t))).slice(0, 2).map(d => d.id);
-   UX.cook(ids);
+   UX.cook(ids); o.prep = document.querySelectorAll('#uxk [data-ux=kck]').length; click('[data-ux=kck]'); o.coche = document.querySelectorAll('#uxk .ux-ing.on').length; click('[data-ux=kgo]');
    for (let i = 0; i < 40 && !q('[data-ux=ktimer]'); i++) click('[data-ux=knext]');
    click('[data-ux=ktimer]'); o.one = document.querySelectorAll('.ux-tr').length; o.lance = !!q('.ux-ton');
    click('[data-ux=knext]'); o.apres = document.querySelectorAll('.ux-tr').length;
@@ -902,8 +902,10 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = q('#app'); app.innerHTML = RP.view(); o.cur1 = q('.ux-steps [aria-current]')?.textContent; click('[data-rp=etape][data-v="2"].tf-next'); app.innerHTML = RP.view(); o.cur2 = q('.ux-steps [aria-current]')?.textContent; o.p2 = q('#app .card button.p.big')?.textContent || '';
    click('.ux-steps [data-v="1"]'); app.innerHTML = RP.view(); o.cur3 = q('.ux-steps [aria-current]')?.textContent; app.innerHTML = '';
    click('[data-ux=kclose]'); const h = document.createElement('div'); h.innerHTML = RP.view(); o.btns = h.querySelectorAll('[data-rp=cuit]').length;
-   UX.cook(ids); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
+   UX.cook(ids); click('[data-ux=kgo]'); o.pour = 0; for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) { o.pour += document.querySelectorAll('#uxk .ux-ings li').length; click('[data-ux=knext]'); } click('[data-ux=kclose]'); UX.cook(ids); click('[data-ux=kgo]'); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
    return o; });
+  check('mode cuisine : « Sors tout » liste les ingrédients, on coche', r.prep > 3 && r.coche === 1, JSON.stringify([r.prep, r.coche]));
+  check('mode cuisine : les quantités de l’étape sont affichées', r.pour > 0, r.pour);
   check('minuteur lancé et affiché en bas', r.one === 1 && r.lance, JSON.stringify(r));
   check('il reste à l’étape suivante', r.apres === 1, r.apres);
   check('deux minuteurs en même temps', r.deux === 2, r.deux);
