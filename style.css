@@ -2423,7 +2423,7 @@ html.no-motion .tf-scl i{animation:none!important;border:0;background:rgba(127,2
 .tf-otp{position:relative;margin:8px auto 12px;max-width:380px}
 .lm-wel .tf-otp input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;background:none;box-shadow:none;outline:0;color:transparent;caret-color:transparent;font-size:16px;letter-spacing:2.2em}
 .tf-otp input::selection{background:transparent}
-.tf-otpc{display:flex;gap:8px}.tf-otpc span{flex:1 1 0;min-width:0;height:58px;border-radius:16px;border:1.5px solid var(--bd);background:var(--card);display:grid;place-items:center;font:700 26px/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt);transition:border-color .2s,background-color .2s,color .2s}
+.tf-otpc{display:flex;gap:6px}.tf-otpc span{flex:1 1 0;min-width:0;height:58px;border-radius:16px;border:1.5px solid var(--bd);background:var(--card);display:grid;place-items:center;font:700 26px/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--txt);transition:border-color .2s,background-color .2s,color .2s}
 .tf-otpc .plein{border-color:color-mix(in srgb,var(--pri) 45%,var(--bd))}.tf-otp:focus-within .ici{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 20%,transparent)}
 .tf-otp.faux .tf-otpc{animation:tfnon .42s ease-in-out}.tf-otp.faux .tf-otpc span{border-color:#D0452F;color:#C0392B;background:color-mix(in srgb,#D0452F 10%,var(--card))}
 html.th-dark .tf-otp.faux .tf-otpc span{color:#F08A7E;border-color:#F08A7E}@media (prefers-color-scheme:dark){html:not(.th-light) .tf-otp.faux .tf-otpc span{color:#F08A7E;border-color:#F08A7E}}
