@@ -1314,7 +1314,7 @@ function courses() {
    + `<p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Prix moyens en supermarché : le bas pour les premiers prix et les promos, le haut pour les grandes marques (le bio coûte souvent plus). Ce que tu as déjà au placard n’est pas compté${b.man ? `, et ${b.man > 1 ? `les ${b.man} articles ajoutés à la main sont estimés` : 'l’article ajouté à la main est estimé'} à l’unité` : ''}.</p></details>`; } }
  opt += habCarte(pr); opt += depCarte(pr);
  opt += `<button class="tf-implnk" data-rp="cv" data-v="passe">${svg(IC.clock, 18)} Voir mes listes précédentes</button>`;
- if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
+ if (triMontrer(items)) h += `<div class="card tf-tri1"><button class="tf-tri1b" data-rp="tri">${svg(IC.check)}<span class="grow"><b>Coche ce que tu as déjà</b><small>Une seule fois, ta liste sera plus courte</small></span></button><button class="tf-tri1x" data-rp="trilater" aria-label="Plus tard">${svg(IC.x, 16)}</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
@@ -2400,8 +2400,9 @@ function grilleCard(pl) {
   <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
   <button class="tf-pgo" data-rp="go-courses">${svg(IC.cart, 18)} Ma liste · ${reste} à acheter</button></div>
   ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
-  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div>
-  ${pl.d.length ? `<div class="tf-lnks tf-lrow"><button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button><button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button></div>` : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
+  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${pl.d.length ? `<button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button>` : ''}</div>
+  ${nb || pl.d.length ? `<details class="tf-lplus"><summary>Partager, tout effacer</summary><div class="tf-lnks tf-lrow">${pl.d.length ? `<button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button>` : ''}${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div></details>` : ''}
+  ${pl.d.length ? '' : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
 }
 
@@ -2409,7 +2410,7 @@ function grilleCard(pl) {
 let RT = { tab: 'plan', f: 'tout', q: '', L: null, err: '', n: 40 }, MN = null;
 function rtHead(pl) {
  const opts = semaines().map(wk => `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${wkNom(wk)} · ${wkDates(wk)}</option>`).join('');
- return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
+ return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' && pl.m !== 'grille' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
@@ -2815,7 +2816,7 @@ function sheetDec() {
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubCarte()}${pubSpon('decouvrir')}`}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubSpon('decouvrir')}`}
   <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */

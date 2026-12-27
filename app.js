@@ -247,7 +247,7 @@ function profilPage() {
  const pid = window.MX?.me?.(), nom = window.MX?.who?.() || '', m = window.MASC && pid ? MASC.img(pid, 96, MASC.humeur()) : '';
  const t = (tb, l, ic) => `<button class="tf-pt" data-lm="tab" data-t="${tb}">${svg(IC[ic] || IC.obj, 26)}<b>${l}</b></button>`;
  return `<div class="card tf-pfhero">${m}<h2>${String(nom).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';')}</h2>${pid ? niveauHTML(pid) : ''}<div class="tf-pfrow"><button class="tf-pfb" data-ux="masc">Ma mascotte</button><button class="tf-pfb" data-rp="monprofil">Profil public</button></div></div>
- ${window.QZ?.cartes?.() || ''}<div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${t('courses', 'Courses', 'courses')}${['repas', 'muscu', 'decouvrir'].filter(k => !onglet(k)).map(k => t(k, ONGLETS[k], k)).join('')}${t('reglages', 'Réglages', 'reg')}${window.AB?.soutien ? `<button class="tf-pt" data-ab="soutien">${svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.600 12 20 12 20z"/>', 26)}<b>Soutenir l’app</b></button>` : ''}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button>${window.AB && !AB.card?.().includes('actif') ? `<button class="tf-pt" data-ab="open">${svg('<path d="m12 4 2.4 5 5.6.7-4 3.9 1 5.4-5-2.7-5 2.7 1-5.4-4-3.9 5.6-.7z"/>', 26)}<b>Forme+</b></button>` : ''}</div>`;
+ ${window.QZ?.cartes?.() || ''}<div class="tf-ptiles">${t('prog', 'Progrès', 'prog')}${t('obj', 'Objectifs', 'obj')}${['repas', 'muscu', 'decouvrir'].filter(k => !onglet(k)).map(k => t(k, ONGLETS[k], k)).join('')}${t('reglages', 'Réglages', 'reg')}${window.AB?.soutien ? `<button class="tf-pt" data-ab="soutien">${svg('<path d="M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.600 12 20 12 20z"/>', 26)}<b>Soutenir l’app</b></button>` : ''}<button class="tf-pt" data-lm="who2">${svg(IC.profil, 26)}<b>Changer de profil</b></button></div>`;
 }
 const TITLES = { jour: 'Aujourd’hui', decouvrir: 'Découvrir', profil: 'Profil', repas: 'Repas', courses: 'Courses', prog: 'Progrès', muscu: 'Muscu', drive: 'Produits', obj: 'Objectifs', reglages: 'Réglages' };
 const NAV0 = [['jour', 'Aujourd’hui'], ['repas', 'Repas'], ['decouvrir', 'Découvrir'], ['muscu', 'Muscu']];
@@ -325,7 +325,7 @@ function render() {
    const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
-   if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', haut); wk.insertAdjacentHTML('afterend', window.UX?.toqui?.() || ''); v = t.innerHTML; }
+   if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', (window.UX?.toqui?.() || '') + haut); v = t.innerHTML; }
    const bas = (window.UX ? (ac ? '' : (UX.journee?.() || '')) + UX.run() + (UX.butCard?.() || '') : (window.MU?.card?.() || ''));
    if (bas) v = v.includes('<div class="card mx-water">') ? v.replace('<div class="card mx-water">', bas + '<div class="card mx-water">') : v + bas;
   } }
@@ -354,8 +354,9 @@ if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-
 
 function consentHTML() {
  return `<div class="card tf-ok"><h3 style="margin:0 0 6px;font-size:var(--t-l)">Tes données de santé</h3>
- <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b> (et, si tu les relies plus tard, tes données Apple Santé ou Strava). Ce sont des données de santé : on a besoin de ton accord explicite.</p>
- <ul class="tf-okl"><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul>
+ <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b>. Ce sont des données de santé : on a besoin de ton accord explicite.</p>
+ <p>Jamais revendues, jamais de publicité ciblée. Tu peux tout exporter ou tout effacer quand tu veux.</p>
+ <details class="tf-okd"><summary>Voir le détail</summary><ul class="tf-okl"><li>Cela vaut aussi pour tes données Apple Santé ou Strava si tu les relies plus tard.</li><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul></details>
  <p class="mut" style="font-size:var(--t-s)">Détails dans la page <a href="confidentialite.html">Confidentialité</a>. L’app donne des estimations et ne remplace pas un médecin. Réservée aux 16 ans et plus.</p>
  <button class="p big" id="ok-go" data-lm="okyes">J’accepte l’utilisation de mes données de santé</button>
  <button class="big" data-lm="okno" style="margin-top:8px">Je refuse</button>
