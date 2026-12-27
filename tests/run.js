@@ -380,6 +380,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    await p.click('[data-mu=gkg]:not([data-d^="-"])'); await p.click('[data-mu=gkg]:not([data-d^="-"])'); const v3 = await p.$eval('#mugkg', i => i.value);
    await p.fill('#mugkg', '30.5'); await p.$eval('#mugkg', i => i.blur()); const v4 = await p.$eval('#mugkg', i => i.value);
    await p.fill('#mugrp', ''); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
+   const vol = await p.evaluate(() => new Promise(res => { const a = document.querySelector('#mugkg'), b = document.querySelector('#mugrp'); let n = 0; a.focus(); b.focus(); const h = () => n++; a.addEventListener('focus', h); setTimeout(() => { a.removeEventListener('focus', h); b.blur(); res(n); }, 100); }));
+   check('passer vite d’un champ à l’autre ne ramène pas sur le premier', vol === 0, String(vol));
    await p.click('[data-mu=gok]');
    const saved = await p.evaluate(() => ({ kg: document.querySelector('#mugkg')?.value, dot: document.querySelector('.mug-dots i.ok')?.textContent }));
    check('on tape 22,5 avec la virgule', v1 === '22,5', v1);
