@@ -223,7 +223,8 @@ function finir() {
  else if (muscu) window.MU?.duree?.(Q.dur); /* le programme gardé suit aussi le temps choisi */
  const dep = Object.fromEntries(Object.entries(Q.dep).map(([k, v]) => [k, num(v)]).filter(([, v]) => v > 0 && v <= 400));
  if (muscu && Object.keys(dep).length) save({ dep: { ...P().dep, ...dep } });
- const Q_nav = Q.nav; marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') && window.ONG?.choix(Q_nav, but).includes('repas') ? 'repas' : 'jour');
+ const Q_nav = Q.nav; try { localStorage.setItem('tf_tuto.' + (window.MX?.me?.() || ''), '1'); } catch (e) {}
+ marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') && window.ONG?.choix(Q_nav, but).includes('repas') ? 'repas' : 'jour');
 }
 function clic(k, v) {
  const bas = (L, x) => L.includes(x) ? L.filter(y => y !== x) : [...L, x];

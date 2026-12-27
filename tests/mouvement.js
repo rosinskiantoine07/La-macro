@@ -32,9 +32,9 @@ const chemin = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).
   await clic('#app [data-rg=rtab][data-v=rec]'); await W(900); await clic('#app .tf-gc [data-rp=rec]'); await W(1000);
   check(`${nom} : fiche avec sa grande image visible`, await p.evaluate(() => { const h = document.querySelector('#rpm .mv-hero'); return !!h && getComputedStyle(h).visibility === 'visible' && !!h.querySelector('.tf-da'); }));
   check(`${nom} : tous les ingrédients restent lisibles`, await p.evaluate(async () => { const s = document.querySelector('#rpm .sheet'); s.scrollTop = s.scrollHeight; await new Promise(r => setTimeout(r, 900)); return [...s.querySelectorAll('.tf-ing li')].every(l => getComputedStyle(l).opacity === '1'); }));
-  await clic('#rpm [data-rp=cookone]'); await W(400); check(`${nom} : cuisine avec sa scène dessinée`, !!(await p.$('#uxk .sc svg')));
+  await clic('#rpm [data-rp=cookone]'); await W(400); await clic('#uxk [data-ux=kgo]'); await W(400); check(`${nom} : cuisine avec sa scène dessinée`, !!(await p.$('#uxk .sc svg')));
   for (let i = 0; i < 20 && !(await p.$('#uxk [data-ux=kdone]')); i++) await clic('#uxk [data-ux=knext]'); await clic('#uxk [data-ux=kdone]'); await W(120); await guette(); await W(2700); check(`${nom} : fin de cuisine, l’écran est rendu`, !(await p.$('#uxk.on')) && await reste(p) === 0, await reste(p));
-  await clic('#rpm [data-rp=close]'); await W(400); await p.evaluate(() => document.querySelector('.tf-cart')?.click()); await W(1300);
+  await clic('#rpm [data-rp=close]'); await W(400); await p.evaluate(() => document.querySelector('.tf-cart, nav [data-t=courses]')?.click()); await W(1300);
   const n0 = await p.evaluate(() => document.querySelectorAll('#app [data-rp=chk]:not(:checked)').length); for (let i = 0; i < 3; i++) await p.evaluate(() => document.querySelector('#app [data-rp=chk]:not(:checked)').click()); await W(250); await guette();
   await W(3300); check(`${nom} : 3 articles cochés d’affilée`, await p.evaluate(() => document.querySelectorAll('#app [data-rp=chk]:not(:checked)').length) === n0 - 3 && await reste(p) === 0, await reste(p));
   await p.click('nav [data-t=muscu]'); await W(1000); await clic('#app [data-mu=go]'); await W(700);
