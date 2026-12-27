@@ -260,6 +260,8 @@ const navChoix = (nav, b) => { const c = Array.isArray(nav) ? Object.keys(ONGLET
 const navPerso = () => window.MX?.ready?.() ? window.MX.profil?.()?.nav : null;
 const navTabs = () => [['jour', 'Aujourd’hui'], ...navChoix(navPerso(), window.UX?.buts?.()).map(k => [k, ONGLETS[k]])];
 const onglet = t => navTabs().some(x => x[0] === t);
+/* Ce qui reste à acheter : sur l’onglet Courses, ou sur le panier en haut s’il n’est pas dans la barre */
+const aAcheter = () => (window.RP.liste().items || []).filter(x => !x.ok).length;
 /* Le choix : la barre telle qu’elle sera, puis les 5 onglets à cocher. attr = attribut du bouton (questionnaire ou réglages) */
 function ongletsHTML(nav, b, attr) {
  const c = navChoix(nav, b), ic = k => svg(IC[k], 20);
@@ -339,11 +341,12 @@ function render() {
  /* Changement d'onglet : les cartes arrivent en cascade, l'anneau et les barres se remplissent */
  if (render.last !== tab) { const c = $('#app'); c.classList.remove('tf-in'); void c.offsetWidth; c.classList.add('tf-in'); clearTimeout(render.ti); render.ti = setTimeout(() => c.classList.remove('tf-in'), 1500); render.last = tab; }
  window.MV?.avant();
- $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && window.RP?.liste && window.MX?.ready?.() ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)((window.RP.liste().items || []).filter(x => !x.ok).length) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
+ $('#app').innerHTML = `<header><h1>${TITLES[tab]}</h1><span class="tf-offp" aria-hidden="${!OFFLINE}">Hors ligne</span><div class="lm-hr">${window.AB?.coach && window.CO ? '<button class="tf-coachq" data-co="open" aria-label="Ouvrir le mode coach">Coach</button>' : ''}${tab !== 'courses' && !onglet('courses') && window.RP?.liste && window.MX?.ready?.() ? (n => `<button class="tf-cart" data-lm="tab" data-t="courses" aria-label="Courses : ${n} à acheter">${svg(IC.courses, 20)}${n ? `<i>${n}</i>` : ''}</button>`)(aAcheter()) : ''}${who ? `<button class="mode lm-who" data-lm="who" aria-haspopup="dialog" aria-label="${esc(who)} : progrès, objectifs, réglages, changer de profil">${window.MASC ? MASC.img(MX.me(), 32, MASC.humeur()) : ''}${esc(who)}${svg('<path d="m7 10 5 5 5-5"/>', 16)}</button>` : ''}</div></header>${v}`;
  try { tfFinish(); tfFold(); } catch (e) {}
  document.querySelector('nav')?.remove();
 if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-hr')?.remove(); $('#ok-go')?.focus?.(); return; }
- if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !onglet('courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}><b>${svg(IC[t])}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
+ const nc = window.MX?.ready?.() && window.RP?.liste && onglet('courses') ? aAcheter() : 0;
+ if (window.MX?.ready?.()) document.body.insertAdjacentHTML('beforeend', `<nav aria-label="Onglets"><div class="tf-tabs">${navTabs().map(([t, l]) => `<button data-lm="tab" data-t="${t}" class="${tab === t || (t === 'repas' && tab === 'courses' && !onglet('courses')) ? 'on' : ''}"${tab === t ? ' aria-current="page"' : ''}${t === 'courses' && nc ? ` aria-label="Courses : ${nc} à acheter"` : ''}><b>${svg(IC[t])}${t === 'courses' && nc ? `<i class="tf-nb">${nc}</i>` : ''}</b>${l}</button>`).join('')}</div><button class="tf-plus" data-lm="plus" aria-label="Ajouter : repas, courses, séance, eau, poids" aria-haspopup="dialog">${svg(IC.plus, 28)}</button></nav>`);
  pastille();
  window.MV?.apres(tab, navTabs().map(x => x[0]));
  if (tab === 'decouvrir') window.RP?.decMount?.(); else if (tab === 'profil') {} else if (tab === 'courses') window.DR?.after?.(); else if (tab === 'muscu') window.MU?.after?.(); else window.MX?.after?.();

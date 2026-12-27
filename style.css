@@ -2842,3 +2842,7 @@ html body .tf-gday:not(:has(.tf-gsl.on)){flex-direction:row;flex-wrap:wrap;colum
 .tf-gday:not(:has(.tf-gsl.on)) .tf-gsl{border-top:1px solid var(--bd)}
 .tf-lplus summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mut);font-size:var(--t-s);font-weight:600}
 .tf-plan>.tf-lplus{grid-column:1/-1}
+
+/* Courses dans la barre : le nombre à acheter est sur l'onglet, plus de panier en haut */
+nav .tf-tabs button b{position:relative}
+nav .tf-nb{position:absolute;top:-6px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#FFC93C;color:#3a2300;font:800 10.5px/17px var(--fu);font-style:normal;text-align:center;padding:0 4px}
