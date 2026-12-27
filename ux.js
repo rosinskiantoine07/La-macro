@@ -268,14 +268,19 @@ function reopen(c) {
 }
 /* Les ingrédients nommés dans une étape : on compare le mot qui distingue chaque aliment */
 const plat = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe');
-const VAGUES = new Set('blanc escalope pave dos haut hauts cuisse filet leger legere vert verte rouge jaune demi ecreme entier basmati complet completes frais fraiche nature grec sauce pate boisson ferme cuit cuite eminee emince hache decortiquees mignon type douce douces mozzarella'.split(' '));
+const VAGUES = new Set('blanc escalope pave dos haut hauts cuisse filet leger legere light vert verte rouge jaune demi ecreme entier basmati complet completes frais fraiche nature grec sauce pate boisson ferme cuit cuite eminee emince hache decortiquees mignon type douce douces'.split(' '));
+/* Les autres noms qu'une étape donne à un aliment ; les deux fromages ne se confondent pas */
+const AUTRES = [[/^fromage blanc/, /fromage blanc/, true], [/^fromage rape/, /fromage(?! blanc| frais)|emmental|parmesan/, true], [/^laitue/, /salade|crudites/], [/^pates/, /nouilles|spaghetti/], [/^(tomates|oignons)$/, /crudites/], [/hache/, /steaks? haches?|\b(le|du) hache\b/]];
 function cite(nom, texte) {
- const t = plat(texte); let mots = plat(nom).split(/[^a-z]+/).filter(m => m.length > 2 && !VAGUES.has(m) && !VAGUES.has(m.replace(/[sx]$/, '')) && !['aux', 'des'].includes(m));
- if (mots.includes('coco')) mots = ['coco']; if (!mots.length) mots = [plat(nom).split(' ')[0]];
- return mots.some(m => new RegExp(`\\b${m.replace(/[sx]$/, '')}[sx]?\\b`).test(t));
+ const n = plat(nom), t = plat(String(texte)), A = AUTRES.filter(x => x[0].test(n));
+ if (A.some(x => x[1].test(t))) return true; if (A.some(x => x[2])) return false;
+ /* seuls des mots faits de lettres entrent dans la recherche : un nom venu d'un autre ne peut pas la casser */
+ const tous = n.split(/[^a-z]+/).filter(Boolean); let mots = tous.filter(m => m.length > 2 && !VAGUES.has(m) && !VAGUES.has(m.replace(/[sx]$/, '')) && !['aux', 'des'].includes(m));
+ if (mots.includes('coco')) mots = ['coco']; if (!mots.length) mots = tous.slice(0, 1);
+ return mots.some(m => new RegExp(`\\b${m.replace(/[sx]$/, '') || m}[sx]?\\b`).test(t));
 }
 const ligne = x => `<span class="ux-ia">${window.RP.img(x.nom)}</span><span class="ux-in">${esc(x.nom)}</span><b>${esc(x.txt)}</b>`;
-const pourEtape = s => /^(Pèse avant|Remplis les boîtes)/.test(s.t) ? [] : (window.RP.aSortir?.(s.id)?.l || []).filter(x => cite(x.nom, s.t));
+const pourEtape = s => /^(Pèse avant|Remplis les boîtes|Répartis)/.test(s.t) ? [] : (window.RP.aSortir?.(s.id)?.l || []).filter(x => cite(x.nom, s.t));
 function parler(t) { const v = window.speechSynthesis; if (!v) return; v.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/c\. à s\./g, 'cuillères à soupe').replace(/c\. à c\./g, 'cuillères à café')); u.lang = 'fr-FR'; v.speak(u); }
 const taire = () => window.speechSynthesis?.cancel();
 function cook(ids, title) {
@@ -304,7 +309,7 @@ function drawCook() {
  $('#uxk').innerHTML = `<div class="ux-k">
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span><span class="ux-kn">${CK.k + 1}/${CK.s.length}</span></div>
  <div class="mug-bar"><i style="width:${Math.round((CK.k + 1) / CK.s.length * 100)}%"></i></div>
- <div class="ux-kc">${window.SCENE?.html(s.t, s.id) || ''}${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p>${(L => L.length ? `<ul class="ux-ings" aria-label="Pour cette étape">${L.map(x => `<li class="ux-ing">${ligne(x)}</li>`).join('')}</ul>` : '')(pourEtape(s))}<p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
+ <div class="ux-kc">${window.SCENE?.html(s.t, s.id) || ''}${multi ? `<small>Plat ${s.i + 1} sur ${CK.ids.length} · ${esc(s.nom)}</small>` : ''}<p class="ux-ks">Étape ${s.j + 1} sur ${s.n}</p>${(L => L.length ? `<p class="ux-tot">Total pour la recette</p><ul class="ux-ings">${L.map(x => `<li class="ux-ing">${ligne(x)}</li>`).join('')}</ul>` : '')(pourEtape(s))}<p class="ux-kt" aria-live="polite">${esc(s.t)}</p>
  ${m ? (on ? `<p class="ux-timer ux-ton">${svg(IC.clock, 20)} Minuteur lancé, il reste en bas de l’écran</p>` : `<button class="big ux-timer" data-ux="ktimer" data-m="${m}">${svg(IC.clock, 20)} Lancer un minuteur de ${m} min</button>`) : ''}${window.speechSynthesis ? '<button class="big ux-lire" data-ux="kread">Lire à voix haute</button>' : ''}${!CK.k && CK.s.length > 1 ? '<p class="ux-kh2">Touche à droite pour avancer, à gauche pour revenir.</p>' : ''}</div>
  <div id="uxq" class="ux-q" aria-hidden="true"></div><div id="uxtb" class="ux-tb">${barHTML()}</div>
  <div class="mug-b"><button class="p big" data-ux="${last ? 'kdone' : 'knext'}">${last ? (CK.plan ? `${svg(IC.check, 20)} J’ai cuisiné, c’est fini` : 'Terminé') : 'Étape suivante'}</button>${CK.k ? '<button class="big" data-ux="kprev">Étape précédente</button>' : ''}</div></div>`;

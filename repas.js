@@ -976,7 +976,7 @@ const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a
 function aSortir(id) {
  const d = byId(id); if (!d) return null;
  const pp = parPersonne(id), k = pp ? factor(plan(), d) * pp.n : 1;
- return { n: pp ? pp.n : 0, l: Object.entries(d.ing).filter(([n]) => ING[n]).map(([nom, g]) => ({ nom, txt: qty(nom, g * k).split(' · ')[0] })) };
+ return { n: pp ? pp.n : 0, l: Object.entries(d.ing).filter(([n]) => ING[n]).map(([nom, g]) => ({ nom, txt: !ING[nom][3] && ACUIRE(cuisF(nom)) ? gTxt(g * k) : qty(nom, g * k).split(' · ')[0] })) };
 }
 
 /* Liste de courses calculée */

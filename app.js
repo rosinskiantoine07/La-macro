@@ -358,8 +358,8 @@ if (needOk) { $('#app header h1').textContent = 'Bienvenue'; $('#app header .lm-
 function consentHTML() {
  return `<div class="card tf-ok"><h3 style="margin:0 0 6px;font-size:var(--t-l)">Tes données de santé</h3>
  <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b>. Ce sont des données de santé : on a besoin de ton accord explicite.</p>
- <p>Jamais revendues, jamais de publicité ciblée. Tu peux tout exporter ou tout effacer quand tu veux.</p>
- <details class="tf-okd"><summary>Voir le détail</summary><ul class="tf-okl"><li>Cela vaut aussi pour tes données Apple Santé ou Strava si tu les relies plus tard.</li><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Jamais de publicité ciblée, jamais revendues.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul></details>
+ <p>Visibles par ton foyer, hébergées à Paris. Jamais revendues, jamais de publicité ciblée, même pour Apple Santé ou Strava si tu les relies. Tu peux tout exporter ou tout effacer quand tu veux.</p>
+ <details class="tf-okd"><summary>Voir le détail</summary><ul class="tf-okl"><li>Cet accord vaut aussi pour tes données Apple Santé ou Strava si tu les relies plus tard.</li><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul></details>
  <p class="mut" style="font-size:var(--t-s)">Détails dans la page <a href="confidentialite.html">Confidentialité</a>. L’app donne des estimations et ne remplace pas un médecin. Réservée aux 16 ans et plus.</p>
  <button class="p big" id="ok-go" data-lm="okyes">J’accepte l’utilisation de mes données de santé</button>
  <button class="big" data-lm="okno" style="margin-top:8px">Je refuse</button>
@@ -663,7 +663,7 @@ document.addEventListener('click', e => {
  else if (a === 'who') MM.go('profil');
  else if (a === 'who2') { if (window.UX) UX.menu(); else window.MX?.switchProfile?.(); }
  else if (a === 'plus') { if (window.UX) UX.quick(); else MM.go('reglages'); }
- else if (a === 'okyes') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.ok`]: { v: 1, at: new Date().toISOString().slice(0, 10) } }); }
+ else if (a === 'okyes') { const id = window.MX?.me?.(); if (id) MM.setMany({ [`mxp.${id}.ok`]: { v: 2, at: new Date().toISOString().slice(0, 10) } }); }
  else if (a === 'okno') { const n = $('#ok-no'); if (n) n.hidden = false; }
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
  else if (a === 'tfsend') tfSend();
