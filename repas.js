@@ -972,6 +972,13 @@ function parPersonne(id, pl = plan()) {
 }
 const factor = (pl, d) => profils().filter(p => pl.who.includes(p.id)).reduce((a, p) => a + partOf(p, d), 0) || 1;
 
+/* Ce qu’on sort pour cuisiner un plat : le même total que l’étape « Pèse avant de cuire » (tout le foyer), sinon une portion */
+function aSortir(id) {
+ const d = byId(id); if (!d) return null;
+ const pp = parPersonne(id), k = pp ? factor(plan(), d) * pp.n : 1;
+ return { n: pp ? pp.n : 0, l: Object.entries(d.ing).filter(([n]) => ING[n]).map(([nom, g]) => ({ nom, txt: !ING[nom][3] && ACUIRE(cuisF(nom)) ? gTxt(g * k) : qty(nom, g * k).split(' · ')[0] })) };
+}
+
 /* Liste de courses calculée */
 /* Besoin brut par ingrédient (grammes), plats déjà cuisinés exclus */
 function besoin(pl, seul) {
@@ -1314,7 +1321,7 @@ function courses() {
    + `<p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Prix moyens en supermarché : le bas pour les premiers prix et les promos, le haut pour les grandes marques (le bio coûte souvent plus). Ce que tu as déjà au placard n’est pas compté${b.man ? `, et ${b.man > 1 ? `les ${b.man} articles ajoutés à la main sont estimés` : 'l’article ajouté à la main est estimé'} à l’unité` : ''}.</p></details>`; } }
  opt += habCarte(pr); opt += depCarte(pr);
  opt += `<button class="tf-implnk" data-rp="cv" data-v="passe">${svg(IC.clock, 18)} Voir mes listes précédentes</button>`;
- if (triMontrer(items)) h += `<div class="card tf-tri1"><h3 style="margin:0">Première fois ? Dis-nous ce que tu as déjà</h3><p style="margin:6px 0 0">Ta liste contient tout ce qu’il faut pour tes plats, même ce qui te reste sûrement (huile, riz, épices…).</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Coche-le une seule fois : l’app s’en souvient, et les semaines suivantes ta liste sera juste.</p><button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button><button class="tf-implnk" data-rp="trilater">Plus tard</button></div>`;
+ if (triMontrer(items)) h += `<div class="card tf-tri1"><button class="tf-tri1b" data-rp="tri">${svg(IC.check)}<span class="grow"><b>Coche ce que tu as déjà</b><small>Une seule fois, ta liste sera plus courte</small></span></button><button class="tf-tri1x" data-rp="trilater" aria-label="Plus tard">${svg(IC.x, 16)}</button></div>`;
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
@@ -2400,8 +2407,9 @@ function grilleCard(pl) {
   <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
   <button class="tf-pgo" data-rp="go-courses">${svg(IC.cart, 18)} Ma liste · ${reste} à acheter</button></div>
   ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
-  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div>
-  ${pl.d.length ? `<div class="tf-lnks tf-lrow"><button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button><button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button></div>` : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
+  <div class="tf-lnks tf-lrow"><button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button><button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${pl.d.length ? `<button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button>` : ''}</div>
+  ${nb || pl.d.length ? `<details class="tf-lplus"><summary>Partager, tout effacer</summary><div class="tf-lnks tf-lrow">${pl.d.length ? `<button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button>` : ''}${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div></details>` : ''}
+  ${pl.d.length ? '' : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
 }
 
@@ -2409,14 +2417,14 @@ function grilleCard(pl) {
 let RT = { tab: 'plan', f: 'tout', q: '', L: null, err: '', n: 40 }, MN = null;
 function rtHead(pl) {
  const opts = semaines().map(wk => `<option value="${wk}"${wk === pl.wk ? ' selected' : ''}>${wkNom(wk)} · ${wkDates(wk)}</option>`).join('');
- return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
+ return `<div class="tf-wk2"><label class="tf-wk2s"><span class="mut">Semaine du</span> <b>${wkDates(pl.wk)}</b> ${svg(IC.chev, 14)}<select data-rpc="wksel" aria-label="Changer de semaine">${opts}</select></label>${RT.tab === 'plan' && pl.m !== 'grille' ? `<button class="tf-wk2l" data-rp="go-courses">Ma liste</button>` : ''}</div>
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
 const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
- return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button>${d.mine ? '' : `<button class="tf-rl" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${enNos(d) ? '✓ Livre' : '+ Livre'}</button>`}</div></div>`;
+ return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
 }
 const pubPlat = c => { const x = c.data || {}; regNut(x); return mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); };
 function rtPub(c) {
@@ -2425,7 +2433,10 @@ function rtPub(c) {
 }
 function rtView() {
  const q = RT.q, f = RT.f, ok = trouve(q);
- const chips = RTF().map(([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('');
+ const chip = ([k, l]) => `<button data-rg="rtf" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`;
+ const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
+ /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
+ const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
  const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? allPlats().filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? PLATS.map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
@@ -2435,7 +2446,7 @@ function rtView() {
  else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
  else if (f === 'livre') body += `<button class="big tf-rtmore" data-rg="nosadd">${svg(IC.plus, 18)} Créer une recette</button>`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
- return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${envies(RT.e, 'rte')}<div id="rtres">${body}</div>`;
+ return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
 }
 /* Redessine sans perdre le curseur dans la recherche */
 function rtDraw() { /* on ne redessine que les résultats : le clavier reste ouvert pendant qu'on tape */
@@ -2573,6 +2584,7 @@ document.addEventListener('click', e => {
  else if (a === 'rtab') { RT.tab = b.dataset.v === 'rec' ? 'rec' : 'plan'; RT.n = 40; m?.rerender?.(); window.scrollTo?.({ top: 0 }); if (RT.tab === 'rec' && !RT.L) rtLoad(); }
  else if (a === 'rte') { RT.e = RT.e === b.dataset.v ? '' : b.dataset.v; RT.n = 40; m?.rerender?.(); }
  else if (a === 'gse' && GS) { GS.e = GS.e === b.dataset.v ? '' : b.dataset.v; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = 0; $(`#rpm [data-rg=gse][data-v=${b.dataset.v}]`)?.focus(); }
+ else if (a === 'rtfo') { RT.fo = !RT.fo; m?.rerender?.(); }
  else if (a === 'rtf') { const v = b.dataset.v; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
@@ -2815,7 +2827,7 @@ function sheetDec() {
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubCarte()}${pubSpon('decouvrir')}`}
+  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubSpon('decouvrir')}`}
   <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */
@@ -2988,7 +3000,7 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

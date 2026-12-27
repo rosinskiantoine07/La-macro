@@ -890,7 +890,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const r = await p.evaluate(async () => {
    const q = s => document.querySelector(s), click = s => q(s).click(), o = {};
    const ids = RP.PLATS.filter(d => RP.etapes(d.id).some(t => /\d+\s*min/.test(t))).slice(0, 2).map(d => d.id);
-   UX.cook(ids);
+   UX.cook(ids); o.prep = document.querySelectorAll('#uxk [data-ux=kck]').length; click('[data-ux=kck]'); o.coche = document.querySelectorAll('#uxk .ux-ing.on').length; click('[data-ux=kgo]');
    for (let i = 0; i < 40 && !q('[data-ux=ktimer]'); i++) click('[data-ux=knext]');
    click('[data-ux=ktimer]'); o.one = document.querySelectorAll('.ux-tr').length; o.lance = !!q('.ux-ton');
    click('[data-ux=knext]'); o.apres = document.querySelectorAll('.ux-tr').length;
@@ -902,8 +902,23 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = q('#app'); app.innerHTML = RP.view(); o.cur1 = q('.ux-steps [aria-current]')?.textContent; click('[data-rp=etape][data-v="2"].tf-next'); app.innerHTML = RP.view(); o.cur2 = q('.ux-steps [aria-current]')?.textContent; o.p2 = q('#app .card button.p.big')?.textContent || '';
    click('.ux-steps [data-v="1"]'); app.innerHTML = RP.view(); o.cur3 = q('.ux-steps [aria-current]')?.textContent; app.innerHTML = '';
    click('[data-ux=kclose]'); const h = document.createElement('div'); h.innerHTML = RP.view(); o.btns = h.querySelectorAll('[data-rp=cuit]').length;
-   UX.cook(ids); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
+   UX.cook(ids); click('[data-ux=kgo]'); o.pour = 0; for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) { o.pour += document.querySelectorAll('#uxk .ux-ings li').length; click('[data-ux=knext]'); } click('[data-ux=kclose]'); UX.cook(ids); click('[data-ux=kgo]'); for (let i = 0; i < 80 && q('[data-ux=knext]'); i++) click('[data-ux=knext]'); o.fin = q('[data-ux=kdone]').textContent; click('[data-ux=kdone]'); o.k = MM.S.mxmp[wk].k.length;
    return o; });
+  check('mode cuisine : « Sors tout » liste les ingrédients, on coche', r.prep > 3 && r.coche === 1, JSON.stringify([r.prep, r.coche]));
+  check('mode cuisine : les quantités de l’étape sont affichées', r.pour > 0, r.pour);
+  const q = await p.evaluate(() => {
+   const etape = (id, re) => { UX.cook([id]); document.querySelector('[data-ux=kgo]').click(); for (let i = 0; i < 30; i++) { const t = document.querySelector('#uxk .ux-kt').textContent; if (re.test(t)) break; const n = document.querySelector('[data-ux=knext]'); if (!n) break; n.click(); } const l = [...document.querySelectorAll('#uxk .ux-ings .ux-in')].map(x => x.textContent); document.querySelector('[data-ux=kclose]').click(); return l; };
+   const o = { moz: etape('quesa', /mozzarella/i), from: etape('burgerbowl', /fromage blanc/i), ecarts: [] };
+   RP.PLATS.forEach(d => { const a = RP.aSortir(d.id), pp = RP.parPersonne(d.id); pp?.cuire.forEach(c => { const x = a.l.find(y => y.nom === c.nom); if (x && x.txt !== c.cru) o.ecarts.push(d.id + ' ' + c.nom + ' ' + x.txt + '/' + c.cru); }); });
+   const anciens = RP.byId; RP.byId = id => id === 'piege' ? { nom: 'Piège', ing: {} } : anciens(id); const et = RP.etapes, so = RP.aSortir;
+   RP.etapes = id => id === 'piege' ? ['a'.repeat(40) + '_'] : et(id); RP.aSortir = id => id === 'piege' ? { n: 0, l: ['*', '(blanc', '(a+)+'].map(nom => ({ nom, txt: '1' })) } : so(id);
+   const t0 = performance.now(); try { UX.cook(['piege']); document.querySelector('[data-ux=kgo]').click(); o.piege = !!document.querySelector('#uxk .ux-kt'); } catch (e) { o.piege = String(e); } o.ms = performance.now() - t0;
+   document.querySelector('[data-ux=kclose]')?.click(); RP.byId = anciens; RP.etapes = et; RP.aSortir = so;
+   return o; });
+  check('mozzarella repérée dans l’étape', q.moz.some(x => /Mozzarella/.test(x)), JSON.stringify(q.moz));
+  check('fromage blanc sans le fromage râpé', q.from.some(x => x.startsWith('Fromage blanc')) && !q.from.some(x => x.startsWith('Fromage râpé')), JSON.stringify(q.from));
+  check('« Sors tout » et « Pèse avant de cuire » : mêmes grammes', !q.ecarts.length, q.ecarts.slice(0, 5).join(', '));
+  check('nom d’ingrédient piégé : la cuisine continue', q.piege === true && q.ms < 1000, q.piege + ' ' + Math.round(q.ms));
   check('minuteur lancé et affiché en bas', r.one === 1 && r.lance, JSON.stringify(r));
   check('il reste à l’étape suivante', r.apres === 1, r.apres);
   check('deux minuteurs en même temps', r.deux === 2, r.deux);

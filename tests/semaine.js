@@ -96,6 +96,7 @@ async function fakeSupa(route) {
   await plan.click(); await p.waitForSelector('#uxk', { state: 'visible', timeout: 5000 }).catch(() => {});
   const nb = await p.$$eval('#uxk [data-ux]', l => l.map(x => x.dataset.ux));
   check('le plan de cuisson s’ouvre', nb.length > 0, JSON.stringify(nb));
+  await p.click('#uxk [data-ux=kgo]');
   for (let i = 0; i < 40 && !(await p.$('#uxk [data-ux=kdone]')); i++) { const n = await p.$('#uxk [data-ux=knext]'); if (!n) break; await n.click(); await p.waitForTimeout(80); }
   const fini = await p.$('#uxk [data-ux=kdone]');
   check('dernière étape : « J’ai cuisiné, c’est fini »', !!fini, JSON.stringify(await p.$$eval('#uxk [data-ux]', l => l.map(x => x.dataset.ux))));

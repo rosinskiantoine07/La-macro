@@ -2813,3 +2813,64 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 .tf-ongch{display:flex;flex-wrap:wrap;gap:8px}
 .tf-ongch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);font-size:var(--t-s)}
 .tf-ongch button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:700}
+/* Zones à toucher d'au moins 44 px (recommandation Apple) et titres sans mot isolé */
+.tf-chips .tf-chip, .tf-motb .tf-chip, .tf-inv button { min-height: 44px; }
+.row > .tf-ic { min-width: 44px; min-height: 44px; }
+h1, h2, h3, h4, .tf-toqb > b { text-wrap: balance; }
+
+/* Retouches du 27/12 : moins de blocs avant ce qu'on vient faire */
+.tf-okd{margin:0 0 10px}.tf-okd summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--pri);font-weight:700}
+body:not(:has(nav))::after{display:none}
+/* Aujourd'hui : Toqui en petit sous l'anneau */
+html body .tf-toq{min-height:56px;margin:8px 0 10px}
+html body .tf-toq .tf-toqm{width:60px;margin:-4px 0}html body .tf-toq .tf-toqm svg{width:60px}
+html body .tf-toq .tf-toqb{padding:8px 14px}
+html body .card.tf-now{padding:14px 16px}html body .tf-now h3{font-size:20px}html body .tf-now p{margin:0 0 6px}
+/* Courses : première fois sur une ligne */
+html body .card.tf-tri1{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px;border-radius:18px}
+.tf-tri1 .tf-tri1b{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;text-align:left;background:none!important;border:0;box-shadow:none!important;padding:0;color:#fff!important}
+.tf-tri1b svg{flex:none}.tf-tri1b b,.tf-tri1b small{display:block}.tf-tri1b small{font-weight:500;font-size:var(--t-xs);opacity:.85}
+.tf-tri1 .tf-tri1x{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center}
+/* petits boutons des tuiles : zone à toucher élargie, sans changer le dessin */
+.tf-tuiles .tf-det1::after,.tf-tuiles .tf-list li>.tf-x::after{content:"";position:absolute;inset:-8px -6px -6px -6px}
+/* Repas : un jour vide tient sur une ligne, sans « Choisir un plat » répété */
+.tf-gday .tf-gch{display:none}
+.tf-gday .tf-gsl:not(.on){min-height:44px}.tf-gday .tf-gsl:not(.on)>svg{display:none}
+html body .tf-gday:not(:has(.tf-gsl.on)){flex-direction:row;flex-wrap:wrap;column-gap:10px;padding-bottom:4px}
+.tf-gday:not(:has(.tf-gsl.on))>.tf-gdh{flex:0 0 100%}
+.tf-gday:not(:has(.tf-gsl.on))>.tf-gcell{flex:1 1 0;min-width:0}
+.tf-gday:not(:has(.tf-gsl.on)) .tf-gsl{border-top:1px solid var(--bd)}
+.tf-lplus summary{min-height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--mut);font-size:var(--t-s);font-weight:600}
+.tf-plan>.tf-lplus{grid-column:1/-1}
+
+/* Courses dans la barre : le nombre à acheter est sur l'onglet, plus de panier en haut */
+nav .tf-tabs button b{position:relative}
+nav .tf-nb{position:absolute;top:-6px;left:calc(50% + 6px);min-width:17px;height:17px;border-radius:9px;background:#FFC93C;color:#3a2300;font:800 10.5px/17px var(--fu);font-style:normal;text-align:center;padding:0 4px}
+
+/* Recettes : onglets et filtres plus petits (la zone à toucher reste grande), cœur sur l'image */
+html body #app .tf-rtseg{margin-bottom:10px;padding:3px}
+html body #app .tf-rtseg button{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:13px}
+html body #app .tf-rtch{gap:6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:nowrap}
+html body #app .tf-rtch:not(.tf-envies) button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
+html body #app .tf-envies button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 11px;font-size:12.5px}
+html body #app .tf-rtch button{position:relative}
+html body #app .tf-rtch:not(.tf-envies) button::after{content:'';position:absolute;inset:-5px 0}
+html body #app .tf-flt{display:inline-flex;align-items:center;gap:4px}
+html body #app .tf-rtb button{min-height:38px;padding:7px 6px}
+.tf-grid .tf-gc{position:relative}
+html body .tf-grid .tf-gc button.tf-coeur{position:absolute;top:8px;right:8px;width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.92);color:#14804A;border:0;box-shadow:0 1px 6px rgba(0,0,0,.15);z-index:2}
+html body .tf-grid .tf-gc button.tf-coeur[aria-pressed=true] svg{fill:currentColor}
+html.th-dark body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);color:#5BD89A}
+@media (prefers-color-scheme:dark){html:not(.th-light) body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);color:#5BD89A}}
+/* Cuisine : ce qu'il faut sortir, les quantités de l'étape, la lecture à voix haute */
+.ux-ings{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#uxk .ux-ing{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font:600 16px/1.25 var(--fu);text-align:left;box-shadow:none}
+.ux-ia{width:30px;height:30px;flex:none}.ux-ia svg{width:100%;height:100%}.ux-in{flex:1}.ux-ing b{white-space:nowrap}
+.ux-ing i{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid #5BD89A;display:grid;place-items:center;color:#0d1b14}
+#uxk .ux-ing.on{opacity:.55}.ux-ing.on .ux-in{text-decoration:line-through}.ux-ing.on i{background:#5BD89A}
+.ux-kc.ux-prep{justify-content:flex-start;gap:8px}
+#uxk .ux-lire{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.3)!important;box-shadow:none!important}
+.ux-kc:has(.ux-ings)>.sc svg{max-height:min(20vh,170px)}
+.ux-kc{min-height:max-content}
+.ux-k .mug-b .big{min-height:46px}.ux-kc{padding:12px 0}
+.ux-tot{margin:0;font-size:var(--t-xs);font-weight:700;opacity:.7}
