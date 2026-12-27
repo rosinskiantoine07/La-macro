@@ -18,7 +18,7 @@ Un problème bloquant : on corrige puis on repasse seulement ce qui a échoué. 
 |---|---|
 | `testeur-novice` | un écran ou un parcours change nettement |
 | `app-store-legal` | pages légales, `ios-app/`, autorisations, achats, ou soumission à un magasin |
-| `marketing` | des textes publics sont à écrire (fiche magasin, posts, annonce) |
+| `marketing` | des textes ou visuels publics sont à préparer (fiche magasin, reels, stories, posts, annonce, créateurs) |
 | `veille-concurrence` | une décision de prix, d'offre ou de nouvelle fonction se prépare |
 
 ## Crédits

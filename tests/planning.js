@@ -60,6 +60,27 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
  const grille = d => { d.mxorg = { m: 'grille' }; };
  const G = () => DOC.data.mxmp?.[LUNDI]?.g || {};
 
+ console.log('Recherche sans résultat : créer la recette');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', grille, 'repas');
+  const nom = () => p.$eval('#rpnom', e => e.value);
+  const remplir = async () => { await p.fill('#rpis', 'poulet'); await p.keyboard.press('Enter'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=savenew]'); await p.waitForTimeout(600); };
+  await p.click('#app [data-rg=slot][data-k=l0]'); await p.waitForTimeout(400);
+  await p.fill('#rggq', 'pâtes feta tomate zzz'); await p.waitForTimeout(400);
+  check('créneau : bouton « Créer la recette »', /Créer la recette « pâtes feta tomate zzz »/.test(await p.textContent('#rpm'))); await shot(p, 'creer-creneau');
+  await p.click('#rpm [data-rg=creer]'); await p.waitForTimeout(400);
+  check('nom déjà rempli', (await nom()) === 'Pâtes feta tomate zzz');
+  await p.click('#rpm [data-rp=back]'); await p.waitForTimeout(300);
+  check('retour : la recherche est gardée', (await p.$eval('#rggq', e => e.value)) === 'pâtes feta tomate zzz');
+  await p.click('#rpm [data-rg=creer]'); await p.waitForTimeout(400); await remplir();
+  check('plat créé et placé lundi midi', String(G().l0).startsWith('u') && !(await p.$('#rpm')), JSON.stringify(G()));
+  await p.click('#app [data-rg=rtab][data-v=rec]'); await p.waitForTimeout(400); await p.fill('#rtq', 'tarte introuvable zzz'); await p.waitForTimeout(800);
+  await shot(p, 'creer-recettes');
+  await p.click('#app [data-rg=creer]'); await p.waitForTimeout(400);
+  check('Recettes : nom déjà rempli', (await nom()) === 'Tarte introuvable zzz');
+  await shot(p, 'creer-formulaire'); await remplir();
+  check('Recettes : enregistrée dans le livre', Object.values(DOC.data.mxpl || {}).some(x => x.nom === 'Tarte introuvable zzz') || JSON.stringify(DOC.data).includes('Tarte introuvable zzz'));
+  check('aucune erreur', !errs.length, errs.join(' | ')); await ctx.close(); }
+
  console.log('Planning midi et soir : placer ses plats');
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00', grille, 'repas');
   check('grille de 7 jours × midi et soir', (await p.$$('#app .tf-gsl')).length === 14);
