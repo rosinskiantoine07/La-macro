@@ -10,13 +10,15 @@ permissions:
   contents: read
 jobs:
   simulateur:
-    runs-on: macos-26-intel  # les Mac Apple Silicon de GitHub font parfois attendre très longtemps
+    runs-on: macos-15  # les Mac « 26 » de GitHub n'ont pas pris la tâche le 27/12
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+      - name: Choisir le Xcode 26 le plus récent
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
       - name: Préparer le projet
         working-directory: ios-app
         run: |
