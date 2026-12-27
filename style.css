@@ -2806,3 +2806,10 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 .qz-res{list-style:none;margin:8px 0 0;padding:0}.qz-res li{display:grid;grid-template-columns:6.4em 1fr auto;gap:8px;align-items:baseline;padding:8px 0;border-top:1px solid var(--bd)}
 .qz-res li span{color:var(--pri);font-weight:700;font-size:var(--t-s)}.qz-card .qz-res small{display:block}
 #qz[data-e=toi] .qz-lab{margin-top:6px}#qz[data-e=toi] .qz-h{gap:6px}#qz[data-e=toi] .qz-m{font-size:var(--t-s)}#qz[data-e=toi] .qz-toqui{margin-bottom:0}
+/* Choix des onglets (questionnaire et réglages) */
+.tf-ongbar{display:flex;gap:4px;border:1px solid var(--bd);border-radius:999px;padding:5px;margin:0 0 8px;background:var(--card)}
+.tf-ongbar span{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--mut);padding:4px 0}
+.tf-ongbar small{font-size:var(--t-xs,12px);white-space:nowrap}
+.tf-ongch{display:flex;flex-wrap:wrap;gap:8px}
+.tf-ongch button{display:inline-flex;align-items:center;gap:6px;min-height:44px;width:auto;margin:0;padding:8px 14px;border-radius:999px;border:1.5px solid var(--bd);background:var(--card);color:var(--txt);font-size:var(--t-s)}
+.tf-ongch button.on{border-color:var(--pri);background:var(--pri2);color:var(--pri);font-weight:700}
