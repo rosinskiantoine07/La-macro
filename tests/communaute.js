@@ -39,7 +39,7 @@ async function fakeSupa(route) {
  if (f === 'tf_suivre') { SUIV.on = b.p_on; SUIV.n = b.p_on ? 1 : 0; return json(SUIV.n); }
  if (f === 'tf_seance_copier') return json({ nom: 'Pecs + épaules', data: { nom: 'Pecs + épaules', es: [{ ex: 'Développé couché', rs: [8, 8, 8] }, { ex: 'Élévations latérales', rs: [12, 12] }] } });
  if (f === 'tf_decouvrir') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }, { kind: 'recette', id: 'aaaa', nom: 'Gratin de mamie', meta: null, photo: null, data: { ing: { 'pommes de terre': 300 }, et: ['Cuire 20 minutes'], min: 40 }, auteur: 'u1', pseudo: 'Léa', n: 12 }]);
- if (f === 'tf_prof_mascs') return json({ u1: { m: 'coco', fond: '#DDE6F5' } });
+ if (f === 'tf_prof_mascs') return json({ u1: { m: 'constructor', fond: '#DDE6F5' } });
  if (f === 'tf_fil2') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }]);
  if (f === 'tf_prof_mine') return json(null);
  if (f === 'tf_prof_save') { PROF.push(b); return json(null); }

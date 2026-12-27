@@ -2672,7 +2672,7 @@ async function pubPrend(id, c) {
 }
 async function cAdd(id) {
  try { const c = COMM.L?.find(z => z.id === id) || RT.L?.find(z => z.id === id) || DEC?.L?.find(z => z.id === id) || PF?.recettes?.find(z => z.id === id) || FI?.c; await pubPrend(id, c);
-  if (FI?.c.id === id) { FI.c.added = true; fiche(); }
+  if (FI?.c.id === id) { FI.c.added = true; fiche(); $('#rpf [data-rp=pfx]')?.focus(); }
   if (PF?.mode === 'view') sheetProf(); else if (DEC) sheetDec(); else if ($('#rpm')) sheetComm(); else MM()?.rerender?.(); MM()?.toast?.('Ajoutée à ton livre de recettes'); }
  catch (er) { MM()?.toast?.('Ajout impossible, vérifie ta connexion'); }
 }
@@ -2688,8 +2688,8 @@ function ficheOuvre(id) {
 }
 function fiche() {
  const s = $('#rpf .sheet'); if (!s || !FI) return;
- const c = FI.c, { x, d, img, bg } = recVis(c), ps = c.pseudo || c.auteur_nom || '', mien = c.mine || (!!pseudoGet() && ps.toLowerCase() === pseudoGet().toLowerCase());
- const ing = Object.entries(x.ing || {}).filter(([, g]) => +g > 0), et = (Array.isArray(x.et) ? x.et : []).map(t => String(t).trim()).filter(Boolean);
+ const c = FI.c, { x, d, img, bg } = recVis(c), ps = c.pseudo || c.auteur_nom || '', mien = c.mine ?? (!!c.pseudo && !!pseudoGet() && c.pseudo.toLowerCase() === pseudoGet().toLowerCase()); /* c.pseudo vient du profil (unique), pas auteur_nom */
+ const ing = Object.entries(x.ing || {}).filter(([, g]) => +g > 0), et = (Array.isArray(x.et) ? x.et : []).filter(t => typeof t === 'string').map(t => t.trim()).filter(Boolean);
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpft" style="margin:0">${esc(c.nom)}</h3><button class="tf-x" data-rp="pfx" aria-label="Fermer la recette">${svg(IC.x)}</button></div></div>
   ${img ? `<div class="tf-fvis" style="background:${bg}">${img}</div>` : ''}
   ${ps ? `<div class="tf-au"><span class="tf-ava" aria-hidden="true">${avaOf(ps, c.auteur)}</span><b>${esc(ps)}</b></div>` : ''}
@@ -2776,7 +2776,7 @@ const DMUS = [['Pecs', /pectora/], ['Dos', /\bdos\b/], ['Épaules', /paule/], ['
 const hsh = (t, m, i) => [...String(t)].reduce((h, c) => (h * m + c.charCodeAt(0)) >>> 0, i);
 /* La photo de profil est la mascotte choisie : la mienne vient de mon profil, celle des autres du serveur (sinon un dessin tiré du pseudo) */
 const MASCS = {};
-const mascOk = m => !!(m && window.MASC?.M[m.m] && Object.values(window.MASC.FONDS).includes(m.fond) && (!m.acc || window.MASC.ACCS.some(a => a[0] === m.acc)));
+const mascOk = m => !!(m && window.MASC?.IDS.includes(m.m) && Object.values(window.MASC.FONDS).includes(m.fond) && (!m.acc || window.MASC.ACCS.some(a => a[0] === m.acc)));
 const maMasc = () => { const me = window.MX?.me?.(); if (!me || !window.MASC) return null; const c = window.MASC.of(me); return { m: c.m, fond: c.fond, ...(c.acc ? { acc: c.acc } : {}) }; };
 function avaOf(ps, uid, taille = 64) {
  const M = window.MASC; if (!M) return '';
