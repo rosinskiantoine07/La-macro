@@ -17,6 +17,7 @@ Un problème bloquant : on corrige puis on repasse seulement ce qui a échoué. 
 | Agent | À lancer quand |
 |---|---|
 | `testeur-novice` | un écran ou un parcours change nettement |
+| `designer` | un écran est à refaire ou à moderniser : il compare, propose et cherche les outils utiles |
 | `app-store-legal` | pages légales, `ios-app/`, autorisations, achats, ou soumission à un magasin |
 | `marketing` | des textes ou visuels publics sont à préparer (fiche magasin, reels, stories, posts, annonce, créateurs) |
 | `veille-concurrence` | une décision de prix, d'offre ou de nouvelle fonction se prépare |
