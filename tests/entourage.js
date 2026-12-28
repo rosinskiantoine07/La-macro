@@ -36,7 +36,8 @@ async function supa(route) {
   const { defaultBrowserType, ...ecran } = pw.devices[tel];
   const ctx = await b.newContext({ ...ecran, ignoreHTTPSErrors: true, locale: 'fr-FR' });
   await ctx.route(/supabase\.co/, supa); await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
-  const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
+  const p = await ctx.newPage(), errs = [];
+  await p.clock.setSystemTime(new Date('2027-01-04T09:00:00')); // un lundi : les jours passés d'une semaine restent vides p.on('pageerror', e => errs.push(e.message));
   const clic = async s => { await p.click(s, { timeout: 8000 }); await p.waitForTimeout(500); };
   await p.goto(URL0); await p.waitForSelector('#tfmail'); await p.waitForTimeout(600);
   check('aucun bouton Apple ou Google tant qu’ils ne sont pas activés', !(await p.isVisible('.tf-apple')) && !(await p.isVisible('.tf-google')) && !(await p.isVisible('.tf-ou')));

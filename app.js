@@ -50,13 +50,14 @@ async function trpc(f, b = {}) {
  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || 'erreur ' + r.status); }
  const t = await r.text(); return t ? JSON.parse(t) : null;
 }
-/* Mesure d'usage anonyme (server/supabase/mesure.sql) : une fois par jour, un numéro tiré au hasard sur ce téléphone.
+/* Mesure d'usage (server/supabase/mesure.sql) : une fois par jour, un numéro tiré au hasard sur ce téléphone.
    Ni compte ni contenu ; se coupe dans Réglages. Un échec est ignoré, on réessaiera. */
 let mesureEnCours = false;
 async function mesure() {
  if (!TF || !SESS || !FOYER || mesureEnCours || LS.get('tf_mes_off')) return;
  const j = new Date().toLocaleDateString('sv'); if (LS.get('tf_mes_j') === j) return;
- let id = LS.get('tf_mes'); if (!id) { id = crypto.randomUUID?.(); if (!id) return; LS.set('tf_mes', id); }
+ // le numéro change tous les 13 mois
+ let id = LS.get('tf_mes'); if (!id || Date.now() - (+LS.get('tf_mes_ne') || 0) > 395 * 864e5) { id = crypto.randomUUID?.(); if (!id) return; LS.set('tf_mes', id); LS.set('tf_mes_ne', Date.now()); }
  mesureEnCours = true; try { await trpc('tf_vu', { p_id: id }); LS.set('tf_mes_j', j); } catch (e) {} mesureEnCours = false;
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mesure(); });

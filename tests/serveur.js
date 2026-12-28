@@ -124,6 +124,8 @@ try {
  admin(`truncate tf_usage; insert into tf_usage values ('${app1}', '2027-01-05'), ('${app2}', '2027-01-06'), ('${app1}', '2027-01-12'), ('${app1}', '2027-01-13')`);
  const bilan = admin(`select string_agg(semaine || ':' || actifs || '/' || nouveaux || '/' || revenus, ' ' order by semaine) from tf_usage_semaines()`);
  check('le bilan compte ceux qui reviennent la semaine suivante', bilan === '2027-01-04:2/2/0 2027-01-11:1/0/1', bilan);
+ admin(`truncate tf_usage; insert into tf_usage select gen_random_uuid(), (now() at time zone 'Europe/Paris')::date from generate_series(1, 2000)`);
+ check('au-delà du plafond du jour, rien ne s’ajoute', comme(invite, `select tf_vu('${app1}')`).ok && admin('select count(*) from tf_usage') === '2000');
  check('la migration de la mesure se rejoue sans erreur', run(fs.readFileSync(path.join(DIR, 'migrations/2026-12-28-mesure.sql'), 'utf8')).ok);
 
  console.log('Suppression de compte');

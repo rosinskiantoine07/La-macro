@@ -1,4 +1,4 @@
-/* Mesure d'usage anonyme : qui revient d'une semaine à l'autre. Un numéro tiré au hasard sur le téléphone et la date,
+/* Mesure d'usage, sans lien avec les comptes : qui revient d'une semaine à l'autre. Un numéro tiré au hasard sur le téléphone et la date,
    rien d'autre : ni compte, ni e-mail, ni contenu. Gardé 13 mois. Lire le résultat (éditeur SQL seulement) :
    select * from tf_usage_semaines(); */
 create table if not exists public.tf_usage (
@@ -15,6 +15,8 @@ language plpgsql security definer set search_path = public as $$
 declare j date := (now() at time zone 'Europe/Paris')::date;
 begin
   if auth.uid() is null or p_id is null then raise exception 'non connecté'; end if;
+  -- plafond par jour : un compte qui enverrait des numéros en boucle ne remplit pas la base
+  if (select count(*) from tf_usage where jour = j) >= 2000 then return; end if;
   insert into tf_usage(appareil, jour) values (p_id, j) on conflict do nothing;
   if found then delete from tf_usage where jour < j - 395; end if;
 end $$;

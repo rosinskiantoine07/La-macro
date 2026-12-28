@@ -104,7 +104,7 @@ const li = (attr, ic, l, d, cls = '') => `<button class="opt ux-opt ${cls}" ${at
 const mesureCoupee = () => { try { return !!localStorage.getItem('tf_mes_off'); } catch (e) { return false; } };
 const signaler = () => { const v = document.querySelector('script[src^="app.js"]')?.src.split('v=')[1] || '';
  return 'mailto:toqueforme@gmail.com?subject=' + encodeURIComponent('Toque & Forme : problème') + '&body=' + encodeURIComponent(`Ce que je faisais :\n\nCe qui s’est passé :\n\n\nVersion ${v} · ${navigator.userAgent}`); };
-const lien = (href, ic, l) => `<a class="opt ux-opt" href="${href}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${l}</b></span>${svg(IC.chev, 18)}</a>`;
+const lien = (href, ic, l, d) => `<a class="opt ux-opt" href="${href}"><span class="oi">${svg(ic)}</span><span class="grow"><b>${l}</b>${d ? `<small>${d}</small>` : ''}</span>${svg(IC.chev, 18)}</a>`;
 /* Thème : trois petites vignettes de l'app */
 const THEMES = [['clair', 'Clair'], ['sombre', 'Sombre'], ['auto', 'Système']];
 const vign = v => `<div class="tf-ths" role="group" aria-label="Thème">${THEMES.map(([k, l]) => `<button class="tf-vth${v === k ? ' on' : ''}" data-rg="theme" data-v="${k}" aria-pressed="${v === k}"><span class="tf-thv t-${k}" aria-hidden="true">${(k === 'auto' ? ['clair', 'sombre'] : [k]).map(c => `<span class="tf-thp ${c}"><i></i><i></i><i></i><i></i></span>`).join('')}</span><span class="tf-thl">${l}</span></button>`).join('')}</div>`;
@@ -153,10 +153,10 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   ${window.AB ? li('data-ab="open"', IC.star, 'Mon abonnement') : ''}
   ${li('data-mx="delp"', IC.suppr, 'Supprimer mon profil et mes données', '', 'tf-dang')}
   ${MM()?.tf ? li('data-rg="delacc"', IC.suppr, 'Supprimer mon compte', '', 'tf-dang') : ''}</div>`;
- if (MM()?.tf) h += `<div class="card"><div class="tf-sws">${sw('mesure', !mesureCoupee(), IC.data, 'Compter mes visites', 'Anonyme : pour savoir si l’app sert d’une semaine à l’autre')}</div></div>`;
+ if (MM()?.tf) h += `<div class="card"><div class="tf-sws">${sw('mesure', !mesureCoupee(), IC.data, 'Compter mes visites', 'Sans lien avec ton compte : pour savoir si l’app sert d’une semaine à l’autre')}</div></div>`;
  h += `<h2>${svg(IC.help, 18)} Aide</h2><div class="card ux-list tf-rgl">
   ${li('data-rg="tuto"', IC.play, 'Revoir la visite de l’app')}
-  ${lien(signaler(), IC.mail, 'Signaler un problème')}
+  ${lien(signaler(), IC.mail, 'Signaler un problème', 'Par e-mail à toqueforme@gmail.com')}
   ${[['confidentialite', 'Confidentialité'], ['conditions', 'Conditions d’utilisation'], ['cgv', 'Conditions de vente'], ['mentions-legales', 'Mentions légales']].map(([f, l]) => lien(f + '.html', IC.doc, l)).join('')}</div>`;
  if (MM()?.tf && window.PT) h += window.PT.reglages();
  return pages(h);
@@ -247,7 +247,7 @@ document.addEventListener('click', e => {
  else if (a === 'petits' || a === 'gros') { p[a] = b.dataset.v === '1'; put(p); m?.rerender?.(); }
  else if (a === 'drive') { const i = +b.dataset.v; p.drive = p.drive === i ? null : i; put(p); m?.rerender?.(); }
  else if (a === 'delacc') { if (b.dataset.arm !== '1') { const t = b.querySelector('b') || b; b.dataset.arm = '1'; t.textContent = 'Appuie encore : tout sera effacé'; setTimeout(() => { b.dataset.arm = ''; t.textContent = 'Supprimer mon compte'; }, 4000); return; } m?.tf?.deleteAccount?.().catch(err => m?.toast?.('Suppression impossible : ' + err.message)); }
- else if (a === 'mesure') { try { b.dataset.v === '1' ? localStorage.removeItem('tf_mes_off') : localStorage.setItem('tf_mes_off', '1'); } catch (x) {} m?.rerender?.(); }
+ else if (a === 'mesure') { try { b.dataset.v === '1' ? localStorage.removeItem('tf_mes_off') : (localStorage.setItem('tf_mes_off', '1'), localStorage.removeItem('tf_mes')); } catch (x) {} m?.rerender?.(); }
  else if (a === 'tuto') { m?.go?.('jour'); setTimeout(() => window.TU?.start?.(), 200); }
 });
 const restLibre = v => { const t = String(v || '').trim(), m = t.match(/^(\d{1,2})\s*[:h'.,m]\s*(\d{1,2})?/), n = m ? +m[1] * 60 + (+m[2] || 0) : +t > 0 ? (+t <= 10 ? +t * 60 : +t) : 0; return n >= 10 && n <= 900 ? Math.round(n) : 0; };
