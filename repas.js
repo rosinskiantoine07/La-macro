@@ -1846,6 +1846,8 @@ document.addEventListener('click', async e => {
  else if (a === 'pfx') ficheFerme();
  else if (a === 'pfrec') ficheSignale();
  else if (a === 'pfsuit') pfSuit();
+ else if (a === 'pfok') pfRepond(b.dataset.u, true);
+ else if (a === 'pfnon') pfRepond(b.dataset.u, false, !!b.dataset.a);
  else if (a === 'pfblk') pfBlock();
  else if (a === 'ptab') { PF.tab = b.dataset.v; sheetProf(); }
  else if (a === 'scopy') sCopy(b.dataset.id, b.dataset.p);
@@ -2749,7 +2751,11 @@ const monUid = () => { try { const t = JSON.parse(localStorage.getItem('tf_sess'
 /* root : ouvert depuis le Profil, on doit pouvoir fermer d'un coup */
 async function pfEdit(root = !!PF?.root) {
  let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) { if (PF?.load) { PF = { mode: 'view', horsLigne: true, root }; sheetProf(); } else MM()?.toast?.('Impossible de charger ton profil, vérifie ta connexion'); return; }
- PF = { mode: 'edit', root, existe: !!m, pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
+ PF = { mode: 'edit', root, existe: !!m, pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' };
+ /* le choix « privé » n'est proposé que si le serveur le connaît */
+ const att = PF, peut = m && 'prive' in m ? true : await pubRpc('tf_abonnes', {}).then(x => !!x, () => false);
+ if (PF !== att) return;
+ PF.peutPrive = peut; PF.prive = !!m?.prive; PF.avant = PF.prive; sheetProf();
 }
 /* son propre profil : on le voit comme les autres le voient, liens compris */
 async function monProfil(root) {
@@ -2760,7 +2766,9 @@ async function monProfil(root) {
  const u = monUid(); let r = null, masque = false;
  if (u) { try { r = await pubRpc('tf_prof_get2', { p_user: u }); masque = !r; } catch (e) {} }
  if (PF !== att) return;
- PF = { mode: 'view', root, u, tab: 'r', ...(r || { ...m, sansStats: true, masque }), mine: true }; sheetProf();
+ let gens = null; try { gens = await pubRpc('tf_abonnes', {}); } catch (e) {}
+ if (PF !== att) return;
+ PF = { mode: 'view', root, u, tab: 'r', ...(r || { ...m, sansStats: true, masque }), prive: !!(r?.prive ?? m.prive), gens, mine: true }; sheetProf();
  if (u) mascs([u], () => { if (PF?.u === u && PF.mode === 'view') sheetProf(); });
 }
 async function pfView(u) {
@@ -2778,28 +2786,36 @@ function sheetProf() {
   <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
   <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
   ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
+  ${PF.peutPrive ? `<label class="tf-prive" for="pfprive"><input type="checkbox" id="pfprive" data-pf="prive" ${PF.prive ? 'checked' : ''}><span><b>Profil privé</b><small>Tes recettes, séances et liens ne sont visibles que par les abonnés que tu acceptes. Ton pseudo et ta bio restent visibles.</small></span></label>` : ''}
   ${PF.err ? `<p class="tf-tkerr" role="alert">${esc(PF.err)}</p>` : ''}
   <button class="p big" data-rp="pfsave" style="margin-top:14px">Enregistrer</button>`; return; }
  if (PF.load) { s.innerHTML = top('Profil') + '<p class="mut" role="status">Chargement…</p>'; return; }
  if (PF.horsLigne) { s.innerHTML = top('Profil') + '<p class="mut" role="alert">Impossible de charger ton profil, vérifie ta connexion.</p><button class="p big" data-rp="pfmoi">Réessayer</button>'; return; }
  if (PF.vide) { s.innerHTML = top('Profil') + '<p class="mut">Ce profil n’est pas disponible.</p>'; return; }
  const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-pfn tf-pfn-${k}" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
- const nr = (PF.recettes || []).length;
+ const nr = (PF.recettes || []).length, ferme = !PF.mine && PF.prive && PF.voit === false;
+ const qui = (x, boutons) => `<li><button class="tf-who" data-rp="pfview" data-u="${esc(x.u)}"><b>${esc(x.pseudo || 'Sans pseudo')}</b></button>${boutons}</li>`;
+ const gens = !PF.mine || !PF.gens ? '' : `${PF.gens.demandes?.length ? `<section class="tf-gens"><h4>Demandes d’abonnement</h4><ul>${PF.gens.demandes.map(x => qui(x, `<button class="p" data-rp="pfok" data-u="${esc(x.u)}">Accepter</button><button class="s" data-rp="pfnon" data-u="${esc(x.u)}">Refuser</button>`)).join('')}</ul></section>` : ''}
+  ${PF.gens.abonnes?.length ? `<details class="tf-gens"${PF.voirAbo ? ' open' : ''}><summary>Mes abonnés (${PF.gens.abonnes.length})</summary><ul>${PF.gens.abonnes.map(x => qui(x, `<button class="s" data-rp="pfnon" data-u="${esc(x.u)}" data-a="1">Retirer</button>`)).join('')}</ul></details>` : ''}`;
  s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa tf-ring2" aria-hidden="true">${avaOf(PF.mine && pseudoGet() ? pseudoGet() : PF.pseudo, PF.u, 96)}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
-  ${PF.sansStats ? '' : `<div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>`}${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
-  ${PF.sansStats ? `<p class="mut">${PF.masque ? 'Ton profil est masqué aux autres après plusieurs signalements. Écris à toqueforme@gmail.com pour le faire vérifier.' : 'Tes recettes et séances partagées ne sont pas disponibles pour le moment.'}</p>` : `<div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
+  ${PF.mine && PF.prive ? '<p class="tf-pfbio">Profil privé</p>' : ''}
+  ${PF.sansStats ? '' : `<div class="tf-pfst">${ferme ? '' : `<span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span>`}<span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>`}${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit || PF.demande ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!(PF.suit || PF.demande)}">${PF.suit ? 'Abonné ✓' : PF.demande ? 'Demande envoyée' : PF.prive ? 'Demander à suivre' : 'Suivre'}</button>`}</div>
+  ${gens}
+  ${ferme ? `<p class="mut">Ce profil est privé. ${PF.demande ? 'Tu verras ses recettes et ses séances dès que ta demande sera acceptée.' : 'Abonne-toi pour voir ses recettes et ses séances.'}</p>` : PF.sansStats ? `<p class="mut">${PF.masque ? 'Ton profil est masqué aux autres après plusieurs signalements. Écris à toqueforme@gmail.com pour le faire vérifier.' : 'Tes recettes et séances partagées ne sont pas disponibles pour le moment.'}</p>` : `<div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
   ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(c => sCard(c)).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = jpg(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
    return `<div class="tf-gc tf-cc tf-ouvre" data-rp="pfiche" data-id="${c.id}">${vis}<span class="tf-gt"><b>${titreR(c)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('') || '<p class="mut">Aucune recette publiée.</p>'}</div>`}`}
   ${PF.mine ? `<button class="tf-implnk" data-rp="pfedit">Modifier mon profil</button>` : `<button class="tf-implnk" data-rp="pfrep">Signaler ce profil</button><button class="tf-implnk" data-rp="pfblk">Bloquer ce profil</button>`}`;
 }
-document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (/^p[tv]-\d$/.test(k)) PF.perfs[+k[3]][k[1]] = e.target.value; else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
+document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'prive') PF.prive = e.target.checked; else if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (/^p[tv]-\d$/.test(k)) PF.perfs[+k[3]][k[1]] = e.target.value; else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
 /* identifiant saisi, ou lien du profil collé en entier. null : ce n'est pas un profil de ce réseau (vidéo, autre site…) */
 const LIENS = { instagram: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?:_u\/)?(?!(?:p|reel|reels|stories|tv|explore)(?:[\/?#]|$))([\w.-]+)\/?(?:[?#].*)?$/i, tiktok: /^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i, youtube: /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i };
 function idReseau(k, saisie) { const v = String(saisie || '').trim(); if (!v) return ''; const lien = LIENS[k].exec(v)?.[1]; if (lien) return lien.length <= 40 ? lien : null; if (/(instagram|tiktok|youtube)\.com|youtu\.be/i.test(v)) return null; const id = v.replace(/^@/, ''); return /^[\w.-]{1,40}$/.test(id) ? id : null; }
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
  const r = {}; for (const [k, l] of NETS) { const v = idReseau(k, PF.r[k]); if (v === null) { PF.err = `${l} : écris ton identifiant (lettres, chiffres, point, tiret ou _) ou colle le lien de ton profil.`; return sheetProf(); } if (v) r[k] = v; }
- try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); COMM.L = null; monProfil(!!PF?.root); }
+ try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r });
+  if (PF.peutPrive && PF.prive !== PF.avant) await pubRpc('tf_prof_prive', { p_on: PF.prive });
+  pseudoSave(p); MM()?.toast?.('Profil public enregistré'); COMM.L = null; monProfil(!!PF?.root); }
  catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
 }
 async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
@@ -2809,8 +2825,18 @@ const DUMB = '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke
 const sCard = (c, pseudo) => `<div class="tf-gc tf-cc"><span class="tf-gv tf-sv" aria-hidden="true">${DUMB}</span><span class="tf-gt"><b>${esc(c.nom)}</b>${pseudo ? `<small class="mut">par ${c.auteur ? `<button class="tf-aut" data-rp="pfview" data-u="${esc(c.auteur)}">${esc(pseudo)}</button>` : esc(pseudo)}</small>` : ''}<small>${esc(c.meta || '')}</small><small>${c.n_copies ?? c.n ?? 0} copie${(c.n_copies ?? c.n ?? 0) > 1 ? 's' : ''}</small></span>
  <div class="tf-ccb">${!pseudo && PF?.mine ? '' : `<button class="p" data-rp="scopy" data-id="${c.id}" data-p="${esc(pseudo || PF?.pseudo || '')}">Copier dans mes séances</button>`}</div></div>`;
 async function pfSuit() {
- if (!PF?.u) return; const on = !PF.suit;
- try { const n = await pubRpc('tf_suivre', { p_user: PF.u, p_on: on }); PF.suit = on; PF.abonnes = n; sheetProf(); }
+ if (!PF?.u) return; const u = PF.u, on = !(PF.suit || PF.demande), att = PF;
+ try {
+  const n = await pubRpc('tf_suivre', { p_user: u, p_on: on });
+  if (PF !== att) return;
+  if (PF.prive) return pfView(u); /* ce qu'on a le droit de voir vient de changer */
+  PF.suit = on; PF.abonnes = n; sheetProf();
+ }
+ catch (e) { MM()?.toast?.(/profil requis/.test(e.message) ? 'Choisis d’abord ton pseudo public (Profil, Profil public)' : 'Impossible pour le moment, vérifie ta connexion'); }
+}
+/* accepter, refuser ou retirer un abonné */
+async function pfRepond(u, ok, abo) {
+ try { await pubRpc('tf_abonne_repondre', { p_user: u, p_ok: ok }); if (PF?.mine) { const g = await pubRpc('tf_abonnes', {}); PF.gens = g; PF.abonnes = g?.abonnes?.length ?? PF.abonnes; PF.voirAbo = abo; sheetProf(); } }
  catch (e) { MM()?.toast?.('Impossible pour le moment, vérifie ta connexion'); }
 }
 async function pfBlock() {
@@ -2976,7 +3002,7 @@ function decMount() {
 function openMonProfil() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = null; monProfil(true); $('#rpm [data-rp=close]')?.focus(); }
 async function decSui(u) {
  const on = !(DEC.sui[u] || DEC.L?.find(c => c.auteur === u)?.suit);
- try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
+ try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; if (!on && DEC.L?.some(c => c.auteur === u && c.prive)) DEC.L = DEC.L.filter(c => c.auteur !== u); pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
  catch (e) { MM()?.toast?.('Impossible pour le moment, vérifie ta connexion'); }
 }
 document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.target.type === 'search' && e.key === 'Enter' && DEC) { clearTimeout(decTm); DEC.q = e.target.value.trim().slice(0, 40); e.target.blur(); decCherche(); } });

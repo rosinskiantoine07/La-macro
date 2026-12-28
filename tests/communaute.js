@@ -25,6 +25,7 @@ let DOC = { data: { mxp: { a: { name: 'Antoine', but: ['course'], sex: 'h', age:
 const setPath = (o, p, v) => { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; };
 const delPath = (o, p) => { const k = p.split('.'); let x = o; for (const s of k.slice(0, -1)) { x = x?.[s]; if (!x) return; } delete x[k.at(-1)]; };
 const SUIV = { on: false, n: 0 }, PUB = [], ADD = [], REP = [], PROF = [];
+const PRIV = { moi: false, autre: false, demande: false, gens: { demandes: [], abonnes: [] } };
 async function fakeSupa(route) {
  const u = new URL(route.request().url()), f = u.pathname.split('/').pop(), b = route.request().postDataJSON?.() || {};
  const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
@@ -34,6 +35,8 @@ async function fakeSupa(route) {
  if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; return json(DOC.rev); }
  if (f === 'tf_pub_publier2' || f === 'tf_pub_publier') { PUB.push(b); return json('11111111-1111-1111-1111-111111111111'); }
  if (f === 'tf_pub_liste3') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur: 'u1', auteur_nom: 'Léa', cree: '2026-12-15T10:00:00Z', mine: false, added: false }]);
+ if (PRIV.autre && f === 'tf_prof_get2') return json({ pseudo: 'Léa', bio: 'Cuisine du soir', reseaux: {}, mine: false, prive: true, voit: false, suit: false, demande: PRIV.demande, abonnes: 2, total: 0, recettes: [], seances: [] });
+ if (PRIV.autre && f === 'tf_suivre') { PRIV.demande = b.p_on; return json(2); }
  if (f === 'tf_prof_get') return json({ pseudo: 'Léa', bio: 'Cuisine du soir', reseaux: { instagram: 'lea.cuisine' }, mine: false, total: 12, recettes: [{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300 }, min: 40 }, photo: null, n_ajouts: 12, added: false }] });
  if (f === 'tf_prof_get2') return json({ pseudo: 'Léa', bio: 'Cuisine du soir', reseaux: { instagram: 'lea.cuisine' }, mine: false, abonnes: SUIV.n, suit: SUIV.on, total: 3, recettes: [{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300 }, min: 40 }, photo: null, n_ajouts: 12, added: false }], seances: [{ id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', n_copies: 4 }] });
  if (f === 'tf_suivre') { SUIV.on = b.p_on; SUIV.n = b.p_on ? 1 : 0; return json(SUIV.n); }
@@ -41,7 +44,10 @@ async function fakeSupa(route) {
  if (f === 'tf_decouvrir') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }, { kind: 'recette', id: 'aaaa', nom: 'Gratin de mamie', meta: null, photo: null, data: { ing: { 'pommes de terre': 300 }, et: ['Cuire 20 minutes'], min: 40 }, auteur: 'u1', pseudo: 'Léa', n: 12 }]);
  if (f === 'tf_prof_mascs') return json({ u1: { m: 'constructor', fond: '#DDE6F5' } });
  if (f === 'tf_fil2') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }]);
- if (f === 'tf_prof_mine') { const x = PROF.at(-1); return json(x ? { pseudo: x.p_pseudo, bio: x.p_bio, reseaux: x.p_reseaux } : null); }
+ if (f === 'tf_abonnes') return json(PRIV.gens);
+ if (f === 'tf_prof_prive') { PRIV.moi = b.p_on; return json(null); }
+ if (f === 'tf_abonne_repondre') { const d = PRIV.gens.demandes.find(x => x.u === b.p_user); PRIV.gens = { demandes: PRIV.gens.demandes.filter(x => x !== d), abonnes: b.p_ok ? [...PRIV.gens.abonnes, d] : PRIV.gens.abonnes.filter(x => x.u !== b.p_user) }; return json(null); }
+ if (f === 'tf_prof_mine') { const x = PROF.at(-1); return json(x ? { pseudo: x.p_pseudo, bio: x.p_bio, reseaux: x.p_reseaux, prive: PRIV.moi } : null); }
  if (f === 'tf_prof_save') { PROF.push(b); return json(null); }
  if (f === 'tf_pub_liste2') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur_nom: 'Léa', mine: false, added: false }]);
  if (f === 'tf_pub_liste') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, mine: false, added: false }]);
@@ -192,6 +198,25 @@ async function fakeSupa(route) {
  check('séances d’un profil : pas de « par 1 »', !/par \d/.test(await p.textContent('#rpm')));
  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
  check('profil ouvert depuis Découvrir : Échap revient à Découvrir', !!(await p.$('#rpm.tf-pg #rpdq')) && !(await p.$('#rpm [data-rp=pfback]')));
+ /* profil privé */
+ PRIV.gens = { demandes: [{ u: 'u7', pseudo: 'Marc' }], abonnes: [] };
+ await p.evaluate(() => MM.go('profil')); await p.waitForTimeout(500); await p.click('#app [data-rp=monprofil]'); await p.waitForTimeout(500);
+ check('mon profil : la demande d’abonnement s’affiche', /Demandes d’abonnement/.test(await p.textContent('#rpm')) && /Marc/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rp=pfok]'); await p.waitForTimeout(400);
+ check('accepter : la personne passe dans les abonnés', !(await p.$('#rpm [data-rp=pfok]')) && /Mes abonnés \(1\)/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rp=pfedit]'); await p.waitForTimeout(400); await p.check('#pfprive'); await p.click('[data-rp=pfsave]'); await p.waitForTimeout(600);
+ check('case « Profil privé » enregistrée', PRIV.moi === true && /Profil privé/.test(await p.textContent('#rpm')));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/prive-moi.png' });
+ await p.click('#rpm [data-rp=pfedit]'); await p.waitForTimeout(400);
+ check('la case reste cochée', await p.isChecked('#pfprive'));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/prive-case.png' });
+ PRIV.autre = true;
+ await p.evaluate(() => { document.querySelector('#rpm')?.remove(); MM.go('decouvrir'); }); await p.waitForTimeout(900);
+ await p.click('#rpm.tf-pg [data-rp=pfview] >> nth=0'); await p.waitForTimeout(500);
+ check('profil privé d’un autre : rien à voir, bouton « Demander à suivre »', /Ce profil est privé/.test(await p.textContent('#rpm')) && /Demander à suivre/.test(await p.textContent('#rpm .tf-suivre')) && !(await p.$('#rpm [data-rp=ptab]')));
+ await p.click('#rpm .tf-suivre'); await p.waitForTimeout(500);
+ check('après la demande : « Demande envoyée »', /Demande envoyée/.test(await p.textContent('#rpm .tf-suivre')));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/prive-autre.png' });
  await b.close(); srv.close();
  console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
 })();

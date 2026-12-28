@@ -2943,3 +2943,10 @@ html body .tf-lib .tf-addli .tf-addpl{border:1px solid var(--bd);background:var(
 html.th-dark body .seg button.on,html.th-dark body .qz-seg button.on{color:var(--txt)!important}
 @media (prefers-color-scheme:dark){html:not(.th-light) body .seg button.on,html:not(.th-light) body .qz-seg button.on{color:var(--txt)!important}}
 html body .tf-srow>.tf-srch{border:1.5px solid var(--pri);background:var(--card,transparent)}
+
+/* v396 : profil privé */
+.tf-prive{display:flex;gap:12px;align-items:flex-start;margin-top:14px;cursor:pointer}
+html body .tf-prive input{width:24px;height:24px;flex:none;margin:2px 0 0;accent-color:var(--pri)}
+.tf-prive span{display:flex;flex-direction:column;gap:2px}.tf-prive small{color:var(--mut)}
+.tf-gens{margin:12px 0}.tf-gens h4{margin:0 0 6px}.tf-gens summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.tf-gens ul{list-style:none;margin:0;padding:0}.tf-gens li{display:flex;align-items:center;gap:8px;padding:6px 0}.tf-gens li .tf-who{flex:1;text-align:left;min-height:44px}
