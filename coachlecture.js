@@ -229,7 +229,7 @@ async function lire(file) {
 const coller = t => ({ feuilles: nettoyer(texte(t, false)) });
 
 /* =================== Élèves =================== */
-const SANTE = /\bpoids\b|\btaille\b|blessure|douleur|sante|maladie|patholog|traitement|medic|allerg|\bimc\b|grossesse|enceinte|tension|diabet|tour de|mensur|masse (grasse|musculaire)|% ?gras|handicap|operation|antecedent|chirurg|cardia/;
+const SANTE = /\bpoids\b|\btaille\b|blessure|douleur|sante|maladie|patholog|traitement|medic|allerg|\bimc\b|grossesse|enceinte|tension|diabet|tour de|mensur|masse (grasse|musculaire)|% ?gras|handicap|operation|antecedent|chirurg|cardia|asthm|hernie|\bopere|\bmal (au|a la|a l|aux|de|d)\b|tendin|entorse|fractur|sciatique|lombalg|arthr|epilep|cholesterol|anorexi|boulimi|depress|cancer|thyro|prothese|scoliose|handicap/;
 const CHAMPS = [
  ['prenom', /^(prenom|first ?name|given)/],
  ['nom', /^(nom( de famille)?|last ?name|surname)$/],
@@ -288,7 +288,9 @@ function eleves(f, cols) {
   if (larg === 1) e = ligneEleve(l[0]);
   else {
    const nom = [v('prenom'), v('nom')].filter(Boolean).join(' ') || v('complet');
-   e = { nom, email: v('email'), tel: telephone(v('tel')), objectif: v('objectif'), notes: v('notes') };
+   // une information de santé écrite dans « Objectif » ou « Notes » est écartée aussi
+   const sain = s => String(s).split(/\s*[;,]\s*/).filter(x => !SANTE.test(norm(x))).join(', ');
+   e = { nom, email: v('email'), tel: telephone(v('tel')), objectif: sain(v('objectif')), notes: sain(v('notes')) };
    if (e.email && !EMAIL.test(e.email)) { e.doute = 'e-mail à vérifier'; } else if (e.email) e.email = e.email.match(EMAIL)[0];
    if (v('tel') && !e.tel) e.doute = 'téléphone illisible (abîmé par le tableur)';
   }
@@ -358,7 +360,8 @@ function ligneExo(s) {
  let r = ' ' + String(s).replace(/^\s*(?:[-•*▪◦✓]|[A-H]\d?[).:]|\d{1,2}[).:])\s+/, '').replace(/[’‘′]/g, "'").replace(/[”″]/g, '"') + ' ';
  const x = {}; let m;
  const couper = re => { const k = r.match(re); if (k) r = r.replace(k[0], ' | '); return k; };
- if ((m = couper(/(?:repos|r[ée]cup(?:[ée]ration)?|rest|pause|\br\s*=)\s*[:=]?\s*(\d+\s*(?:'|min(?:utes?|s)?|mn)\s*\d{0,2}\s*(?:"|sec|s\b)?|\d+(?:[.,]\d+)?\s*(?:"|secondes?|sec|s\b|min|mn)?)/i))) x.rest = lireRepos(m[1]);
+ r = r.replace(/(\d)\s+(?:à|a|@)\s*(?=\d+(?:[.,]\d+)?\s*(?:kg|kilos?)\b)/gi, '$1 @ ');
+ if ((m = couper(/(?:repos|r[ée]cup(?:[ée]ration)?|rest|pause|\br\s*=)\s*[:=]?\s*(?!\d+\s*(?:"|secondes?|sec|s)?\s+(?:en|au|à)(?:\s|$))(\d+\s*(?:'|min(?:utes?|s)?|mn)\s*\d{0,2}\s*(?:"|sec|s\b)?|\d+(?:[.,]\d+)?\s*(?:"|secondes?|sec|s\b|min|mn)?)/i))) x.rest = lireRepos(m[1]);
  else if ((m = couper(/(\d+\s*(?:'|min|mn)\s*\d{0,2}\s*"?|\d+\s*(?:"|sec\b|s\b))\s*(?:de )?(?:repos|r[ée]cup|rest)/i))) x.rest = lireRepos(m[1]);
  const N = '\\d+(?:\\s*(?:-|à|/)\\s*\\d+)*';
  if ((m = couper(new RegExp(`(\\d{1,2})\\s*(?:s[ée]ries?|sets?)\\s*(?:de|x|×|\\*|:)?\\s*(${N}(?:\\s*(?:"|sec\\b|s\\b|min\\b|m\\b))?|max|amrap|échec|echec)(?:\\s*(?:reps?|r[ée]p[ée]titions?)\\b)?`, 'i')))) { x.s = +m[1]; x.r = lireReps(m[2]).r; }

@@ -108,6 +108,15 @@ const egal = (a, b) => String(a ?? '').normalize('NFC').replace(/[’']/g, "'") 
  await a.fill('#co [data-cif=coller]', 'bonjour'); await a.click('#co [data-ci=coller]'); await a.waitForTimeout(500); await shot('imp-rien');
  check('app : aucun appel à l’IA', !appels.some(x => x.includes('import-coach')));
  check('app : aucune erreur de page', !errs.length, errs.join(' | '));
+ // santé dans une ligne libre ou dans une colonne « Objectif » : écartée
+ await p.goto(base + '/vide'); await p.waitForFunction(() => window.CIL);
+ const S = await p.evaluate(() => [CIL.eleves({ lignes: [['Léa Martin, mal au dos, genou opéré'], ['Tom Petit, diabétique, asthme']] }).eleves.map(e => e.objectif).join(''),
+  CIL.eleves({ lignes: [['Nom', 'Objectif'], ['Léa Martin', 'reprise après blessure au genou, force'], ['Tom Petit', 'muscler le dos']] }).eleves.map(e => e.objectif),
+  CIL.ligneExo('Rowing barre 5 séries de 5 à 80kg'), CIL.ligneExo('Squat : 4 x 10 (pause 2 s en bas)')]);
+ check('santé écartée des lignes libres', S[0] === '', S[0]);
+ check('santé écartée des colonnes Objectif', S[1].join('|') === 'force|muscler le dos', S[1].join('|'));
+ check('« 5 à 80kg » : 5 répétitions, 80 kg', S[2].r === '5' && /80 kg/.test(S[2].note), JSON.stringify(S[2]));
+ check('« pause 2 s en bas » n’est pas un repos', !S[3].rest, JSON.stringify(S[3]));
  console.log(`${ok} réussis, ${ko} échoués`);
  await br.close(); srv.close(); process.exit(ko ? 1 : 0);
 })();

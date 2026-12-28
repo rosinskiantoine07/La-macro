@@ -2813,8 +2813,11 @@ function idReseau(k, saisie) { const v = String(saisie || '').trim(); if (!v) re
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
  const r = {}; for (const [k, l] of NETS) { const v = idReseau(k, PF.r[k]); if (v === null) { PF.err = `${l} : écris ton identifiant (lettres, chiffres, point, tiret ou _) ou colle le lien de ton profil.`; return sheetProf(); } if (v) r[k] = v; }
- try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r });
-  if (PF.peutPrive && PF.prive !== PF.avant) await pubRpc('tf_prof_prive', { p_on: PF.prive });
+ const change = PF.peutPrive && PF.prive !== PF.avant, prive = () => pubRpc('tf_prof_prive', { p_on: PF.prive });
+ try { // passage en privé d'abord (rien de neuf ne devient public si la suite échoue) ; un tout nouveau profil n'existe pas encore
+  let fait = false; if (change && PF.prive) { try { await prive(); fait = true; } catch (e) {} }
+  await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r });
+  if (change && !fait) await prive();
   pseudoSave(p); MM()?.toast?.('Profil public enregistré'); COMM.L = null; monProfil(!!PF?.root); }
  catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
 }

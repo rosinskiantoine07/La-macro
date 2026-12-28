@@ -107,7 +107,7 @@ SCR.imp = async () => {
  ${IM?.erreurs.length ? `<div class="co-todo" role="alert">${IM.erreurs.map(x => `<span>${esc(x)}</span>`).join('<br>')}</div>` : ''}
  <label class="card co-li ci-file"><span class="grow"><b>Choisir des fichiers</b><small class="mut">${ia ? 'Excel, CSV, Word, PDF, contacts, photos' : 'Excel, CSV, Word, texte, contacts'}</small></span>${svg(IC.go, 18)}<input type="file" multiple accept="${ACCEPT}${ia ? ',.pdf,image/*' : ''}" data-cif="f" class="ci-cache"></label>
  ${ia ? `<label class="card co-li ci-file"><span class="grow"><b>Prendre une photo</b><small class="mut">D’une liste ou d’un programme sur papier</small></span>${svg(IC.photo, 18)}<input type="file" accept="image/*" capture="environment" data-cif="f" class="ci-cache"></label>`
-  : `<div class="card co-li ci-bientot"><span class="grow"><b>Photos et PDF</b><small class="mut">Bientôt : ${BIENTOT}</small></span>${svg(IC.photo, 18)}</div>`}
+  : `<div class="card co-li ci-bientot"><span class="grow"><b>Photos et PDF</b><small class="mut">Pas encore disponible : ${BIENTOT}</small></span>${svg(IC.photo, 18)}</div>`}
  <label class="co-f">Ou colle ta liste ou ton programme<textarea data-cif="coller" rows="5" maxlength="60000" placeholder="Camille Roux, 06 12 34 56 78, reprise du sport&#10;ou&#10;Jour A&#10;Développé couché 4x8 repos 90 s">${esc(IM?.colle || '')}</textarea></label>
  <button class="p big" data-ci="coller">Lire le texte</button>
  <p class="mut pt-fine">Tes fichiers sont lus sur ton téléphone. ${ia ? 'Les photos et les PDF sont lus par une IA (Claude, d’Anthropic) : on te demande avant chaque envoi. ' : ''}Les informations de santé ne sont pas enregistrées.</p>`);

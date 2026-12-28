@@ -217,7 +217,7 @@ function ecran() {
 /* Remarque : un mot libre, envoyé par e-mail (rien n'est stocké sur nos serveurs) */
 function remarque() {
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Une remarque ?</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
- <p class="mut">Ce qui te plaît, ce qui te gêne, ce qui manque. Ton message part par e-mail à toqueforme@gmail.com.</p>
+ <p class="mut">Ce qui te plaît, ce qui te gêne, ce qui manque. Ton message part par e-mail à toqueforme@gmail.com, avec la version de l’app et ton type de téléphone.</p>
  <textarea id="uxrem" rows="6" maxlength="1500" aria-label="Ta remarque"></textarea>
  <button class="p big" data-ux="remok">Envoyer</button>`);
 }
@@ -225,6 +225,7 @@ function remEnvoie() {
  const t = $('#uxrem')?.value.trim(); if (!t) { $('#uxrem')?.focus(); return; }
  const v = document.querySelector('script[src^="app.js"]')?.src.split('v=')[1] || '';
  location.href = 'mailto:toqueforme@gmail.com?subject=' + encodeURIComponent('Toque & Forme : remarque') + '&body=' + encodeURIComponent(`${t}\n\nVersion ${v} · ${navigator.userAgent}`);
+ window.MM?.toast?.('Rien ne s’ouvre ? Écris-nous à toqueforme@gmail.com');
 }
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 

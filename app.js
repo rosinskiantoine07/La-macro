@@ -462,7 +462,9 @@ async function partageScreen(code, step) {
   <p class="lm-legal"><a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>`;
 }
 /* Inscription par e-mail et mot de passe ; le code par e-mail reste là (comptes sans mot de passe, mot de passe oublié) */
-let MODE = null, INSCRIPTION = false;
+let MODE = null;
+/* Mot de passe tapé avant le code par e-mail : gardé en mémoire seulement, posé sur le compte à la confirmation */
+let ATTENTE = null;
 const neuf = () => (MODE || (LS.get('tf_deja') ? 'in' : 'new')) === 'new';
 const mailOk = m => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m), tropVite = e => /rate|limit|seconds/i.test(e.message);
 async function tfMdp() {
@@ -476,9 +478,9 @@ async function tfMdp() {
   const j = await authCall(inscrit ? 'signup' : 'token?grant_type=password', { email: m, password });
   if (j.access_token) { saveSess(j); return afterLogin(); }
   if (j.identities && !j.identities.length) { MODE = 'in'; return loginScreen('Un compte existe déjà avec cet e-mail : écris son mot de passe, ou reçois un code.'); }
-  INSCRIPTION = true; SENT_AT = Date.now(); otpScreen();
+  ATTENTE = { m, password }; SENT_AT = Date.now(); otpScreen();
  } catch (e) {
-  if (/not confirmed/i.test(e.message)) { INSCRIPTION = false; try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); return otpScreen(); } catch (e2) {} }
+  if (/not confirmed/i.test(e.message)) { ATTENTE = { m, password }; try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); return otpScreen(); } catch (e2) {} }
   non(tropVite(e) ? 'Trop de demandes : attends une minute et réessaie.' : /invalid login/i.test(e.message) ? 'E-mail ou mot de passe incorrect. Pas encore de mot de passe ? Reçois un code.' : /password/i.test(e.message) ? 'Ce mot de passe est trop simple : choisis-en un plus long.' : 'Impossible pour le moment : vérifie ta connexion.');
  }
 }
@@ -562,23 +564,32 @@ async function tfDemo() {
 }
 async function tfSend() {
  const m = ($('#tfmail')?.value || '').trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)) return loginScreen('Écris une adresse e-mail valide.');
- EMAIL = m; INSCRIPTION = false; if (m.toLowerCase() === DEMO) return demoScreen(); $('[data-lm=tfsend]')?.setAttribute('disabled', '');
+ EMAIL = m; if (m.toLowerCase() === DEMO) return demoScreen(); $('[data-lm=tfsend]')?.setAttribute('disabled', '');
  try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
-/* Une inscription jamais confirmée a pu être faite par quelqu'un d'autre avec cette adresse : quand le vrai propriétaire
-   confirme l'adresse par un code, sans avoir choisi lui-même ce mot de passe, on le remplace par un mot de passe au hasard. */
-async function oublieMdpInconnu(j) {
- const u = j.user || {}, c = Date.parse(u.email_confirmed_at), cree = Date.parse(u.created_at), vu = Date.parse(u.last_sign_in_at);
- if (INSCRIPTION || !(c - cree > 60000 && Math.abs(vu - c) < 10000)) return;
- const password = Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(36)).join('').slice(0, 48) + 'aA1!';
- try { await fetch(`${TF_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: TF_KEY, Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) }); } catch (e) {}
+/* Première confirmation d'une adresse : une inscription jamais confirmée a pu être faite par quelqu'un d'autre avec elle, et le
+   serveur garde alors son mot de passe. On pose donc celui que la personne vient de taper, sinon un mot de passe au hasard,
+   AVANT d'ouvrir la session ; si le serveur refuse, l'app ne s'ouvre pas et on recommencera au prochain code. */
+async function poseMdp(j) {
+ const u = j.user || {}, c = Date.parse(u.email_confirmed_at), vu = Date.parse(u.last_sign_in_at), mail = String(u.email || EMAIL).toLowerCase();
+ if (!(c && (!vu || Math.abs(vu - c) < 10000)) && LS.get('tf_mdp') !== mail) return;
+ const password = ATTENTE && ATTENTE.m.toLowerCase() === mail ? ATTENTE.password : Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(36)).join('').slice(0, 48) + 'aA1!';
+ LS.set('tf_mdp', mail);
+ for (let n = 0; n < 2; n++) {
+  try {
+   const r = await fetch(`${TF_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: TF_KEY, Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+   const d = r.ok ? null : await r.json().catch(() => ({}));
+   if (r.ok || d.error_code === 'same_password' || /different from the old/i.test(d.msg || d.message || '')) { LS.set('tf_mdp', ''); ATTENTE = null; return; }
+  } catch (e) {}
+ }
+ throw new Error('mdp');
 }
 async function tfVerify() {
  const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < OTP_LEN) return otpFaux('Tape le code complet reçu par e-mail.');
  if (OTPV) return; OTPV = true; const bt = $('[data-lm=tfverify]'), b = $('#tfotpb'); if (bt) { bt.disabled = true; bt.textContent = 'Vérification…'; }
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
- try { const j = await authCall('verify', { type: 'email', email: EMAIL, token: t }); saveSess(j); await oublieMdpInconnu(j); }
- catch (e) { OTPV = false; if (bt) { bt.disabled = false; bt.textContent = 'Me connecter'; } const net = e instanceof TypeError || navigator.onLine === false; return otpFaux(net ? 'Pas de connexion : vérifie le réseau et réessaie.' : 'Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».', !net); }
+ try { const j = await authCall('verify', { type: 'email', email: EMAIL, token: t }); await poseMdp(j); saveSess(j); }
+ catch (e) { OTPV = false; if (bt) { bt.disabled = false; bt.textContent = 'Me connecter'; } if (e.message === 'mdp') return otpFaux('Ton mot de passe n’a pas pu être enregistré. Touche « Renvoyer un code » et réessaie.', true); const net = e instanceof TypeError || navigator.onLine === false; return otpFaux(net ? 'Pas de connexion : vérifie le réseau et réessaie.' : 'Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».', !net); }
  OTPV = false; $('#tfotpe') && ($('#tfotpe').textContent = ''); b?.classList.remove('faux'); b?.classList.add('juste'); if (b && window.SCAN) b.insertAdjacentHTML('beforeend', SCAN.COCHE); window.FB?.go?.('done');
  if (b?.isConnected) await new Promise(r => setTimeout(r, calme() ? 250 : 750));
  afterLogin();
@@ -742,7 +753,7 @@ document.addEventListener('click', e => {
  else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
  else if (a === 'tfkick') tfKick(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
  else if (a === 'tfprofil') tfProfil(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
- else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code}). C’est la même app pour nous deux ; ajoute-la à ton écran d’accueil.`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
+ else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code}). C’est la même app pour nous tous ; ajoute-la à ton écran d’accueil.`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') $('#tfpw')?.focus(); if (e.target.id === 'tfpw') tfMdp(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });

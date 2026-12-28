@@ -927,7 +927,7 @@ html.tf-off .tf-offp{display:inline-flex}
 /* 10 : titre et info alignés sur la même ligne de base */
 .tf-det>summary{align-items:baseline}.tf-det>summary::after{align-self:center}
 /* 1 : texte de plusieurs lignes aligné à gauche */
-.lm-wel label[for=tfmail]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
+.lm-wel label[for=tfmail],.lm-wel label[for=tfpw]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
 /* 5 : « Supprimer » à l'écart de « Enregistrer » */
 .mx-dell{display:block;margin:14px auto 0;background:none;font-size:var(--t-s);font-weight:600;padding:10px 16px;min-height:44px}
 /* 19 : un seul bouton principal par écran vide, le reste en lien */
@@ -2962,7 +2962,11 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tf-insc{margin:6px 0 4px;font-size:22px}
 .tf-code{display:block;margin:6px auto 0;min-height:44px}
 /* Import du mode coach */
-.ci-bientot{opacity:.65}
+.ci-bientot{opacity:.65;padding:14px 16px}
+#tfmail{margin-bottom:12px}
+#tfpw{margin-bottom:12px}
+.tf-gens button.p,.tf-gens button.s{min-height:44px}
+.tf-gens li{flex-wrap:wrap}
 .ci-file{position:relative;cursor:pointer;margin-bottom:10px}
 .co-ov label.card.ci-file{padding:14px 16px}
 .ci-cache{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
