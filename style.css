@@ -2884,3 +2884,17 @@ html.th-dark body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);
 .ux-k .mug-b .big{min-height:46px}.ux-kc{padding:12px 0}
 .ux-tot{margin:0;font-size:var(--t-xs);font-weight:700;opacity:.7}
 .tf-oauth[hidden],.tf-oauth button[hidden],.tf-ou[hidden]{display:none}
+
+/* Import du mode coach */
+.ci-bientot{opacity:.65}
+.ci-file{position:relative;cursor:pointer;margin-bottom:10px}
+.co-ov label.card.ci-file{padding:14px 16px}
+.ci-cache{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.ci-el{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd)}.ci-el:last-child{border-bottom:0}
+.ci-el small,.ci-ex small{display:block;font-size:var(--t-s);overflow-wrap:anywhere}.ci-el.off .ci-nom,.ci-el.off small{opacity:.55}
+.ci-el>input,.ci-ok>input{width:22px;height:22px;flex:none;margin:9px 0 0;accent-color:var(--pri)}
+.ci-in{font:inherit;font-size:var(--t-b);color:var(--txt);background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:0 10px;min-height:40px;box-sizing:border-box;width:100%;min-width:0;margin:0 0 4px}
+.ci-nom{font-weight:600}
+.ci-ok{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.ci-ok small{display:block;font-size:var(--t-s)}
+.ci-jour summary{cursor:pointer;min-height:28px}.ci-doute{border-left:3px solid var(--warn);padding-left:10px}
+.ci-nl{font-size:var(--t-s);margin:4px 0;overflow-wrap:anywhere}

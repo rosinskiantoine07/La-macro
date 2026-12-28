@@ -1,0 +1,1217 @@
+{
+ "eleves-utf8.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-virgules.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-excel-windows.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-excel-mac.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-excel-unicode.txt": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-barres.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-excel.xlsx": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-desordre.xlsx": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06.12.34.56.78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07.98.76.54.32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06.01.02.03.04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01.45.67.89.10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06.55.44.33.22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-libreoffice.ods": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-word-tableau.docx": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-word-liste.docx": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-notes.txt": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": "Reprise du sport"
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": "Prise de muscle"
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": "Perdre 6 kg, avant l’été"
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": "Semi-marathon"
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": "Tonifier"
+   }
+  ]
+ },
+ "eleves-simple.txt": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "tel": "06 12 34 56 78",
+    "email": "",
+    "objectif": ""
+   },
+   {
+    "nom": "Mehdi Benali",
+    "tel": "07 98 76 54 32",
+    "email": "",
+    "objectif": ""
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "tel": "06 01 02 03 04",
+    "email": "",
+    "objectif": ""
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "tel": "01 45 67 89 10",
+    "email": "",
+    "objectif": ""
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "tel": "06 55 44 33 22",
+    "email": "",
+    "objectif": ""
+   }
+  ]
+ },
+ "contacts-iphone.vcf": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": ""
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": ""
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": ""
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": ""
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": ""
+   }
+  ]
+ },
+ "eleves-pieges.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille ROUXEL",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "+33 (0)6 12 34 56 78",
+    "objectif": ""
+   },
+   {
+    "nom": "Mehdi BENALI",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "+33 (0)7 98 76 54 32",
+    "objectif": ""
+   },
+   {
+    "nom": "Zoé LEFÈVRE",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "+33 (0)6 01 02 03 04",
+    "objectif": ""
+   },
+   {
+    "nom": "Jean-Noël D'ARCY",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "+33 (0)1 45 67 89 10",
+    "objectif": ""
+   },
+   {
+    "nom": "Anaïs ÖZDEMIR",
+    "email": "anais.o@exemple.fr",
+    "tel": "+33 (0)6 55 44 33 22",
+    "objectif": ""
+   }
+  ]
+ },
+ "eleves-sans-titres.csv": {
+  "genre": "eleves",
+  "eleves": [
+   {
+    "nom": "Camille Rouxel",
+    "email": "camille.rouxel@exemple.fr",
+    "tel": "06 12 34 56 78",
+    "objectif": ""
+   },
+   {
+    "nom": "Mehdi Benali",
+    "email": "mehdi.b@exemple.fr",
+    "tel": "07 98 76 54 32",
+    "objectif": ""
+   },
+   {
+    "nom": "Zoé Lefèvre",
+    "email": "zoe.lefevre@exemple.fr",
+    "tel": "06 01 02 03 04",
+    "objectif": ""
+   },
+   {
+    "nom": "Jean-Noël D'Arcy",
+    "email": "jn.darcy@exemple.fr",
+    "tel": "01 45 67 89 10",
+    "objectif": ""
+   },
+   {
+    "nom": "Anaïs Özdemir",
+    "email": "anais.o@exemple.fr",
+    "tel": "06 55 44 33 22",
+    "objectif": ""
+   }
+  ]
+ },
+ "programme-excel.xlsx": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-excel-onglets.xlsx": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme.csv": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-libreoffice.ods": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-word-tableaux.docx": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-word-phrases.docx": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-notes.txt": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "programme-inverse.txt": {
+  "genre": "programme",
+  "jours": [
+   {
+    "nom": "Jour A - Push",
+    "ex": [
+     {
+      "ex": "Développé couché",
+      "s": 4,
+      "r": "8",
+      "rest": 90
+     },
+     {
+      "ex": "Développé militaire",
+      "s": 3,
+      "r": "8-12",
+      "rest": 90
+     },
+     {
+      "ex": "Dips",
+      "s": 3,
+      "r": "max",
+      "rest": 120
+     },
+     {
+      "ex": "Gainage",
+      "s": 3,
+      "r": "45 s",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour B - Pull",
+    "ex": [
+     {
+      "ex": "Tractions",
+      "s": 4,
+      "r": "6-8",
+      "rest": 150
+     },
+     {
+      "ex": "Rowing barre",
+      "s": 4,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Curl biceps",
+      "s": 3,
+      "r": "12",
+      "rest": 60
+     }
+    ]
+   },
+   {
+    "nom": "Jour C - Jambes",
+    "ex": [
+     {
+      "ex": "Squat",
+      "s": 5,
+      "r": "5",
+      "rest": 180
+     },
+     {
+      "ex": "Fentes",
+      "s": 3,
+      "r": "10",
+      "rest": 90
+     },
+     {
+      "ex": "Pull maison élastique",
+      "s": 3,
+      "r": "15",
+      "rest": 45
+     }
+    ]
+   }
+  ]
+ },
+ "erreur-vide.csv": {
+  "erreur": "vide"
+ },
+ "erreur-abime.xlsx": {
+  "erreur": "abîmé"
+ },
+ "erreur-ancien.xls": {
+  "erreur": "Ancien format"
+ },
+ "erreur-numbers.numbers": {
+  "erreur": "Numbers"
+ },
+ "erreur-binaire.csv": {
+  "erreur": "texte lisible"
+ }
+}

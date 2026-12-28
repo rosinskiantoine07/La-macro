@@ -1,0 +1,6 @@
+N° client;Date inscription client;NOM;Prénom;Adresse;Courriel;Numéro de téléphone;Âge
+1000;03/02/2025;ROUXEL;Camille;3 rue des Lilas;camille.rouxel@exemple.fr;+33 (0)6 12 34 56 78;34
+1001;03/02/2025;BENALI;Mehdi;3 rue des Lilas;mehdi.b@exemple.fr;+33 (0)7 98 76 54 32;34
+1002;03/02/2025;LEFÈVRE;Zoé;3 rue des Lilas;zoe.lefevre@exemple.fr;+33 (0)6 01 02 03 04;34
+1003;03/02/2025;D'ARCY;Jean-Noël;3 rue des Lilas;jn.darcy@exemple.fr;+33 (0)1 45 67 89 10;34
+1004;03/02/2025;ÖZDEMIR;Anaïs;3 rue des Lilas;anais.o@exemple.fr;+33 (0)6 55 44 33 22;34

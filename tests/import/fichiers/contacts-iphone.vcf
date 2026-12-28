@@ -1,0 +1,38 @@
+BEGIN:VCARD
+VERSION:3.0
+N:Rouxel;Camille;;;
+FN:Camille Rouxel
+item1.EMAIL;type=INTERNET:camille.rouxel@exemple.fr
+TEL;type=HOME:01 00 00 00 00
+TEL;type=CELL:06 12 34 56 78
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Benali;Mehdi;;;
+FN:Mehdi Benali
+item1.EMAIL;type=INTERNET:mehdi.b@exemple.fr
+ORG:Club
+TEL;type=CELL:07 98 76 54 32
+END:VCARD
+BEGIN:VCARD
+VERSION:2.1
+N;CHARSET=UTF-8;ENCODING=QUOTED-PRINTABLE:Lef=C3=A8vre;Zo=C3=A9;;;
+TEL;CELL:06 01 02 03 04
+EMAIL;HOME:zoe.lefevre@exemple.fr
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:D'Arcy;Jean-Noël;;;
+FN:Jean-Noël D'Arcy
+item1.EMAIL;type=INTERNET:jn.darcy@exemple.fr
+ORG:Club
+TEL;type=CELL:01 45 67 89 10
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+N:Özdemir;Anaïs;;;
+FN:Anaïs Özdemir
+item1.EMAIL;type=INTERNET:anais.o@exemple.fr
+ORG:Club
+TEL;type=CELL:06 55 44 33 22
+END:VCARD
