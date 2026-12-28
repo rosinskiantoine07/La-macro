@@ -465,7 +465,7 @@ function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <div class="tf-oauth" hidden>
    <button class="big tf-apple" data-lm="oauth" data-p="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Continuer avec Apple</button>
-   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
+   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#3150AB" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
   </div>
   <p class="tf-ou" aria-hidden="true" hidden><span>ou avec ton e-mail</span></p>
   <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
@@ -643,7 +643,7 @@ async function tfMembres() {
  const P = boss ? Object.entries(S.mxp || {}).filter(([id]) => id !== window.MX?.me?.()) : [];
  const li = (nom, btn) => `<div class="mx-kv"><span style="min-width:0;overflow-wrap:anywhere">${nom}</span>${btn}</div>`;
  document.getElementById('tfm')?.remove();
- document.body.insertAdjacentHTML('beforeend', `<div id="tfm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfmt">
+ document.body.insertAdjacentHTML('beforeend', `<div id="tfm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(21,32,70,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfmt">
   <div class="mx-top"><div class="row"><button class="tf-x" data-lm="tfmclose" aria-label="Fermer">×</button><h3 class="grow" id="tfmt" style="margin:0">Comptes du foyer</h3></div></div>
   ${L.map(x => li(`${e(x.email)}${x.moi ? ' (toi)' : ''}${x.role === 'owner' ? ' · responsable' : ''}`, boss && !x.moi ? `<button class="s" data-lm="tfkick" data-u="${e(x.user_id)}">Retirer</button>` : '')).join('')}
   ${boss ? '<p class="mut" style="font-size:var(--t-s)">Retirer un compte lui ferme le foyer et annule les invitations en cours. Son profil reste : efface-le ci-dessous si tu veux.</p>' : '<p class="mut" style="font-size:var(--t-s)">Seul le responsable du foyer peut retirer un compte.</p>'}
@@ -787,7 +787,7 @@ function tfFold() {
 const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion');
 function confettis() {
  const c = document.createElement('div'); c.className = 'tf-conf'; c.setAttribute('aria-hidden', 'true');
- const col = ['#FFC93C', '#1F5C47', '#ff8a5c', '#8de0b4', '#fff'];
+ const col = ['#FFC93C', '#1D2D5E', '#ff8a5c', '#8BA1E2', '#fff'];
  for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
 }
@@ -844,7 +844,7 @@ function tfJauges() {
  if (av.o !== now.o) V('rond', () => document.querySelector('#app .mx-ring .v'), [{ strokeDashoffset: av.o }, { strokeDashoffset: now.o }], o);
  barres.forEach((b, i) => { if (av.w[i] !== now.w[i]) V('mac' + i, () => document.querySelectorAll('#app .mx-hero .mx-bar i')[i], [{ width: av.w[i] }, { width: now.w[i] }], o); });
  if (av.n !== now.n) { compte(n, av.n, now.n); window.MV?.jauge?.(av.trop ? av.n : -av.n, now.trop ? now.n : -now.n); }
- document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) V('li' + el.dataset.id, () => document.querySelector(`#app .mx-e[data-id="${CSS.escape(el.dataset.id)}"]`), [{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(52,199,89,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(52,199,89,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
+ document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) V('li' + el.dataset.id, () => document.querySelector(`#app .mx-e[data-id="${CSS.escape(el.dataset.id)}"]`), [{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(48,87,203,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(48,87,203,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
 }
 window.tfJauges = tfJauges;
 function tfFinish() {

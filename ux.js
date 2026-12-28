@@ -223,7 +223,7 @@ function quick() {
  const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, window.MU?.enCours?.() ? 'Reprendre ma séance' : 'Séance libre', '', 'qsport') : '',
   row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), window.TK ? row('<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', 'Photo de mon ticket ou drive', 'coche ma liste', 'qticket') : '', row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
- ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list">${L.join('')}</div>`);
+ ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list ux-tuiles">${L.join('')}</div>`);
 }
 function menu() {
  const n = window.MX?.who?.() || 'Mon profil';
