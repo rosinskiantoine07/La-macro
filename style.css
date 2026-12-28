@@ -2883,3 +2883,4 @@ html.th-dark body .tf-grid .tf-gc button.tf-coeur{background:rgba(20,28,24,.85);
 .ux-kc{min-height:max-content}
 .ux-k .mug-b .big{min-height:46px}.ux-kc{padding:12px 0}
 .ux-tot{margin:0;font-size:var(--t-xs);font-weight:700;opacity:.7}
+.tf-oauth[hidden],.tf-oauth button[hidden],.tf-ou[hidden]{display:none}
