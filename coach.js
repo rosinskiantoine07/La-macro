@@ -149,7 +149,7 @@ SCR.home = async () => {
   : of.max < 1000 ? `<p class="mut">${of.eleves} élève${of.eleves > 1 ? 's' : ''} sur ${of.max} dans ta formule</p>` : '';
  const bil = L.map(bilan), nb = bil.reduce((a, b) => a + b.n, 0);
  const pls = (n, m) => `${n} ${m}${n > 1 ? 's' : ''}`, todo = bil.filter(b => b.todo), nbp = p => (p.data?.jours || []).length, nbe = p => L.filter(l => l.prog === p.id).length;
- const ajout = `<button class="p big co-add" data-co="addeleve">${svg(IC.plus, 20)}<span>Ajouter un élève</span></button>`;
+ const ajout = `<button class="p big co-add" data-co="addeleve">${svg(IC.plus, 20)}<span>Ajouter un élève</span></button>${window.CI ? '<button class="big" data-ci="open">Importer mes élèves et programmes</button>' : ''}`;
  shell(`${head('Mode coach', L.length ? `${pls(L.length, 'élève')} · ${pls(nb, 'séance')} sur 7 jours` : coachNom() ? `Bonjour ${coachNom()}` : 'Tes élèves, tes programmes', '', true)}
  ${panne ? oops(panne) : ''}
  ${quota}
@@ -162,7 +162,7 @@ SCR.home = async () => {
    : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">${ST.fiches ? 'Ajoute-le avec son nom. Tu pourras l’inviter et lui donner un programme ensuite.' : 'Donne-lui le code d’un programme : il apparaît ici avec ses séances.'}</p>${ajout}</div>`}
   ${F.length ? `<div class="card co-bil">${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="mut">${f.code ? 'Invité, pas encore dans l’app' : 'Pas encore dans l’app'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
  ${C.length ? `<details class="co-det"><summary>Codes pas encore utilisés (${C.length})</summary>${C.map(l => `<div class="pt-li"><span class="grow"><b>${fmtCode(l.code)}</b><small>${esc(progOf(l.prog)?.data?.nom || '')}${l.opts?.un === false ? ' · plusieurs élèves' : ''}</small></span><button data-co="revoq" data-id="${l.id}">Retirer</button></div>`).join('')}</details>` : ''}</div>
- <div class="co-sec"><div class="row co-sh"><h3 class="grow">Mes programmes</h3><button class="co-new" data-co="newprog" aria-label="Nouveau programme">${svg(IC.plus, 18)}<span>Nouveau</span></button></div>${t.progs.length ? `<div class="card co-bil">${t.progs.map(p => `<button class="co-li" data-co="prog" data-id="${p.id}"><span class="grow"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${pls(nbp(p), 'séance')} · ${pls(nbe(p), 'élève')}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">Aucun programme pour l’instant.</p>'}</div>
+ <div class="co-sec"><div class="row co-sh"><h3 class="grow">Mes programmes</h3>${window.CI ? '<button class="co-new" data-ci="open">Importer</button>' : ''}<button class="co-new" data-co="newprog" aria-label="Nouveau programme">${svg(IC.plus, 18)}<span>Nouveau</span></button></div>${t.progs.length ? `<div class="card co-bil">${t.progs.map(p => `<button class="co-li" data-co="prog" data-id="${p.id}"><span class="grow"><b>${esc(p.data?.nom || 'Programme')}</b><small class="mut">${pls(nbp(p), 'séance')} · ${pls(nbe(p), 'élève')}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : '<p class="mut">Aucun programme pour l’instant.</p>'}</div>
  <details class="co-det co-regl"><summary>Réglages coach</summary><label class="co-f">Ton nom de coach (vu par tes élèves)<input data-cf="nom" value="${esc(coachNom())}" maxlength="40" autocomplete="name"></label>
  <p class="mut pt-fine">Les alertes arrivent dans l’app quand elle est ouverte. Les notifications sur l’écran verrouillé viendront avec la version App Store.</p><button class="co-link" data-co="turevoir">Revoir le guide</button></details>`);
  apercus(L);
@@ -890,6 +890,8 @@ window.addEventListener('blur', () => flou(true)); window.addEventListener('focu
 // version App Store : l'app native signale une capture d'écran (iPhone) ; le coach est prévenu
 window.addEventListener('tf-capture', () => { if (!$('#co.co-prot') || !R) return; api('event', { p_lien: R.lien, p_kind: 'capture', p_data: { jour: R.jour } }).catch(() => {}); toast('Capture d’écran repérée : ton coach en sera informé'); });
 
+// L'import (coachimport.js) dessine ses écrans avec les mêmes briques
+const remplace = (scr, o = {}) => { while (NAV.length > 1 && /^imp/.test(NAV.at(-1).scr)) NAV.pop(); if (NAV.at(-1)?.scr === scr) NAV[NAV.length - 1] = { scr, o }; else NAV.push({ scr, o }); draw(); };
 /* ---------- Démarrage ---------- */
 function boot() {
  const m = location.hash.match(/^#coach=([A-Za-z0-9-]+)/); if (m) { LS.set('tf_coach_code', m[1]); history.replaceState(null, '', location.pathname); }
@@ -898,5 +900,5 @@ function boot() {
   setInterval(veille, 60000); veille(); }, 800);
 }
 boot();
-window.CO = { carte, jourCard, liens, obj, open: () => { NAV = []; ST = {}; go('home'); }, join: c => { NAV = []; ST = { jn: { code: c || '', pk: null } }; go('join'); }, get M() { return M; }, _bilan: bilan, _set: (t, m) => { if (t) { T = t; TT = Date.now(); } if (m) { M = m; } } };
+window.CO = { _ui: { SCR, shell, head, go, back, remplace, redraw: draw, esc, norm, api, toast, svg, IC, loadFiches, loadT, get ST() { return ST; }, get T() { return T; } }, carte, jourCard, liens, obj, open: () => { NAV = []; ST = {}; go('home'); }, join: c => { NAV = []; ST = { jn: { code: c || '', pk: null } }; go('join'); }, get M() { return M; }, _bilan: bilan, _set: (t, m) => { if (t) { T = t; TT = Date.now(); } if (m) { M = m; } } };
 })();

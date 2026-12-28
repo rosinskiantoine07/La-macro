@@ -1379,7 +1379,7 @@ function mPlan(ms, eq, rot, tot) {
  ms.forEach((m, mi) => { const q = tot ? Math.floor(tot / ms.length) + (mi < tot % ms.length ? 1 : 0) : (one ? 5 : 3), [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
   const take = (L, n, o, rx = 0) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length], f = famOf(x); if (!used.has(x) && !(f && out.filter(y => famOf(y.ex) === f).length >= f[2] + rx)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
   const nA = a.length ? (q >= 4 ? 2 : 1) : 0, gotA = take(a, nA, r), nB = q - gotA;
-  if (take(b, nB, r * 2) < nB) take(a, nB, r + nA);
+  const gotB = take(b, nB, r * 2); if (gotB < nB) take(a, nB - gotB, r + nA);
   const mine = () => out.filter(y => y.m === m).length, want = Math.min(q, one ? 3 : 2); if (mine() < want) take([...a, ...b], want - mine(), r, 1); });
  return out;
 }
@@ -1396,6 +1396,7 @@ function mDraw() {
  <div class="mu-mch" role="group" aria-label="Muscles à travailler">${Object.entries(MPOOL).map(([k, [n]]) => `<button data-mu="mmus" data-v="${k}" class="${ms.includes(k) ? 'on' : ''}" aria-pressed="${ms.includes(k)}">${n}</button>`).join('')}</div>
  <div class="seg mu-eq" role="group" aria-label="Matériel" style="margin-top:10px">${Object.entries(MEQ).map(([k, [, l]]) => `<button data-mu="mmeq" data-v="${k}" class="${SH.eq === k ? 'on' : ''}" aria-pressed="${SH.eq === k}">${l}</button>`).join('')}</div>
  <div class="mu-mn" role="group" aria-label="Nombre d’exercices"><span class="mut">Exercices</span>${[[0, 'Auto'], [4, '4'], [5, '5'], [6, '6'], [7, '7']].map(([k, l]) => `<button data-mu="mmn" data-v="${k}" class="${(SH.n || 0) === k ? 'on' : ''}" aria-pressed="${(SH.n || 0) === k}">${l}</button>`).join('')}</div>
+ ${ex.length && SH.n > ex.length ? `<p class="mut">Pas plus de ${ex.length} exercices différents pour ce choix de muscles et de matériel.</p>` : ''}
  ${ex.length ? `<h4 class="mu-h4" style="margin-top:14px">${esc(ms.map(m => MPOOL[m][0]).join(' + '))} · ${ex.length} exercices</h4>
  <div class="mu-mlist">${ex.map((x, k) => `<div class="mu-mrow">${fig(x.ex, 34, false) ? `<span class="mu-th">${fig(x.ex, 34, false)}</span>` : ''}<span class="grow"><b>${esc(nm(x.ex))}</b><small>${esc(MPOOL[x.m][0])} · 3 séries</small></span><button class="s" data-mu="mmsw" data-k="${k}" aria-label="Changer ${esc(nm(x.ex))}">Changer</button></div>`).join('')}</div>
  <button class="s mu-lmore" data-mu="mmrot">Proposer d’autres exercices</button>
@@ -1902,7 +1903,7 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = { ...L.ex[k] }, bloc = was.ss ? L.ex.filter(y => y.ss === was.ss).map(y => y.ex) : []; L.ex.splice(k, 1); libSave(ssClean(L)); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); L2.ex.forEach(y => { if (bloc.includes(y.ex) && !y.ss) y.ss = was.ss; }); libSave(ssClean(L2)); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {}, n: (() => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } })() }); break; }
+  case 'mmopen': ouvrirMuscles([]); break;
   case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
   case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
   case 'mmn': SH.n = +b.dataset.v || 0; SH.sw = {}; try { localStorage.setItem('tf_mn', String(SH.n)); } catch (e) {} mDraw(); break;
@@ -2046,7 +2047,22 @@ document.addEventListener('input', e => {
  }
 });
 
+/* Recherche de Découvrir : « pecs », « dos »… donne la séance par muscle correspondante */
+const MCLE = { 'les épaules': ['epaules'], 'les pectoraux': ['pecs'], 'le dos': ['dos'], 'les biceps': ['biceps'], 'les triceps': ['triceps'], 'les bras': ['biceps', 'triceps'], 'les jambes': ['jambes'], 'les ischios': ['jambes'], 'les mollets': ['jambes'], 'les fessiers': ['fessiers'], 'les abdos': ['abdos'] };
+const eqChoisi = () => { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} return MEQ[eq] ? eq : 'salle'; };
+const nbChoisi = () => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } };
+const ouvrirMuscles = ms => { if (window.AB && !AB.gate('muscle')) return; open({ mode: 'mmus', ms, eq: eqChoisi(), rot: MROT(), sw: {}, n: nbChoisi() }); };
+/* La recherche n'accepte que des mots de muscle entiers : « pêche », « pois » ou « sans gluten » ne doivent pas proposer de séance */
+const MOTS = { 'les épaules': 'epaule deltoide', 'les pectoraux': 'pec pecs pectoraux pectoral pectorale poitrine torse', 'le dos': 'dos dorsal dorsaux trapeze lats lombaire', 'les biceps': 'bicep biceps', 'les triceps': 'tricep triceps', 'les bras': 'bras', 'les jambes': 'jambe cuisse quadri quadriceps quad', 'les ischios': 'ischio ischios', 'les fessiers': 'fessier fessiere fesse glute gluteaux', 'les mollets': 'mollet', 'les abdos': 'abdo abdos abdominal abdominale abdominaux ventre gainage sangle oblique core' };
+const MOTS_VIDES = ['et', 'de', 'des', 'du', 'le', 'la', 'les', 'seance', 'muscu', 'musculation', 'exercice', 'pour', 'mes', 'grand', 'gros', 'petit', 'moyen', 'jambier'];
+const musclesTapes = q => { const mots = norm(q).split(/[\s,+&’'-]+/).filter(w => w && !MOTS_VIDES.includes(w) && !MOTS_VIDES.includes(w.replace(/s$/, ''))); const out = [];
+ for (const w of mots) { const l = Object.keys(MOTS).find(k => MOTS[k].split(' ').some(x => x === w || x === w.replace(/s$/, '') || (w.length >= 5 && x.startsWith(w)))); if (!l) return []; out.push(l); }
+ return out; };
+const exMuscles = q => musclesTapes(q).map(l => MUS.find(z => z[0] === l)[2]);
+const chercheMuscle = q => { const ms = [...new Set(musclesTapes(q).flatMap(l => MCLE[l]))].slice(0, 2); if (!ms.length || !me()) return null;
+ return { ms, nom: ms.map(k => MPOOL[k][0]).join(' + '), ex: mPlan(ms, eqChoisi(), MROT(), nbChoisi()).map(x => nm(x.ex)) }; };
 window.MU = {
+ chercheMuscle, ouvrirMuscles, exMuscles,
  noterCours: (nom, min) => { if (!me() || !min) return; set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: nom, kind: 'v', dur: min * 60 } }); },
  /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
 /* programme déjà suivi ; propre = écrit par la personne ou son coach (gardé par défaut) ; meme = c’est déjà celui qu’on propose */

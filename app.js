@@ -37,7 +37,7 @@ const TF = !!(TF_URL && TF_KEY);
 let SESS = (() => { try { return JSON.parse(LS.get('tf_sess') || sessionStorage.getItem('tf_sess')) || null; } catch (e) { return null; } })(), FOYER = LS.get('tf_foyer') || null, EMAIL = '';
 const authCall = (path, body) => fetch(`${TF_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'erreur ' + r.status); return j; });
-const saveSess = j => { SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; const keep = LS.get('tf_keep') !== '0'; if (keep) LS.set('tf_sess', JSON.stringify(SESS)); else { LS.del('tf_sess'); try { sessionStorage.setItem('tf_sess', JSON.stringify(SESS)); } catch (e) {} } };
+const saveSess = j => { LS.set('tf_deja', '1'); SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; const keep = LS.get('tf_keep') !== '0'; if (keep) LS.set('tf_sess', JSON.stringify(SESS)); else { LS.del('tf_sess'); try { sessionStorage.setItem('tf_sess', JSON.stringify(SESS)); } catch (e) {} } };
 let refreshing = null;
 async function tfToken() {
  if (!SESS) throw new Error('non connecté');
@@ -236,7 +236,7 @@ const IC = {
  repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
  decouvrir: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
  profil: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
- courses: '<path d="M7.6 8h8.8a1.8 1.8 0 0 1 1.8 1.6l.8 8a2.6 2.6 0 0 1-2.6 2.9H7.6A2.6 2.6 0 0 1 5 17.6l.8-8A1.8 1.8 0 0 1 7.6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ courses: '<path d="M2.5 4h2.6l2.4 11.2h10.3L20.5 7.5H6"/><circle cx="9.5" cy="19.6" r="1.5"/><circle cx="16.8" cy="19.6" r="1.5"/>',
  plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
@@ -335,7 +335,7 @@ function render() {
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée et réglages passent sous le journal */
    const ac = window.UX?.accueil?.();
-   const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
+   const haut = (window.UX?.ecran?.() || '') + (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
    if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', (window.UX?.toqui?.() || '') + haut); v = t.innerHTML; }
@@ -461,17 +461,45 @@ async function partageScreen(code, step) {
   ${p ? `<p class="mut pt-fine">Déjà l’app sur ton écran d’accueil ? Ouvre-la, puis Réglages › Partages reçus, et tape le code <b>${cf}</b>.</p>` : ''}
   <p class="lm-legal"><a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a></p>`;
 }
+/* Inscription par e-mail et mot de passe ; le code par e-mail reste là (comptes sans mot de passe, mot de passe oublié) */
+let MODE = null;
+/* Mot de passe tapé avant le code par e-mail : gardé en mémoire seulement, posé sur le compte à la confirmation */
+let ATTENTE = null;
+const neuf = () => (MODE || (LS.get('tf_deja') ? 'in' : 'new')) === 'new';
+const mailOk = m => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m), tropVite = e => /rate|limit|seconds/i.test(e.message);
+async function tfMdp() {
+ const m = ($('#tfmail')?.value || '').trim(), password = $('#tfpw')?.value || '', inscrit = neuf();
+ const non = t => { EMAIL = m; loginScreen(t); const i = $('#tfpw'); if (i) i.value = password; };
+ if (!mailOk(m)) return non('Écris une adresse e-mail valide.');
+ if (inscrit ? password.length < 8 : !password) return non(inscrit ? 'Choisis un mot de passe d’au moins 8 caractères.' : 'Écris ton mot de passe.');
+ EMAIL = m; const b = $('[data-lm=tfmdp]'); if (b?.disabled) return; if (b) b.disabled = true;
+ LS.set('tf_keep', '1');
+ try {
+  const j = await authCall(inscrit ? 'signup' : 'token?grant_type=password', { email: m, password });
+  if (j.access_token) { saveSess(j); return afterLogin(); }
+  if (j.identities && !j.identities.length) { MODE = 'in'; return loginScreen('Un compte existe déjà avec cet e-mail : écris son mot de passe, ou reçois un code.'); }
+  ATTENTE = { m, password }; SENT_AT = Date.now(); otpScreen();
+ } catch (e) {
+  if (/not confirmed/i.test(e.message)) { ATTENTE = { m, password }; try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); return otpScreen(); } catch (e2) {} }
+  non(tropVite(e) ? 'Trop de demandes : attends une minute et réessaie.' : /invalid login/i.test(e.message) ? 'E-mail ou mot de passe incorrect. Pas encore de mot de passe ? Reçois un code.' : /password/i.test(e.message) ? 'Ce mot de passe est trop simple : choisis-en un plus long.' : 'Impossible pour le moment : vérifie ta connexion.');
+ }
+}
 function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
   <div class="tf-oauth" hidden>
    <button class="big tf-apple" data-lm="oauth" data-p="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Continuer avec Apple</button>
-   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
+   <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#3150AB" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
   </div>
   <p class="tf-ou" aria-hidden="true" hidden><span>ou avec ton e-mail</span></p>
-  <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
-  <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
+  <h2 class="tf-insc">${neuf() ? 'Créer mon compte' : 'Me connecter'}</h2>
+  <label class="mut" for="tfmail">Ton e-mail</label>
+  <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="next" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
+  <label class="mut" for="tfpw">Mot de passe${neuf() ? ' (8 caractères au moins)' : ''}</label>
+  <input id="tfpw" type="password" autocomplete="${neuf() ? 'new-password' : 'current-password'}" enterkeyhint="go" maxlength="72">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
-  <button class="p big" data-lm="tfsend">Recevoir mon code</button>`);
+  <button class="p big" data-lm="tfmdp">${neuf() ? 'Créer mon compte' : 'Me connecter'}</button>
+  <button class="big" data-lm="tfmode" style="margin-top:8px">${neuf() ? 'J’ai déjà un compte' : 'Créer un compte'}</button>
+  <button class="tf-implnk tf-code" data-lm="tfsend">Recevoir plutôt un code par e-mail</button>`);
  oauthBoutons();
 }
 /* Apple et Google ne s'affichent que s'ils sont activés sur le serveur : pas de bouton qui répond « bientôt » */
@@ -539,12 +567,29 @@ async function tfSend() {
  EMAIL = m; if (m.toLowerCase() === DEMO) return demoScreen(); $('[data-lm=tfsend]')?.setAttribute('disabled', '');
  try { await authCall('otp', { email: m, create_user: true }); SENT_AT = Date.now(); otpScreen(); } catch (e) { loginScreen(/rate|limit|seconds/i.test(e.message) ? 'Trop de demandes : attends une minute et réessaie.' : 'Envoi impossible : vérifie ta connexion. (' + e.message + ')'); }
 }
+/* Première confirmation d'une adresse : une inscription jamais confirmée a pu être faite par quelqu'un d'autre avec elle, et le
+   serveur garde alors son mot de passe. On pose donc celui que la personne vient de taper, sinon un mot de passe au hasard,
+   AVANT d'ouvrir la session ; si le serveur refuse, l'app ne s'ouvre pas et on recommencera au prochain code. */
+async function poseMdp(j) {
+ const u = j.user || {}, c = Date.parse(u.email_confirmed_at), vu = Date.parse(u.last_sign_in_at), mail = String(u.email || EMAIL).toLowerCase();
+ if (!(c && (!vu || Math.abs(vu - c) < 10000)) && LS.get('tf_mdp') !== mail) return;
+ const password = ATTENTE && ATTENTE.m.toLowerCase() === mail ? ATTENTE.password : Array.from(crypto.getRandomValues(new Uint8Array(24)), x => x.toString(36)).join('').slice(0, 48) + 'aA1!';
+ LS.set('tf_mdp', mail);
+ for (let n = 0; n < 2; n++) {
+  try {
+   const r = await fetch(`${TF_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: TF_KEY, Authorization: `Bearer ${j.access_token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password }) });
+   const d = r.ok ? null : await r.json().catch(() => ({}));
+   if (r.ok || d.error_code === 'same_password' || /different from the old/i.test(d.msg || d.message || '')) { LS.set('tf_mdp', ''); ATTENTE = null; return; }
+  } catch (e) {}
+ }
+ throw new Error('mdp');
+}
 async function tfVerify() {
  const t = ($('#tfotp')?.value || '').replace(/\D/g, ''); if (t.length < OTP_LEN) return otpFaux('Tape le code complet reçu par e-mail.');
  if (OTPV) return; OTPV = true; const bt = $('[data-lm=tfverify]'), b = $('#tfotpb'); if (bt) { bt.disabled = true; bt.textContent = 'Vérification…'; }
  const kp = $('#tfkeep')?.checked !== false; LS.set('tf_keep', kp ? '1' : '0'); if (kp) navigator.storage?.persist?.().catch(() => {});
- try { saveSess(await authCall('verify', { type: 'email', email: EMAIL, token: t })); }
- catch (e) { OTPV = false; if (bt) { bt.disabled = false; bt.textContent = 'Me connecter'; } const net = e instanceof TypeError || navigator.onLine === false; return otpFaux(net ? 'Pas de connexion : vérifie le réseau et réessaie.' : 'Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».', !net); }
+ try { const j = await authCall('verify', { type: 'email', email: EMAIL, token: t }); await poseMdp(j); saveSess(j); }
+ catch (e) { OTPV = false; if (bt) { bt.disabled = false; bt.textContent = 'Me connecter'; } if (e.message === 'mdp') return otpFaux('Ton mot de passe n’a pas pu être enregistré. Touche « Renvoyer un code » et réessaie.', true); const net = e instanceof TypeError || navigator.onLine === false; return otpFaux(net ? 'Pas de connexion : vérifie le réseau et réessaie.' : 'Code incorrect ou expiré. Utilise le dernier e-mail reçu, ou touche « Renvoyer un code ».', !net); }
  OTPV = false; $('#tfotpe') && ($('#tfotpe').textContent = ''); b?.classList.remove('faux'); b?.classList.add('juste'); if (b && window.SCAN) b.insertAdjacentHTML('beforeend', SCAN.COCHE); window.FB?.go?.('done');
  if (b?.isConnected) await new Promise(r => setTimeout(r, calme() ? 250 : 750));
  afterLogin();
@@ -643,7 +688,7 @@ async function tfMembres() {
  const P = boss ? Object.entries(S.mxp || {}).filter(([id]) => id !== window.MX?.me?.()) : [];
  const li = (nom, btn) => `<div class="mx-kv"><span style="min-width:0;overflow-wrap:anywhere">${nom}</span>${btn}</div>`;
  document.getElementById('tfm')?.remove();
- document.body.insertAdjacentHTML('beforeend', `<div id="tfm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfmt">
+ document.body.insertAdjacentHTML('beforeend', `<div id="tfm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(21,32,70,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfmt">
   <div class="mx-top"><div class="row"><button class="tf-x" data-lm="tfmclose" aria-label="Fermer">×</button><h3 class="grow" id="tfmt" style="margin:0">Comptes du foyer</h3></div></div>
   ${L.map(x => li(`${e(x.email)}${x.moi ? ' (toi)' : ''}${x.role === 'owner' ? ' · responsable' : ''}`, boss && !x.moi ? `<button class="s" data-lm="tfkick" data-u="${e(x.user_id)}">Retirer</button>` : '')).join('')}
   ${boss ? '<p class="mut" style="font-size:var(--t-s)">Retirer un compte lui ferme le foyer et annule les invitations en cours. Son profil reste : efface-le ci-dessous si tu veux.</p>' : '<p class="mut" style="font-size:var(--t-s)">Seul le responsable du foyer peut retirer un compte.</p>'}
@@ -687,6 +732,8 @@ document.addEventListener('click', e => {
  else if (a === 'okno') { const n = $('#ok-no'); if (n) n.hidden = false; }
  else if (a === 'logout') { if (TF) tfLogout(); else { LS.del('lm_code'); location.reload(); } }
  else if (a === 'tfsend') tfSend();
+ else if (a === 'tfmdp') tfMdp();
+ else if (a === 'tfmode') { EMAIL = ($('#tfmail')?.value || '').trim(); MODE = neuf() ? 'in' : 'new'; loginScreen(); }
  else if (a === 'tfverify') tfVerify();
  else if (a === 'tfdemo') tfDemo();
  else if (a === 'oauth') tfOAuth(b.dataset.p);
@@ -706,10 +753,10 @@ document.addEventListener('click', e => {
  else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
  else if (a === 'tfkick') tfKick(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
  else if (a === 'tfprofil') tfProfil(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
- else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
+ else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code}). C’est la même app pour nous tous ; ajoute-la à ton écran d’accueil.`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
-document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') $('#tfpw')?.focus(); if (e.target.id === 'tfpw') tfMdp(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });
 document.addEventListener('paste', e => { if (e.target.id !== 'tfotp') return; const s = (e.clipboardData || window.clipboardData)?.getData('text') || ''; const m = s.match(/\d[\d\s-]{4,14}\d/); if (!m) return; e.preventDefault(); e.target.value = m[0].replace(/\D/g, ''); cases(); if (e.target.value.length >= OTP_LEN) tfVerify(); });
 document.addEventListener('input', e => { if (e.target.id !== 'tfotp') return; const v = e.target.value, d = v.replace(/\D/g, ''); if (v !== d) e.target.value = d; $('#tfotpb')?.classList.remove('faux'); cases(); });
 
@@ -787,7 +834,7 @@ function tfFold() {
 const calme = () => matchMedia('(prefers-reduced-motion:reduce)').matches || document.documentElement.classList.contains('no-motion');
 function confettis() {
  const c = document.createElement('div'); c.className = 'tf-conf'; c.setAttribute('aria-hidden', 'true');
- const col = ['#FFC93C', '#1F5C47', '#ff8a5c', '#8de0b4', '#fff'];
+ const col = ['#FFC93C', '#1D2D5E', '#ff8a5c', '#8BA1E2', '#fff'];
  for (let i = 0; i < 40; i++) { const e = document.createElement('i'); e.style.cssText = `left:${Math.random() * 100}%;background:${col[i % 5]};animation-delay:${Math.random() * .5}s;animation-duration:${1.4 + Math.random()}s`; c.appendChild(e); }
  document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
 }
@@ -844,7 +891,7 @@ function tfJauges() {
  if (av.o !== now.o) V('rond', () => document.querySelector('#app .mx-ring .v'), [{ strokeDashoffset: av.o }, { strokeDashoffset: now.o }], o);
  barres.forEach((b, i) => { if (av.w[i] !== now.w[i]) V('mac' + i, () => document.querySelectorAll('#app .mx-hero .mx-bar i')[i], [{ width: av.w[i] }, { width: now.w[i] }], o); });
  if (av.n !== now.n) { compte(n, av.n, now.n); window.MV?.jauge?.(av.trop ? av.n : -av.n, now.trop ? now.n : -now.n); }
- document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) V('li' + el.dataset.id, () => document.querySelector(`#app .mx-e[data-id="${CSS.escape(el.dataset.id)}"]`), [{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(52,199,89,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(52,199,89,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
+ document.querySelectorAll('#app .mx-e[data-id]').forEach(el => { if (!av.ids.includes(el.dataset.id)) V('li' + el.dataset.id, () => document.querySelector(`#app .mx-e[data-id="${CSS.escape(el.dataset.id)}"]`), [{ opacity: 0, transform: 'translateY(-10px) scale(.97)', background: 'rgba(48,87,203,.28)' }, { opacity: 1, transform: 'none', background: 'rgba(48,87,203,.28)', offset: .35 }, {}], { duration: 1300, easing: 'ease-out' }); });
 }
 window.tfJauges = tfJauges;
 function tfFinish() {

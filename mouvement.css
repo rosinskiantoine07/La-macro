@@ -9,20 +9,20 @@
 #mvl>*{position:absolute;left:0;top:0;will-change:transform,opacity}
 .mv-vol{border-radius:14px;display:grid;place-items:center}
 .mv-vol>*{width:100%;height:100%;display:block}
-.mv-vol.viz{overflow:hidden;box-shadow:0 10px 24px rgba(23,33,28,.28)}
+.mv-vol.viz{overflow:hidden;box-shadow:0 10px 24px rgba(21,32,70,.28)}
 .mv-vol svg,.mv-vol img{width:100%;height:100%;object-fit:cover;display:block}
 .mv-pt{border-radius:50%}
-.mv-kcal{padding:8px 15px;border-radius:99px;background:var(--pri);color:var(--onp,#fff);font:800 var(--t-b)/1 var(--fd);white-space:nowrap;box-shadow:0 6px 18px rgba(20,128,74,.35)}
+.mv-kcal{padding:8px 15px;border-radius:99px;background:var(--pri);color:var(--onp,#fff);font:800 var(--t-b)/1 var(--fd);white-space:nowrap;box-shadow:0 6px 18px rgba(47,91,234,.35)}
 .mv-kcal.moins{background:var(--mut);color:var(--bg)}
 .mv-anneau{border:4px solid var(--pri);border-radius:50%}
-.mv-chariot{width:116px;height:104px}.mv-chariot svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 5px 8px rgba(23,33,28,.22))}
+.mv-chariot{width:116px;height:104px}.mv-chariot svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 5px 8px rgba(21,32,70,.22))}
 .mv-nb{position:absolute;right:-8px;top:14px;min-width:52px;padding:6px 10px;border-radius:99px;background:var(--pri);color:var(--onp,#fff);font:800 var(--t-m)/1 var(--fd);text-align:center;box-shadow:0 0 0 3px var(--card)}
-.mv-coche{width:112px;height:112px;border-radius:50%;background:#5FD39B;color:#0F2A1D;display:grid;place-items:center}
+.mv-coche{width:112px;height:112px;border-radius:50%;background:#5C7BD6;color:#0E152B;display:grid;place-items:center}
 .mv-coche svg{width:64px;height:64px}
 .mv-medaille{left:50%!important;top:24%!important;width:230px;margin-left:-115px;text-align:center}
 .mv-medaille svg{width:150px;height:170px;overflow:visible;display:block;margin:0 auto}
-.mv-medaille b{display:inline-block;margin-top:6px;padding:9px 18px;border-radius:99px;background:#17211C;color:#FFD866;font:800 var(--t-l)/1.1 var(--fd);box-shadow:0 8px 24px rgba(0,0,0,.3)}
-.mv-prete{inset:0!important;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(18,26,22,.86);color:#fff}
+.mv-medaille b{display:inline-block;margin-top:6px;padding:9px 18px;border-radius:99px;background:#152046;color:#FFD866;font:800 var(--t-l)/1.1 var(--fd);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.mv-prete{inset:0!important;display:grid;place-content:center;justify-items:center;gap:14px;background:rgba(18,20,26,.86);color:#fff}
 .mv-prete .sc{width:min(86vw,420px)}.mv-prete b{font:800 calc(30*var(--u))/1.1 var(--fd)}
 
 /* Fiche recette : le plat en grand, vivant */
@@ -47,7 +47,7 @@
 .mv-liq>i{position:absolute;left:0;right:0;top:0;height:112%;display:block;will-change:transform}
 .mv-liq svg{position:absolute;left:0;top:-30px;width:200%;height:32px;display:block}
 .mv-liq i>u{position:absolute;left:0;right:0;top:0;bottom:0;display:block}
-.mv-liq>i:nth-child(1){color:rgba(95,211,155,.13)}.mv-liq>i:nth-child(2){color:rgba(95,211,155,.17)}
+.mv-liq>i:nth-child(1){color:rgba(92,123,214,.13)}.mv-liq>i:nth-child(2){color:rgba(92,123,214,.17)}
 .mv-liq u{background:currentColor}
 .mv-finrec{position:relative;width:132px;height:128px;margin:0 auto -4px}
 .mv-finrec svg{display:block;overflow:visible;width:100%;height:auto}
@@ -55,7 +55,7 @@
 .mv-reel{position:absolute;left:0;top:0;width:100%;display:block;will-change:transform}
 .mv-reel>*{display:block;width:100%}
 .tf-gpic{position:relative}
-.mv-pil{position:absolute!important;z-index:0;pointer-events:none;margin:0!important;border-radius:999px;background:var(--ongon);box-shadow:0 3px 12px rgba(31,92,71,.13)}
+.mv-pil{position:absolute!important;z-index:0;pointer-events:none;margin:0!important;border-radius:999px;background:var(--ongon);box-shadow:0 3px 12px rgba(35,70,180,.13)}
 .seg.mv-g{position:relative}.seg.mv-g button{position:relative;z-index:1}.seg.mv-g button.on{background:transparent!important;box-shadow:none!important}
 .sc *{transform-box:fill-box}
 .sc [style*="transform-origin"]{transform-box:view-box}

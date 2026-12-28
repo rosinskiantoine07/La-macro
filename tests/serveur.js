@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'avis', 'essai', 'repas_photo', 'mesure'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'mesure'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
 const PUBLIQUES = ['tf_share_peek(text)'];
 
@@ -105,6 +105,35 @@ try {
  }
 
  console.log('Mascotte du profil public');
+ console.log('Profil privé');
+ {
+  const [star, fan, autre] = [61, 62, 63].map(U);
+  admin([61, 62, 63].map(n => `insert into auth.users(id, email) values ('${U(n)}', 'u${n}@exemple.fr');`).join('\n'));
+  comme(star, `select tf_prof_save('star_privee', 'bio', '{"instagram":"star"}')`);
+  const pub = comme(star, `select tf_pub_publier2('Plat secret', '{}')`).out.split('\n').pop();
+  const sea = comme(star, `select tf_seance_publier('Séance secrète', '{"es":[]}')`).out.split('\n').pop();
+  check('en public, tout le monde voit', /Plat secret/.test(comme(fan, `select tf_decouvrir()`).out));
+  comme(star, `select tf_prof_prive(true)`);
+  const voit = u => [`select tf_decouvrir()`, `select tf_prof_get2('${star}')`, `select tf_prof_get('${star}')`, `select * from tf_pub_liste3('', 'new', 'tout', 40)`, `select * from tf_pub_liste('', 'new', 40)`, `select tf_fil()`].map(q => comme(u, q).out).join(' ');
+  check('privé : un inconnu ne voit ni recette, ni séance, ni lien', !/secr|"instagram"/.test(voit(fan)) && /star_privee/.test(comme(fan, `select tf_prof_get2('${star}')`).out), voit(fan));
+  check('privé : un inconnu ne peut pas ajouter ni copier', !comme(fan, `select tf_pub_ajouter('${pub}')`).ok && !comme(fan, `select tf_seance_copier('${sea}')`).ok);
+  check('demander sans pseudo est refusé', !comme(fan, `select tf_suivre('${star}')`).ok);
+  comme(fan, `select tf_prof_save('le_fan')`); comme(fan, `select tf_suivre('${star}')`);
+  check('demande en attente : toujours rien', !/secr/.test(voit(fan)) && /"demande": true/.test(comme(fan, `select tf_prof_get2('${star}')`).out));
+  check('la personne voit la demande, pas les autres', /le_fan/.test(comme(star, `select tf_abonnes()`).out) && !/le_fan/.test(comme(autre, `select tf_abonnes()`).out));
+  comme(autre, `select tf_abonne_repondre('${fan}', true)`);
+  check('un tiers ne peut pas accepter à ma place', !/secr/.test(voit(fan)));
+  comme(star, `select tf_abonne_repondre('${fan}', true)`);
+  check('acceptée : l’abonné voit et ajoute', /Plat secret/.test(voit(fan)) && /Séance secrète/.test(voit(fan)) && comme(fan, `select tf_pub_ajouter('${pub}')`).ok);
+  check('le tiers ne voit toujours rien', !/secr/.test(voit(autre)));
+  check('je vois toujours mes propres partages', /Plat secret/.test(comme(star, `select tf_prof_get2('${star}')`).out));
+  comme(star, `select tf_abonne_repondre('${fan}', false)`);
+  check('abonné retiré : ne voit plus', !/secr/.test(voit(fan)));
+  comme(fan, `select tf_suivre('${star}')`); comme(star, `select tf_prof_prive(false)`);
+  check('retour en public : la demande est acceptée', /le_fan/.test(comme(star, `select tf_abonnes()`).out) && /Plat secret/.test(voit(autre)));
+  check('sans compte, rien', !comme('', `select tf_abonnes()`).ok && !comme('', `select tf_prof_prive(true)`).ok);
+  check('la règle interne n’est pas appelable', !comme(fan, `select tf_voit('${star}')`).ok);
+ }
  comme(invite, `select tf_prof_save('invite_test')`);
  const M = uid => comme(uid, `select tf_prof_mascs(array['${invite}']::uuid[])`).out, set = (uid, ps, v) => comme(uid, `select tf_prof_masc_set('${ps}', '${JSON.stringify(v)}')`);
  const bon = { m: 'avo', fond: '#DCEBE3', acc: 'toque' };
