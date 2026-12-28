@@ -20,23 +20,25 @@ app="$tmp/dd/Build/Products/Debug-iphonesimulator/App.app"
 # Réservé à cette copie de simulateur : faux compte et faux serveur pour voir les écrans connectés
 sed -i '' 's|<script defer src="native.js|<script src="capture.js"></script>&|' "$app/public/index.html"
 grep -q 'src="capture.js"' "$app/public/index.html"
-for famille in iPhone iPad; do
+for famille in ${FAMILLES:-iPhone iPad}; do
   id=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 d = json.load(sys.stdin)["devices"]
 l = [x for r in sorted(d, reverse=True) if ".iOS-" in r for x in d[r] if x["name"].startswith(sys.argv[1])]
 l.sort(key=lambda x: ("Pro Max" not in x["name"], "13-inch" not in x["name"]))
 print(l[0]["udid"])' "$famille")
-  xcrun simctl bootstatus "$id" -b
+  xcrun simctl bootstatus "$id" -b > /dev/null
+  xcrun simctl uninstall "$id" fr.lamacro.app 2>/dev/null || true
   for ecran in bienvenue jour repas courses muscu; do
     { echo "const ECRAN = '$ecran';"; cat ios-app/scripts/capture.js; } > "$app/public/capture.js"
-    xcrun simctl uninstall "$id" fr.lamacro.app 2>/dev/null || true
     xcrun simctl install "$id" "$app"
     journal="$PWD/captures/$famille-$ecran.log"
     xcrun simctl launch --stdout="$journal" --stderr="$journal" "$id" fr.lamacro.app
     sleep 20
     xcrun simctl io "$id" screenshot "captures/$famille-$ecran.png"
-    if ! xcrun simctl spawn "$id" launchctl list | grep -q fr.lamacro.app; then
+    # liste lue en entier avant de chercher : « | grep -q » coupait le tuyau et faisait croire que l'app s'était fermée
+    liste=$(xcrun simctl spawn "$id" launchctl list)
+    if ! grep -q fr.lamacro.app <<< "$liste"; then
       echo "::error::L'app s'est fermée sur $famille, écran $ecran"; cat "$journal"; exit 1
     fi
     echo "== Messages de l'app ($famille, $ecran)"; cat "$journal" || true
