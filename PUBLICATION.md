@@ -21,6 +21,10 @@
 | enregistre une donnée | chemin `mx….…` ; une date qui compte (essai, abonnement) est tenue par le serveur |
 | félicite, annonce une date ou un prix | le message est vrai dans les cas limites (dépassement, changement de mois) |
 
+## Avant de vendre quoi que ce soit (ou d'afficher une publicité payée)
+
+Les pages légales sont rédigées pour un particulier et une app gratuite. Remettre d'abord l'identité professionnelle (SIRET, adresse, téléphone), la TVA et le médiateur de la consommation dans mentions-legales, conditions, cgv et confidentialite.
+
 ## Avant l'envoi à Apple, en plus
 
 - `node tests/publication.js --app-store` : aucune mention légale à compléter.
