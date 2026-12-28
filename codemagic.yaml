@@ -1,0 +1,17 @@
+# Construit l'app iPhone sur un Mac de Codemagic et la photographie dans le simulateur.
+# Se lance à la main seulement (minutes gratuites limitées). Aucune signature, aucun envoi à Apple.
+workflows:
+  simulateur:
+    name: App iPhone (simulateur)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      node: 24
+      xcode: latest
+    scripts:
+      - name: Préparer le projet
+        script: cd ios-app && npm ci && npm run sync
+      - name: Construire, ouvrir dans le simulateur et photographier les écrans
+        script: bash ios-app/scripts/simulateur.sh
+    artifacts:
+      - captures/*
