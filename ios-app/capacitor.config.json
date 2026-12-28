@@ -9,6 +9,6 @@
   },
   "plugins": {
     "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 600, "backgroundColor": "#0D1330", "showSpinner": false },
-    "LocalNotifications": { "iconColor": "#1F5C47" }
+    "LocalNotifications": { "iconColor": "#2F5BEA" }
   }
 }

@@ -1379,7 +1379,7 @@ function mPlan(ms, eq, rot, tot) {
  ms.forEach((m, mi) => { const q = tot ? Math.floor(tot / ms.length) + (mi < tot % ms.length ? 1 : 0) : (one ? 5 : 3), [, A, B] = MPOOL[m], a = A.filter(x => x[1].includes(t)).map(x => x[0]), b = B.filter(x => x[1].includes(t)).map(x => x[0]), r = rot[m] || 0;
   const take = (L, n, o, rx = 0) => { let k = 0; for (let j = 0; j < L.length && k < n; j++) { const x = L[(o + j) % L.length], f = famOf(x); if (!used.has(x) && !(f && out.filter(y => famOf(y.ex) === f).length >= f[2] + rx)) { used.add(x); out.push({ ex: x, m }); k++; } } return k; };
   const nA = a.length ? (q >= 4 ? 2 : 1) : 0, gotA = take(a, nA, r), nB = q - gotA;
-  if (take(b, nB, r * 2) < nB) take(a, nB, r + nA);
+  const gotB = take(b, nB, r * 2); if (gotB < nB) take(a, nB - gotB, r + nA);
   const mine = () => out.filter(y => y.m === m).length, want = Math.min(q, one ? 3 : 2); if (mine() < want) take([...a, ...b], want - mine(), r, 1); });
  return out;
 }
@@ -2049,11 +2049,19 @@ document.addEventListener('input', e => {
 /* Recherche de Découvrir : « pecs », « dos »… donne la séance par muscle correspondante */
 const MCLE = { 'les épaules': ['epaules'], 'les pectoraux': ['pecs'], 'le dos': ['dos'], 'les biceps': ['biceps'], 'les triceps': ['triceps'], 'les bras': ['biceps', 'triceps'], 'les jambes': ['jambes'], 'les ischios': ['jambes'], 'les mollets': ['jambes'], 'les fessiers': ['fessiers'], 'les abdos': ['abdos'] };
 const eqChoisi = () => { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} return MEQ[eq] ? eq : 'salle'; };
-const ouvrirMuscles = ms => { if (window.AB && !AB.gate('muscle')) return; open({ mode: 'mmus', ms, eq: eqChoisi(), rot: MROT(), sw: {}, n: (() => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } })() }); };
-const chercheMuscle = q => { const ms = [...new Set(String(q).split(/[\s,+]+/).flatMap(w => MCLE[musOf(w)?.[0]] || []))].slice(0, 2); if (!ms.length || !me()) return null;
- return { ms, nom: ms.map(k => MPOOL[k][0]).join(' + '), ex: mPlan(ms, eqChoisi(), MROT(), 5).map(x => nm(x.ex)) }; };
+const nbChoisi = () => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } };
+const ouvrirMuscles = ms => { if (window.AB && !AB.gate('muscle')) return; open({ mode: 'mmus', ms, eq: eqChoisi(), rot: MROT(), sw: {}, n: nbChoisi() }); };
+/* La recherche n'accepte que des mots de muscle entiers : « pêche », « pois » ou « sans gluten » ne doivent pas proposer de séance */
+const MOTS = { 'les épaules': 'epaule deltoide', 'les pectoraux': 'pec pecs pectoraux pectoral poitrine torse', 'le dos': 'dos dorsaux trapeze lats', 'les biceps': 'bicep biceps', 'les triceps': 'tricep triceps', 'les bras': 'bras', 'les jambes': 'jambe cuisse quadri quadriceps quad', 'les ischios': 'ischio ischios', 'les fessiers': 'fessier fesse glute', 'les mollets': 'mollet', 'les abdos': 'abdo abdos abdominaux ventre gainage' };
+const MOTS_VIDES = ['et', 'de', 'des', 'du', 'le', 'la', 'les', 'seance', 'muscu', 'musculation', 'exercice', 'pour', 'mes', 'les'];
+const musclesTapes = q => { const mots = norm(q).split(/[\s,+&’']+/).filter(w => w && !MOTS_VIDES.includes(w) && !MOTS_VIDES.includes(w.replace(/s$/, ''))); const out = [];
+ for (const w of mots) { const l = Object.keys(MOTS).find(k => MOTS[k].split(' ').some(x => x === w || x === w.replace(/s$/, '') || (w.length >= 5 && x.startsWith(w)))); if (!l) return []; out.push(l); }
+ return out; };
+const exMuscles = q => musclesTapes(q).map(l => MUS.find(z => z[0] === l)[2]);
+const chercheMuscle = q => { const ms = [...new Set(musclesTapes(q).flatMap(l => MCLE[l]))].slice(0, 2); if (!ms.length || !me()) return null;
+ return { ms, nom: ms.map(k => MPOOL[k][0]).join(' + '), ex: mPlan(ms, eqChoisi(), MROT(), nbChoisi()).map(x => nm(x.ex)) }; };
 window.MU = {
- chercheMuscle, ouvrirMuscles,
+ chercheMuscle, ouvrirMuscles, exMuscles,
  noterCours: (nom, min) => { if (!me() || !min) return; set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: nom, kind: 'v', dur: min * 60 } }); },
  /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
 /* programme déjà suivi ; propre = écrit par la personne ou son coach (gardé par défaut) ; meme = c’est déjà celui qu’on propose */

@@ -41,7 +41,7 @@ async function fakeSupa(route) {
  if (f === 'tf_decouvrir') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }, { kind: 'recette', id: 'aaaa', nom: 'Gratin de mamie', meta: null, photo: null, data: { ing: { 'pommes de terre': 300 }, et: ['Cuire 20 minutes'], min: 40 }, auteur: 'u1', pseudo: 'Léa', n: 12 }]);
  if (f === 'tf_prof_mascs') return json({ u1: { m: 'constructor', fond: '#DDE6F5' } });
  if (f === 'tf_fil2') return json([{ kind: 'seance', id: 'ssss', nom: 'Pecs + épaules', meta: '2 exercices', photo: null, data: { es: [{ ex: 'Développé couché', rs: [8] }] }, auteur: 'u1', pseudo: 'Léa', n: 4 }]);
- if (f === 'tf_prof_mine') return json(null);
+ if (f === 'tf_prof_mine') { const x = PROF.at(-1); return json(x ? { pseudo: x.p_pseudo, bio: x.p_bio, reseaux: x.p_reseaux } : null); }
  if (f === 'tf_prof_save') { PROF.push(b); return json(null); }
  if (f === 'tf_pub_liste2') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, n_per: 5, auteur_nom: 'Léa', mine: false, added: false }]);
  if (f === 'tf_pub_liste') return json([{ id: 'aaaa', nom: 'Gratin de mamie', data: { ing: { 'pommes de terre': 300, 'crème': 50 }, min: 40 }, photo: null, n_ajouts: 12, mine: false, added: false }]);
@@ -80,6 +80,8 @@ async function fakeSupa(route) {
  await p.click('[data-rp=pfback]'); await p.waitForTimeout(300);
  await p.click('[data-rp=pfedit]'); await p.waitForTimeout(300); await p.fill('#pfps', 'ChefAntoine'); await p.fill('#pfbio', 'Meal prep du dimanche'); await p.fill('#pf-tiktok', '@toque'); await p.click('[data-rp=pfsave]'); await p.waitForTimeout(500);
  check('mon profil public enregistré (réseaux sans @)', PROF.length === 1 && PROF[0].p_pseudo === 'ChefAntoine' && PROF[0].p_reseaux.tiktok === 'toque' && PROF[0].p_bio === 'Meal prep du dimanche', JSON.stringify(PROF));
+ check('après enregistrement, mon profil montre mes liens', (await p.$eval('#rpm a.tf-pfn-tiktok', a => a.href)) === 'https://www.tiktok.com/@toque' && !!(await p.$('#rpm [data-rp=pfedit]')));
+ await p.click('[data-rp=pfback]'); await p.waitForTimeout(400);
  await p.click('[data-rp=crep]'); await p.click('[data-rp=crepm][data-v=spam]'); await p.waitForTimeout(400);
  check('signalement envoyé et recette masquée', REP.length === 1 && REP[0].p_motif === 'spam' && !/Gratin de mamie/.test(await p.textContent('#rpm')));
  await p.click('[data-rp=back]'); await p.waitForTimeout(300);
@@ -166,6 +168,21 @@ async function fakeSupa(route) {
  await slot('d4'); await p.click('#rpm [data-rg=gsfo]'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
  check('la remettre un autre jour ne la copie pas deux fois', G().d4 === 'u' + aj && ADD.length === 1 && Object.keys(DOC.data.mxpl).length === 2, JSON.stringify(G()));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
+ /* « Profil public » depuis le Profil : on voit son profil, ses liens, et ça se ferme (bogue vu sur Mac) */
+ await p.setViewportSize({ width: 1440, height: 900 });
+ const ouvrir = async () => { await p.evaluate(() => { document.querySelector('#rpm')?.remove(); MM.go('profil'); }); await p.waitForTimeout(500); await p.click('#app [data-rp=monprofil]'); await p.waitForTimeout(500); };
+ await ouvrir();
+ check('Profil public : mon profil et mes liens s’affichent', !!(await p.$('#rpm a.tf-pfn-tiktok')) && !(await p.$('#pfps')));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/mon-profil-mac.png' });
+ await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(400);
+ check('Profil public : la croix ferme la page', !(await p.$('#rpm')));
+ await ouvrir(); await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+ check('Profil public : la touche Échap ferme la page', !(await p.$('#rpm')));
+ await ouvrir(); await p.click('#rpm [data-rp=pfedit]'); await p.waitForTimeout(400);
+ await p.fill('#pf-instagram', 'https://www.instagram.com/toqueforme/?igsh=abc'); await p.click('[data-rp=pfsave]'); await p.waitForTimeout(500);
+ check('lien Instagram collé en entier : identifiant gardé et lien affiché', PROF.at(-1).p_reseaux.instagram === 'toqueforme' && (await p.$eval('#rpm a.tf-pfn-instagram', a => a.href)) === 'https://www.instagram.com/toqueforme/', JSON.stringify(PROF.at(-1)));
+ await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(400);
+ check('après modification, la croix ferme toujours', !(await p.$('#rpm')));
  await b.close(); srv.close();
  console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
 })();

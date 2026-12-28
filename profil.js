@@ -79,12 +79,12 @@ const departs = () => [...new Set([0, 1, ((8 - new Date().getDay()) % 7) || 7])]
 /* Dessins des réponses, dans le style des illustrations d'aliments */
 const D = d => `<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">${d}</svg>`;
 const r = (x, y, w, h, rx, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}"/>`;
-const haltere = () => D(r(13, 21, 22, 6, 3, '#9AA6A0') + r(7, 12, 7, 24, 3.5, '#2F3B36') + r(34, 12, 7, 24, 3.5, '#2F3B36') + r(2, 17, 6, 14, 3, '#14804A') + r(40, 17, 6, 14, 3, '#14804A'));
+const haltere = () => D(r(13, 21, 22, 6, 3, '#9AA6A0') + r(7, 12, 7, 24, 3.5, '#2F3B36') + r(34, 12, 7, 24, 3.5, '#2F3B36') + r(2, 17, 6, 14, 3, '#2F5BEA') + r(40, 17, 6, 14, 3, '#2F5BEA'));
 const DES = {
  panier: () => window.IA?.svg('panier') || '', pomme: () => window.IA?.svg('pomme') || '', pates: () => window.IA?.svg('pates') || '', salade: () => window.IA?.svg('salade') || '', haltere,
  balance: () => D(r(5, 8, 38, 34, 10, '#3D7FC4') + '<circle cx="24" cy="22" r="9" fill="#fff"/><path d="M24 22l4-5" stroke="#D8392B" stroke-width="3" stroke-linecap="round"/>' + r(12, 34, 24, 3, 1.5, '#fff')),
- salle: () => D(r(7, 6, 5, 36, 2, '#2F3B36') + r(36, 6, 5, 36, 2, '#2F3B36') + r(3, 19, 42, 4, 2, '#9AA6A0') + r(13, 13, 5, 16, 2, '#14804A') + r(30, 13, 5, 16, 2, '#14804A') + r(3, 41, 42, 3, 1.5, '#9AA6A0')),
- tapis: () => D(r(4, 26, 34, 12, 6, '#8E6CC0') + '<circle cx="36" cy="32" r="9" fill="#A98AD6"/><circle cx="36" cy="32" r="4" fill="#6E4FA0"/><circle cx="18" cy="12" r="6" fill="#E8A87C"/><path d="M10 24q8-10 16 0" stroke="#14804A" stroke-width="5" fill="none" stroke-linecap="round"/>'),
+ salle: () => D(r(7, 6, 5, 36, 2, '#2F3B36') + r(36, 6, 5, 36, 2, '#2F3B36') + r(3, 19, 42, 4, 2, '#9AA6A0') + r(13, 13, 5, 16, 2, '#2F5BEA') + r(30, 13, 5, 16, 2, '#2F5BEA') + r(3, 41, 42, 3, 1.5, '#9AA6A0')),
+ tapis: () => D(r(4, 26, 34, 12, 6, '#8E6CC0') + '<circle cx="36" cy="32" r="9" fill="#A98AD6"/><circle cx="36" cy="32" r="4" fill="#6E4FA0"/><circle cx="18" cy="12" r="6" fill="#E8A87C"/><path d="M10 24q8-10 16 0" stroke="#2F5BEA" stroke-width="5" fill="none" stroke-linecap="round"/>'),
 };
 const BUTDES = { cuis: 'panier', cal: 'pomme', muscu: 'haltere' }, OBJDES = { perdre: 'balance', muscle: 'haltere', prendre: 'pates', forme: 'salade' };
 const ALIDES = { Poisson: 'poisson', 'Pâtes': 'pates', 'Épicé': 'epice', Champignons: 'champignon', Courgettes: 'courgette', Oignons: 'oignon', 'Œufs': 'oeuf', Arachide: 'cacahuete', 'Fruits à coque': 'noix', 'Crustacés': 'crevette', Poulet: 'poulet', 'Bœuf': 'viande', Saumon: 'poisson', Riz: 'riz', Salade: 'salade' };

@@ -2938,3 +2938,8 @@ html.th-dark body .tf-gpic.tf-gvide{background:rgba(120,150,255,.2)}
 html body .tf-gadd{border:1px solid var(--bd);background:var(--glass);box-shadow:0 8px 20px rgba(35,70,180,.08)}
 html body .tf-lib .tf-addli .tf-addpl{border:1px solid var(--bd);background:var(--pri2)}
 @media (prefers-color-scheme:dark){html:not(.th-light) body .tf-gpic.tf-gvide{background:rgba(120,150,255,.2)}}
+
+/* v393 : relecture qualité. Onglet actif lisible en sombre, champ de recherche net à côté du « + » */
+html.th-dark body .seg button.on,html.th-dark body .qz-seg button.on{color:var(--txt)!important}
+@media (prefers-color-scheme:dark){html:not(.th-light) body .seg button.on,html:not(.th-light) body .qz-seg button.on{color:var(--txt)!important}}
+html body .tf-srow>.tf-srch{border:1.5px solid var(--pri);background:var(--card,transparent)}

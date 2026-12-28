@@ -1123,7 +1123,7 @@ function etapes(pl) {
  return `<details class="tf-stepd"><summary><span><b>Étape ${cur + 1} sur 4</b> · ${T[cur]}</span><i class="tf-prog" aria-hidden="true"><i style="width:${(cur + 1) * 25}%"></i></i></summary><ol class="ux-steps" aria-label="Étapes de la semaine">${L.map((l, i) => `<li class="${i < cur ? 'ok' : i === cur ? 'cur' : ''}"><button data-rp="etape" data-v="${i}"${i === cur ? ' aria-current="step"' : ''} aria-label="Étape ${i + 1} : ${l}${i === cur ? ' (en cours)' : ''}">${l}</button></li>`).join('')}</ol></details>`;
 }
 /* Un seul endroit pour ajouter son propre plat : à la main, ou depuis un lien ou une vidéo (TikTok, Instagram, site) */
-const addRow = (cls = '') => `<button class="opt ux-opt tf-addpl ${cls}" data-rp="addplat"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Ajouter un plat</b><small>À la main, ou depuis TikTok, Instagram, un site</small></span>${svg(IC.chev, 18)}</button>`;
+const addRow = (cls = '') => `<button class="opt ux-opt tf-addpl ${cls}" data-rp="addplat"><span class="oi">${svg('<path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/>')}</span><span class="grow"><b>Ajouter un plat</b><small>À la main, ou depuis TikTok, Instagram, un site</small></span>${svg(IC.chev, 18)}</button>`;
 const addCard = () => `<div class="card tf-addc">${addRow()}</div>`;
 let ADD = null; // d'où vient le choix : 'view' (écran Repas) ou 'pick' (liste des plats)
 function sheetAdd() {
@@ -1788,7 +1788,7 @@ function boostCard(d) {
  ${BOOST.map(([k, l, n, g]) => { const on = ks.includes(k), kc = Math.round((ING[n]?.[0] || 0) * g / 100); return `<button class="tf-bo ${on ? 'on' : ''}" data-rp="boost" data-k="${k}" aria-pressed="${on}"><i class="tf-bx" aria-hidden="true">${on ? svg(IC.check || '<path d="M5 12l5 5 9-10"/>', 14) : ''}</i><span class="grow">${l}</span><b>+${kc}</b></button>`; }).join('')}
  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ta part : ${base + Math.round(v.kcal)} kcal${ks.length ? ` avec les ajouts (+${Math.round(v.kcal)}). Ils sont dans ta liste de courses.` : '.'}</p></div>`;
 }
-function closePick() { MN = null; GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm:not(.tf-pg)'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
+function closePick() { PF = null; MN = null; GS = null; NR = null; KID = null; ADD = null; VF = ''; CRS = null; const m = $('#rpm:not(.tf-pg)'); if (m && REC?.from === 'view' && window.ANIM?.shrink?.(recSrc(REC.id), m.querySelector('.sheet'), () => m.remove())) {} else m?.remove(); SEL = null; NEW = null; IMP = null; REC = null; TRI = null; TRIX = []; lastFocus?.focus?.(); }
 
 async function copy(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; } }
 function setPlan(ch) { const pl = plan(), r = S().mxmp?.[pl.wk] || {}; save(pl.wk, { d: pl.d, c: r.c || pl.c, l: r.l || pl.l, k: pl.k, j: r.j || pl.j, who: pl.who, g: r.g, ...ch }); }
@@ -1864,7 +1864,7 @@ document.addEventListener('click', async e => {
  else if (a === 'dmus') { DEC.fl.mus = DEC.fl.mus === b.dataset.v ? '' : b.dataset.v; sheetDec(); }
  else if (a === 'pfsave') pfSave();
  else if (a === 'pfrep') pfReport();
- else if (a === 'pfback') { PF = null; if (DEC) sheetDec(); else sheetComm(); }
+ else if (a === 'pfback') { if (PF?.mode === 'edit' && PF.existe) return monProfil(PF.root); PF = null; if (DEC) sheetDec(); else { sheetComm(); if (!COMM.L) loadComm(); } }
  else if (a === 'cq') { COMM.tri = b.dataset.v; loadComm(); }
  else if (a === 'cper') { const v = b.dataset.v; if (v === 'new') COMM.tri = 'new'; else { COMM.tri = 'top'; COMM.per = v; } loadComm(); }
  else if (a === 'cadd') cAdd(b.dataset.id);
@@ -2397,12 +2397,15 @@ const fautes = (a, b, max) => { // distance d'édition (lettres inversées = 1 f
 };
 const proche = (x, mot) => { if (x.length < 4) return false; const max = x.length >= 7 ? 2 : 1; return [x.length - 1, x.length, x.length + 1, mot.length].some(n => mot[0] === x[0] && fautes(x, mot.slice(0, n), max) <= max); };
 const platTxt = d => nrmQ(d.nom + ' ' + Object.keys(d.ing).join(' '));
+/* un mot court qui finit par « s » (« pois ») doit être un mot entier : sinon il devient « poi » et ramène les poivrons */
+const motsQ = q => nrm(q).split(' ').filter(Boolean).map(b => { const x = nrmQ(b); return { x, entier: x !== b && x.length < 4 }; }).filter(w => w.x);
+const contient = (t, w) => w.entier ? t.split(' ').includes(w.x) : t.includes(w.x);
 let VOC = '';
 const trouve = q => {
- const w = nrmQ(q).split(' ').filter(Boolean); if (!w.length) return () => true;
+ const W = motsQ(q), w = W.map(z => z.x); if (!w.length) return () => true;
  VOC = [...PLATS, ...mesPlats(), ...(RT.L || []).map(pubPlat)].map(platTxt).join(' ');
  const exact = w.map(x => VOC.includes(x));
- return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => t.includes(x) || (!exact[i] && mots.some(m => proche(x, m)))); };
+ return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => contient(t, W[i]) || (!exact[i] && mots.some(m => proche(x, m)))); };
 };
 /* Envies et régimes, dans Recettes et dans le choix d'un repas */
 const ENVIES = [['plaisir', 'Plaisir'], ['reseaux', 'Réseaux'], ['leger', 'Léger'], ['prot', 'Protéiné'], ['rapide', 'Rapide'], ['vege', 'Végé'], ['vegan', 'Vegan'], ['diab', 'Diabète'], ['sg', 'Sans gluten']];
@@ -2734,9 +2737,23 @@ async function cRetire(id) { try { await pubRpc('tf_pub_retirer', { p_id: id });
 /* ---------- Profil public : pseudo, petite bio, identifiants de réseaux (les liens sont construits ici, jamais saisis) ---------- */
 const NETS = [['instagram', 'Instagram', h => `https://www.instagram.com/${h}/`], ['tiktok', 'TikTok', h => `https://www.tiktok.com/@${h}`], ['youtube', 'YouTube', h => `https://www.youtube.com/@${h}`]];
 let PF = null;
-async function pfEdit() {
- let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) {}
- PF = { mode: 'edit', pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
+const monUid = () => { try { const t = JSON.parse(localStorage.getItem('tf_sess') || sessionStorage.getItem('tf_sess')).at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(atob(t)).sub || null; } catch (e) { return null; } };
+/* root : ouvert depuis le Profil, on doit pouvoir fermer d'un coup */
+async function pfEdit(root = !!PF?.root) {
+ let m = null; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) { MM()?.toast?.('Impossible de charger ton profil, vérifie ta connexion'); return; }
+ PF = { mode: 'edit', root, existe: !!m, pseudo: m?.pseudo || pseudoGet(), bio: m?.bio || '', r: { ...(m?.reseaux || {}) }, err: '' }; sheetProf();
+}
+/* son propre profil : on le voit comme les autres le voient, liens compris */
+async function monProfil(root) {
+ const att = PF = { mode: 'view', load: true, root }; sheetProf();
+ let m; try { m = await pubRpc('tf_prof_mine', {}); } catch (e) { if (PF === att) { PF = { mode: 'view', vide: true, root }; sheetProf(); } return; }
+ if (PF !== att) return;
+ if (!m) return pfEdit(root);
+ const u = monUid(); let r = null;
+ if (u) { try { r = await pubRpc('tf_prof_get2', { p_user: u }); } catch (e) {} }
+ if (PF !== att) return;
+ PF = { mode: 'view', root, u, tab: 'r', ...(r || { ...m, sansStats: true }), mine: true }; sheetProf();
+ if (u) mascs([u], () => { if (PF?.u === u && PF.mode === 'view') sheetProf(); });
 }
 async function pfView(u) {
  PF = { mode: 'view', load: true }; sheetProf();
@@ -2745,11 +2762,12 @@ async function pfView(u) {
 }
 function sheetProf() {
  const s = $('#rpm .sheet'); if (!s || !PF) return;
- const top = t => `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="pfback" aria-label="Retour">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">${t}</h3></div></div>`;
+ const retour = !PF.root || (PF.mode === 'edit' && PF.existe);
+ const top = t => `<div class="mx-top"><div class="row">${retour ? `<button class="tf-x" data-rp="pfback" aria-label="Retour">${svg(IC.back)}</button>` : ''}<h3 class="grow" id="rpmt" style="margin:0">${t}</h3>${PF.root ? `<button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button>` : ''}</div></div>`;
  if (PF.mode === 'edit') { s.innerHTML = top('Mon profil public') + `<p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Visible par les autres avec tes recettes partagées. Ton prénom reste privé.</p>
   <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
   <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
-  ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="40" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
+  ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
   ${PF.err ? `<p class="tf-tkerr" role="alert">${esc(PF.err)}</p>` : ''}
   <button class="p big" data-rp="pfsave" style="margin-top:14px">Enregistrer</button>`; return; }
  if (PF.load) { s.innerHTML = top('Profil') + '<p class="mut" role="status">Chargement…</p>'; return; }
@@ -2757,17 +2775,18 @@ function sheetProf() {
  const liens = NETS.filter(([k]) => PF.reseaux?.[k]).map(([k, l, f]) => `<a class="tf-pfn tf-pfn-${k}" href="${f(encodeURIComponent(PF.reseaux[k]))}" target="_blank" rel="noopener noreferrer">${l}</a>`).join('');
  const nr = (PF.recettes || []).length;
  s.innerHTML = top('Profil') + `<div class="tf-pfh"><span class="tf-pfa tf-ring2" aria-hidden="true">${avaOf(PF.mine && pseudoGet() ? pseudoGet() : PF.pseudo, PF.u, 96)}</span><b class="tf-pfname">${esc(PF.pseudo)}</b>${PF.bio ? `<p class="tf-pfbio">${esc(PF.bio)}</p>` : ''}
-  <div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
-  <div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
+  ${PF.sansStats ? '' : `<div class="tf-pfst"><span><b>${nr}</b>recette${nr > 1 ? 's' : ''}</span><span><b>${(PF.seances || []).length}</b>séance${(PF.seances || []).length > 1 ? 's' : ''}</span><span><b>${PF.abonnes ?? 0}</b>abonné${PF.abonnes > 1 ? 's' : ''}</span></div>`}${liens ? `<div class="tf-pfns">${liens}</div>` : ''}${PF.mine || PF.abonnes === undefined ? '' : `<button class="${PF.suit ? 's' : 'p'} big tf-suivre" data-rp="pfsuit" aria-pressed="${!!PF.suit}">${PF.suit ? 'Abonné ✓' : 'Suivre'}</button>`}</div>
+  ${PF.sansStats ? '<p class="mut">Tes recettes et séances partagées ne sont pas disponibles pour le moment.</p>' : `<div class="seg tf-cseg" role="group" aria-label="Contenu du profil"><button data-rp="ptab" data-v="r" class="${PF.tab !== 's' ? 'on' : ''}" aria-pressed="${PF.tab !== 's'}">Recettes</button><button data-rp="ptab" data-v="s" class="${PF.tab === 's' ? 'on' : ''}" aria-pressed="${PF.tab === 's'}">Séances</button></div>
   ${PF.tab === 's' ? `<div class="tf-grid">${(PF.seances || []).map(sCard).join('') || '<p class="mut">Aucune séance publiée.</p>'}</div>` : `<div class="tf-grid">${(PF.recettes || []).map(c => { const x = c.data || {}; regNut(x); const d = mkPlat('c' + c.id, c.nom, autoTags(x.ing || {}), +x.min || 0, x.ing || {}); const vis = jpg(c.photo) ? `<span class="tf-gv tf-viz tf-art" data-viz="viande" aria-hidden="true"><img class="tf-gph" src="${c.photo}" alt=""></span>` : thBig(d);
-   return `<div class="tf-gc tf-cc tf-ouvre" data-rp="pfiche" data-id="${c.id}">${vis}<span class="tf-gt"><b>${titreR(c)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('') || '<p class="mut">Aucune recette publiée.</p>'}</div>`}
+   return `<div class="tf-gc tf-cc tf-ouvre" data-rp="pfiche" data-id="${c.id}">${vis}<span class="tf-gt"><b>${titreR(c)}</b><small>${d.kcal} kcal · ${d.p} g prot.</small><small>${c.n_ajouts} ajout${c.n_ajouts > 1 ? 's' : ''}</small></span><div class="tf-ccb">${PF.mine ? '' : `<button class="p" data-rp="cadd" data-id="${c.id}" ${c.added ? 'disabled' : ''}>${c.added ? 'Ajoutée ✓' : 'Ajouter'}</button>`}</div></div>`; }).join('') || '<p class="mut">Aucune recette publiée.</p>'}</div>`}`}
   ${PF.mine ? `<button class="tf-implnk" data-rp="pfedit">Modifier mon profil</button>` : `<button class="tf-implnk" data-rp="pfrep">Signaler ce profil</button><button class="tf-implnk" data-rp="pfblk">Bloquer ce profil</button>`}`;
 }
 document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (/^p[tv]-\d$/.test(k)) PF.perfs[+k[3]][k[1]] = e.target.value; else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
- const r = {}; for (const [k] of NETS) { const v = (PF.r[k] || '').replace(/^@/, '').trim(); if (v) r[k] = v; }
- try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); PF = null; sheetComm(); loadComm(); }
+ /* un lien collé en entier (https://www.instagram.com/nom/?igsh=…) donne l'identifiant */
+ const r = {}; for (const [k] of NETS) { const v = (PF.r[k] || '').trim().replace(/^(https?:\/\/)?(www\.|m\.)?(instagram|tiktok|youtube)\.com\//i, '').replace(/^@/, '').replace(/[\/?#].*$/, ''); if (v) r[k] = v; }
+ try { await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r }); pseudoSave(p); MM()?.toast?.('Profil public enregistré'); COMM.L = null; monProfil(!!PF?.root); }
  catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
 }
 async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
@@ -2822,8 +2841,8 @@ function decCorrespond(c, q) {
  const mots = nrmQ(q).split(' ').filter(Boolean), dans = t => { const n = nrmQ(t); return mots.every(w => n.includes(w)); };
  if (dans(c.nom + ' ' + (c.pseudo || ''))) return true;
  if (c.kind === 'recette') return dans(c.nom + ' ' + Object.keys(c.data?.ing || {}).join(' '));
- const es = c.data?.es || [], res = q.split(/[\s,+]+/).map(w => window.MU?.musOf?.(w)?.[2]).filter(Boolean);
- return dans(es.map(e => e.ex).join(' ')) || (res.length > 0 && es.some(e => res.some(re => re.test(nrm(e.ex)))));
+ const es = Array.isArray(c.data?.es) ? c.data.es : [], res = window.MU?.exMuscles?.(q) || [];
+ return dans(es.map(e => e?.ex).join(' ')) || (res.length > 0 && es.some(e => res.some(re => re.test(nrm(e?.ex || '')))));
 }
 async function decDonnees() {
  if (DEC.tab === 'abos') return DEC.fil = DEC.fil || await pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})) || [];
@@ -2851,8 +2870,8 @@ async function decCherche() {
 function decIdees() {
  const q = DEC.q; if (!q || DEC.tab === 'abos') return '';
  /* d'abord les plats qui contiennent le mot ; la faute de frappe n'est tolérée que sur les mots longs (« crêpe » ne doit pas donner « crème ») */
- const mots = nrmQ(q).split(' ').filter(Boolean), exact = allPlats().filter(d => mots.every(w => platTxt(d).includes(w)));
- const plats = DEC.tab === 'seance' ? [] : (exact.length || mots.some(w => w.length < 6) ? exact : allPlats().filter(trouve(q))).sort((a, b) => nrmQ(b.nom).includes(nrmQ(q)) - nrmQ(a.nom).includes(nrmQ(q)));
+ const mots = motsQ(q), exact = allPlats().filter(d => mots.every(w => contient(platTxt(d), w)));
+ const plats = DEC.tab === 'seance' ? [] : (exact.length || mots.some(w => w.x.length < 6) ? exact : allPlats().filter(trouve(q))).sort((a, b) => nrmQ(b.nom).includes(nrmQ(q)) - nrmQ(a.nom).includes(nrmQ(q)));
  const s = DEC.tab === 'recette' ? null : window.MU?.chercheMuscle?.(q);
  return (s ? `<h4 class="tf-lab">Séance</h4><ul class="tf-lib"><li><button data-rp="dmusc" data-v="${s.ms.join(' ')}"><span class="tf-mico">${DUMB}</span><span class="grow"><b>Séance ${esc(s.nom)}</b><small class="mut">${esc(s.ex.join(', '))}</small></span></button></li></ul>` : '')
   + (plats.length ? `<h4 class="tf-lab">Plats</h4><ul class="tf-lib">${plats.slice(0, 5).map(d => `<li><button data-rp="dplat" data-id="${esc(d.id)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></button></li>`).join('')}</ul>${plats.length > 5 ? `<button class="big" data-rp="dplats">Voir les ${plats.length} plats</button>` : ''}` : '');
@@ -2941,13 +2960,13 @@ function decMount() {
  sheetDec();
  if (DEC.L === null && !DEC.err && !DEC.busy) { DEC.busy = 1; loadDec().finally(() => { if (DEC) DEC.busy = 0; }); }
 }
-function openMonProfil() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = null; pfEdit(); }
+function openMonProfil() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = null; monProfil(true); }
 async function decSui(u) {
  const on = !(DEC.sui[u] || DEC.L?.find(c => c.auteur === u)?.suit);
  try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
  catch (e) { MM()?.toast?.('Impossible pour le moment, vérifie ta connexion'); }
 }
-document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.key === 'Enter' && DEC) { clearTimeout(decTm); DEC.q = e.target.value.trim().slice(0, 40); e.target.blur(); decCherche(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.target.type === 'search' && e.key === 'Enter' && DEC) { clearTimeout(decTm); DEC.q = e.target.value.trim().slice(0, 40); e.target.blur(); decCherche(); } });
 document.addEventListener('input', e => { if (e.target.id !== 'rpdq' || e.target.type !== 'search' || !DEC) return; clearTimeout(decTm); decTm = setTimeout(() => { const v = e.target.value.trim().slice(0, 40); if (DEC && v !== DEC.q) { DEC.q = v; decCherche(); } }, 300); });
 
 /* Visuel d'un plat sans photo : couleur et dessin selon ce qu'il contient */

@@ -73,7 +73,7 @@ function celebrate() {
 }
 async function share() {
  const c = calc(), W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
- const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1F5C47'); bg.addColorStop(1, '#0F3A2C'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+ const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#2F5BEA'); bg.addColorStop(1, '#152A73'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
  g.save(); g.translate(W / 2 - 230, 150); g.scale(19, 19); g.fillStyle = '#FFB020'; g.fill(new Path2D('M12 2c1.4 3.6 5.6 5.4 5.6 10.4A5.6 5.6 0 0 1 12 18a5.6 5.6 0 0 1-5.6-5.6c0-2.1 1-3.4 1.9-4.5.3 1.6 1.1 2.4 2 2.4C10.8 7.6 10.2 4.6 12 2Z')); g.restore();
  g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 300px -apple-system,system-ui,sans-serif'; g.fillText(String(c.best), W / 2, 830);
  g.font = '600 64px -apple-system,system-ui,sans-serif'; g.fillText('jours d’affilée', W / 2, 920);

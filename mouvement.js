@@ -51,7 +51,7 @@ function vol(obj, de, vers, o = {}) {
 }
 /* Petites billes qui partent d'un point : une réussite, un cœur… */
 function eclats(x, y, o = {}) {
- if (calme()) return; const c = couche(), n = o.n || 12, col = o.col || ['#FFC93C', '#14804A', '#FF8A5C', '#8DE0B4'], R = o.r || 58;
+ if (calme()) return; const c = couche(), n = o.n || 12, col = o.col || ['#FFC93C', '#2F5BEA', '#FF8A5C', '#8AA6FF'], R = o.r || 58;
  for (let i = 0; i < n; i++) { const e = document.createElement('i'), a = i / n * 6.283 + Math.random() * .5, r = R * (.6 + Math.random() * .6), t = 5 + Math.random() * 6; e.className = 'mv-pt'; e.style.cssText = `width:${t}px;height:${t}px;background:${col[i % col.length]}`; c.appendChild(e);
   e.animate([{ transform: `translate(${x}px,${y}px) scale(0)` }, { transform: `translate(${x + Math.cos(a) * r}px,${y + Math.sin(a) * r}px) scale(1)`, offset: .55, easing: 'ease-in' }, { transform: `translate(${x + Math.cos(a) * r * 1.15}px,${y + Math.sin(a) * r * 1.15 + 26}px) scale(0)` }], { duration: 640 + Math.random() * 220, easing: 'cubic-bezier(.1,.8,.3,1)', fill: 'both' }).onfinish = () => e.remove(); }
 }
