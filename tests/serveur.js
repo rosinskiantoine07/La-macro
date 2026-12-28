@@ -4,9 +4,9 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'mesure'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'mesure', 'acces'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
-const PUBLIQUES = ['tf_share_peek(text)'];
+const PUBLIQUES = ['tf_share_peek(text)', 'tf_acces_verif(text)'];
 
 const vers = fs.existsSync('/usr/lib/postgresql') ? fs.readdirSync('/usr/lib/postgresql').sort((a, b) => b - a) : [];
 const BIN = vers.length ? `/usr/lib/postgresql/${vers[0]}/bin/` : '';
@@ -26,7 +26,7 @@ try {
  pg('pg_ctl', ['-D', tmp + '/d', '-w', '-o', `-k ${tmp} -c listen_addresses=`, '-l', tmp + '/log', 'start']);
  // comme Supabase : tout nouvel objet est ouvert par défaut à anon et authenticated, donc un « revoke » oublié se voit
  admin(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-  create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text);
+  create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
@@ -48,6 +48,23 @@ try {
   check('la migration passe sur des données déjà mauvaises et garde les recettes', r.ok && r.out.split('\n').pop() === '3/1', r.err || r.out);
  }
  if (process.env.SQL_MIGRATION) for (const n of [1, 2]) { const r = run(fs.readFileSync(process.env.SQL_MIGRATION, 'utf8')); check(`la migration passe (fois ${n})`, r.ok, r.err); }
+
+ { // Accès sur invitation : testé dans une copie, pour laisser les inscriptions libres ailleurs
+  admin('create database acces template postgres');
+  const id = n => 'ac000000-0000-4000-8000-' + String(n).padStart(12, '0'), nouveau = (n, code) => run(`insert into auth.users(id, email, raw_user_meta_data) values ('${id(n)}', 'a${n}@exemple.fr', ${code ? `'{"tf_code":"${code}"}'` : 'null'});`, 'acces');
+  check('sans code actif, les inscriptions restent libres', nouveau(1).ok);
+  run(`insert into tf_acces(code, max) values ('TEST2026', 2);`, 'acces');
+  check('sans code ou avec un faux code, pas de compte', !nouveau(2).ok && !nouveau(2, 'FAUX').ok);
+  check('le code (avec tiret, minuscules) ouvre un compte', nouveau(2, 'test-2026').ok && nouveau(3, 'TEST2026').ok);
+  check('au-delà du nombre de places, plus de compte', !nouveau(4, 'TEST2026').ok);
+  run(`delete from auth.users where id = '${id(3)}';`, 'acces');
+  check('un compte supprimé rend sa place', nouveau(4, 'TEST2026').ok);
+  run(`insert into tf_foyers(id) values ('${id(90)}'); insert into tf_invitations(code, foyer_id, created_by) values ('FOYER12345', '${id(90)}', '${id(2)}');`, 'acces');
+  const f = [5, 6, 7, 8, 9].map(n => nouveau(n, 'FOYER-12345').ok);
+  check('une invitation de foyer ouvre 5 comptes, pas plus', f.every(Boolean) && !nouveau(10, 'FOYER12345').ok, f.join());
+  const anon = run(`set role anon; select * from tf_acces;`, 'acces');
+  check('les codes ne sont pas lisibles', !anon.ok);
+ }
 
  console.log('Règles valables pour toutes les tables et fonctions');
  let l = lignes(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') and not relrowsecurity`);
