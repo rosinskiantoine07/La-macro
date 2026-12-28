@@ -204,7 +204,7 @@ function toqui() {
  const x = L[TQ.i % L.length], c = A.of(me()), nom = X.prenom?.() || '';
  const o = { expr: x.expr }; if (c.acc && c.acc !== 'non') o.acc = c.acc;
  const svgM = A.pose(c.m, x.p, o, 104).replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
- return `<button class="tf-toq p-${x.p}" data-ux="toqui" data-n="${L.length}" aria-label="${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}. ${x.t.replace(/"/g, '')}${L.length > 1 ? ' Appuie pour un autre conseil.' : ''}"><span class="tf-toqm">${svgM}</span><span class="tf-toqb"><b>${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}</b><span>${x.t}</span></span></button>`;
+ return `<button class="tf-toq p-${x.p}" data-ux="toqui" data-n="${L.length}" aria-label="${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}. ${x.t.replace(/"/g, '')}${L.length > 1 ? ' Appuie pour un autre conseil.' : ''}"><span class="tf-toqm">${svgM}</span><span class="tf-toqb"><b>${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}</b><span>${x.t.replace(/ ([?!:;])/g, '\u00a0$1')}</span></span></button>`;
 }
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
