@@ -50,6 +50,17 @@ async function trpc(f, b = {}) {
  if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.message || 'erreur ' + r.status); }
  const t = await r.text(); return t ? JSON.parse(t) : null;
 }
+/* Mesure d'usage (server/supabase/mesure.sql) : une fois par jour, un numéro tiré au hasard sur ce téléphone.
+   Ni compte ni contenu ; se coupe dans Réglages. Un échec est ignoré, on réessaiera. */
+let mesureEnCours = false;
+async function mesure() {
+ if (!TF || !SESS || !FOYER || mesureEnCours || LS.get('tf_mes_off')) return;
+ const j = new Date().toLocaleDateString('sv'); if (LS.get('tf_mes_j') === j) return;
+ // le numéro change tous les 13 mois
+ let id = LS.get('tf_mes'); if (!id || Date.now() - (+LS.get('tf_mes_ne') || 0) > 395 * 864e5) { id = crypto.randomUUID?.(); if (!id) return; LS.set('tf_mes', id); LS.set('tf_mes_ne', Date.now()); }
+ mesureEnCours = true; try { await trpc('tf_vu', { p_id: id }); LS.set('tf_mes_j', j); } catch (e) {} mesureEnCours = false;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mesure(); });
 const tfApi = fid => ({ get: () => trpc('tf_get', { p_foyer: fid }), patch: ops => trpc('tf_patch', { p_foyer: fid, p_ops: ops }), url: TF_URL, key: TF_KEY, chan: 'tf:' + fid });
 
 function setPath(o, p, v) { const k = p.split('.'); let x = o; k.slice(0, -1).forEach(s => x = x[s] = x[s] && typeof x[s] === 'object' ? x[s] : {}); x[k.at(-1)] = v; }
@@ -427,7 +438,7 @@ const FEAT = () => [
 const welcome = inner => { document.querySelector('nav')?.remove(); $('#app').innerHTML = `<div class="lm-wel">
   <div class="lm-logo"><img src="icons/icon.svg" alt="" width="104" height="104"></div>
   <h1 class="lm-t">Toque & Forme</h1><p class="lm-sub">Repas, courses et muscu, sans prise de tête.</p>${inner}
-  <p class="lm-legal">Tes données restent à toi : pas de publicité ciblée, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a></p></div>`; };
+  <p class="lm-legal">Tes données restent à toi : pas de publicité ciblée, pas de revente. <a href="confidentialite.html">Confidentialité</a> · <a href="conditions.html">Conditions</a> · <a href="mentions-legales.html">Mentions légales</a><br>Un problème ? <a href="mailto:toqueforme@gmail.com?subject=Toque%20%26%20Forme%20%3A%20probl%C3%A8me">Écris-nous</a></p></div>`; };
 /* Lien de partage ouvert sans être connecté : on montre qui partage et quoi, jamais le contenu (il faut l'app) */
 const PT_FAUX = ['Développé couché', 'Rowing haltère', 'Élévations latérales', 'Gainage'], PL_FAUX = ['Poulet riz brocolis', 'Chili con carne', 'Curry de pois chiches'];
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -452,15 +463,24 @@ async function partageScreen(code, step) {
 }
 function loginScreen(msg) {
  welcome(`<ul class="lm-feat">${FEAT().map(([i, t, d]) => `<li><span class="oi">${svg(i, 22)}</span><span><b>${t}</b>${d}</span></li>`).join('')}</ul>
-  <div class="tf-oauth">
+  <div class="tf-oauth" hidden>
    <button class="big tf-apple" data-lm="oauth" data-p="apple"><svg viewBox="0 0 17 20" width="17" height="20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.4c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.7-1-2.7-4.3zM11.6 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>Continuer avec Apple</button>
    <button class="big tf-google" data-lm="oauth" data-p="google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.4-4.6 7l7.4 5.8c4.3-4 6.9-9.9 6.9-17.3z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuer avec Google</button>
   </div>
-  <p class="tf-ou" aria-hidden="true"><span>ou avec ton e-mail</span></p>
+  <p class="tf-ou" aria-hidden="true" hidden><span>ou avec ton e-mail</span></p>
   <label class="mut" for="tfmail">Ton e-mail : on t’envoie un code pour te connecter, sans mot de passe.</label>
   <input id="tfmail" type="email" autocomplete="email" inputmode="email" enterkeyhint="send" placeholder="prenom@exemple.fr" value="${esc(EMAIL)}">
   ${msg ? `<p class="lm-err" role="alert">${esc(msg)}</p>` : ''}
   <button class="p big" data-lm="tfsend">Recevoir mon code</button>`);
+ oauthBoutons();
+}
+/* Apple et Google ne s'affichent que s'ils sont activés sur le serveur : pas de bouton qui répond « bientôt » */
+let EXT = null;
+async function oauthBoutons() {
+ if (!EXT) EXT = window.NATIVE?.oauth ? { apple: 1, google: 1 } : await fetch(`${TF_URL}/auth/v1/settings`, { headers: { apikey: TF_KEY } }).then(r => r.json()).then(j => j.external || null).catch(() => null);
+ const box = $('.tf-oauth'); if (!box || !EXT) return; let n = 0;
+ box.querySelectorAll('[data-p]').forEach(b => { b.hidden = !EXT[b.dataset.p]; if (!b.hidden) n++; });
+ box.hidden = $('.tf-ou').hidden = !n;
 }
 function otpScreen(msg) {
  welcome(`<p>Code envoyé à <b>${esc(EMAIL)}</b>. Il peut mettre une minute à arriver : regarde aussi dans les indésirables et l’onglet Promotions.</p>
@@ -598,7 +618,7 @@ async function connectTF(fid) {
  $('#app').innerHTML = '<div class="card mut" style="margin-top:20vh;text-align:center" role="status">Ouverture du foyer…</div>';
  store = await supaStore(fid, d => { S = d || {}; render(); }, tfApi(fid));
  if (!store.exists()) { store = null; LS.del('tf_foyer'); FOYER = null; return afterLogin(); }
- CODE = null; if (location.hash) history.replaceState(null, '', location.pathname); store.start();
+ CODE = null; if (location.hash) history.replaceState(null, '', location.pathname); store.start(); mesure();
 }
 async function tfInvite() {
  const c = await trpc('tf_invite', { p_foyer: FOYER }), link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`;

@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'avis', 'essai', 'repas_photo'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'avis', 'essai', 'repas_photo', 'mesure'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
 const PUBLIQUES = ['tf_share_peek(text)'];
 
@@ -114,6 +114,19 @@ try {
  comme(tiers, `select tf_bloquer('${invite}')`); check('bloqué : la mascotte n’est plus donnée', M(tiers) === '{}', M(tiers));
  check('sans compte, rien', !comme('', `select tf_prof_mascs(array['${invite}']::uuid[])`).ok);
  check('la migration des mascottes se rejoue sans erreur', run(fs.readFileSync(path.join(DIR, 'migrations/2026-12-27-mascottes.sql'), 'utf8')).ok);
+
+ console.log('Mesure d’usage anonyme');
+ const app1 = '11111111-1111-1111-1111-111111111111', app2 = '22222222-2222-2222-2222-222222222222';
+ check('sans compte, rien n’est compté', !comme('', `select tf_vu('${app1}')`).ok);
+ check('une visite est comptée une fois par jour', comme(invite, `select tf_vu('${app1}')`).ok && comme(invite, `select tf_vu('${app1}')`).ok && admin('select count(*) from tf_usage') === '1');
+ check('la table et le bilan sont fermés à l’app', !comme(invite, 'select * from tf_usage').ok && !comme(invite, `insert into tf_usage values ('${app2}', current_date)`).ok && !comme(invite, 'select * from tf_usage_semaines()').ok);
+ check('rien ne relie une visite à un compte', admin(`select string_agg(column_name, ',' order by column_name) from information_schema.columns where table_name = 'tf_usage'`) === 'appareil,jour');
+ admin(`truncate tf_usage; insert into tf_usage values ('${app1}', '2027-01-05'), ('${app2}', '2027-01-06'), ('${app1}', '2027-01-12'), ('${app1}', '2027-01-13')`);
+ const bilan = admin(`select string_agg(semaine || ':' || actifs || '/' || nouveaux || '/' || revenus, ' ' order by semaine) from tf_usage_semaines()`);
+ check('le bilan compte ceux qui reviennent la semaine suivante', bilan === '2027-01-04:2/2/0 2027-01-11:1/0/1', bilan);
+ admin(`truncate tf_usage; insert into tf_usage select gen_random_uuid(), (now() at time zone 'Europe/Paris')::date from generate_series(1, 2000)`);
+ check('au-delà du plafond du jour, rien ne s’ajoute', comme(invite, `select tf_vu('${app1}')`).ok && admin('select count(*) from tf_usage') === '2000');
+ check('la migration de la mesure se rejoue sans erreur', run(fs.readFileSync(path.join(DIR, 'migrations/2026-12-28-mesure.sql'), 'utf8')).ok);
 
  console.log('Suppression de compte');
  admin(`insert into tf_ia_acces(user_id) values ('${eleve}'); insert into tf_ia_usage(user_id) values ('${eleve}')`);
