@@ -1854,6 +1854,9 @@ document.addEventListener('click', async e => {
  else if (a === 'motsea') m?.go?.('muscu');
  else if (a === 'dtab') { DEC.tab = b.dataset.v; DEC.fl = {}; loadDec(); }
  else if (a === 'dtri') { DEC.tri = b.dataset.v; loadDec(); }
+ else if (a === 'dplat') decVersRepas(b.dataset.id);
+ else if (a === 'dplats') decVersRepas();
+ else if (a === 'dmusc') { if (MM()?.go) MM().go('muscu'); window.MU?.ouvrirMuscles?.(b.dataset.v.split(' ')); }
  else if (a === 'dfo') { DEC.fo = !DEC.fo; sheetDec(); }
  else if (a === 'dsui') decSui(b.dataset.u);
  else if (a === 'crep2') { const c = DEC?.L?.find(z => z.id === b.dataset.id); if (c) cReport(c.id, 'inapproprie').then(() => { DEC.L = DEC.L.filter(z => z.id !== c.id); sheetDec(); }); }
@@ -2814,12 +2817,48 @@ async function mascs(ids, redraw) {
 }
 const FOND = ['#FFE9B0', '#D6EBDD', '#FFD9D0', '#DDE6FF', '#F3E3FF', '#FFF1C9'];
 function openDec() { if (!$('#rpm')) document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`); DEC = { q: '', tab: 'tout', tri: 'hasard', fl: {}, fo: false, L: null, fil: null, sui: {}, err: '' }; PF = null; sheetDec(); loadDec(); pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); }
+/* Recherche : le serveur trouve par nom ou pseudo ; on y ajoute, parmi les derniers partages, ceux qui contiennent l'ingrédient ou travaillent le muscle tapé */
+function decCorrespond(c, q) {
+ const mots = nrmQ(q).split(' ').filter(Boolean), dans = t => { const n = nrmQ(t); return mots.every(w => n.includes(w)); };
+ if (dans(c.nom + ' ' + (c.pseudo || ''))) return true;
+ if (c.kind === 'recette') return dans(c.nom + ' ' + Object.keys(c.data?.ing || {}).join(' '));
+ const es = c.data?.es || [], res = q.split(/[\s,+]+/).map(w => window.MU?.musOf?.(w)?.[2]).filter(Boolean);
+ return dans(es.map(e => e.ex).join(' ')) || (res.length > 0 && es.some(e => res.some(re => re.test(nrm(e.ex)))));
+}
+async function decDonnees() {
+ if (DEC.tab === 'abos') return DEC.fil = DEC.fil || await pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})) || [];
+ const q = DEC.q, arg = { p_q: q, p_type: DEC.tab === 'recette' || DEC.tab === 'seance' ? DEC.tab : null, p_tri: DEC.tri };
+ if (!q) return await pubRpc('tf_decouvrir', arg) || [];
+ const [a, b] = await Promise.all([pubRpc('tf_decouvrir', arg), pubRpc('tf_decouvrir', { ...arg, p_q: '', p_tri: 'recents' }).catch(() => [])]);
+ const vus = new Set((a || []).map(c => c.id));
+ return [...(a || []), ...(b || []).filter(c => !vus.has(c.id) && decCorrespond(c, q))];
+}
+let decSeq = 0, decTm = 0;
 async function loadDec() {
- DEC.L = null; DEC.err = ''; sheetDec();
- try { DEC.L = (DEC.tab === 'abos' ? DEC.fil || await pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})) : await pubRpc('tf_decouvrir', { p_q: DEC.q, p_type: DEC.tab === 'recette' || DEC.tab === 'seance' ? DEC.tab : null, p_tri: DEC.tri })) || []; if (DEC.tab === 'abos') DEC.fil = DEC.L; }
- catch (e) { DEC.err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ const n = ++decSeq; DEC.L = null; DEC.err = ''; sheetDec();
+ let L = null, err = ''; try { L = await decDonnees(); } catch (e) { err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ if (!DEC || n !== decSeq) return; DEC.L = L; DEC.err = err;
  sheetDec(); mascs([...(DEC.L || []), ...(DEC.fil || [])].map(c => c.auteur), () => { if (DEC && !PF) sheetDec(); });
 }
+/* Pendant la frappe : on ne redessine que les résultats, le clavier reste ouvert */
+function decRes() { const x = $('#rpdres'); if (x && DEC && !PF) x.innerHTML = decResHtml(); }
+async function decCherche() {
+ const n = ++decSeq; DEC.err = ''; if (DEC.tab !== 'abos') DEC.L = null; decRes();
+ let L = null, err = ''; try { L = await decDonnees(); } catch (e) { err = 'Impossible de charger pour le moment. Vérifie ta connexion.'; }
+ if (!DEC || n !== decSeq) return; DEC.L = L; DEC.err = err; decRes(); mascs((L || []).map(c => c.auteur), () => decRes());
+}
+/* Ce que l'appli propose elle-même pour le mot tapé : des plats et une séance du muscle */
+function decIdees() {
+ const q = DEC.q; if (!q || DEC.tab === 'abos') return '';
+ /* d'abord les plats qui contiennent le mot ; la faute de frappe n'est tolérée que sur les mots longs (« crêpe » ne doit pas donner « crème ») */
+ const mots = nrmQ(q).split(' ').filter(Boolean), exact = allPlats().filter(d => mots.every(w => platTxt(d).includes(w)));
+ const plats = DEC.tab === 'seance' ? [] : (exact.length || mots.some(w => w.length < 6) ? exact : allPlats().filter(trouve(q))).sort((a, b) => nrmQ(b.nom).includes(nrmQ(q)) - nrmQ(a.nom).includes(nrmQ(q)));
+ const s = DEC.tab === 'recette' ? null : window.MU?.chercheMuscle?.(q);
+ return (s ? `<h4 class="tf-lab">Séance</h4><ul class="tf-lib"><li><button data-rp="dmusc" data-v="${s.ms.join(' ')}"><span class="tf-mico">${DUMB}</span><span class="grow"><b>Séance ${esc(s.nom)}</b><small class="mut">${esc(s.ex.join(', '))}</small></span></button></li></ul>` : '')
+  + (plats.length ? `<h4 class="tf-lab">Plats</h4><ul class="tf-lib">${plats.slice(0, 5).map(d => `<li><button data-rp="dplat" data-id="${esc(d.id)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></button></li>`).join('')}</ul>${plats.length > 5 ? `<button class="big" data-rp="dplats">Voir les ${plats.length} plats</button>` : ''}` : '');
+}
+/* Ouvre l'onglet Recettes sur la même recherche (et la fiche du plat touché) */
+function decVersRepas(id) { if (!MM()?.go) return; RT.tab = 'rec'; RT.f = 'tout'; RT.e = ''; RT.q = DEC.q; RT.n = 40; MM().go('repas'); if (id) openRec(id, 'view'); }
 function decList() {
  const f = DEC.fl; return (DEC.L || []).filter(c => {
   if ((DEC.tab === 'recette' || DEC.tab === 'seance') && c.kind !== DEC.tab) return false;
@@ -2875,20 +2914,24 @@ function motToqui() {
  if (vu || DEC.tab !== 'tout' || DEC.q || !window.MASC?.pose) return '';
  return `<section class="tf-mot" aria-label="Un mot de Toqui"><span class="tf-toqm" aria-hidden="true">${MASC.pose('toqui', 'salut', {}, 104)}</span><div class="tf-toqb"><button class="tf-motx" data-rp="motx" aria-label="Masquer ce message">${svg(IC.x, 16)}</button><b>Bienvenue ${GENS.chez} !</b><span>L’app est toute neuve et la bande se forme tout juste. Ajoute tes recettes et tes séances, elles donneront des idées aux autres. Merci d’être là dès le début, je te garde une place à table !</span><div class="tf-motb"><button class="tf-chip" data-rp="motrec">Ma recette</button><button class="tf-chip" data-rp="motsea">Ma séance</button></div></div></section>`;
 }
+function decResHtml() {
+ const L = DEC.L === null ? [] : decList(), idees = decIdees(), q = DEC.q;
+ const reste = DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `${idees ? `<h4 class="tf-lab">${GENS.les}</h4>` : ''}<div class="tf-feed">${feedHtml(L)}</div>` : idees ? '' : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre mot.' : 'Rien de partagé pour le moment.'}</p>${pubSpon('decouvrir')}`;
+ return motToqui() + idees + reste;
+}
 function sheetDec() {
  const s = $('#rpm .sheet'); if (!s || !DEC) return;
  if (PF) return sheetProf();
  const ch = (a, k, l, on) => `<button class="tf-chip${on ? ' on' : ''}" data-rp="${a}" data-v="${k}" aria-pressed="${!!on}">${l}</button>`;
- const L = decList(), seen = new Set(), sto = (DEC.fil || []).filter(c => c.auteur && !seen.has(c.auteur) && seen.add(c.auteur)).slice(0, 12);
+ const seen = new Set(), sto = (DEC.fil || []).filter(c => c.auteur && !seen.has(c.auteur) && seen.add(c.auteur)).slice(0, 12);
  s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow tf-dh" id="rpmt">Découvrir</h3><button class="tf-ic" data-rp="dfo" aria-label="Filtres" aria-expanded="${DEC.fo}">${svg(IC.filter || IC.search, 18)}</button><button class="tf-x" data-rp="back" aria-label="Fermer">${svg(IC.x)}</button></div></div>
-  <div class="tf-srch">${svg(IC.search, 18)}<input id="rpdq" type="search" placeholder="Chercher un nom ou un pseudo" value="${esc(DEC.q)}" autocomplete="off" aria-label="Chercher un nom ou un pseudo"></div>
+  <div class="tf-srch">${svg(IC.search, 18)}<input id="rpdq" type="search" placeholder="Plat, séance, pseudo…" value="${esc(DEC.q)}" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat, une séance ou un pseudo"></div>
   ${sto.length ? `<div class="tf-sto" role="list" aria-label="Tes abonnements">${sto.map(c => `<button class="tf-st" role="listitem" data-rp="pfview" data-u="${esc(c.auteur)}"><span class="tf-ring"><span class="tf-ava">${avaOf(c.pseudo || '?', c.auteur)}</span></span><small>${esc(c.pseudo || '')}</small></button>`).join('')}</div>` : ''}
   <div class="tf-chips" role="group" aria-label="Contenu">${[['tout', 'Pour toi'], ['recette', 'Recettes'], ['seance', 'Séances'], ['abos', 'Abonnements']].map(([k, l]) => ch('dtab', k, l, DEC.tab === k)).join('')}</div>
-  ${motToqui()}
   ${DEC.fo ? `<div class="tf-fop"><div class="tf-chips" role="group" aria-label="Tri">${[['hasard', 'Au hasard'], ['populaires', 'Populaires'], ['recents', 'Récents']].map(([k, l]) => ch('dtri', k, l, DEC.tri === k)).join('')}</div>
   ${DEC.tab !== 'seance' ? `<div class="tf-chips" role="group" aria-label="Filtres recettes">${ch('dfl', 'rapide', 'Rapide (20 min)', DEC.fl.rapide)}${ch('dfl', 'prot', 'Protéiné (25 g)', DEC.fl.prot)}</div>` : ''}
   ${DEC.tab !== 'recette' ? `<div class="tf-chips" role="group" aria-label="Muscle">${DMUS.map(([l]) => ch('dmus', l, l, DEC.fl.mus === l)).join('')}</div>` : ''}</div>` : ''}
-  ${DEC.err ? `<p class="tf-tkerr" role="alert">${DEC.err}</p>` : DEC.L === null ? '<p class="mut" role="status">Chargement…</p>' : L.length ? `<div class="tf-feed">${feedHtml(L)}</div>` : `<p class="mut">${DEC.tab === 'abos' ? 'Rien pour le moment. Abonne-toi à des profils depuis « Pour toi ».' : DEC.q || DEC.fl.rapide || DEC.fl.prot || DEC.fl.mus ? 'Rien ne correspond. Essaie un autre filtre.' : 'Rien de partagé pour le moment.'}</p>${pubSpon('decouvrir')}`}
+  <div id="rpdres">${decResHtml()}</div>
   <button class="tf-implnk" data-rp="comm">Voir le classement ${GENS.des}</button>`;
 }
 /* Onglet Découvrir : la même liste, posée dans la page au lieu d'une fiche */
@@ -2904,7 +2947,8 @@ async function decSui(u) {
  try { await pubRpc('tf_suivre', { p_user: u, p_on: on }); DEC.sui[u] = on ? 1 : 0; pubRpc('tf_fil2', {}).catch(() => pubRpc('tf_fil', {})).then(r => { if (DEC) { DEC.fil = r || []; sheetDec(); } }).catch(() => {}); sheetDec(); }
  catch (e) { MM()?.toast?.('Impossible pour le moment, vérifie ta connexion'); }
 }
-document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.key === 'Enter' && DEC) { DEC.q = e.target.value.trim().slice(0, 40); loadDec(); } });
+document.addEventListener('keydown', e => { if (e.target.id === 'rpdq' && e.key === 'Enter' && DEC) { clearTimeout(decTm); DEC.q = e.target.value.trim().slice(0, 40); e.target.blur(); decCherche(); } });
+document.addEventListener('input', e => { if (e.target.id !== 'rpdq' || e.target.type !== 'search' || !DEC) return; clearTimeout(decTm); decTm = setTimeout(() => { const v = e.target.value.trim().slice(0, 40); if (DEC && v !== DEC.q) { DEC.q = v; decCherche(); } }, 300); });
 
 /* Visuel d'un plat sans photo : couleur et dessin selon ce qu'il contient */
 const VIZ = {

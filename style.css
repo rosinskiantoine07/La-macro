@@ -2924,3 +2924,5 @@ html body .tf-srow>.tf-fbtn svg{transition:transform .18s ease}
 html body .tf-srow>.tf-fbtn.ouvert svg{transform:rotate(45deg)}
 html body .tf-srow>.tf-fbtn.on{background:var(--pri);color:var(--onp)}
 .tf-fpan[hidden]{display:none}
+.tf-mico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(47,91,234,.12);color:var(--pri)}.tf-mico svg{width:28px;height:28px}
+.co-sec>button.big{margin:12px 0 0}/* boutons empilés du mode coach : même écart entre tous */

@@ -114,6 +114,11 @@ async function fakeSupa(route) {
  ADD.length = 0; await p.click('#rpf [data-rp=cadd]'); await p.waitForTimeout(500);
  check('ajouter depuis la fiche', ADD.length === 1 && /Dans ton livre/.test(await p.textContent('#rpf')));
  await p.click('#rpf [data-rp=pfx]'); check('la fiche se ferme, Découvrir reste', !(await p.$('#rpf')) && !!(await p.$('#rpm .tf-post')));
+ await p.fill('#rpdq', 'pecs'); await p.waitForTimeout(900);
+ check('Découvrir : « pecs » propose la séance du muscle', !!(await p.$('#rpdres [data-rp=dmusc][data-v=pecs]')));
+ await p.fill('#rpdq', 'pâte'); await p.waitForTimeout(900);
+ check('Découvrir : « pâte » propose des plats', (await p.$$('#rpdres [data-rp=dplat]')).length >= 1 && /Pâtes/.test(await p.textContent('#rpdres')));
+ await p.fill('#rpdq', ''); await p.waitForTimeout(900);
  await p.click('#rpm [data-rp=dtab][data-v=seance]'); await p.waitForTimeout(300);
  check('filtre Séances', (await p.$$('#rpm .tf-post')).length === 1);
  await p.click('#rpm [data-rp=dfo]'); await p.click('#rpm [data-rp=dmus][data-v="Jambes"]'); await p.waitForTimeout(200);

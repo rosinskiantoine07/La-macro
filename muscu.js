@@ -1902,7 +1902,7 @@ document.addEventListener('click', e => {
   case 'lrmex': { const L = LIB(); if (!L) break; const k = +b.dataset.k, was = { ...L.ex[k] }, bloc = was.ss ? L.ex.filter(y => y.ss === was.ss).map(y => y.ex) : []; L.ex.splice(k, 1); libSave(ssClean(L)); rr();
    MM()?.toast?.(`${nm(was.ex)} retiré`, { label: 'Annuler', fn: () => { const L2 = LIB() || { t0: L.t0, ex: [] }; L2.ex.splice(k, 0, was); L2.ex.forEach(y => { if (bloc.includes(y.ex) && !y.ss) y.ss = was.ss; }); libSave(ssClean(L2)); rr(); } }); break; }
   case 'lcancel': { const L = LIB(); if (L?.ex.some(x => x.sets.length) && !confirm('Abandonner la séance ? Les séries notées ne seront pas enregistrées.')) break; libSave(null); stopRest(); rr(); break; }
-  case 'mmopen': { if (window.AB && !AB.gate('muscle')) break; let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} open({ mode: 'mmus', ms: [], eq: MEQ[eq] ? eq : 'salle', rot: MROT(), sw: {}, n: (() => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } })() }); break; }
+  case 'mmopen': ouvrirMuscles([]); break;
   case 'mmus': { const v = b.dataset.v, ms = SH.ms; if (ms.includes(v)) ms.splice(ms.indexOf(v), 1); else { if (ms.length >= 2) ms.shift(); ms.push(v); } SH.sw = {}; mDraw(); break; }
   case 'mmeq': SH.eq = b.dataset.v; SH.sw = {}; try { localStorage.setItem('tf_meq', SH.eq); } catch (e) {} mDraw(); break;
   case 'mmn': SH.n = +b.dataset.v || 0; SH.sw = {}; try { localStorage.setItem('tf_mn', String(SH.n)); } catch (e) {} mDraw(); break;
@@ -2046,7 +2046,14 @@ document.addEventListener('input', e => {
  }
 });
 
+/* Recherche de Découvrir : « pecs », « dos »… donne la séance par muscle correspondante */
+const MCLE = { 'les épaules': ['epaules'], 'les pectoraux': ['pecs'], 'le dos': ['dos'], 'les biceps': ['biceps'], 'les triceps': ['triceps'], 'les bras': ['biceps', 'triceps'], 'les jambes': ['jambes'], 'les ischios': ['jambes'], 'les mollets': ['jambes'], 'les fessiers': ['fessiers'], 'les abdos': ['abdos'] };
+const eqChoisi = () => { let eq = 'salle'; try { eq = localStorage.getItem('tf_meq') || RTN()?.eq || 'salle'; } catch (e) {} return MEQ[eq] ? eq : 'salle'; };
+const ouvrirMuscles = ms => { if (window.AB && !AB.gate('muscle')) return; open({ mode: 'mmus', ms, eq: eqChoisi(), rot: MROT(), sw: {}, n: (() => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } })() }); };
+const chercheMuscle = q => { const ms = [...new Set(String(q).split(/[\s,+]+/).flatMap(w => MCLE[musOf(w)?.[0]] || []))].slice(0, 2); if (!ms.length || !me()) return null;
+ return { ms, nom: ms.map(k => MPOOL[k][0]).join(' + '), ex: mPlan(ms, eqChoisi(), MROT(), 5).map(x => nm(x.ex)) }; };
 window.MU = {
+ chercheMuscle, ouvrirMuscles,
  noterCours: (nom, min) => { if (!me() || !min) return; set({ [`mxml.${me()}.${uid()}`]: { d: today(), t: hm(), ex: nom, kind: 'v', dur: min * 60 } }); },
  /* Pour le questionnaire : les séances du programme (celui déjà suivi s'il y en a un), avec muscles et exercices */
 /* programme déjà suivi ; propre = écrit par la personne ou son coach (gardé par défaut) ; meme = c’est déjà celui qu’on propose */
