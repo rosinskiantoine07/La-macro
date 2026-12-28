@@ -2964,7 +2964,8 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 /* Import du mode coach */
 .ci-bientot{opacity:.65;padding:14px 16px}
 #tfmail{margin-bottom:12px}
-#tfpw{margin-bottom:12px}
+#tfpw,#tfcode{margin-bottom:12px}
+.lm-wel label[for=tfcode]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
 .tf-gens button.p,.tf-gens button.s{min-height:44px}
 .tf-gens li{flex-wrap:wrap}
 .ci-file{position:relative;cursor:pointer;margin-bottom:10px}
