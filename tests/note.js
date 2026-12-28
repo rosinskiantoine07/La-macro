@@ -47,12 +47,18 @@ async function fakeSupa(route) {
  const w = await p.$eval('#rpadd', e => e.getBoundingClientRect().width); check('case « Ajouter » encore assez large', w >= 130, w);
  await p.evaluate(() => { document.querySelector('.tf-crsm').open = false; }); await shot('1-liste'); if (OUT) await p.locator('.tf-addli').screenshot({ path: OUT + '/1-case.png' });
  // texte : puces, titre, quantités, lignes illisibles, doublons, mots mal lus
- const A = await p.evaluate(() => TK.articles('Liste de courses :\n- Lait\n• 6 œufs\n[ ] pommes de terre 2 kg\n1. Beurre\n~~ |\n4 7 12\nlait\nyéourts nature\nsopalin, café et chips'));
+ const A = await p.evaluate(() => TK.articles('Liste de courses :\n- Lait\n• 6 œufs\n[ ] pommes de terre 2 kg\n1. Beurre\n~~ |\n4 7 12\nlait\nsopalin, café et chips'));
  const noms = A.map(x => x.n);
  check('puces, cases et numéros retirés', ['Lait', 'Œufs', 'Pommes de terre', 'Beurre'].every(n => noms.includes(n)), noms.join(' | '));
  check('titre et lignes illisibles ignorés, pas de doublon', !noms.some(n => /liste|courses|\d/i.test(n)) && noms.filter(n => n === 'Lait').length === 1, noms.join(' | '));
  check('quantités gardées', A.find(x => x.n === 'Œufs')?.q === '6' && /2 ?kg/.test(A.find(x => x.n === 'Pommes de terre')?.q), JSON.stringify(A));
- check('mot mal lu corrigé et signalé', A.find(x => /yaourt/i.test(x.n))?.lu, JSON.stringify(A));
+ const lu = t => p.evaluate(t => TK.articles(t).map(x => x.q ? `${x.n}|${x.q}` : x.n).join(' / '), t);
+ const mots = ['Poivre', 'Couches', 'Produit vaisselle', 'Sacs poubelle', 'Gel douche', 'Papier cuisson', 'Film étirable', 'Terreau', 'Kiri', 'Paic', 'Nuoc mam'];
+ const g = await lu(mots.join('\n')); check('les mots lus ne sont jamais remplacés ni coupés', g === mots.join(' / '), g);
+ for (const [t, v] of [['pommes de terre 2,5 kg', 'Pommes de terre|2,5 kg'], ['coca 1,5 l', 'Coca|1,5 l'], ['eau 6x1,5L', 'Eau|6x1,5L'], ['oeufs x6', 'Oeufs|x6'], ['x2 pain', 'Pain|x2'], ['6x yaourts', 'Yaourts|6x'], ['Lait (x2)', 'Lait|x2'],
+  ['farine T55 1 kg', 'Farine T55|1 kg'], ['jambon 4 tranches', 'Jambon|4 tranches'], ['café 2 paquets', 'Café|2 paquets'], ['beurre 250 g doux', 'Beurre 250 g doux'], ['sel et poivre', 'Sel / Poivre'], ['Pour ce soir :', ''], ['ne pas oublier le lait', 'Lait']]) {
+  const r = await lu(t); check(`« ${t} » → ${v || 'ignoré'}`, r === v, r); }
+ const tape = await p.evaluate(() => JSON.stringify(RP.decoupe('pommes de terre 2,5 kg'))); check('au clavier, « 2,5 kg » reste un seul article', tape === '[{"n":"Pommes de terre","q":"2,5 kg"}]', tape);
  check('plusieurs sur une ligne séparés', ['Sopalin', 'Café', 'Chips'].every(n => noms.includes(n)), noms.join(' | '));
  // vraie lecture d'une photo (texte imprimé) par le lecteur de l'app
  const png = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 900; c.height = 900; const g = c.getContext('2d'); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 900, 900); g.fillStyle = '#223'; g.font = '60px Arial';
@@ -74,6 +80,10 @@ async function fakeSupa(route) {
  await p.click('[data-tk=note]'); await p.fill('#nttxt', '123 456'); await p.click('#ntm [data-tk=ntxt]');
  check('rien de lisible : message clair', /aucun article/i.test(await p.textContent('#ntm')));
  await p.fill('#nttxt', 'cornichons'); await p.click('#ntm [data-tk=ntxt]'); check('texte collé vérifiable', (await p.$$('#ntm .tf-ntl li')).length === 1);
+ await p.click('#ntm [data-tk=nok]'); await p.waitForTimeout(300);
+ await p.click('[data-tk=note]'); await p.fill('#nttxt', 'cornichons'); await p.click('#ntm [data-tk=ntxt]'); await p.click('#ntm [data-tk=nok]'); await p.waitForTimeout(300);
+ check('doublon : « Déjà sur la liste », pas « Ajouté »', /Déjà sur la liste : Cornichons/.test(await p.textContent('body')));
+ await p.click('[data-tk=note]');
  await p.keyboard.press('Escape'); check('fermer', !(await p.$('#ntm')));
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  console.log(`\n${ok} ok, ${ko} en échec`); await b.close(); srv.close(); process.exit(ko ? 1 : 0);

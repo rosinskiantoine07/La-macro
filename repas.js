@@ -2140,7 +2140,7 @@ function scinde(t) {
  return g.map(x => x.join(' '));
 }
 function decoupe(v) {
- return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:[,;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
+ return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
   .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
@@ -2162,17 +2162,28 @@ function addItem(txt) {
  if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
 }
 /* Met les articles sur la liste, sans doublon, avec « Annuler » */
-function poser(L) {
+function poser(L, dire) {
  const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}, ids = [], vus = [];
  let t = Date.now();
  for (const x of L) { const k = slug(x.n); if (deja.has(k)) { vus.push(x.n); continue; } deja.add(k); const id = 'a' + (t++).toString(36); o[`mxl.${id}`] = x; ids.push([id, x]); }
  if (ids.length) MM()?.setMany?.(o);
- if (ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
+ if (dire || ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
   ids.length ? { label: 'Annuler', fn: () => MM()?.setMany?.(Object.fromEntries(ids.map(([id]) => [`mxl.${id}`, undefined]))) } : undefined);
  const h = ids.map(([id, x]) => [id, reste(x.n)]).find(([, r]) => r); if (h && ids.length === 1) haveNote(h[1], h[0]);
 }
-/* Mot mal lu sur une photo (« yéourts ») : rapproché du nom d'aliment le plus proche */
-const corrigeNom = n => { const c = window.MATCH?.corrige?.(n, () => icat().map(x => x.name), 'icat' + icat().length); return c ? c.charAt(0).toUpperCase() + c.slice(1) : n; };
+/* Une ligne d'une liste photographiée : un article par ligne (ou séparés par « , », « ; », « + », « et »), jamais coupé au milieu d'un nom.
+   La quantité est prise au début ou à la fin : « 2 kg », « x6 », « 6x1,5 L », « 4 tranches ». */
+const LU_U = '(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x|paquets?|tranches?|bo[iî]tes?|bouteilles?|packs?|sachets?|pots?)(?![a-zà-ÿ])';
+const LU_Q = `(?:x\\s?\\d+|(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?(?:\\s?${LU_U})?)`;
+function lireListe(l) {
+ return String(l || '').split(/\s*(?:;|\+|,(?!\d)|(?<!\d),|\s(?:et|puis)\s)\s*/i).map(t => {
+  t = t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une|le|la|les)\s+/i, '').replace(/^(?:de l’|de l')/i, '').replace(/[.!?…]+$/, '').trim();
+  let q = '', m = t.match(new RegExp(`^(.*?[a-zà-ÿœ].*?)\\s*(?:\\(\\s*(${LU_Q})\\s*\\)|\\s(${LU_Q}))$`, 'i'));
+  if (m) { t = m[1]; q = m[2] || m[3]; }
+  else if ((m = t.match(new RegExp(`^(${LU_Q})\\s+(?:de\\s+|d’|d')?(.*[a-zà-ÿœ].*)$`, 'i')))) { q = m[1]; t = m[2]; }
+  return { n: t.charAt(0).toUpperCase() + t.slice(1, 60), q: q.slice(0, 20) };
+ }).filter(x => /[a-zà-ÿœ]/i.test(x.n));
+}
 /* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
 const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
 const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
@@ -3172,7 +3183,7 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { poser, corrigeNom, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */

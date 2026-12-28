@@ -161,12 +161,12 @@ function articles(txt) {
  String(txt || '').split(/\n/).forEach(raw => {
   // puces, cases à cocher et numéros en début de ligne
   const l = raw.replace(/[|_~=<>{}\\]+/g, ' ').replace(/^\s*(?:\[\s*[xX✓]?\s*\]|[-–—•·*»>°□☐✓✔]+|\d{1,2}\s*[.)](?=\s))\s*/, '').replace(/\s+/g, ' ').replace(/^[^0-9a-zà-ÿœ]+|[^0-9a-zà-ÿœ)%]+$/gi, '').trim();
-  if (!l || TITRE.test(N(l).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim())) return;
+  if (!l || /:\s*$/.test(raw) || TITRE.test(N(l).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim())) return;
   // ligne illisible : presque pas de lettres
   if ((l.match(/[a-zà-ÿœ]/gi) || []).length < Math.max(2, l.replace(/ /g, '').length / 2)) return;
-  (RP()?.decoupe?.(l) || []).forEach(x => {
-   const n = RP()?.corrigeNom?.(x.n) || x.n, k = N(n); if (n.length < 2 || vus.has(k)) return; vus.add(k);
-   out.push({ n, q: x.q, lu: N(n) === N(x.n) ? '' : x.n, on: true });
+  (RP()?.lireListe?.(l.replace(/^(?:(?:ne )?pas oublier|penser [àa]|acheter)\b\s*:?\s*/i, '')) || []).forEach(x => {
+   const k = N(x.n); if (x.n.length < 2 || vus.has(k)) return; vus.add(k);
+   out.push({ n: x.n, q: x.q, on: true });
   });
  });
  return out;
@@ -185,14 +185,14 @@ function noteDessiner() {
  const h = t => `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="ntmt" style="margin:0">${t}</h3><button class="s" data-tk="nclose">Fermer</button></div>`;
  if (NT.step === 'res') {
   s.innerHTML = h('Vérifie la liste') + `<p class="mut" style="margin:6px 0 10px;font-size:var(--t-s)">Corrige un mot si besoin et décoche ce que tu ne veux pas.</p>${NT.img ? `<img class="tf-ntimg" src="${NT.img}" alt="Ta photo">` : ''}
-  <ul class="tf-ntl">${NT.L.map((x, i) => `<li><input type="checkbox" data-nt="${i}" ${x.on ? 'checked' : ''} aria-label="Ajouter ${esc(x.n)}"><span class="grow"><input type="text" data-ntn="${i}" value="${esc(x.n)}" aria-label="Nom de l’article" autocomplete="off">${x.lu ? `<small class="mut">Lu : ${esc(x.lu)}</small>` : ''}</span>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}</li>`).join('')}</ul>
+  <ul class="tf-ntl">${NT.L.map((x, i) => `<li><input type="checkbox" data-nt="${i}" ${x.on ? 'checked' : ''} aria-label="Ajouter ${esc(x.n)}"><span class="grow"><input type="text" data-ntn="${i}" value="${esc(x.n)}" aria-label="Nom de l’article" autocomplete="off"></span>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}</li>`).join('')}</ul>
   <div class="tf-trib"><button class="p big" data-tk="nok"${nb() ? '' : ' disabled'}>${nLib(nb())}</button><button class="tf-implnk" data-tk="nagain">Reprendre une photo</button></div>`;
  } else {
   s.innerHTML = h('Liste en photo') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo ta liste (papier, tableau du frigo, message) : tu vérifies les articles, puis ils vont dans ta liste de courses.</p>
   ${NT.step === 'lecture' ? `${NT.img && window.SCAN ? SCAN.cadre(NT.img) : ''}<div class="tf-tkread" role="status">${esc(NT.msg || 'Lecture…')}</div>`
   : `<label class="p big tf-tkfile">${svg(IC.cam)} Prendre ou choisir une photo<input type="file" id="ntimg" accept="image/*" multiple></label>
   ${NT.msg ? `<p class="tf-tkerr" role="alert">${esc(NT.msg)}</p>` : ''}
-  <p class="mut" style="margin:14px 0 6px;font-size:var(--t-s)"><b>Écrite à la main ?</b> Des lettres bien séparées passent mieux que l’écriture attachée. Sur iPhone, tu peux aussi toucher la case ci-dessous, puis « Scanner le texte » si l’option s’affiche. Une meilleure lecture de l’écriture à la main est prévue à la mise en ligne de l’app.</p>
+  <p class="mut" style="margin:14px 0 6px;font-size:var(--t-s)"><b>Écrite à la main ?</b> Des lettres bien séparées passent mieux que l’écriture attachée. Sur iPhone, tu peux aussi toucher la case ci-dessous, puis « Scanner le texte » si l’option s’affiche.</p>
   <div class="tf-tkpaste"><textarea id="nttxt" rows="4" aria-label="Texte de ta liste" placeholder="Ou écris / colle ta liste ici, un article par ligne">${esc(NT.txt)}</textarea><button class="big" data-tk="ntxt">Vérifier ce texte</button></div>`}
   <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">La photo est lue sur ton téléphone : elle n’est envoyée nulle part et n’est pas gardée.</p>`;
  }
@@ -211,8 +211,7 @@ async function noteLire(files) {
 }
 function noteValider() {
  const L = NT.L.filter(x => x.on && x.n.trim()).map(x => ({ n: x.n.trim().slice(0, 60), q: x.q })); if (!L.length) return;
- noteFermer(); RP()?.poser?.(L); MM()?.rerender?.();
- if (L.length === 1) MM()?.toast?.(`Ajouté : ${L[0].n}`);
+ noteFermer(); RP()?.poser?.(L, true); MM()?.rerender?.();
  window.FB?.go?.('done');
 }
 document.addEventListener('click', e => {
