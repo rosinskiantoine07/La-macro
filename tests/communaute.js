@@ -183,6 +183,15 @@ async function fakeSupa(route) {
  check('lien Instagram collé en entier : identifiant gardé et lien affiché', PROF.at(-1).p_reseaux.instagram === 'toqueforme' && (await p.$eval('#rpm a.tf-pfn-instagram', a => a.href)) === 'https://www.instagram.com/toqueforme/', JSON.stringify(PROF.at(-1)));
  await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(400);
  check('après modification, la croix ferme toujours', !(await p.$('#rpm')));
+ /* depuis Découvrir : le retour est visible et Échap revient en arrière */
+ await p.setViewportSize({ width: 390, height: 844 });
+ await p.evaluate(() => { document.querySelector('#rpm:not(.tf-pg)')?.remove(); MM.go('decouvrir'); }); await p.waitForTimeout(900);
+ await p.click('#rpm.tf-pg [data-rp=pfview] >> nth=0'); await p.waitForTimeout(500);
+ check('profil ouvert depuis Découvrir : flèche retour visible', await p.isVisible('#rpm [data-rp=pfback]'));
+ await p.click('#rpm [data-rp=ptab][data-v=s]'); await p.waitForTimeout(300);
+ check('séances d’un profil : pas de « par 1 »', !/par \d/.test(await p.textContent('#rpm')));
+ await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+ check('profil ouvert depuis Découvrir : Échap revient à Découvrir', !!(await p.$('#rpm.tf-pg #rpdq')) && !(await p.$('#rpm [data-rp=pfback]')));
  await b.close(); srv.close();
  console.log(`\n${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
 })();

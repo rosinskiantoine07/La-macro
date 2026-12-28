@@ -87,10 +87,10 @@ function image(R) {
  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const g = c.getContext('2d'), t = totaux(R), st = etapes(R.f, R.eq);
  const T = (s, x, y, size, col, al = 'left', w = 700) => { g.fillStyle = col; g.textAlign = al; g.font = `${w} ${size}px "Barlow Condensed", Barlow, sans-serif`; g.fillText(s, x, y); };
  g.fillStyle = '#0D1330'; g.fillRect(0, 0, 1080, 1350); g.fillStyle = '#2F5BEA'; g.fillRect(0, 0, 1080, 16);
- T(F[R.f].n.toUpperCase(), 80, 130, 46, '#8FD3B0'); T(`${EQ[R.eq][0]} · ${jour(R.d)}`, 1000, 130, 38, '#AEB8B1', 'right', 600);
- T(chrono(R.t), 540, 370, 240, '#FFFFFF', 'center'); T(`Course ${chrono(t.course)}  ·  Stations ${chrono(t.stations)}`, 540, 445, 44, '#AEB8B1', 'center', 600);
- st.filter((x, i) => i % 2).forEach((x, i) => { const y = 560 + i * 78; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(80, y - 52, 920, 66); T(`${nom(x.ex)}  ${x.d}`, 110, y - 6, 38, '#F2F4EF', 'left', 600); T(chrono(R.s[i * 2 + 1]), 970, y - 6, 44, '#8FD3B0', 'right'); });
- T('Toque & Forme', 80, 1270, 56, '#FFFFFF'); T('Et toi, tu fais combien ?', 1000, 1270, 42, '#8FD3B0', 'right', 600);
+ T(F[R.f].n.toUpperCase(), 80, 130, 46, '#8AA6FF'); T(`${EQ[R.eq][0]} · ${jour(R.d)}`, 1000, 130, 38, '#AEB7D0', 'right', 600);
+ T(chrono(R.t), 540, 370, 240, '#FFFFFF', 'center'); T(`Course ${chrono(t.course)}  ·  Stations ${chrono(t.stations)}`, 540, 445, 44, '#AEB7D0', 'center', 600);
+ st.filter((x, i) => i % 2).forEach((x, i) => { const y = 560 + i * 78; g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(80, y - 52, 920, 66); T(`${nom(x.ex)}  ${x.d}`, 110, y - 6, 38, '#F2F4FB', 'left', 600); T(chrono(R.s[i * 2 + 1]), 970, y - 6, 44, '#8AA6FF', 'right'); });
+ T('Toque & Forme', 80, 1270, 56, '#FFFFFF'); T('Et toi, tu fais combien ?', 1000, 1270, 42, '#8AA6FF', 'right', 600);
  return c;
 }
 async function share(R) {

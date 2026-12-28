@@ -1760,7 +1760,7 @@ nav,nav *{touch-action:none}
 .tf-sph h3{margin:0;font-size:28px;font-weight:900;line-height:1.1;color:#fff}.tf-sphb{position:absolute;top:14px;left:14px;background:#FFB300;color:#432;font-weight:900;font-size:12px;padding:6px 12px;border-radius:99px;text-transform:uppercase}
 .tf-sphi{position:absolute;top:12px;right:14px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;color:#FFE66B}
 .tf-spc{display:flex;gap:6px;margin-top:10px}.tf-spc span{background:rgba(255,255,255,.2);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700}
-.tf-pfh{background:linear-gradient(145deg,#FFB300,#2F5BEA)!important;color:#fff}.tf-pfh .tf-pfname,.tf-pfh .tf-pfbio{color:#fff}.tf-pfh .tf-pfst span{color:rgba(255,255,255,.85)}.tf-pfh .tf-pfst b{color:#fff}
+.tf-pfh{background:linear-gradient(145deg,#2F5BEA,#22356C)!important;color:#fff}.tf-pfh .tf-pfname,.tf-pfh .tf-pfbio{color:#fff}.tf-pfh .tf-pfst span{color:#fff}.tf-pfh .tf-pfst b{color:#fff}
 .tf-pfh .tf-suivre{background:#fff;color:#131E3E}
 
 /* Passe de finition : ressorts, rebonds, confettis */
@@ -1831,7 +1831,7 @@ body .mx-hero .mx-bar{height:9px;border-radius:9px}
 .tf-tri1 button:not(.p){color:#fff!important;background:none}
 /* Onglets Découvrir et Profil */
 .tf-pg{position:static}.tf-pg .sheet{max-width:none;max-height:none;min-height:0;overflow:visible;background:none;border-radius:0;padding:0;animation:none;box-shadow:none}
-.tf-pg .sheet::before{display:none}.tf-pg .tf-x{display:none}
+.tf-pg .sheet::before{display:none}.tf-pg .tf-x:not(.tf-retour){display:none}
 .tf-back{background:none;border:0;box-shadow:none;color:var(--pri);font-weight:700;padding:4px 2px 10px;min-height:0}
 .tf-pfhero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:24px 16px 18px;background:linear-gradient(150deg,#FFB300 0%,#2F5BEA 78%)!important;color:#fff!important;border:0!important;border-radius:30px;box-shadow:0 16px 36px rgba(35,70,180,.3)!important}
 .tf-pfhero h2{margin:0;font-size:28px;font-weight:900;letter-spacing:-.02em;color:#fff}

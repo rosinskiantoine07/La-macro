@@ -1396,6 +1396,7 @@ function mDraw() {
  <div class="mu-mch" role="group" aria-label="Muscles à travailler">${Object.entries(MPOOL).map(([k, [n]]) => `<button data-mu="mmus" data-v="${k}" class="${ms.includes(k) ? 'on' : ''}" aria-pressed="${ms.includes(k)}">${n}</button>`).join('')}</div>
  <div class="seg mu-eq" role="group" aria-label="Matériel" style="margin-top:10px">${Object.entries(MEQ).map(([k, [, l]]) => `<button data-mu="mmeq" data-v="${k}" class="${SH.eq === k ? 'on' : ''}" aria-pressed="${SH.eq === k}">${l}</button>`).join('')}</div>
  <div class="mu-mn" role="group" aria-label="Nombre d’exercices"><span class="mut">Exercices</span>${[[0, 'Auto'], [4, '4'], [5, '5'], [6, '6'], [7, '7']].map(([k, l]) => `<button data-mu="mmn" data-v="${k}" class="${(SH.n || 0) === k ? 'on' : ''}" aria-pressed="${(SH.n || 0) === k}">${l}</button>`).join('')}</div>
+ ${ex.length && SH.n > ex.length ? `<p class="mut">Pas plus de ${ex.length} exercices différents pour ce choix de muscles et de matériel.</p>` : ''}
  ${ex.length ? `<h4 class="mu-h4" style="margin-top:14px">${esc(ms.map(m => MPOOL[m][0]).join(' + '))} · ${ex.length} exercices</h4>
  <div class="mu-mlist">${ex.map((x, k) => `<div class="mu-mrow">${fig(x.ex, 34, false) ? `<span class="mu-th">${fig(x.ex, 34, false)}</span>` : ''}<span class="grow"><b>${esc(nm(x.ex))}</b><small>${esc(MPOOL[x.m][0])} · 3 séries</small></span><button class="s" data-mu="mmsw" data-k="${k}" aria-label="Changer ${esc(nm(x.ex))}">Changer</button></div>`).join('')}</div>
  <button class="s mu-lmore" data-mu="mmrot">Proposer d’autres exercices</button>
@@ -2052,9 +2053,9 @@ const eqChoisi = () => { let eq = 'salle'; try { eq = localStorage.getItem('tf_m
 const nbChoisi = () => { try { const v = localStorage.getItem('tf_mn'); return v === null ? 5 : +v || 0; } catch (e) { return 5; } };
 const ouvrirMuscles = ms => { if (window.AB && !AB.gate('muscle')) return; open({ mode: 'mmus', ms, eq: eqChoisi(), rot: MROT(), sw: {}, n: nbChoisi() }); };
 /* La recherche n'accepte que des mots de muscle entiers : « pêche », « pois » ou « sans gluten » ne doivent pas proposer de séance */
-const MOTS = { 'les épaules': 'epaule deltoide', 'les pectoraux': 'pec pecs pectoraux pectoral poitrine torse', 'le dos': 'dos dorsaux trapeze lats', 'les biceps': 'bicep biceps', 'les triceps': 'tricep triceps', 'les bras': 'bras', 'les jambes': 'jambe cuisse quadri quadriceps quad', 'les ischios': 'ischio ischios', 'les fessiers': 'fessier fesse glute', 'les mollets': 'mollet', 'les abdos': 'abdo abdos abdominaux ventre gainage' };
-const MOTS_VIDES = ['et', 'de', 'des', 'du', 'le', 'la', 'les', 'seance', 'muscu', 'musculation', 'exercice', 'pour', 'mes', 'les'];
-const musclesTapes = q => { const mots = norm(q).split(/[\s,+&’']+/).filter(w => w && !MOTS_VIDES.includes(w) && !MOTS_VIDES.includes(w.replace(/s$/, ''))); const out = [];
+const MOTS = { 'les épaules': 'epaule deltoide', 'les pectoraux': 'pec pecs pectoraux pectoral pectorale poitrine torse', 'le dos': 'dos dorsal dorsaux trapeze lats lombaire', 'les biceps': 'bicep biceps', 'les triceps': 'tricep triceps', 'les bras': 'bras', 'les jambes': 'jambe cuisse quadri quadriceps quad', 'les ischios': 'ischio ischios', 'les fessiers': 'fessier fessiere fesse glute gluteaux', 'les mollets': 'mollet', 'les abdos': 'abdo abdos abdominal abdominale abdominaux ventre gainage sangle oblique core' };
+const MOTS_VIDES = ['et', 'de', 'des', 'du', 'le', 'la', 'les', 'seance', 'muscu', 'musculation', 'exercice', 'pour', 'mes', 'grand', 'gros', 'petit', 'moyen', 'jambier'];
+const musclesTapes = q => { const mots = norm(q).split(/[\s,+&’'-]+/).filter(w => w && !MOTS_VIDES.includes(w) && !MOTS_VIDES.includes(w.replace(/s$/, ''))); const out = [];
  for (const w of mots) { const l = Object.keys(MOTS).find(k => MOTS[k].split(' ').some(x => x === w || x === w.replace(/s$/, '') || (w.length >= 5 && x.startsWith(w)))); if (!l) return []; out.push(l); }
  return out; };
 const exMuscles = q => musclesTapes(q).map(l => MUS.find(z => z[0] === l)[2]);
