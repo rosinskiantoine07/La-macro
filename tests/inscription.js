@@ -28,7 +28,7 @@ const MAIL = 'victime@exemple.fr';
    if (u.includes('/rpc/tf_acces_verif')) return json(b.p_code === 'BONCODE' ? 'ok' : 'faux');
    if (u.includes('/auth/v1/signup')) { S.data = b.data; if (!S.compte) S.compte = { mdp: b.password, confirme: null }; return json({ id: '1', identities: S.compte.confirme ? [] : [{}] }); }
    if (u.includes('grant_type=password')) return !S.compte || S.compte.mdp !== b.password ? json({ msg: 'Invalid login credentials' }, 400) : !S.compte.confirme ? json({ msg: 'Email not confirmed' }, 400) : json(session());
-   if (u.includes('/auth/v1/otp')) { if (!S.compte) S.compte = { mdp: null, confirme: null }; return json({}); }
+   if (u.includes('/auth/v1/otp')) { if (!S.compte && !b.create_user) return json({ msg: 'Signups not allowed for otp' }, 422); if (!S.compte) S.compte = { mdp: null, confirme: null }; return json({}); }
    if (u.includes('/auth/v1/verify')) return json(session());
    if (u.includes('/auth/v1/user')) { if (S.panne) return json({ msg: 'boom' }, 500); if (b.password === S.compte.mdp) return json({ error_code: 'same_password' }, 422); S.compte.mdp = b.password; return json({}); }
    if (u.includes('/auth/v1/settings')) return json({ external: { email: true } });
@@ -69,6 +69,13 @@ const MAIL = 'victime@exemple.fr';
  check('mauvais code, pas de compte', !m.S.compte && /pas reconnu/.test(await m.p.textContent('.lm-err')));
  await m.saisir('motdepasse-victime', 'new'); await m.p.waitForSelector('#tfotp');
  check('avec le code, le compte est créé et le code envoyé au serveur', m.S.data?.tf_code === 'BONCODE'); await m.ctx.close();
+
+ m = await monde({ mdp: 'ancien-motdepasse', confirme: '2026-01-01T00:00:00Z' });
+ await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfsend]'); await m.p.waitForTimeout(700);
+ check('compte existant sur un nouveau téléphone : le code par e-mail part sans code d’invitation', !!(await m.p.$('#tfotp'))); await m.ctx.close();
+ m = await monde(null);
+ await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfsend]'); await m.p.waitForTimeout(700);
+ check('pas de compte et pas de code : rien n’est créé', !m.S.compte && /code d’invitation/.test(await m.p.textContent('.lm-err'))); await m.ctx.close();
 
  check('aucune erreur de page', !errs.length); if (errs.length) console.log(errs);
  await br.close(); srv.close(); process.exit(ko ? 1 : 0);

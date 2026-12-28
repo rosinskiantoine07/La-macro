@@ -26,7 +26,7 @@ try {
  pg('pg_ctl', ['-D', tmp + '/d', '-w', '-o', `-k ${tmp} -c listen_addresses=`, '-l', tmp + '/log', 'start']);
  // comme Supabase : tout nouvel objet est ouvert par défaut à anon et authenticated, donc un « revoke » oublié se voit
  admin(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
-  create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb);
+  create schema auth; create table auth.users(id uuid primary key default gen_random_uuid(), email text, raw_user_meta_data jsonb, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema auth, public to anon, authenticated, service_role;
   alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
@@ -53,15 +53,17 @@ try {
   admin('create database acces template postgres');
   const id = n => 'ac000000-0000-4000-8000-' + String(n).padStart(12, '0'), nouveau = (n, code) => run(`insert into auth.users(id, email, raw_user_meta_data) values ('${id(n)}', 'a${n}@exemple.fr', ${code ? `'{"tf_code":"${code}"}'` : 'null'});`, 'acces');
   check('sans code actif, les inscriptions restent libres', nouveau(1).ok);
-  run(`insert into tf_acces(code, max) values ('TEST2026', 2);`, 'acces');
+  check('un code avec tiret ne peut pas être enregistré', !run(`insert into tf_acces(code) values ('TEST-2026');`, 'acces').ok);
+  run(`insert into tf_acces(code, max) values ('TEST2026', 3);`, 'acces');
   check('sans code ou avec un faux code, pas de compte', !nouveau(2).ok && !nouveau(2, 'FAUX').ok);
   check('le code (avec tiret, minuscules) ouvre un compte', nouveau(2, 'test-2026').ok && nouveau(3, 'TEST2026').ok);
-  check('au-delà du nombre de places, plus de compte', !nouveau(4, 'TEST2026').ok);
-  run(`delete from auth.users where id = '${id(3)}';`, 'acces');
-  check('un compte supprimé rend sa place', nouveau(4, 'TEST2026').ok);
   run(`insert into tf_foyers(id) values ('${id(90)}'); insert into tf_invitations(code, foyer_id, created_by) values ('FOYER12345', '${id(90)}', '${id(2)}');`, 'acces');
-  const f = [5, 6, 7, 8, 9].map(n => nouveau(n, 'FOYER-12345').ok);
-  check('une invitation de foyer ouvre 5 comptes, pas plus', f.every(Boolean) && !nouveau(10, 'FOYER12345').ok, f.join());
+  check('une invitation de foyer ouvre un compte sans code de test', nouveau(4, 'FOYER-12345').ok);
+  check('toutes les places sont communes : au-delà, ni code ni invitation', !nouveau(5, 'TEST2026').ok && !nouveau(5, 'FOYER12345').ok);
+  run(`delete from auth.users where id = '${id(3)}';`, 'acces');
+  check('un compte supprimé rend sa place', nouveau(5, 'TEST2026').ok && !nouveau(6, 'TEST2026').ok);
+  run(`update tf_acces_pris set cree = now() - interval '2 days';`, 'acces');
+  check('un compte jamais confirmé libère sa place après 24 h', nouveau(6, 'TEST2026').ok);
   const anon = run(`set role anon; select * from tf_acces;`, 'acces');
   check('les codes ne sont pas lisibles', !anon.ok);
  }
