@@ -2403,14 +2403,16 @@ const motsQ = q => nrm(q).split(' ').filter(Boolean).map(b => { const x = nrmQ(b
 /* on cherche au début des mots (« ail » ne ramène pas la volaille) ; quelques débuts trompeurs sont écartés */
 const FAUX = { poire: /^poireau/, lait: /^laitue/, mais: /^maison/ };
 const contient = (t, w) => { if (w.x === 'pomme') t = t.replace(/pomme de terre/g, ''); const L = t.split(' '); return w.entier ? L.includes(w.x) : L.some(m => m.startsWith(w.x) && !FAUX[w.x]?.test(m)); };
+/* « pommes de… » ou « … terr » en cours de frappe : on cherche des pommes de terre, pas des pommes */
+const enTerre = w => w.includes('pomme') && w.some(x => x === 'de' || x !== 'pomme' && 'terre'.startsWith(x));
 /* tous les mots tapés sont dans le texte ; « pommes de terre » reste une expression */
-const aLesMots = (texte, q) => { const W = motsQ(q), t = nrmQ(texte); if (W.some(w => w.x === 'terre')) return W.every(w => t.split(' ').some(m => m.startsWith(w.x))); return W.every(w => contient(t, w)); };
+const aLesMots = (texte, q) => { const W = motsQ(q), t = nrmQ(texte); if (enTerre(W.map(w => w.x))) return W.every(w => t.split(' ').some(m => m.startsWith(w.x))); return W.every(w => contient(t, w)); };
 let VOC = '';
 const trouve = q => {
  const W = motsQ(q), w = W.map(z => z.x); if (!w.length) return () => true;
  VOC = [...PLATS, ...mesPlats(), ...(RT.L || []).map(pubPlat)].map(platTxt).join(' ');
  const exact = w.map(x => VOC.includes(x));
- const terre = w.includes('terre');
+ const terre = enTerre(w);
  return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => (terre ? mots.some(m => m.startsWith(x)) : contient(t, W[i])) || (!exact[i] && mots.some(m => proche(x, m)))); };
 };
 /* Envies et régimes, dans Recettes et dans le choix d'un repas */
@@ -2792,7 +2794,7 @@ function sheetProf() {
 }
 document.addEventListener('input', e => { const k = e.target.dataset?.pf; if (!k || !PF || PF.mode !== 'edit') return; if (k === 'pseudo') PF.pseudo = e.target.value; else if (k === 'bio') PF.bio = e.target.value.slice(0, 160); else if (/^p[tv]-\d$/.test(k)) PF.perfs[+k[3]][k[1]] = e.target.value; else if (k.startsWith('r-')) PF.r[k.slice(2)] = e.target.value.replace(/^@/, '').trim(); });
 /* identifiant saisi, ou lien du profil collé en entier. null : ce n'est pas un profil de ce réseau (vidéo, autre site…) */
-const LIENS = { instagram: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?!(?:p|reel|reels|stories|tv|explore)(?:[\/?#]|$))([\w.-]+)\/?(?:[?#].*)?$/i, tiktok: /^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i, youtube: /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i };
+const LIENS = { instagram: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?:_u\/)?(?!(?:p|reel|reels|stories|tv|explore)(?:[\/?#]|$))([\w.-]+)\/?(?:[?#].*)?$/i, tiktok: /^(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i, youtube: /^(?:https?:\/\/)?(?:www\.|m\.)?youtube\.com\/@([\w.-]+)\/?(?:[?#].*)?$/i };
 function idReseau(k, saisie) { const v = String(saisie || '').trim(); if (!v) return ''; const lien = LIENS[k].exec(v)?.[1]; if (lien) return lien.length <= 40 ? lien : null; if (/(instagram|tiktok|youtube)\.com|youtu\.be/i.test(v)) return null; const id = v.replace(/^@/, ''); return /^[\w.-]{1,40}$/.test(id) ? id : null; }
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
