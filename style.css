@@ -2950,3 +2950,5 @@ html body .tf-prive input{width:24px;height:24px;flex:none;margin:2px 0 0;accent
 .tf-prive span{display:flex;flex-direction:column;gap:2px}.tf-prive small{color:var(--mut)}
 .tf-gens{margin:12px 0}.tf-gens h4{margin:0 0 6px}.tf-gens summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
 .tf-gens ul{list-style:none;margin:0;padding:0}.tf-gens li{display:flex;align-items:center;gap:8px;padding:6px 0}.tf-gens li .tf-who{flex:1;text-align:left;min-height:44px}
+/* v397 : liens Instagram, TikTok et YouTube aux couleurs de l'app, pas aux leurs (demande d'Antoine) */
+html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align-items:center;min-height:44px}
