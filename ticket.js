@@ -152,6 +152,87 @@ async function partager() {
  try { await navigator.clipboard.writeText(t); MM()?.toast?.('Liste des manquants copiée'); } catch (e) { MM()?.toast?.('Copie impossible'); }
 }
 
+/* ---------- Photo d'une liste écrite (papier, frigo, capture d'un message) ----------
+   Le texte est lu sur le téléphone. Tout est relu et corrigeable avant d'être ajouté. */
+let NT = null;
+const TITRE = /^(ma |la )?(liste( de| des)? *(courses?|commissions?)?|courses?|commissions?|a (acheter|prendre))$/;
+function articles(txt) {
+ const out = [], vus = new Set();
+ String(txt || '').split(/\n/).forEach(raw => {
+  // puces, cases à cocher et numéros en début de ligne
+  const l = raw.replace(/[|_~=<>{}\\]+/g, ' ').replace(/^\s*(?:\[\s*[xX✓]?\s*\]|[-–—•·*»>°□☐✓✔]+|\d{1,2}\s*[.)](?=\s))\s*/, '').replace(/\s+/g, ' ').replace(/^[^0-9a-zà-ÿœ]+|[^0-9a-zà-ÿœ)%]+$/gi, '').trim();
+  if (!l || /:\s*$/.test(raw) || TITRE.test(N(l).replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim())) return;
+  // ligne illisible : presque pas de lettres
+  if ((l.match(/[a-zà-ÿœ]/gi) || []).length < Math.max(2, l.replace(/ /g, '').length / 2)) return;
+  (RP()?.lireListe?.(l.replace(/^(?:(?:ne )?pas oublier|penser [àa]|acheter)\b\s*:?\s*/i, '')) || []).forEach(x => {
+   const k = N(x.n); if (x.n.length < 2 || vus.has(k)) return; vus.add(k);
+   out.push({ n: x.n, q: x.q, on: true });
+  });
+ });
+ return out;
+}
+function noteOuvrir() {
+ NT = { step: 'photo', msg: '', txt: '' }; lastFocus = document.activeElement;
+ document.body.insertAdjacentHTML('beforeend', `<div id="ntm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tk" role="dialog" aria-modal="true" aria-labelledby="ntmt"></div></div>`);
+ noteDessiner(); $('#ntm [data-tk=nclose]')?.focus();
+}
+function noteLibere() { if (NT?.img) { URL.revokeObjectURL(NT.img); NT.img = ''; } }
+function noteFermer() { noteLibere(); NT = null; $('#ntm')?.remove(); lastFocus?.focus?.(); }
+const nb = () => NT.L.filter(x => x.on && x.n.trim()).length;
+const nLib = n => n ? `Ajouter ${n} article${n > 1 ? 's' : ''}` : 'Rien à ajouter';
+function noteDessiner() {
+ const s = $('#ntm .sheet'); if (!s || !NT) return;
+ const h = t => `<div class="row" style="justify-content:space-between;align-items:center"><h3 id="ntmt" style="margin:0">${t}</h3><button class="s" data-tk="nclose">Fermer</button></div>`;
+ if (NT.step === 'res') {
+  s.innerHTML = h('Vérifie la liste') + `<p class="mut" style="margin:6px 0 10px;font-size:var(--t-s)">Corrige un mot si besoin et décoche ce que tu ne veux pas.</p>${NT.img ? `<img class="tf-ntimg" src="${NT.img}" alt="Ta photo">` : ''}
+  <ul class="tf-ntl">${NT.L.map((x, i) => `<li><input type="checkbox" data-nt="${i}" ${x.on ? 'checked' : ''} aria-label="Ajouter ${esc(x.n)}"><span class="grow"><input type="text" data-ntn="${i}" value="${esc(x.n)}" aria-label="Nom de l’article" autocomplete="off"></span>${x.q ? `<small class="mut">${esc(x.q)}</small>` : ''}</li>`).join('')}</ul>
+  <div class="tf-trib"><button class="p big" data-tk="nok"${nb() ? '' : ' disabled'}>${nLib(nb())}</button><button class="tf-implnk" data-tk="nagain">Reprendre une photo</button></div>`;
+ } else {
+  s.innerHTML = h('Liste en photo') + `<p class="mut" style="margin:6px 0 14px;font-size:var(--t-s)">Prends en photo ta liste (papier, tableau du frigo, message) : tu vérifies les articles, puis ils vont dans ta liste de courses.</p>
+  ${NT.step === 'lecture' ? `${NT.img && window.SCAN ? SCAN.cadre(NT.img) : ''}<div class="tf-tkread" role="status">${esc(NT.msg || 'Lecture…')}</div>`
+  : `<label class="p big tf-tkfile">${svg(IC.cam)} Prendre ou choisir une photo<input type="file" id="ntimg" accept="image/*" multiple></label>
+  ${NT.msg ? `<p class="tf-tkerr" role="alert">${esc(NT.msg)}</p>` : ''}
+  <p class="mut" style="margin:14px 0 6px;font-size:var(--t-s)"><b>Écrite à la main ?</b> Des lettres bien séparées passent mieux que l’écriture attachée. Sur iPhone, tu peux aussi toucher la case ci-dessous, puis « Scanner le texte » si l’option s’affiche.</p>
+  <div class="tf-tkpaste"><textarea id="nttxt" rows="4" aria-label="Texte de ta liste" placeholder="Ou écris / colle ta liste ici, un article par ligne">${esc(NT.txt)}</textarea><button class="big" data-tk="ntxt">Vérifier ce texte</button></div>`}
+  <p class="mut" style="margin:14px 0 0;font-size:var(--t-xs)">La photo est lue sur ton téléphone : elle n’est envoyée nulle part et n’est pas gardée.</p>`;
+ }
+}
+function noteAnalyser(txt) {
+ const L = articles(txt);
+ if (!L.length) { noteLibere(); NT.step = 'photo'; NT.msg = 'Je n’ai lu aucun article. Essaie plus près, bien à plat et avec de la lumière, ou écris la liste dans la case.'; return noteDessiner(); }
+ NT.L = L; NT.step = 'res'; noteDessiner(); $('#ntm .sheet').scrollTop = 0; window.FB?.go?.('scan');
+}
+async function noteLire(files) {
+ const T = NT; noteLibere(); try { NT.img = URL.createObjectURL(files[0]); } catch (e) {}
+ NT.step = 'lecture'; NT.msg = 'Préparation du lecteur (la 1re fois peut prendre 20 s)…'; noteDessiner();
+ const step = t => { if (NT !== T) return; T.msg = t; const e = $('#ntm .tf-tkread'); if (e) e.textContent = t; };
+ try { const t = await window.RI.ocr(files, step); if (NT === T) noteAnalyser(t || ''); }
+ catch (er) { console.error(er); if (NT !== T) return; noteLibere(); NT.step = 'photo'; NT.msg = 'Lecture impossible pour le moment. Vérifie ta connexion (la 1re fois seulement) ou écris la liste dans la case.'; noteDessiner(); }
+}
+function noteValider() {
+ const L = NT.L.filter(x => x.on && x.n.trim()).map(x => ({ n: x.n.trim().slice(0, 60), q: x.q })); if (!L.length) return;
+ noteFermer(); RP()?.poser?.(L, true); MM()?.rerender?.();
+ window.FB?.go?.('done');
+}
+document.addEventListener('click', e => {
+ if (e.target.id === 'ntm') return noteFermer();
+ const b = e.target.closest('[data-tk]'); if (!b) return; const a = b.dataset.tk;
+ if (a === 'note') { if (!NT) noteOuvrir(); }
+ else if (!NT) return;
+ else if (a === 'nclose') noteFermer();
+ else if (a === 'nok') noteValider();
+ else if (a === 'nagain') { noteLibere(); NT.step = 'photo'; NT.msg = ''; noteDessiner(); }
+ else if (a === 'ntxt') { const t = $('#nttxt')?.value || ''; if (t.trim()) { NT.txt = t; noteLibere(); noteAnalyser(t); } }
+});
+// case cochée ou mot corrigé : on met à jour sans redessiner (le clavier reste ouvert)
+document.addEventListener('input', e => {
+ const d = e.target.dataset; if (!NT || (d?.nt == null && d?.ntn == null)) return;
+ if (d.nt != null) NT.L[+d.nt].on = e.target.checked; else NT.L[+d.ntn].n = e.target.value;
+ const b = $('#ntm [data-tk=nok]'); if (b) { b.textContent = nLib(nb()); b.disabled = !nb(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'ntimg' && e.target.files?.length && NT) { const fs = [...e.target.files]; e.target.value = ''; noteLire(fs); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && NT) noteFermer(); });
+
 /* Bouton sous la liste de courses */
 const bouton = () => `<button class="tf-crsb tf-tkb" data-tk="open">${svg(IC.tk, 20)}<span class="grow"><b>Commande drive reçue ?</b><small>Photo du ticket : on coche tout et on te dit ce qui manque</small></span>${svg(IC.chev, 16)}</button>`;
 
@@ -170,5 +251,5 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { if (e.target.id === 'tkimg' && e.target.files?.length && TK) { const fs = [...e.target.files]; e.target.value = ''; lire(fs); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && TK) fermer(); });
 
-window.TK = { total, bouton, ouvrir, lignes, comparer, analyser };
+window.TK = { total, bouton, ouvrir, lignes, comparer, analyser, articles };
 })();

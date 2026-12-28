@@ -2978,3 +2978,12 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .ci-ok{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.ci-ok small{display:block;font-size:var(--t-s)}
 .ci-jour summary{cursor:pointer;min-height:28px}.ci-doute{border-left:3px solid var(--warn);padding-left:10px}
 .ci-nl{font-size:var(--t-s);margin:4px 0;overflow-wrap:anywhere}
+
+/* Liste en photo */
+.tf-addli .tf-note{background:var(--pri2,#E3E6F1)}
+.tf-ntimg{display:block;width:100%;max-height:200px;object-fit:contain;background:var(--bg);border-radius:14px;margin:0 0 10px}
+.tf-ntl{list-style:none;margin:0 0 8px;padding:0}
+.tf-ntl li{display:flex;align-items:center;gap:10px;min-height:56px}
+.tf-ntl input[type=checkbox]{width:24px;height:24px;min-width:24px;margin:0}
+.tf-ntl .grow{flex:1;min-width:0;display:grid;gap:2px}
+.tf-ntl input[type=text]{width:100%}

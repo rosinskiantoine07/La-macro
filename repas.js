@@ -1312,7 +1312,7 @@ function courses() {
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
  let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; if (profils().length) h += `<p class="mut tf-wfor">Liste pour ${pl.who.length} personne${pl.who.length > 1 ? 's' : ''} · <button class="tf-quil" data-rp="qui" aria-label="Changer pour qui est la liste">changer</button></p>`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
- h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café, chips…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button><button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : ''}</p></div>`;
+ h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : ''}</p></div>`;
  { const n = items.length, k = items.filter(x => x.ok).length; if (n) h += `<div class="tf-cprog"><i class="tf-prog" aria-hidden="true"><i style="width:${Math.round(k / n * 100)}%"></i></i><span>${k} sur ${n} dans le chariot</span>${n > k ? `<button class="tf-shq" data-rp="share" aria-label="Partager la liste par message, WhatsApp ou e-mail">${svg(IC.share, 18)} Partager</button>` : ''}</div>`; }
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
  { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
@@ -2134,13 +2134,13 @@ function scinde(t) {
  const g = [[w[0]]];
  for (let i = 1; i < w.length; i++) {
   const a = w[i - 1], b = w[i], cur = g[g.length - 1];
-  const colle = SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || SC_AVANT.test(a) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || SC_ADJ.test(b) || P.has(scN(a) + ' ' + scN(b));
+  const colle = SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || SC_AVANT.test(a) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || (/^\d/.test(b) && i === w.length - 2 && SC_UNI.test(w[i + 1])) || SC_ADJ.test(b) || P.has(scN(a) + ' ' + scN(b));
   if (cur.every(x => SC_ART.test(x) || SC_LIEN.test(x)) || SC_UNI.test(a) || (colle && !(SC_ART.test(b) && !/^(à|a)$/i.test(a)))) cur.push(b); else g.push([b]);
  }
  return g.map(x => x.join(' '));
 }
 function decoupe(v) {
- return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:[,;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
+ return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
   .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
@@ -2157,15 +2157,32 @@ function addProps() {
 function addItem(txt) {
  const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) return i?.focus();
  const L = decoupe(v); if (!L.length) return i?.focus();
+ if (i && txt == null) i.value = '';
+ poser(L);
+ if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+}
+/* Met les articles sur la liste, sans doublon, avec « Annuler » */
+function poser(L, dire) {
  const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}, ids = [], vus = [];
  let t = Date.now();
  for (const x of L) { const k = slug(x.n); if (deja.has(k)) { vus.push(x.n); continue; } deja.add(k); const id = 'a' + (t++).toString(36); o[`mxl.${id}`] = x; ids.push([id, x]); }
- if (i && txt == null) i.value = '';
  if (ids.length) MM()?.setMany?.(o);
- if (ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
+ if (dire || ids.length > 1 || vus.length) MM()?.toast?.(`${ids.length ? `${ids.length} article${ids.length > 1 ? 's' : ''} ajouté${ids.length > 1 ? 's' : ''} : ${ids.map(([, x]) => x.n).join(', ')}` : ''}${vus.length ? `${ids.length ? '. ' : ''}Déjà sur la liste : ${vus.join(', ')}` : ''}`,
   ids.length ? { label: 'Annuler', fn: () => MM()?.setMany?.(Object.fromEntries(ids.map(([id]) => [`mxl.${id}`, undefined]))) } : undefined);
  const h = ids.map(([id, x]) => [id, reste(x.n)]).find(([, r]) => r); if (h && ids.length === 1) haveNote(h[1], h[0]);
- if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+}
+/* Une ligne d'une liste photographiée : un article par ligne (ou séparés par « , », « ; », « + », « et »), jamais coupé au milieu d'un nom.
+   La quantité est prise au début ou à la fin : « 2 kg », « x6 », « 6x1,5 L », « 4 tranches ». */
+const LU_U = '(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x|paquets?|tranches?|bo[iî]tes?|bouteilles?|packs?|sachets?|pots?)(?![a-zà-ÿ])';
+const LU_Q = `(?:x\\s?\\d+|(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?(?:\\s?${LU_U})?)`;
+function lireListe(l) {
+ return String(l || '').split(/\s*(?:;|\+|,(?!\d)|(?<!\d),|\s(?:et|puis)\s)\s*/i).map(t => {
+  t = t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une|le|la|les)\s+/i, '').replace(/^(?:de l’|de l')/i, '').replace(/[.!?…]+$/, '').trim();
+  let q = '', m = t.match(new RegExp(`^(.*?[a-zà-ÿœ].*?)\\s*(?:\\(\\s*(${LU_Q})\\s*\\)|\\s(${LU_Q}))$`, 'i'));
+  if (m) { t = m[1]; q = m[2] || m[3]; }
+  else if ((m = t.match(new RegExp(`^(${LU_Q})\\s+(?:de\\s+|d’|d')?(.*[a-zà-ÿœ].*)$`, 'i')))) { q = m[1]; t = m[2]; }
+  return { n: t.charAt(0).toUpperCase() + t.slice(1, 60), q: q.slice(0, 20) };
+ }).filter(x => /[a-zà-ÿœ]/i.test(x.n));
 }
 /* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
 const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
@@ -3166,7 +3183,7 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
