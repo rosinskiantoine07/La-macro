@@ -2914,3 +2914,13 @@ html:root:not(.th-light)[class],html:root:not(.th-light)[class] body{background:
 html:root:not(.th-light){--card:#1A2249;--glass:rgba(255,255,255,.08)}
 html:not(.th-light) body .card.mx-hero{background:rgba(255,255,255,.08)!important}
 }
+
+/* v389 : filtres de l'ajout de plat derrière un « + » à côté de la recherche */
+.tf-srow{display:flex;align-items:center;gap:8px;margin:8px 0}
+.tf-srow>.tf-srch,.tf-srow>.tf-isw{flex:1;min-width:0;margin:0}
+.tf-srow>.tf-srch input{min-width:0}
+html body .tf-srow>.tf-fbtn{flex:none;width:48px;height:48px;min-height:48px;margin:0;padding:0;border-radius:16px;display:grid;place-items:center;border:1.5px solid var(--pri);background:var(--card,transparent);color:var(--pri)}
+html body .tf-srow>.tf-fbtn svg{transition:transform .18s ease}
+html body .tf-srow>.tf-fbtn.ouvert svg{transform:rotate(45deg)}
+html body .tf-srow>.tf-fbtn.on{background:var(--pri);color:var(--onp)}
+.tf-fpan[hidden]{display:none}

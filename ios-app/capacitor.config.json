@@ -4,11 +4,11 @@
   "webDir": "www",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#F1F2ED",
+    "backgroundColor": "#EEF2FB",
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
-    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 600, "backgroundColor": "#17211C", "showSpinner": false },
+    "SplashScreen": { "launchAutoHide": true, "launchShowDuration": 600, "backgroundColor": "#0D1330", "showSpinner": false },
     "LocalNotifications": { "iconColor": "#1F5C47" }
   }
 }

@@ -61,7 +61,7 @@ async function fakeSupa(route) {
  await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800);
  await p.evaluate(() => document.querySelector('[data-rp=pick]')?.click()); await p.waitForTimeout(500);
  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/choix-plats.png' });
- check('choix des plats épuré : recherche, 4 boutons, filtres repliés', !!(await p.$('#rpq')) && (await p.$$('.tf-mom button')).length === 4 && !(await p.$eval('.tf-flt', d => d.open)) && (await p.$$('#rpm .chips button')).length <= 20);
+ check('choix des plats épuré : recherche, 4 boutons, filtres repliés', !!(await p.$('#rpq')) && (await p.$$('.tf-mom button')).length === 4 && !(await p.isVisible('.tf-fpan')) && !!(await p.$('[data-rp=fo]')) && (await p.$$('#rpm .chips button')).length <= 20);
  const n0 = (await p.$$('.tf-lib li')).length; await p.fill('#rpq', 'saumon'); await p.waitForTimeout(300);
  check('recherche par nom filtre la liste', (await p.$$('.tf-lib li')).length < n0 && /Saumon/i.test(await p.textContent('.tf-lib')));
  await p.fill('#rpq', ''); await p.click('[data-rp=close]').catch(() => {}); await p.waitForTimeout(300);
@@ -145,6 +145,8 @@ async function fakeSupa(route) {
  await p.click('[data-rg=rtab][data-v=plan]'); await p.waitForTimeout(300);
  const slot = async k => { await p.click(`#app [data-rg=slot][data-k=${k}]`); await p.waitForTimeout(700); }, N = () => p.$$eval('#rpm .tf-gres li', L => L.length);
  await slot('d2');
+ check('planning : filtres rangés derrière « + »', !(await p.isVisible('#rpm .tf-fpan')));
+ await p.click('#rpm [data-rg=gsfo]'); await p.waitForTimeout(300);
  check('planning : mêmes 4 filtres', (await lab('#rpm [data-rg=gsf]')) === F, await lab('#rpm [data-rg=gsf]'));
  check('planning, Toutes : d’abord des suggestions', (await N()) < 25 && !!(await p.$('#rpm [data-rg=gsall]')), await N());
  await p.click('#rpm [data-rg=gsall]'); await p.waitForTimeout(300);
@@ -153,10 +155,10 @@ async function fakeSupa(route) {
  await p.click('#rpm [data-rg=gsf][data-v=app]'); await p.waitForTimeout(200); check('planning, De l’app : tous les plats de l’app', (await N()) === total, await N());
  await p.click('#rpm [data-rg=gsf][data-v=livre]'); await p.waitForTimeout(200); check('planning, Mon livre : ma recette', (await N()) === 1 && /Mon gratin/.test(await p.textContent('#rpm .tf-gres')));
  await p.click('#rpm [data-rg=set]'); await p.waitForTimeout(500); check('un plat de mon livre va dans le repas touché', G().d2 === 'umien', JSON.stringify(DOC.data.mxmp));
- await slot('d3'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
+ await slot('d3'); await p.click('#rpm [data-rg=gsfo]'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
  const aj = Object.keys(DOC.data.mxpl).find(k => DOC.data.mxpl[k].de === 'aaaa');
  check('une recette des Toquis entre dans mon livre et dans le repas touché', !!aj && G().d3 === 'u' + aj && ADD.length === 1, JSON.stringify(G()));
- await slot('d4'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
+ await slot('d4'); await p.click('#rpm [data-rg=gsfo]'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
  check('la remettre un autre jour ne la copie pas deux fois', G().d4 === 'u' + aj && ADD.length === 1 && Object.keys(DOC.data.mxpl).length === 2, JSON.stringify(G()));
  check('aucune erreur JS', !errs.length, errs.join(' | '));
  await b.close(); srv.close();
