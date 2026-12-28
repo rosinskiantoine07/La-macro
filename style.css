@@ -2926,3 +2926,15 @@ html body .tf-srow>.tf-fbtn.on{background:var(--pri);color:var(--onp)}
 .tf-fpan[hidden]{display:none}
 .tf-mico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:rgba(47,91,234,.12);color:var(--pri)}.tf-mico svg{width:28px;height:28px}
 .co-sec>button.big{margin:12px 0 0}/* boutons empilés du mode coach : même écart entre tous */
+
+/* v392 : le panier reste là quand on fait défiler (sauf si Courses est dans la barre) */
+body.tf-scr header .lm-hr{display:flex;position:absolute;right:16px;bottom:0;margin:0}
+body.tf-scr header .lm-hr>:not(.tf-cart){display:none}
+body.tf-scr header .lm-hr .tf-cart{box-shadow:none;background:transparent;border-color:transparent}
+body.tf-scr header .tf-cart i{top:2px;right:0}
+/* v392 : les « + » du planning, sans pointillés : une pastille bleu doux */
+html body .tf-gday .tf-gpic.tf-gvide,html body .tf-gpic.tf-gvide{border:0;border-radius:50%;width:34px;height:34px;background:rgba(47,91,234,.12);color:var(--pri)}
+html.th-dark body .tf-gpic.tf-gvide{background:rgba(120,150,255,.2)}
+html body .tf-gadd{border:1px solid var(--bd);background:var(--glass);box-shadow:0 8px 20px rgba(35,70,180,.08)}
+html body .tf-lib .tf-addli .tf-addpl{border:1px solid var(--bd);background:var(--pri2)}
+@media (prefers-color-scheme:dark){html:not(.th-light) body .tf-gpic.tf-gvide{background:rgba(120,150,255,.2)}}

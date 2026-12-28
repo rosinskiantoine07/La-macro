@@ -236,7 +236,7 @@ const IC = {
  repas: '<path d="M4 13h16a8 8 0 0 1-16 0z"/><path d="M9 9c0-1.5 1-2 1-3.5M13 9c0-1.5 1-2 1-3.5"/>',
  decouvrir: '<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
  profil: '<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6.2 2 7 6"/>',
- courses: '<path d="M7.6 8h8.8a1.8 1.8 0 0 1 1.8 1.6l.8 8a2.6 2.6 0 0 1-2.6 2.9H7.6A2.6 2.6 0 0 1 5 17.6l.8-8A1.8 1.8 0 0 1 7.6 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+ courses: '<path d="M2.5 4h2.6l2.4 11.2h10.3L20.5 7.5H6"/><circle cx="9.5" cy="19.6" r="1.5"/><circle cx="16.8" cy="19.6" r="1.5"/>',
  plus: '<path d="M12 5v14M5 12h14"/>',
  obj: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8" fill="currentColor"/>'
 };
