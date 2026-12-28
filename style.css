@@ -2957,3 +2957,7 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tf-ecran h3{margin:0 0 6px}.tf-ecran ol{margin:0 0 8px;padding-left:20px;line-height:1.5}
 .tf-ecran-b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 #uxrem{width:100%;box-sizing:border-box;margin-bottom:10px;font:inherit}
+
+/* v399 : inscription */
+.tf-insc{margin:6px 0 4px;font-size:22px}
+.tf-code{display:block;margin:6px auto 0;min-height:44px}
