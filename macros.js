@@ -1082,6 +1082,7 @@ function vFoyer() {
   ${boss ? `<label class="tf-lab" for="mxfnom" style="display:block;margin-top:0">Nom du foyer</label><div class="row" style="margin-bottom:10px"><input id="mxfnom" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin, Coloc du 12" autocomplete="off" enterkeyhint="done"><button class="p" data-mx="fnom">OK</button></div>`
    : `<div class="mx-kv"><span>Nom du foyer</span><b>${esc(fy.nom || 'Sans nom')}</b></div><p class="mx-fine" style="margin-top:0">Seul${bn ? ` ${esc(bn)},` : ''} le responsable du foyer, peut le renommer.</p>`}
   <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${kids.length ? ` · ${kids.length} enfant${kids.length > 1 ? 's' : ''}` : ''} · connecté avec ${esc(T.email)}</span><button class="s mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter</button></div>
+  <p class="mut">Chaque adulte du foyer installe la même app, puis ouvre ton lien ou tape ton code : vous partagez repas et courses.</p>
   <p class="mx-fine">L’invitation est valable 7 jours. La personne se connecte avec son e-mail, puis crée son profil : chacun garde son journal.</p>
   <button class="tf-implnk" data-lm="tfmembres">Voir les comptes du foyer</button>
   <p class="tf-lab">Enfants sans compte</p><p class="mx-fine" style="margin-top:0">Tu règles tout pour eux : prénom, âge, part dans les plats et goûts.</p>

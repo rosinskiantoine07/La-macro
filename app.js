@@ -335,7 +335,7 @@ function render() {
   if (tab === 'jour' && window.MX?.ready?.()) {
    /* Refonte : en haut seulement ce qui est daté (coach, bilan) ; Ta journée et réglages passent sous le journal */
    const ac = window.UX?.accueil?.();
-   const haut = (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
+   const haut = (window.UX?.ecran?.() || '') + (window.CO?.jourCard?.() || '') + (ac ? (window.BL?.card?.() || '') + ac.now : (window.UX ? UX.jour() : ''));
    const t = document.createElement('div'); t.innerHTML = v;
    const wk = t.querySelector('.tf-cal');
    if (wk) { wk.querySelector('.tf-calh b')?.insertAdjacentHTML('afterend', window.SR?.card?.(ac?.sem) || ''); (t.querySelector('.mx-hero') || wk).insertAdjacentHTML('afterend', (window.UX?.toqui?.() || '') + haut); v = t.innerHTML; }
@@ -706,7 +706,7 @@ document.addEventListener('click', e => {
  else if (a === 'tfmclose') document.getElementById('tfm')?.remove();
  else if (a === 'tfkick') tfKick(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
  else if (a === 'tfprofil') tfProfil(b.dataset.u).catch(e => toast('Impossible : ' + e.message));
- else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code})`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
+ else if (a === 'tfinvite') tfInvite().then(async ({ code, link }) => { const t = `Rejoins mon foyer sur Toque & Forme : ${link} (code ${code}). C’est la même app pour nous deux ; ajoute-la à ton écran d’accueil.`; if (navigator.share) { try { await navigator.share({ text: t }); } catch (e) {} } else { (navigator.clipboard?.writeText(t) || Promise.reject()).then(() => toast(`Lien copié · code ${code}`)).catch(() => toast(`Code d’invitation : ${code}`)); } }).catch(e => toast('Invitation impossible : ' + e.message));
 });
 document.addEventListener('focusout', () => setTimeout(() => { if (pending) render(); }, 50));
 document.addEventListener('keydown', e => { if (e.key !== 'Enter') return; if (e.target.id === 'lmcode') connect(e.target.value); if (e.target.id === 'tfmail') tfSend(); if (e.target.id === 'tfotp') tfVerify(); if (e.target.id === 'tfpass') tfDemo(); if (e.target.id === 'tfinv') $('[data-lm=tfjoin]')?.click(); });

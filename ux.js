@@ -206,6 +206,26 @@ function toqui() {
  const svgM = A.pose(c.m, x.p, o, 104).replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
  return `<button class="tf-toq p-${x.p}" data-ux="toqui" data-n="${L.length}" aria-label="${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}. ${x.t.replace(/"/g, '')}${L.length > 1 ? ' Appuie pour un autre conseil.' : ''}"><span class="tf-toqm">${svgM}</span><span class="tf-toqb"><b>${h >= 18 || h < 6 ? 'Bonsoir' : 'Bonjour'}${nom ? ' ' + esc(nom) : ''}</b><span>${x.t.replace(/ ([?!:;])/g, '\u00a0$1')}</span></span></button>`;
 }
+/* Sur téléphone, dans le navigateur : comment mettre l'app sur l'écran d'accueil (demande d'Antoine pour les testeurs) */
+function ecran() {
+ const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+ if (!(ios || /Android/.test(ua)) || window.Capacitor || navigator.standalone || matchMedia('(display-mode: standalone)').matches || localStorage.getItem('tf_ecran')) return '';
+ return `<div class="card tf-ecran"><h3>Mets l’app sur ton écran d’accueil</h3><ol>${ios ? '<li>Dans Safari, touche le bouton <b>Partager</b> (carré avec une flèche).</li><li>Choisis <b>Sur l’écran d’accueil</b>, puis <b>Ajouter</b>.</li>' : '<li>Ouvre le menu du navigateur (⋮).</li><li>Touche <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li>'}<li>Ouvre Toque & Forme depuis l’icône et connecte-toi.</li></ol>
+ <p class="mut">Vous vivez ensemble ? Chacun installe la même app, puis rejoint ton foyer avec le lien partagé ou le code.</p>
+ <div class="tf-ecran-b">${window.MM?.tf ? '<button class="s" data-lm="tfinvite">Partager mon foyer</button>' : ''}<button class="p" data-ux="ecranok">C’est fait</button></div></div>`;
+}
+/* Remarque : un mot libre, envoyé par e-mail (rien n'est stocké sur nos serveurs) */
+function remarque() {
+ openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Une remarque ?</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+ <p class="mut">Ce qui te plaît, ce qui te gêne, ce qui manque. Ton message part par e-mail à toqueforme@gmail.com.</p>
+ <textarea id="uxrem" rows="6" maxlength="1500" aria-label="Ta remarque"></textarea>
+ <button class="p big" data-ux="remok">Envoyer</button>`);
+}
+function remEnvoie() {
+ const t = $('#uxrem')?.value.trim(); if (!t) { $('#uxrem')?.focus(); return; }
+ const v = document.querySelector('script[src^="app.js"]')?.src.split('v=')[1] || '';
+ location.href = 'mailto:toqueforme@gmail.com?subject=' + encodeURIComponent('Toque & Forme : remarque') + '&body=' + encodeURIComponent(`${t}\n\nVersion ${v} · ${navigator.userAgent}`);
+}
 function jour() { return (window.BL?.card?.() || '') + (journee() ? '' : nextCard()); }
 
 /* ---------- Feuilles : ajout rapide (+) et menu du profil ---------- */
@@ -221,7 +241,7 @@ function quick() {
  const hab = H.L.length ? `<p class="ux-lab">Tes habituels · ${esc(H.nom.toLowerCase())}</p><div class="ux-hab">${H.L.map(m => `<button class="ux-chip" data-ux="qfav" data-id="${esc(m.id)}" aria-label="Ajouter ${esc(m.name)} au ${esc(H.nom.toLowerCase())}"><span class="grow"><b>${esc(m.name)}</b><small>${m.kcal} kcal</small></span>${svg(IC.plus || '<path d="M12 5v14M5 12h14"/>', 18)}</button>`).join('')}</div>` : '';
  const sport = has('muscu') || !buts(), ia = window.MX?.iaOk?.() ? MX.iaPick('Photo de mon repas') : '';
  const L = [row(IC.scan, 'Scanner un produit', '', 'qscan'), row(IC.meal, 'Chercher un aliment', '', 'qmeal'), sport ? row(IC.muscu, window.MU?.enCours?.() ? 'Reprendre ma séance' : 'Séance libre', '', 'qsport') : '',
-  row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), window.TK ? row('<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', 'Photo de mon ticket ou drive', 'coche ma liste', 'qticket') : '', row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
+  row(IC.cart, 'Ajouter aux courses', '', 'qcourse'), row('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', 'Remarque', 'dis-nous ton avis', 'qrem'), window.TK ? row('<path d="M6 3.5h12v17l-2-1.3-2 1.3-2-1.3-2 1.3-2-1.3-2 1.3z"/><path d="M9 8h6M9 11.5h6M9 15h3.5"/>', 'Photo de mon ticket ou drive', 'coche ma liste', 'qticket') : '', row(IC.water, 'Un verre d’eau', '+0,25 L', 'qwater'), row(IC.scale, 'Noter mon poids', '', 'qweight')];
  openSheet(`<div class="mx-top"><div class="row"><h3 class="grow" id="uxt">Ajouter</h3><button class="tf-x" data-ux="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>${hab}
  ${ia ? `<div class="ux-main" style="margin-bottom:8px">${ia}</div>` : ''}<div class="ux-list ux-tuiles">${L.join('')}</div>`);
 }
@@ -375,6 +395,9 @@ const fire = (attr, v, extra = {}) => { const b = document.createElement('button
 document.addEventListener('click', e => {
  if (e.target.id === 'uxm') return closeSheet();
  const b = e.target.closest('[data-ux]'); if (!b) return;
+ if (b.dataset.ux === 'qrem') return remarque();
+ if (b.dataset.ux === 'remok') return remEnvoie();
+ if (b.dataset.ux === 'ecranok') { localStorage.setItem('tf_ecran', '1'); b.closest('.tf-ecran').remove(); return; }
  const a = b.dataset.ux, id = me();
  switch (a) {
   case 'close': closeSheet(); back?.focus?.(); break;
@@ -441,5 +464,5 @@ function boire(rem) {
  const i = new Date().getDate() % BOIRE.length, b = BOIRE[i];
  return `<div class="card tf-boire"><p><b>Petit appétit : c’est plus facile à boire.</b> ${esc(b.nom)}, ${b.kcal} kcal et ${b.p} g de protéines, prêt en 2 minutes.</p><button class="s" data-ux="jboire" data-i="${i}">Noter</button></div>`;
 }
-window.UX = { toqui, boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
+window.UX = { ecran, toqui, boire, accueil, jour, journee, butCard, run: runCard, quick, menu, cook, butsHTML, has, buts, runBonus };
 })();
