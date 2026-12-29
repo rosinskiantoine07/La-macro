@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'mesure', 'acces'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'toqui', 'mesure', 'acces'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
 const PUBLIQUES = ['tf_share_peek(text)', 'tf_acces_verif(text)'];
 
@@ -175,6 +175,19 @@ try {
  admin(`truncate tf_usage; insert into tf_usage select gen_random_uuid(), (now() at time zone 'Europe/Paris')::date from generate_series(1, 2000)`);
  check('au-delà du plafond du jour, rien ne s’ajoute', comme(invite, `select tf_vu('${app1}')`).ok && admin('select count(*) from tf_usage') === '2000');
  check('la migration de la mesure se rejoue sans erreur', run(fs.readFileSync(path.join(DIR, 'migrations/2026-12-28-mesure.sql'), 'utf8')).ok);
+
+{ // Toqui (coach IA) : compteurs fermés aux comptes, limites tenues par le serveur
+  const u = U(77); admin(`insert into auth.users(id) values ('${u}')`);
+  const d = q => JSON.parse(admin(`select tf_toqui_droit('${u}', '${q}')`));
+  check('Toqui : compte hors liste refusé', d('message').raison === 'reserve');
+  admin(`insert into tf_ia_acces(user_id) values ('${u}')`);
+  check('Toqui : un compte ne peut ni lire les compteurs ni appeler la fonction', !comme(u, 'select * from tf_toqui_usage').ok && !comme(u, `select tf_toqui_droit('${u}', 'etat')`).ok);
+  const r = Array.from({ length: 11 }, () => d('message'));
+  check('Toqui : 10 messages par jour', r.slice(0, 10).every(x => x.ok) && r[10].raison === 'jour', JSON.stringify(r[10]));
+  const g = Array.from({ length: 4 }, () => d('programme'));
+  check('Toqui : 3 programmes par mois', g.slice(0, 3).every(x => x.ok) && g[3].raison === 'programmes');
+  check('Toqui : un programme raté est rendu', d('rendre_programme').programmes === 1);
+}
 
  console.log('Suppression de compte');
  admin(`insert into tf_ia_acces(user_id) values ('${eleve}'); insert into tf_ia_usage(user_id) values ('${eleve}')`);

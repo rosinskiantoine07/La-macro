@@ -37,3 +37,8 @@ données `mx…` de l'ancien code dans le nouveau foyer. L'ancien espace n'est p
 ## Changer la base
 Toute modification se fait dans les fichiers de ce dossier **et** dans `migrations/` (ce qui est à appliquer sur la base en ligne),
 puis `node tests/serveur.js` rejoue l'installation et les attaques sur une base locale jetable.
+
+## Toqui, le coach IA
+1. SQL Editor : coller `migrations/2026-12-29-toqui.sql` (le même contenu que `toqui.sql`).
+2. Déployer la fonction `functions/toqui` sous le nom `toqui`, « Verify JWT » désactivé (elle vérifie elle-même la connexion). Secret `ANTHROPIC_API_KEY` (le même que « Repas en photo »).
+3. Accès : les comptes de la table `tf_ia_acces` (18 ans et plus). Limites : 10 messages par jour, 100 par mois, 3 nouveaux programmes par mois.
