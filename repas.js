@@ -835,7 +835,7 @@ PLATS.push(...QUOTIDIEN);
 /* Recettes faciles et gourmandes, peu de légumes, souvent à l’air fryer (29/12) */
 const FACILES = [
  ['fritesair', 'Frites maison à l’air fryer et steak haché', ['viande'], 30, { 'Pommes de terre': 250, 'Huile d’olive': 5, 'Bœuf haché 5 %': 130 },
-  ['Coupe les pommes de terre en bâtonnets, rince-les et sèche-les bien.', 'Mélange avec l’huile et du sel.', 'Cuis 20 minutes à 200 °C à l’air fryer en secouant à mi-cuisson.', 'Cuis le steak 3 à 5 minutes par face. Poulet ou porc haché : bien cuit à cœur, plus rien de rose.']],
+  ['Coupe les pommes de terre en bâtonnets, rince-les et sèche-les bien.', 'Mélange avec l’huile et du sel.', 'Cuis 20 minutes à 200 °C à l’air fryer en secouant à mi-cuisson.', 'Cuis le steak 3 à 5 minutes par face.']],
  ['bacondoeuf', 'Allumettes de bacon, œufs au plat et pain grillé', ['viande'], 10, { 'Bacon 3 %': 80, 'Œufs': 120, 'Pain complet': 60, 'Beurre': 5 },
   ['Coupe le bacon en allumettes et fais-les dorer à la poêle.', 'Casse les œufs par-dessus avec le beurre.', 'Cuis 3 minutes à couvert.', 'Sers avec le pain grillé.']],
  ['fritescheddar', 'Frites chargées express : bacon, cheddar et œuf', ['viande'], 20, { 'Frites surgelées au four': 180, 'Bacon 3 %': 70, 'Cheddar': 20, 'Œufs': 60 },
@@ -861,7 +861,7 @@ const FACILES = [
  ['saucissesair', 'Saucisses et potatoes à l’air fryer', ['viande'], 30, { 'Saucisses de Toulouse': 120, 'Pommes de terre': 220, 'Fromage blanc 0 %': 80, 'Moutarde': 10 },
   ['Coupe les pommes de terre en quartiers, ajoute des épices.', 'Cuis 10 minutes à 200 °C.', 'Ajoute les saucisses piquées.', 'Cuis encore 15 minutes en retournant.', 'Mélange fromage blanc et moutarde pour la sauce.']],
  ['burgerexpress', 'Cheeseburger maison en 15 minutes', ['viande'], 15, { 'Pain à burger': 70, 'Bœuf haché 5 %': 130, 'Cheddar': 20, 'Sauce burger': 15, 'Cornichons': 20 },
-  ['Forme un steak fin.', 'Cuis-le 3 à 5 minutes par face (poulet ou porc haché : bien cuit à cœur, plus rien de rose), puis pose le cheddar.', 'Toaste le pain.', 'Monte avec la sauce et les cornichons.']],
+  ['Forme un steak fin.', 'Cuis-le 3 à 5 minutes par face puis pose le cheddar.', 'Toaste le pain.', 'Monte avec la sauce et les cornichons.']],
  ['hotdogair', 'Hot-dog gratiné à l’air fryer', ['viande'], 10, { 'Pain à hot-dog': 70, 'Saucisses de Strasbourg': 100, 'Emmental': 25, 'Moutarde': 8 },
   ['Mets la saucisse dans le pain avec la moutarde.', 'Couvre de fromage.', 'Cuis 6 minutes à 180 °C à l’air fryer.']],
  ['tacosfacile', 'French tacos maison sans friteuse', ['viande'], 20, { 'Tortillas de blé': 70, 'Haché de poulet': 120, 'Frites surgelées au four': 70, 'Cheddar': 20, 'Sauce burger': 10 },
@@ -887,8 +887,13 @@ const byId = id => { if (typeof id !== 'string') return undefined; if (DESSERT_I
 PLATS.forEach(vInit);
 const baseOf = id => String(id || '').split('~')[0];
 /* étapes : on remplace la viande du plat de départ par celle choisie, avec un conseil de cuisson en premier */
+/* Steak ou boulettes dont le bœuf est remplacé par du poulet ou du porc haché : les temps écrits pour le bœuf ne suffisent pas */
 function etapesOf(d) {
  if (!d) return []; if (d.mine) return S().mxpl?.[d.mine]?.et || [];
+ const L = etapesPlat(d), cru = Object.keys(echange(d).ing).some(n => /^Haché de (poulet|porc)$/.test(n));
+ return cru && L.some(e => /steak|boulette/i.test(e)) ? ['Poulet ou porc haché : cuis-le bien à cœur, plus rien de rose, même si c’est plus long qu’indiqué.', ...L] : L;
+}
+function etapesPlat(d) {
  const L = ETAPES[d.base || d.id] || []; if (!d.vf || d.v === d.v0) return L;
  const x = VOPT[d.vf][d.v], le = x.le, bare = x.le.replace(/^(le|la|les)\s/, ''), fem = /^(la|les)\s/.exec(le)?.[1];
  const art = a => !a ? bare : /^(du|de la)$/i.test(a) ? `${fem === 'les' ? 'des' : fem === 'la' ? 'de la' : 'du'} ${bare}` : le;
