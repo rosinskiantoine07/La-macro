@@ -18,6 +18,7 @@
   ['poulet', /poulet|dinde|volaille|cuisse|blanc de|filet/],
  ];
  const kind = d => { const n = nrm(d?.nom), t = n + ' ' + nrm(Object.keys(d?.ing || {}).join(' '));
+  if (d?.dz) return 'dessert';
   for (const [k, re] of KINDS) if (re.test(n)) return k;
   for (const [k, re] of KINDS) if (['poisson', 'steak', 'poulet', 'pates'].includes(k) && re.test(t)) return k;
   return 'bol'; };

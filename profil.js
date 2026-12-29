@@ -28,6 +28,9 @@ const JOUR = 864e5;
 const iso = t => new Date(t).toISOString().slice(0, 10);
 const jourFr = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(d.slice(0, 4) === iso(Date.now()).slice(0, 4) ? {} : { year: 'numeric' }) });
 const kgFr = v => String(Math.round(v * 10) / 10).replace('.', ',');
+/* La date visée la plus proche acceptée. Le champ iPhone laisse choisir avant : on le dit sous le champ. */
+const dateMin = () => iso(Date.now() + 14 * JOUR);
+const errDate = d => d && d < dateMin() ? `${d < iso(Date.now()) ? 'Cette date est passée' : 'C’est trop proche'} : choisis à partir du ${jourFr(dateMin())}.` : '';
 /* Ce que demandent le poids visé et la date, avec une limite saine : au plus 1 % du poids (et 1 kg) perdu par semaine,
    0,5 kg pris par semaine, et jamais sous le plancher de calories. Rend { err } si la demande n'est pas acceptable. */
 function viser({ obj, kg, cible, date, height, tdee, sex, rythme }) {
@@ -41,7 +44,7 @@ function viser({ obj, kg, cible, date, height, tdee, sex, rythme }) {
  if (s < 0 && tdee) max = Math.min(max, Math.max(0.1, (tdee - (sex === 'h' ? 1500 : 1200)) / 1100));
  if (!date) return { libre: true, v: Math.min(max, rythme), ecart, dateSaine: iso(Date.now() + ecart / Math.min(max, rythme) * 7 * JOUR) };
  const semaines = (new Date(date + 'T12:00') - Date.now()) / (7 * JOUR);
- if (!(semaines >= 2)) return { err: 'Choisis une date dans au moins deux semaines' };
+ if (!(date >= dateMin())) return { err: 'Choisis une date dans au moins deux semaines' };
  if (semaines > 156) return { err: 'Choisis une date à moins de trois ans' };
  const besoin = ecart / semaines, court = besoin > max * 1.02;
  return { v: Math.round(Math.min(besoin, max) * 100) / 100, ecart, semaines: Math.round(semaines), court, dateSaine: iso(Date.now() + ecart / max * 7 * JOUR), kgSain: kg + s * max * semaines };
@@ -120,7 +123,7 @@ function open() {
  const b = (Array.isArray(p.but) ? p.but : []).filter(v => v !== 'course'); if (b.length && p.targets && !b.includes('cal')) b.push('cal'); /* anciens profils : ils suivaient déjà leurs calories */
  Q = { i: 0, dep: {}, garde: null, but: b, obj: p.goal ? objDe(p.goal) : 'forme', r: p.goal === 'cut' || p.gr === 'normal' ? 'normal' : 'doux',
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
-  cible: p.cible?.kg || '', date: p.cible?.date >= iso(Date.now()) ? p.cible.date : '', evt: p.cible?.evt || '',
+  cible: p.cible?.kg || '', date: p.cible?.date >= dateMin() ? p.cible.date : '', evt: p.cible?.evt || '',
   nogo: [...(p.nogo || [])], non: [...(p.non || [])], aime: [...(p.aime || [])], temps: p.temps || 0, zones: [...(p.sport?.zones || [])], eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, jours: [...(p.sport?.jours || [])], debut: local(0), niv: '' /* toujours demandé */, pri: p.sport?.pri || 'tout', split: p.sport?.split === 'muscle' ? 'muscle' : '', dur: p.sport?.dur || 'full' };
  Q.nav = [...(p.nav || [])]; /* vide : les onglets suivent les réponses */
  draw();
@@ -138,7 +141,7 @@ const visee = () => { const u = toi(); if (!u || u.age < 18) return null; const 
 const butQ = () => { const v = visee(), goal = v && !v.err && !v.libre ? (Q.obj === 'prendre' ? 'gain' : v.v >= 0.45 ? 'cut' : 'slow') : goalDe(Q.obj, Q.r);
  return { goal, cible: v && !v.err ? { kg: num(Q.cible), kg0: toi().weight, date: v.libre ? '' : Q.date, evt: Q.evt || 'autre', v: v.v, goal } : null }; };
 const reglages = () => ({ ...toi(), ...butQ(), ...(Q.obj === 'prendre' ? { gr: Q.r } : {}) });
-const bloc = () => `<p class="qz-lab">Un objectif précis ? <small>(facultatif : avec une date, le rythme est calculé pour toi)</small></p>${regle('cible', 'Poids visé', Q.cible)}<div class="qz-grid qz-date-c"><label>Pour quand ?<input type="date" data-qzi="date" value="${esc(Q.date)}" min="${iso(Date.now() + 14 * JOUR)}"></label></div>${seg('evt', EVT.map(([v, t]) => [v, t]), v => Q.evt === v, 'C’est pour')}`;
+const bloc = () => `<p class="qz-lab">Un objectif précis ? <small>(facultatif : avec une date, le rythme est calculé pour toi)</small></p>${regle('cible', 'Poids visé', Q.cible)}<div class="qz-grid qz-date-c"><label>Pour quand ?<input type="date" data-qzi="date" value="${esc(Q.date)}" min="${dateMin()}"></label></div><p class="qz-err" role="alert">${errDate(Q.date)}</p>${seg('evt', EVT.map(([v, t]) => [v, t]), v => Q.evt === v, 'C’est pour')}`;
 function carteCible() {
  const v = visee(); if (!v || v.err) return '';
  const u = toi(), pour = EVT.find(x => x[0] === Q.evt)?.[2] || 'ta date', sens = Q.obj === 'perdre' ? '−' : '+';
@@ -177,7 +180,7 @@ function draw() {
   <div class="qz-top">${Q.i ? '<button data-qz="prec">‹ Retour</button>' : '<span></span>'}<span class="qz-n">${e === 'plan' || !Q.i ? '' : `${Q.i + 1} sur ${E.length - 1}`}</span><button data-qz="passer">${e === 'plan' ? '' : 'Passer'}</button></div>
   <div class="qz-bar" aria-hidden="true"><i style="width:${Math.round((Q.i + 1) / E.length * 100)}%"></i></div>
   <div class="qz-b${neuf ? ' neuf' : ''}"><div class="qz-cur">${bulle(t, neuf, e)}<div class="qz-h">${h}</div></div></div>
-  <button class="p big" data-qz="suiv">${btn}</button></div></div>`);
+  <p class="qz-err qz-err-b" role="alert"></p><button class="p big" data-qz="suiv">${btn}</button></div></div>`);
  document.body.style.overflow = 'hidden';
  for (const [d, o] of ouverts) { const x = $(`#qz details[data-d="${d}"]`); if (x) x.open = o; }
  const sc = $('#qz .qz-b'); sc.scrollTop = neuf ? 0 : y;
@@ -207,7 +210,7 @@ function plan() {
  /* poids visé : une ligne ; la carte complète reste quand la date demandée est trop proche */
  const cible = !v || v.err ? '' : v.court ? carteCible() : `<div class="qz-card qz-cib"><b>${kgFr(toi().weight)} → ${kgFr(num(Q.cible))} kg</b><small>${v.libre ? `Vers le ${jourFr(v.dateSaine)}` : `Pour ${EVT.find(x => x[0] === Q.evt)?.[2] || 'ta date'}, le ${jourFr(Q.date)}`} · ${Q.obj === 'perdre' ? '−' : '+'}${String(Math.round(v.v * 10) / 10).replace('.', ',')} kg par semaine</small></div>`;
  const hero = Q.but.includes('cal') ? (r ? `<div class="qz-card hero"><small>Chaque jour</small><b class="qz-big">${r.kcal.toLocaleString('fr-FR')} kcal</b><small>${r.p} g de protéines · ${esc(OBJ.find(x => x[0] === Q.obj)[1].toLowerCase())}${butQ().goal === 'slow' ? ' en douceur' : ''}</small></div>` : '<div class="qz-card"><b>Calories à calculer</b><small>Il manque ton sexe, ton âge, ta taille ou ton poids. Tu pourras les donner dans ton profil.</small></div>') : '';
- const suit = Q.but.includes('cal') && r && butQ().cible?.date ? `<p class="mut qz-suit">Tes parts dans les plats suivent ces calories (réglage « Auto »).${pr && pr.sid !== 'gras' && butQ().goal === 'cut' ? ' La date est serrée : 15 min de marche inclinée s’ajoutent à la fin des séances de muscu, sans séance en plus.' : ''}</p>` : '';
+ const suit = Q.but.includes('cal') && r && butQ().cible?.date ? `<p class="mut qz-suit">Tes parts dans les plats suivent ces calories (réglage « Auto »).${pr && !(pr.sid === 'gras' && Q.n < 4) && butQ().goal === 'cut' ? ' La date est serrée : 15 min de marche inclinée s’ajoutent à la fin des séances de muscu, sans séance en plus.' : ''}</p>` : '';
  const repas = L.length ? `<p class="qz-lab">Des plats pour toi</p>${L.map(d => `<div class="qz-meal">${window.DA?.svg ? `<span>${DA.svg(d)}</span>` : ''}<span><b>${esc(d.nom)}</b><small>${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small></span></div>`).join('')}` : '';
  if (!sem) return hero + cible + suit + repas;
  return hero + cible + sem.resume + `<details class="qz-plus qz-detail" data-d="detail"><summary>Exercices, charges et jour de départ</summary>${sem.detail}${suit}${repas}</details>`;
@@ -226,6 +229,8 @@ function finir() {
  const Q_nav = Q.nav; try { localStorage.setItem('tf_tuto.' + (window.MX?.me?.() || ''), '1'); } catch (e) {}
  marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') && window.ONG?.choix(Q_nav, but).includes('repas') ? 'repas' : 'jour');
 }
+/* Ce qui empêche d'avancer se lit juste au-dessus du bouton, jusqu'à la saisie suivante */
+const erreur = m => { const x = $('#qz .qz-err-b'); if (x) x.textContent = m; };
 function clic(k, v) {
  const bas = (L, x) => L.includes(x) ? L.filter(y => y !== x) : [...L, x];
  if (k === 'prec') Q.i--;
@@ -233,11 +238,11 @@ function clic(k, v) {
  else if (k === 'passer') { marque(); return fermer(); }
  else if (k === 'coach') { marque(); fermer(); return window.CO?.join(); }
  else if (k === 'suiv') { const E = etapes(), e = E[Q.i];
-  if (e === 'but' && !Q.but.length) return window.MM?.toast?.('Choisis au moins une réponse');
-  if (e === 'toi' && Q.but.includes('cal') && !toi()) return window.MM?.toast?.('Indique Homme ou Femme, ton âge (16 ans et plus), ta taille et ton poids');
-  if (e === 'jours' && Q.jours.length < 2) return window.MM?.toast?.('Choisis au moins 2 jours');
-  if (e === 'toi' && (Q.obj === 'perdre' || Q.obj === 'prendre')) { const v = visee(); if (v?.err) return window.MM?.toast?.(v.err); }
-  if (e === 'eq' && !Q.niv) return window.MM?.toast?.('Choisis ton niveau');
+  if (e === 'but' && !Q.but.length) return erreur('Choisis au moins une réponse');
+  if (e === 'toi' && Q.but.includes('cal') && !toi()) return erreur('Indique Homme ou Femme, ton âge (16 ans et plus), ta taille et ton poids');
+  if (e === 'jours' && Q.jours.length < 2) return erreur('Choisis au moins 2 jours');
+  if (e === 'toi' && (Q.obj === 'perdre' || Q.obj === 'prendre')) { const v = visee(); if (v?.err) return erreur(v.err); }
+  if (e === 'eq' && !Q.niv) return erreur('Choisis ton niveau');
   if (e === 'eq' && Q.zones.length) { const bas = Q.zones.includes('fes') && Q.zones.every(z => z === 'fes' || z === 'jambes'); if (bas) Q.pri = 'fessiers'; else if (Q.pri === 'fessiers') Q.pri = 'tout'; }
   if (e === 'plan') return finir(); Q.i++; }
  else if (k === 'zone') Q.zones = bas(Q.zones, v);
@@ -298,11 +303,12 @@ document.addEventListener('click', e => {
  else if (Q) clic(k, v);
 });
 document.addEventListener('click', e => { const b = e.target.closest?.('[data-rgp]'); if (!b || !Q) return; const box = b.closest('.qz-rg'), k = box.dataset.rg;
- Q[k] = String(Math.min(RG.max, Math.max(RG.min, Math.round(((num(Q[k]) || rgDef(k)) + +b.dataset.rgp) * 10) / 10))); box.querySelector('input').value = Q[k].replace('.', ','); rgAller(box, true); rgBat(box); });
+ Q[k] = String(Math.min(RG.max, Math.max(RG.min, Math.round(((num(Q[k]) || rgDef(k)) + +b.dataset.rgp) * 10) / 10))); box.querySelector('input').value = Q[k].replace('.', ','); erreur(''); rgAller(box, true); rgBat(box); });
 document.addEventListener('change', e => { const box = Q && e.target.closest?.('.qz-rg'); if (box && num(Q[box.dataset.rg]) >= RG.min) rgAller(box, true); });
 document.addEventListener('toggle', e => { if (Q && e.target.open) e.target.querySelectorAll?.('.qz-rg').forEach(x => rgAller(x)); }, true);
 document.addEventListener('input', e => { const d = e.target.dataset?.qzd; if (d && Q) Q.dep[d] = e.target.value.slice(0, 6);
- const k = e.target.dataset?.qzi; if (k && Q) Q[k] = e.target.value.slice(0, 10); });
+ const k = e.target.dataset?.qzi; if (k && Q) { Q[k] = e.target.value.slice(0, 10); erreur(''); }
+ if (k === 'date' && Q) $('#qz .qz-err').textContent = errDate(Q.date); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (C) { C = null; $('#qzc')?.remove(); } else if (Q) { marque(); fermer(); } } });
 
 window.QZ = {

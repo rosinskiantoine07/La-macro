@@ -120,6 +120,6 @@ document.addEventListener('click', e => {
  if (a === 'undo') { r.s.pop(); keep(r); return draw(); }
  if (a === 'stop') { if (!confirm('Abandonner cette course ? Le temps ne sera pas gardé.')) return; keep(null); V = null; draw(); return redraw(); }
 });
-document.addEventListener('change', e => { const t = e.target; if (t.dataset?.hy !== 'date' || !me()) return; save({ [`mxhy.${me()}.date`]: t.value || undefined }); redraw(); });
+document.addEventListener('change', e => { const t = e.target; if (t.dataset?.hy !== 'date' || !me()) return; if (t.value && t.value < iso(new Date())) { window.MM?.toast?.('Cette date est passée : choisis la date de ta prochaine course'); return redraw(); } save({ [`mxhy.${me()}.date`]: t.value || undefined }); redraw(); });
 window.HY = { card, actif: () => !!(data().date || resList().length || race()) };
 })();
