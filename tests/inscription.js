@@ -24,7 +24,9 @@ const MAIL = 'victime@exemple.fr';
    const u = route.request().url(), b = route.request().postDataJSON?.() || {};
    const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
    const session = () => { const t = new Date().toISOString(); const premiere = !S.compte.confirme; if (premiere) S.compte.confirme = t;
-    return { access_token: 'x.y.z', refresh_token: 'r', expires_in: 3600, user: { email: MAIL, email_confirmed_at: S.compte.confirme, last_sign_in_at: t, created_at: '2026-01-01T00:00:00Z' } }; };
+    return { access_token: 'x.y.z', refresh_token: 'r', expires_in: 3600, user: { email: MAIL, user_metadata: S.compte.meta, email_confirmed_at: S.compte.confirme, last_sign_in_at: t, created_at: '2026-01-01T00:00:00Z' } }; };
+   if (u.includes('/rpc/tf_prof_mine')) return json(S.prof || null);
+   if (u.includes('/rpc/tf_prof_save')) { if (b.p_pseudo === 'Pris') return json({ message: 'pseudo pris' }, 400); S.prof = { pseudo: b.p_pseudo }; return json(null); }
    if (u.includes('/rpc/tf_acces_verif')) return json(b.p_code === 'BONCODE' ? 'ok' : 'faux');
    if (u.includes('/auth/v1/signup')) { S.data = b.data; if (!S.compte) S.compte = { mdp: b.password, confirme: null }; return json({ id: '1', identities: S.compte.confirme ? [] : [{}] }); }
    if (u.includes('grant_type=password')) return !S.compte || S.compte.mdp !== b.password ? json({ msg: 'Invalid login credentials' }, 400) : !S.compte.confirme ? json({ msg: 'Email not confirmed' }, 400) : json(session());
@@ -37,7 +39,8 @@ const MAIL = 'victime@exemple.fr';
   await ctx.route(/openfoodfacts|jsdelivr/, r => r.abort());
   const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.goto(`http://localhost:${srv.address().port}/index.html`); await p.waitForSelector('#tfpw', { timeout: 15000 });
-  const saisir = async (mdp, mode) => { const titre = await p.textContent('.tf-insc'); if (/Créer/.test(titre) !== (mode === 'new')) await p.click('[data-lm=tfmode]'); await p.fill('#tfmail', MAIL); await p.fill('#tfpw', mdp); if (mode === 'new') await p.fill('#tfcode', 'bon-code'); await p.click('[data-lm=tfmdp]'); };
+  await p.fill('#tfnom', 'ChefTest');
+  const saisir = async (mdp, mode, nom = 'ChefTest') => { const titre = await p.textContent('.tf-insc'); if (/Créer/.test(titre) !== (mode === 'new')) await p.click('[data-lm=tfmode]'); await p.fill('#tfmail', MAIL); await p.fill('#tfpw', mdp); if (mode === 'new') { await p.fill('#tfnom', nom); await p.fill('#tfcode', 'bon-code'); } await p.click('[data-lm=tfmdp]'); };
   const code = async () => { await p.waitForSelector('#tfotp'); await p.fill('#tfotp', '12345678'); await p.press('#tfotp', 'Enter').catch(() => {}); await p.waitForTimeout(1500); };
   const connecte = () => p.evaluate(() => Object.entries(localStorage).concat(Object.entries(sessionStorage)).some(([, v]) => v.includes('x.y.z')));
   return { S, p, ctx, saisir, code, connecte };
@@ -76,6 +79,42 @@ const MAIL = 'victime@exemple.fr';
  m = await monde(null);
  await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfsend]'); await m.p.waitForTimeout(700);
  check('pas de compte et pas de code : rien n’est créé', !m.S.compte && /code d’invitation/.test(await m.p.textContent('.lm-err'))); await m.ctx.close();
+
+ const att = () => m.p.waitForTimeout(900);
+ m = await monde(null);
+ await m.saisir('motdepasse-victime', 'new', 'ab'); await att();
+ check('nom d’utilisateur trop court : pas de compte', !m.S.compte && /nom d’utilisateur/.test(await m.p.textContent('.lm-err')));
+ await m.saisir('motdepasse-victime', 'new', 'ChefLéa'); await m.code(); await att();
+ check('le nom choisi devient le pseudo du profil public', m.S.prof?.pseudo === 'ChefLéa' && m.S.data?.tf_pseudo === 'ChefLéa'); await m.ctx.close();
+ m = await monde(null);
+ await m.saisir('motdepasse-victime', 'new', 'Pris'); await m.code(); await m.p.waitForSelector('#tfps2');
+ await m.p.fill('#tfps2', 'LibreNom'); await m.p.click('[data-lm=tfpsok]'); await att();
+ check('nom déjà pris : un autre est demandé puis enregistré', m.S.prof?.pseudo === 'LibreNom' && !(await m.p.$('#tfps'))); await m.ctx.close();
+
+ const ancien = { mdp: 'ancien-motdepasse', confirme: '2026-01-01T00:00:00Z' };
+ m = await monde({ ...ancien });
+ await m.p.click('[data-lm=tfmode]'); await m.p.uncheck('#tfkeep'); await m.p.fill('#tfmail', MAIL); await m.p.fill('#tfpw', 'ancien-motdepasse'); await m.p.click('[data-lm=tfmdp]'); await att();
+ const ou = () => m.p.evaluate(() => [!!localStorage.getItem('tf_sess'), !!sessionStorage.getItem('tf_sess')]);
+ check('case décochée : la session ne reste pas sur l’appareil', String(await ou()) === 'false,true'); await m.ctx.close();
+ m = await monde({ ...ancien });
+ await m.p.click('[data-lm=tfmode]'); await m.p.fill('#tfmail', MAIL); await m.p.fill('#tfpw', 'ancien-motdepasse'); await m.p.click('[data-lm=tfmdp]'); await att();
+ check('case cochée (par défaut) : la session reste', String(await ou()) === 'true,false'); await m.ctx.close();
+
+ m = await monde({ ...ancien });
+ await m.p.click('[data-lm=tfmode]'); await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfoubli]'); await m.code();
+ await m.p.waitForSelector('#tfnew');
+ check('mot de passe oublié : pas connecté avant le nouveau mot de passe', !(await m.connecte()));
+ await m.p.fill('#tfnew', 'court'); await m.p.click('[data-lm=tfnew]'); await att();
+ check('nouveau mot de passe trop court refusé', m.S.compte.mdp === 'ancien-motdepasse' && !(await m.connecte()));
+ await m.p.fill('#tfnew', 'nouveau-motdepasse'); await m.p.click('[data-lm=tfnew]'); await att();
+ check('nouveau mot de passe enregistré et connexion', m.S.compte.mdp === 'nouveau-motdepasse' && await m.connecte()); await m.ctx.close();
+
+ for (const [nom, champ] of [['NomDunAutre', 'NomDunAutre'], ['Grosconnard', '']]) {
+  m = await monde({ mdp: 'motdepasse-pirate', confirme: null, meta: { tf_pseudo: nom } });
+  await m.p.click('[data-lm=tfmode]'); await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfoubli]'); await m.code();
+  await m.p.fill('#tfnew', 'motdepasse-victime'); await m.p.click('[data-lm=tfnew]'); await m.p.waitForSelector('#tfps2');
+  check(`nom préparé par un autre (${nom}) : rien n’est publié sans accord`, !m.S.prof && await m.p.inputValue('#tfps2') === champ); await m.ctx.close();
+ }
 
  check('aucune erreur de page', !errs.length); if (errs.length) console.log(errs);
  await br.close(); srv.close(); process.exit(ko ? 1 : 0);
