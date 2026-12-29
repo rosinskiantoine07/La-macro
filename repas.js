@@ -1290,7 +1290,7 @@ function pxForm(t) {
   <div class="tf-pxf2"><div><label class="tf-lab" for="pxf-k">Calories (kcal)</label><input id="pxf-k" data-pxi="kcal" value="${esc(f.kcal)}" inputmode="decimal" placeholder="200" enterkeyhint="next"></div>
   <div><label class="tf-lab" for="pxf-p">Protéines (g)</label><input id="pxf-p" data-pxi="p" value="${esc(f.p)}" inputmode="decimal" placeholder="10" enterkeyhint="done"></div></div>
   <div class="seg" role="group" aria-label="Sucré ou salé" style="margin-top:10px">${[['sucre', 'Sucré'], ['sale', 'Salé']].map(([v, l]) => `<button data-rp="pxst" data-v="${v}" class="${f.st === v ? 'on' : ''}" aria-pressed="${f.st === v}">${l}</button>`).join('')}</div>
-  <div class="tf-pxfb"><button data-rp="pxcancel">Annuler</button><button class="p" data-rp="pxsave" ${ok ? '' : 'disabled'}>Enregistrer</button></div></div>`;
+  <p class="tf-manque">Écris un nom et les calories pour enregistrer.</p><div class="tf-pxfb"><button data-rp="pxcancel">Annuler</button><button class="p" data-rp="pxsave" ${ok ? '' : 'disabled'}>Enregistrer</button></div></div>`;
 }
 function petitsCard(pl) {
  const ch = petitsSem(pl.wk), n = ch.length, t = PXT, [mot, mes] = pxMot(t);
@@ -1467,7 +1467,7 @@ function triOk() {
 }
 /* Texte écrit ou dicté : ce qui est déjà dans la feuille est coché, le reste est ajouté en plus */
 function triAdd(txt) {
- const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) return i?.focus();
+ const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) { MM()?.toast?.('Écris d’abord ce que tu veux ajouter'); return i?.focus(); }
  const L = triItems(), MOT = t => MOTS(t)[0];
  decoupe(v).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
   if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
@@ -1542,7 +1542,7 @@ function sheet() {
   <ul class="tf-lib"><li class="tf-addli">${addRow()}</li>${L.map(d0 => { const sv = d0.vf && SEL.find(x => baseOf(x) === (d0.base || d0.id)), d = sv ? { ...byId(sv), no: refus(byId(sv), who), yes: fans(byId(sv), who) } : d0, on = !!sv || SEL.includes(d.id), mq = dispo(d).m.length; return `<li${d.vf ? ' class="tf-vli"' : ''}><button data-rp="tog" data-id="${d.id}" class="${on ? 'on' : ''}" aria-pressed="${on}">
    <span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small class="mut">${d.kcal} kcal · ${d.p} g protéines · ${d.min ? `${svg(IC.clock, 14)} ${d.min} min` : 'mon plat'}${F === 'diab' && d.g != null ? ` · ${d.g} g de glucides` : d.tags.includes('leger') ? ' · léger' : ''}</small>${regBadges(d)}${d.vf && !on ? `<small class="tf-vhint">${svg(IC.swap || IC.chev, 14)} Viande au choix : ${esc(d.vopts.map(o => VOPT[d.vf][o].V.toLowerCase()).join(', '))}</small>` : ''}<small class="tf-mq ${mq ? '' : 'ok'}">${mq ? `${mq} ingrédient${mq > 1 ? 's' : ''} à acheter` : 'Tout au placard'}</small>${d.no.length ? `<small class="tf-no">Ne convient pas à ${esc(d.no.join(', '))}</small>` : d.yes.length ? `<small class="tf-yes">Plaît à ${esc(d.yes.join(', '))}</small>` : ''}</span></button><button class="tf-rec" data-rp="rec" data-id="${d.id}" aria-label="Voir la recette : ${esc(d.nom)}">${svg(IC.book, 18)}<span>Recette</span></button>${d.mine ? `<button class="tf-x tf-del" data-rp="delpl" data-id="${esc(d.mine)}" aria-label="Supprimer ${esc(d.nom)}">${svg(IC.x, 16)}</button>` : ''}${d.vf && on ? vChips(d, who) : ''}</li>`; }).join('')}</ul>
   ${!L.length && QS.trim() ? `<p class="mut" role="status">Aucun plat trouvé.</p>${creerBtn(QS)}` : ''}
-  <button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
+  <p class="tf-manque">Touche au moins un plat pour valider.</p><button class="p big" data-rp="ok" ${SEL.length ? '' : 'disabled'} style="position:sticky;bottom:0;margin-top:10px">Valider ${SEL.length ? `${SEL.length} plat${SEL.length > 1 ? 's' : ''}` : ''}</button>`;
 }
 /* Repères des régimes : pastilles sur les plats et explication sous les filtres */
 const vHint = d => d?.vf ? '<small class="tf-vhint">Viande au choix</small>' : '';
@@ -1807,7 +1807,7 @@ function sheetNew() {
   <div class="tf-nph">${jpg(NEW.ph) ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
   ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span>${NEW.live ? '<b>Mettre aussi à jour la version publique</b><small>Décoché, les autres gardent l’ancienne version. Ceux qui l’ont déjà ajoutée gardent la leur.</small>' : '<b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small>'}</span></label>
   ${NEW.pub ? `<label class="tf-lab" for="rpps">Ton pseudo public (3 à 20 caractères)</label><input id="rpps" data-rpi="pseudo" value="${esc(NEW.pseudo ?? pseudoGet())}" maxlength="20" placeholder="Ex. ChefLéa" autocomplete="off">` : ''}` : ''}
-  <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>${NEW.edit ? 'Enregistrer les changements' : 'Enregistrer le plat'}</button>`;
+  <p class="tf-manque">Pour enregistrer : donne un nom au plat et ajoute au moins un ingrédient.</p><button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>${NEW.edit ? 'Enregistrer les changements' : 'Enregistrer le plat'}</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
@@ -2188,7 +2188,7 @@ function stOp(v, zc = '') {
  return { k, n, z: zc || cur?.z || stockGuess(n), x: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } };
 }
 function addStock(txt) {
- const i = $('#rpst'), v = (txt ?? i?.value ?? '').trim(); if (!v) return i?.focus();
+ const i = $('#rpst'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
  const zc = ZF !== 'tout' ? ZF : '', o = {}, avant = {}, ou = {};
  decoupe(v).forEach(p => { const { k, n, z, x } = stOp(p.q ? `${p.q} ${p.n}` : p.n, zc); if (!(`mxst.${k}` in avant)) avant[`mxst.${k}`] = stock()[k]; o[`mxst.${k}`] = x; (ou[z] = ou[z] || []).push(n); });
  if (!Object.keys(o).length) return i?.focus();
@@ -2256,7 +2256,7 @@ function addProps() {
  box.innerHTML = L.map(n => `<button data-rp="addp" data-v="${esc(n)}">${svg(IC.plus, 14)} ${esc(n)}</button>`).join('');
 }
 function addItem(txt) {
- const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) return i?.focus();
+ const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
  const L = decoupe(v); if (!L.length) return i?.focus();
  if (i && txt == null) i.value = '';
  poser(L);

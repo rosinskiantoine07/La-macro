@@ -2987,3 +2987,7 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tf-ntl .grow{flex:1;min-width:0;display:grid;gap:2px}
 .tf-ntl input[type=text]{width:100%}
 .lm-wel label.mut{display:block;text-align:left;margin:10px 2px 4px;font-size:var(--t-s)}
+
+/* Bouton grisé : la ligne au-dessus dit ce qui manque, et disparaît dès qu’il s’allume */
+.tf-manque{margin:8px 0 0;text-align:center;font-size:var(--t-s);color:var(--mut)}
+.tf-manque:has(+ button:not(:disabled)),.tf-manque:has(+ div button.p:not(:disabled)){display:none}

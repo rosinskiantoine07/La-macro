@@ -1261,7 +1261,7 @@ function sheetEditMeal() {
  <div class="seg" style="margin:10px 0" role="group" aria-label="Repas proposé en premier">${MEALS.map(([k, n]) => `<button data-mx="emk" data-m="${k}" class="${m.k === k ? 'on' : ''}" aria-pressed="${m.k === k}">${n.replace('Petit-déjeuner', 'Matin')}</button>`).join('')}</div>
  <div class="mx-h4">Aliments</div>${m.items.map((e, i) => `<div class="mx-kv mx-emi"><span>${esc(e.name)}</span>${e.quick ? `<span class="mut">${fmt(mac(e).kcal)} kcal</span>` : `<label class="mx-emq"><input data-ei="${i}" inputmode="decimal" value="${e.pcs ? nb(e.pcs) : fmt(e.grams)}" aria-label="Quantité de ${esc(e.name)}"><span class="mut">${e.pcs ? esc(plural(e.pcs, e.ul)) : 'g'}</span></label>`}<button class="mx-x" data-mx="emdel" data-i="${i}" aria-label="Retirer ${esc(e.name)}">×</button></div>`).join('') || '<p class="mut">Plus aucun aliment.</p>'}
  <p class="mx-fine">Pour ajouter un aliment : ajoute-le dans ton journal, puis remets le repas en favori sous le même nom.</p>
- <div class="bar"><button class="p" data-mx="emok" ${ok ? '' : 'disabled'}>Enregistrer</button></div><button data-mx="delmeal" data-id="${esc(SH.id)}" class="mx-del mx-dell">Supprimer ce favori</button>`;
+ <p class="tf-manque">Il faut un nom et au moins un aliment.</p><div class="bar"><button class="p" data-mx="emok" ${ok ? '' : 'disabled'}>Enregistrer</button></div><button data-mx="delmeal" data-id="${esc(SH.id)}" class="mx-del mx-dell">Supprimer ce favori</button>`;
 }
 function readEditMeal() {
  const m = SH.draft; m.name = ($('#mxmn')?.value || '').trim().slice(0, 40) || m.name;
