@@ -158,6 +158,7 @@ SCR.home = async () => {
  ${todo.length ? `<div class="card co-prio"><b>À faire en priorité</b>${todo.map(b => `<button class="co-li" data-co="eleve" data-id="${b.l.id}"><span class="grow">${esc(b.todo)}</span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
  ${boite(L, F)}
  ${agendaBloc()}
+ ${window.AN?.dispo() ? `<button class="big" data-an="moi">Être trouvé par des personnes près de chez moi</button>` : ''}
  <div class="co-sec"><h3>Mes élèves</h3>${L.length ? `<div class="card co-bil">${bil.map((b, i) => `<button class="co-li" data-co="eleve" data-id="${b.l.id}">${rond(b.l.nom, i)}<span class="grow"><b>${esc(b.l.nom || 'Élève')}${live(b.l.id) ? ' <em class="co-live">En séance</em>' : ''}</b><small class="${b.alerte ? 'co-warn' : 'mut'}">${esc(b.txt)}</small><span class="co-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(100 * b.n / b.prev))}%"></i></span></span><span class="co-n">${b.n} / ${b.prev}</span></button>`).join('')}</div>${ajout}`
    : `<div class="card co-vide"><b>Pas encore d’élève</b><p class="mut">${ST.fiches ? 'Ajoute-le avec son nom. Tu pourras l’inviter et lui donner un programme ensuite.' : 'Donne-lui le code d’un programme : il apparaît ici avec ses séances.'}</p>${ajout}</div>`}
   ${F.length ? `<div class="card co-bil">${F.map((f, i) => `<button class="co-li" data-co="client" data-id="${f.id}">${rond(f.nom, i + L.length)}<span class="grow"><b>${esc(f.nom)}</b><small class="mut">${f.code ? 'Invité, pas encore dans l’app' : 'Pas encore dans l’app'}</small></span>${svg(IC.go, 18)}</button>`).join('')}</div>` : ''}
@@ -677,7 +678,7 @@ function jourCard() {
  return (rv ? `<div class="card co-jr co-rvj"><small>Rendez-vous avec ${esc(rv.coach)}</small>${rdvEleve(rv)}${pushActif() ? '' : blocNotif()}</div>` : '') + seanceCard() + M.filter(l => l.nutri?.repas?.length).map(l => `<button class="card co-el co-as" data-co="assiette" data-id="${l.id}"><b>Mon assiette</b><small class="mut">Préparée par ${esc(l.coach)}</small></button>`).join('') + M.map(l => { const r = (l.events || []).filter(e => e.kind === 'retour').at(-1); if (!r || vu[l.id] >= r.id) return ''; const s = (l.events || []).find(e => e.id === r.data?.seance);
   return `<div class="card co-jr"><div class="row"><span class="co-av" aria-hidden="true">${esc((l.coach || '?')[0].toUpperCase())}</span><span class="grow"><b>${esc(l.coach)} a vu ta séance</b><small class="mut">${esc(s?.data?.jour || '')}</small></span><b class="co-ok">${r.data?.note === 'revoir' ? 'À revoir' : 'Bien'}</b></div><p>« ${esc(r.data?.txt || '')} »</p><div class="bar"><button data-co="vu" data-id="${l.id}" data-e="${r.id}">Merci !</button><button data-co="mon" data-id="${l.id}">Répondre</button></div></div>`; }).join('');
 }
-const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>`;
+const liens = () => `${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach</button>'}<button data-co="joinopen">J’ai un code coach</button>${window.AN?.dispo() ? '<button data-an="open">Trouver un coach</button>' : ''}`;
 // objectifs repas fixés par le coach (le plus récent l'emporte)
 const obj = () => { const l = [...M].reverse().find(z => z.nutri?.kcal); return l ? { kcal: +l.nutri.kcal, p: +l.nutri.p || 0, coach: l.coach } : null; };
 
@@ -900,5 +901,5 @@ function boot() {
   setInterval(veille, 60000); veille(); }, 800);
 }
 boot();
-window.CO = { _ui: { SCR, shell, head, go, back, remplace, redraw: draw, esc, norm, api, toast, svg, IC, loadFiches, loadT, get ST() { return ST; }, get T() { return T; } }, carte, jourCard, liens, obj, open: () => { NAV = []; ST = {}; go('home'); }, join: c => { NAV = []; ST = { jn: { code: c || '', pk: null } }; go('join'); }, get M() { return M; }, _bilan: bilan, _set: (t, m) => { if (t) { T = t; TT = Date.now(); } if (m) { M = m; } } };
+window.CO = { _ui: { ouvrir: s => { NAV = []; ST = {}; go(s); }, SCR, shell, head, go, back, remplace, redraw: draw, esc, norm, api, toast, svg, IC, loadFiches, loadT, get ST() { return ST; }, get T() { return T; } }, carte, jourCard, liens, obj, open: () => { NAV = []; ST = {}; go('home'); }, join: c => { NAV = []; ST = { jn: { code: c || '', pk: null } }; go('join'); }, get M() { return M; }, _bilan: bilan, _set: (t, m) => { if (t) { T = t; TT = Date.now(); } if (m) { M = m; } } };
 })();

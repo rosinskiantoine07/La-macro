@@ -95,10 +95,10 @@ const EQ = [['salle', 'En salle'], ['H', 'Haltères'], ['P', 'Sans matériel']];
 const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h et +']];
 /* 6 questions au plus, en discussion ; seulement celles utiles aux réponses : repas seuls = pas de poids à donner, sport seul = pas de goûts */
 const etapes = () => { const a = v => Q.but.includes(v), rien = !Q.but.length, corps = a('cal') || a('muscu') || rien, plats = a('cuis') || a('cal') || rien;
- return ['but', ...(corps ? ['obj', 'toi'] : []), ...(a('muscu') ? ['jours', 'eq'] : []), ...(plats ? ['manger'] : []), 'plan']; };
+ return ['but', ...(corps ? ['obj', 'toi'] : []), ...(a('muscu') ? ['jours', 'eq'] : []), ...(plats ? ['manger'] : []), ...(window.AN?.dispo() ? ['ville'] : []), 'plan']; };
 /* Toqui, en grand : sa pose suit les réponses, et il répond à la précédente avant de poser la suite (sans chiffre inventé) */
 const mot = e => e === 'but' ? 'Ces questions comptent : elles règlent l’app pour toi.' : e === 'obj' ? 'Parfait, on s’en occupe.' : e === 'toi' ? { perdre: 'Perdre du poids ? On y va sans régime extrême.', muscle: 'Du muscle ? On construit ça séance après séance.', prendre: 'Prendre du poids ? On va t’aider à manger assez.', forme: 'La forme ? La régularité avant tout.' }[Q.obj]
- : e === 'jours' ? 'Noté. Parlons de tes séances.' : e === 'eq' ? `${Q.jours.length} séances${/^\d+$/.test(Q.dur) ? ` de ${Q.dur} min` : ' par semaine'} : ${Q.jours.length > 2 ? 'beau rythme !' : 'c’est noté !'}` : e === 'manger' ? 'Dernière question !' : '';
+ : e === 'jours' ? 'Noté. Parlons de tes séances.' : e === 'eq' ? `${Q.jours.length} séances${/^\d+$/.test(Q.dur) ? ` de ${Q.dur} min` : ' par semaine'} : ${Q.jours.length > 2 ? 'beau rythme !' : 'c’est noté !'}` : e === 'manger' ? (window.AN?.dispo() ? 'Presque fini !' : 'Dernière question !') : e === 'ville' ? 'Dernière petite question.' : '';
 const POSE = e => e === 'toi' ? { muscle: 'muscu', perdre: 'muscu', prendre: 'repas' }[Q.obj] || 'salut' : { jours: 'muscu', eq: 'victoire', manger: 'repas', plan: 'victoire' }[e] || 'salut';
 /* La bulle : trois points, puis la question s'écrit mot par mot */
 const bulle = (t, neuf, e) => `<div class="qz-toqui${neuf ? ' neuf' : ''}">${window.MASC?.pose('toqui', POSE(e), {}, 112) || ''}<div class="qz-bulle">${mot(e) ? `<p class="qz-mot">${esc(mot(e))}</p>` : ''}<h2 id="qzt" tabindex="-1">${neuf ? '<em class="qz-pts" aria-hidden="true"><i></i><i></i><i></i></em>' : ''}${t.split(' ').map((m, i) => `<span style="--i:${i}">${esc(m)}</span>`).join(' ')}</h2></div></div>`;
@@ -125,7 +125,7 @@ function open() {
   sex: p.sex || '', age: p.age || '', height: p.height || '', weight: p.weight || '', act: p.act || 1.375,
   cible: p.cible?.kg || '', date: p.cible?.date >= dateMin() ? p.cible.date : '', evt: p.cible?.evt || '',
   nogo: [...(p.nogo || [])], non: [...(p.non || [])], aime: [...(p.aime || [])], temps: p.temps || 0, zones: [...(p.sport?.zones || [])], eq: p.sport?.eq || 'salle', n: p.sport?.n || 3, jours: [...(p.sport?.jours || [])], debut: local(0), niv: '' /* toujours demandé */, pri: p.sport?.pri || 'tout', split: p.sport?.split === 'muscle' ? 'muscle' : '', dur: p.sport?.dur || 'full' };
- Q.nav = [...(p.nav || [])]; /* vide : les onglets suivent les réponses */
+ Q.ville = window.AN?.maVille?.() || null; Q.voir = p.voirCoachs ?? true; Q.nav = [...(p.nav || [])]; /* vide : les onglets suivent les réponses */
  draw();
 }
 const fermer = () => { $('#qz')?.remove(); Q = null; document.body.style.overflow = ''; back?.focus?.(); };
@@ -171,6 +171,7 @@ function draw() {
   + puces('pas', PASAIME.map(([l]) => [l, l]), v => { const [, tag] = PASAIME.find(x => x[0] === v); return tag ? Q.nogo.includes(tag) : Q.non.includes(v); }, 'Tu n’aimes pas')
   + seg('temps', [[15, '15 min'], [30, '30 min'], [0, 'Peu importe']], v => Q.temps === v, 'Temps pour cuisiner')
   + plus('aime', 'Ce que tu adores', puces('aim', AIME.map(l => [l, l]), v => Q.aime.includes(v), 'Tu adores'), Q.aime.length) + '<p class="qz-m">On écarte les plats concernés. Vérifie quand même les étiquettes.</p>'; }
+ else if (e === 'ville') { t = 'Tu habites dans quelle ville ?'; h = window.AN.champVille('qz', Q.ville, v => { if (Q) Q.ville = v; }) + `<label class="an-cb"><input type="checkbox" data-qzv ${Q.voir ? 'checked' : ''}> Me montrer les coachs près de chez moi</label><p class="qz-m">Facultatif : laisse vide pour passer. Juste ta ville, jamais ton adresse ni ton GPS. Aucun coach ne la voit tant que tu ne le contactes pas.</p>`; }
  else { const n = P().name; t = n ? `${n}, c’est prêt !` : Q.but.includes('muscu') ? 'Ton programme est prêt !' : 'Ton plan est prêt !'; h = plan(); btn = 'C’est parti'; }
  if (E[Q.i + 1] === 'plan') btn = 'Voir mon plan';
  const y = $('#qz .qz-b')?.scrollTop || 0, f = document.activeElement?.dataset?.qz, fv = document.activeElement?.dataset?.v, neuf = Q.vu !== e; Q.vu = e;
@@ -218,7 +219,7 @@ function plan() {
 function finir() {
  const u = toi(), muscu = Q.but.includes('muscu');
  const but = [...Q.but, ...((P().but || []).includes('course') ? ['course'] : [])];
- const extra = { but, nav: Q.nav, nogo: Q.nogo, non: Q.non, aime: Q.aime, temps: Q.temps, ...(muscu ? { sport: sportDe(Q) } : {}) };
+ const extra = { but, ...(Q.ville ? { ville: Q.ville, voirCoachs: Q.voir } : {}), nav: Q.nav, nogo: Q.nogo, non: Q.non, aime: Q.aime, temps: Q.temps, ...(muscu ? { sport: sportDe(Q) } : {}) };
  /* avec une date, la part des plats suit les calories (« Auto ») */
  if (u && Q.but.includes('cal')) window.MX.applyGoals({ ...reglages(), ...extra, ...(butQ().cible?.date ? { part: 'auto' } : {}) });
  else save({ ...extra, ...butQ(), ...(u || {}) });
@@ -229,6 +230,7 @@ function finir() {
  const Q_nav = Q.nav; try { localStorage.setItem('tf_tuto.' + (window.MX?.me?.() || ''), '1'); } catch (e) {}
  marque(); fermer(); window.MM?.go?.(but.includes('cuis') && !but.includes('cal') && window.ONG?.choix(Q_nav, but).includes('repas') ? 'repas' : 'jour');
 }
+document.addEventListener('change', e => { if (Q && e.target.matches?.('[data-qzv]')) Q.voir = e.target.checked; });
 /* Ce qui empêche d'avancer se lit juste au-dessus du bouton, jusqu'à la saisie suivante */
 const erreur = m => { const x = $('#qz .qz-err-b'); if (x) x.textContent = m; };
 function clic(k, v) {

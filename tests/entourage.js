@@ -44,7 +44,7 @@ async function supa(route) {
   check('on peut signaler un problème avant de se connecter', !!(await p.$('.lm-legal a[href^="mailto:toqueforme@gmail.com"]')));
   await p.fill('#tfmail', 'mamie@exemple.fr'); await clic('[data-lm=tfsend]'); await p.fill('#tfotp', '12345678'); await p.click('[data-lm=tfverify]');
   await clic('[data-lm=tfcreate]'); await p.fill('#mxnp', 'Mamie'); await clic('[data-mx=newp]'); await clic('#ok-go');
-  await clic('[data-qz=but][data-v=cuis]'); await clic('[data-qz=suiv]'); await clic('[data-qz=suiv]'); await p.waitForTimeout(1500); await clic('#qz [data-qz=suiv]'); await p.waitForTimeout(800);
+  await clic('[data-qz=but][data-v=cuis]'); await clic('[data-qz=suiv]'); await clic('[data-qz=suiv]'); await clic('#qz [data-qz=suiv]'); await p.waitForTimeout(1500); await clic('#qz [data-qz=suiv]'); await p.waitForTimeout(800);
   check('semaine vide : le gros bouton la remplit', /Remplir ma semaine/.test(await p.textContent('.tf-pgo')));
   await clic('.tf-pgo'); await p.waitForTimeout(800);
   check('semaine remplie', /14 repas sur 14/.test(await p.textContent('.tf-plan')));

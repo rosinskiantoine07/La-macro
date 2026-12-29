@@ -891,10 +891,10 @@ function adouci(x, nom) {
 const appliquerDoux = (r, ex) => ex.map(x => { const n = r.doux?.[x.ex]; return n && signales(x.ex).length ? adouci(x, n) : x; });
 function boboWarn(x) {
  const r = RTN(), zones = b => b.map(z => z[2]).join(' et ');
- if (x.avant) return `<p class="mug-warn" role="note">Version plus douce pour ${zones(signales(x.avant))}. Si la douleur persiste, vois un médecin ou un kiné. <button class="s" data-mu="douxnon" data-v="${esc(x.avant)}">Revenir à ${esc(nm(x.avant))}</button></p>`;
+ if (x.avant) return `<p class="mug-warn" role="note">Version plus douce pour ${zones(signales(x.avant))}. Si la douleur persiste, vois un médecin ou un kiné. ${window.AN?.bouton() || ''} <button class="s" data-mu="douxnon" data-v="${esc(x.avant)}">Revenir à ${esc(nm(x.avant))}</button></p>`;
  const z = signales(x.ex); if (!z.length) return '';
  const n = r && !x.fin ? douxDe(x, r.eq, new Set(DAY(r).ex.map(y => norm(y.ex)))) : '';
- return `<p class="mug-warn" role="note">Attention à ${zones(z)} : vas-y léger et arrête si ça fait mal. Tu peux passer cet exercice.${n ? ` <button class="s" data-mu="douxoui" data-v="${esc(x.ex)}" data-n="${esc(n)}">Remplacer par plus doux : ${esc(nm(n))}</button>` : ''}</p>`;
+ return `<p class="mug-warn" role="note">Attention à ${zones(z)} : vas-y léger et arrête si ça fait mal. Tu peux passer cet exercice. ${window.AN?.bouton() || ''}${n ? ` <button class="s" data-mu="douxoui" data-v="${esc(x.ex)}" data-n="${esc(n)}">Remplacer par plus doux : ${esc(nm(n))}</button>` : ''}</p>`;
 }
 const muscles = ex => MUS.filter(([l, , re]) => l !== 'les bras' && l !== 'le cardio' && re.test(norm(ex))).map(([l]) => l.replace(/^les? /, ''));
 /* La même série la dernière fois, à côté de la saisie */
@@ -1563,7 +1563,7 @@ function view() {
  const tl = (at, ic, l) => `<button class="tf-pt" ${at}>${ico(ic, 26)}<b>${l}</b></button>`;
  const pages = `<div class="tf-ptiles mu-tiles">${tl('data-mu="mv" data-v="libre"', '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>', 'Mon carnet')}${tl('data-mu="mv" data-v="suivi"', '<path d="M4 19h16M7 15l4-5 3 3 5-7"/>', 'Mes progrès')}${tl('data-mu="mv" data-v="progs"', '<rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10h16"/>', 'Programmes')}${tl('data-mu="mmopen"', '<path d="M4 10v4M7 8v8M17 8v8M20 10v4M7 12h10"/>', 'Par muscle')}</div>
  <div class="mu-pages"><button data-mu="nael"><span class="grow"><b>Nael DC Force +</b><small>Force au développé couché</small></span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button></div>
- <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
+ <details class="mu-more mu-plus"><summary><span class="grow">Plus</span><small>Activité, étirements, coach</small></summary><button data-mu="vid">Noter un cours ou une autre activité</button><button data-mu="log">Noter une perf de muscu</button><button data-mu="etir">Étirements</button><button data-co="joinopen">J’ai un code coach</button>${window.AN?.dispo() ? '<button data-an="open">Trouver un coach près de chez moi</button>' : ''}${window.AB && !AB.coach ? '' : '<button data-co="open">Mode coach (je suis coach)</button>'}</details>`;
  const logs2 = `<div class="row mu-qa"><button class="big" data-mu="log">${ico(I.plus)} Noter une perf</button></div><button class="big mu-vid" data-mu="vid">${ico(I.plus)} Noter un cours ou une autre activité (Pilates, yoga, zumba…)</button>`;
  let h;
  if (tab === 'seance') h = co + vImport() + (r ? vSemaine(r) + vRoutine(r) : '') + (r?.sid === 'hyrox' || window.HY?.actif() ? window.HY.card() : '') + (ps.length ? ps.map(vSession).join('') : '') + (!has ? `<div class="tf-focus"><small>Ta prochaine étape</small><h3>Choisir ton programme</h3><p>On te guide exercice par exercice.</p><button class="big" data-mu="mv" data-v="progs">Choisir</button></div><button class="mu-sais" data-mu="mv" data-v="libre">Je préfère une séance libre</button>` : '') + carteCours() + pages;

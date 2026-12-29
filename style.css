@@ -2991,3 +2991,21 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 /* Bouton grisé : la ligne au-dessus dit ce qui manque, et disparaît dès qu’il s’allume */
 .tf-manque{margin:8px 0 0;text-align:center;font-size:var(--t-s);color:var(--mut)}
 .tf-manque:has(+ button:not(:disabled)),.tf-manque:has(+ div button.p:not(:disabled)){display:none}
+
+/* Coachs près de chez toi */
+.an-sug{display:flex;flex-direction:column;gap:2px;margin:-4px 0 10px}
+.an-sug button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border-radius:12px;min-height:44px}
+.an-sug p{margin:4px 2px}
+.an-cb{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 6px}.an-cb input{flex:none}
+.an-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.an-chips button{border-radius:999px;background:var(--card);border:1px solid var(--bd);min-height:40px;padding:8px 13px;font-size:var(--t-s);font-weight:600}
+.an-chips button.on{background:var(--pri);border-color:var(--pri);color:var(--onp)}
+.an-ou{display:flex;align-items:center;gap:6px;color:var(--mut);margin:0 0 10px}
+.an-c{display:flex;flex-direction:column;gap:10px}.an-c small{display:block}.an-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.an-l{font-size:var(--t-s)}.an-l svg{vertical-align:-2px;color:var(--pri)}
+.an-ok{display:inline-flex;align-items:center;gap:5px;background:#E3F4E8;color:#17603A;border-radius:999px;padding:5px 10px;font-size:var(--t-xs);font-weight:700}
+.an-btn{flex:1;text-align:center;background:var(--fill);color:var(--txt);border-radius:12px;padding:11px 14px;font-weight:600;text-decoration:none}
+.an-dem small{display:block}.an-dem p{margin:6px 0}
+.an-pied{display:block;margin:14px auto 0}
+.an-trouve{margin-top:6px}
+.an-part p{margin:4px 0 8px}.an-lab{margin:6px 0 8px;font-size:var(--t-s)}
