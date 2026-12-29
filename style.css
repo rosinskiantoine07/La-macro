@@ -2986,4 +2986,4 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tf-ntl input[type=checkbox]{width:24px;height:24px;min-width:24px;margin:0}
 .tf-ntl .grow{flex:1;min-width:0;display:grid;gap:2px}
 .tf-ntl input[type=text]{width:100%}
-.lm-wel label.mut{display:block;text-align:left;margin:10px 2px 4px}
+.lm-wel label.mut{display:block;text-align:left;margin:10px 2px 4px;font-size:var(--t-s)}
