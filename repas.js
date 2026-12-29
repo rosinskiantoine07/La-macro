@@ -2663,7 +2663,7 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Photo d'un plat et recettes publiques (serveur : server/supabase/recettes_publiques.sql) ---------- */
-const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || ''); };
+const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || localStorage.getItem('tf_pseudo_ok') || ''); };
 const pseudoOk = v => String(v || '').trim().replace(/[^\p{L}\p{N}_.\- ]/gu, '').slice(0, 20).trim();
 const pseudoSave = v => { const me = window.MX?.me?.(), p = pseudoOk(v); if (me && p.length >= 3) MM()?.setMany?.({ [`mxp.${me}.pseudo`]: p }); return p.length >= 3 ? p : ''; };
 /* Une photo venue d'ailleurs n'est affichée que si c'est une vraie image JPEG entière : rien ne peut être collé derrière */
