@@ -1148,6 +1148,15 @@ html.bl-open{overflow:hidden}
 @keyframes tfmic{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.tf-mic.on::after{animation:none;opacity:.6}}
 .tf-addtip{margin:8px 2px 0;font-size:var(--t-s)}
+.tf-list li label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#tfdict{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:10px 10px 10px 16px;border-radius:20px;background:var(--card);color:var(--txt);border:1px solid var(--bd);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#tfdict i{flex:none;width:12px;height:12px;border-radius:50%;background:#D93B30;animation:tfdict 1.2s ease-in-out infinite}
+#tfdict span{min-width:0}#tfdict b,#tfdict small{display:block}#tfdict small{color:var(--mut);font-size:var(--t-s)}
+#tfdict button{flex:none;min-height:48px;padding:0 18px}
+body:has(#tfdict) #tfhave{bottom:calc(184px + env(safe-area-inset-bottom))}
+@keyframes tfdict{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#tfdict i{animation:none}}
+html.no-motion #tfdict i{animation:none}
 /* ---------- Étirements (etirements.js) ---------- */
 #etr{position:fixed;inset:0;z-index:22;background:var(--ink);color:#EFF0F4;display:none}#etr.on{display:block}
 #etr.et-sheet{background:rgba(21,32,70,.32);color:var(--txt)}#etr.et-sheet.on{display:flex;align-items:flex-end;justify-content:center}

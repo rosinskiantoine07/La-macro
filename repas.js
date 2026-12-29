@@ -143,6 +143,22 @@ const FOOD = /\b(frites?|pommes? de terre|potatoes|chips|chocolat\w*|pizzas?|qui
 const nrm0 = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const famille = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); if (/\b(eau de javel|javel)\b/.test(t)) return 'Hygiène et entretien'; if (FOOD.test(t) && !/\b(jus|nectar|smoothie|boisson|sirop|lait (d.avoine|d.amande|de soja|de riz)|capsules?|dosettes?|cafe (moulu|en grains?|soluble))\b/.test(t)) return null; return HYG.test(t) ? 'Hygiène et entretien' : BOIS.test(t) ? 'Boissons' : null; };
 
+/* Rayon d'un article écrit ou dicté : le premier motif reconnu gagne (« bouillon de poulet » est de l'épicerie, pas de la boucherie) */
+const RAY_MOTS = [
+ ['Épicerie', /\b(soupes?|veloutes?|bouillons?|sauces?|chips|compotes?|conserves?|boites?|biscuits?|biscottes?|gateaux?|cookies?|confitures?|cereales?|muesli|farine|sucre|riz|huiles?|vinaigre|moutarde|ketchup|mayonnaise|miel|semoule|lentilles|pois chiches|haricots (rouges|blancs)|coulis|concentre|pelees|concassees|nouilles|croutons|chapelure|levure|epices|sel|poivre|pains?|baguettes?|brioches?|sardines?|thon|maquereaux?|pates(?! (feuilletee|brisee|sablee|a pizza|fraiches))|spaghettis?|coquillettes|nutella|pate a tartiner|(?<!mousses? au )chocolat(?! liegeois)|lait (de coco|uht|en poudre))\b/],
+ ['Frais', /\b(pates? (feuilletee|brisee|sablee|a pizza|fraiches)|raviolis?|quiches?|pizzas?|cordons? bleus?|nuggets?|surimi|jambon|lardons?|bacon|saucisson|chorizo|rillettes|pate de \w+|tofu|houmous|mousses? au chocolat|chocolat liegeois|flans?|liegeois|panna cotta|tiramisu|glaces?|sorbets?|frites?|poelee|nems?|samoussas?)\b/],
+ ['Poissonnerie', /\b(poissons?|saumon|cabillaud|colin|merlu|lieu noir|truites?|dorades?|daurades?|soles?|lottes?|crevettes?|gambas|moules|huitres|calamars?|encornets?|saint jacques|st jacques|fruits de mer)\b/],
+ ['Boucherie', /\b(viandes?|boeuf|bifte(ck|k)s?|bee?fste(ak|ck)s?|beefteaks?|ste(ak|ck)s?|bavettes?|entrecotes?|rumste(ck|ak)s?|faux filets?|onglets?|rotis?|rosbif|tournedos|paleron|jarrets?|cotes? de (porc|boeuf|veau|agneau)|cotelettes?|escalopes?|poulets?|dindes?|porc|veau|agneau|canard|magrets?|lapin|pintade|gigot|hache|saucisses?|chipolatas?|merguez|boudins?|andouillettes?|filets? mignons?|cuisses?|pilons?|aiguillettes?|brochettes?|paupiettes?|travers)\b/],
+ ['Frais', /\b(lait|yaourts?|yogourts?|skyr|fromages?|emmental|comte|gruyere|parmesan|camembert|brie|chevre|feta|mozzarella|ricotta|creme|beurre|margarine|oeufs?|petits suisses)\b/],
+ ['Fruits et légumes', /\b(legumes?|fruits?|pommes?|poires?|bananes?|oranges?|citrons?|clementines?|mandarines?|pamplemousses?|kiwis?|fraises?|framboises?|myrtilles|cerises?|abricots?|peches?|nectarines?|prunes?|raisins?|melons?|pasteques?|ananas|mangues?|avocats?|tomates?|carottes?|courgettes?|aubergines?|poivrons?|concombres?|salades?|laitues?|mache|roquette|epinards?|brocolis?|chou|choux|poireaux?|oignons?|echalotes?|ail|champignons?|patates?|radis|betteraves?|endives?|celeri|fenouil|navets?|potiron|courges?|butternut|potimarron|haricots verts|petits pois|asperges?|artichauts?|persil|basilic|coriandre|menthe|ciboulette|gingembre)\b/],
+];
+function rayonDe(n) {
+ const f = famille(n); if (f) return f;
+ const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing) return ING[ing][2];
+ const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
+ return RAY_MOTS.find(([, re]) => re.test(t))?.[0] || 'Ajouts';
+}
+
 /* Plats que les enfants mangent volontiers (doux, simples) et plats relevés (pimentés ou très épicés) */
 const KIDS = new Set(['carbo', 'ravsteak', 'croquemad', 'fritesjambon', 'pilonfrites', 'patesdinde', 'burgercar', 'gratinlard', 'conchichamp', 'cordonbleu', 'panzerotti', 'pizzanaan', 'pizzamaison', 'rizpoulpoiv', 'patesboursin', 'pdtaccordeon', 'croquettes', 'bolo', 'gratin', 'cabillaud', 'hachis', 'pesto', 'rizsaute', 'thonexpress', 'quesa', 'mignon', 'omejambon', 'croque', 'saumonpates', 'fritesbacon', 'fritessteak', 'pizzawrap', 'pizzapoulet', 'croqtort', 'omedinde', 'burgerbowl', 'cottagepates', 'mielail', 'gnocchis', 'lasagneveg', 'lasagnebol', 'couscous', 'boulettes', 'nouilles', 'tacos', 'smashtacos', 'eggbites']);
 const EPICE = new Set(['chili', 'chilisin', 'currythai', 'coreen', 'butterchick', 'tikkachouf', 'shakshuka', 'mafe']);
@@ -1100,7 +1116,7 @@ function liste(w) {
  const nope = S().mxlx?.[pr.key] || {}; // articles des plats retirés de la liste cette semaine (glisser ou croix)
  const bp = pr.weeks.length > 1 ? besoinPer(pr) : null, FZ = /Boucherie|Poissonnerie/;
  const auto = needs(pl, bp?.tot).filter(x => !nope[x.k]).map(x => { const n = x.n.replace(/ halal$/, ''), ap = bp && FZ.test(x.r) ? Math.min(x.g, bp.apres[n] || 0) : 0; return { ...x, ok: !!chk[x.k], ...(ap > 0.5 ? { fz: ap >= x.g - 0.5 ? 'Pour les semaines suivantes : à congeler en rentrant' : `Dont ${qty(n, ap)} pour les semaines suivantes : à congeler` } : {}) }; });
- const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: famille(x.n) || 'Ajouts', ok: !!chk['m-' + id] }));
+ const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: rayonDe(x.n), ok: !!chk['m-' + id] }));
  return { pl, pr, chk, items: [...auto, ...man] };
 }
 const texte = items => ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}${detOf(x.n).m ? ` (${detOf(x.n).m})` : ''}${detOf(x.n).u ? ' ❗urgent' : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
@@ -1342,13 +1358,17 @@ function ouvrirDet(k) {
  const x = liste().items.find(y => y.k === k); if (!x) return; fermerDet(); const d = detOf(x.n); DET = { k, id: x.id, n: x.n, u: !!d.u };
  document.body.insertAdjacentHTML('beforeend', `<div id="rpdet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpdett">
   <div class="row"><i class="tf-ia">${img(x.n)}</i><h3 class="grow" id="rpdett">${esc(x.n)}</h3><button class="tf-x" data-rp="detx" aria-label="Fermer">${svg(IC.x, 18)}</button></div>
-  ${x.id ? `<label class="tf-lab" for="rpdq">Quantité</label><input id="rpdq" value="${esc(x.q)}" placeholder="Ex. 2, 500 g, 1 pack" maxlength="20" autocomplete="off">` : `<p class="mut">Quantité calculée d’après tes plats : ${esc(x.q)}</p>`}
+  ${x.id ? `<label class="tf-lab" for="rpdn">Nom de l’article</label><input id="rpdn" value="${esc(x.n)}" maxlength="60" autocomplete="off" enterkeyhint="done"><label class="tf-lab" for="rpdq">Quantité</label><input id="rpdq" value="${esc(x.q)}" placeholder="Ex. 2, 500 g, 1 pack" maxlength="20" autocomplete="off">` : `<p class="mut">Quantité calculée d’après tes plats : ${esc(x.q)}</p>`}
   <label class="tf-lab" for="rpdm">Marque ou précision</label><input id="rpdm" value="${esc(d.m || '')}" placeholder="Ex. bio, sans lactose, une marque" maxlength="40" autocomplete="off">
   <button class="big tf-urg${DET.u ? ' on' : ''}" data-rp="urg" aria-pressed="${DET.u}">Urgent</button>
   <button class="p big" data-rp="detok">Enregistrer</button></div></div>`);
 }
 function garderDet() {
- if (!DET) return; const m = (document.getElementById('rpdm')?.value || '').trim(), q = document.getElementById('rpdq')?.value.trim(), o = { [`mxld.${slug(DET.n)}`]: m || DET.u ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}) } : undefined };
+ if (!DET) return; const m = (document.getElementById('rpdm')?.value || '').trim(), q = document.getElementById('rpdq')?.value.trim(), nom = DET.id && (document.getElementById('rpdn')?.value || '').trim().slice(0, 60) || DET.n, o = {};
+ // article renommé : les précisions suivent le nouveau nom
+ if (slug(nom) !== slug(DET.n)) o[`mxld.${slug(DET.n)}`] = undefined;
+ o[`mxld.${slug(nom)}`] = m || DET.u ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}) } : undefined;
+ if (nom !== DET.n) o[`mxl.${DET.id}.n`] = nom.charAt(0).toUpperCase() + nom.slice(1);
  if (DET.id && q != null) o[`mxl.${DET.id}.q`] = q;
  fermerDet(); MM()?.setMany?.(o); MM()?.rerender?.();
 }
@@ -1383,7 +1403,7 @@ function courses() {
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
  let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; if (profils().length) h += `<p class="mut tf-wfor">Liste pour ${pl.who.length} personne${pl.who.length > 1 ? 's' : ''} · <button class="tf-quil" data-rp="qui" aria-label="Changer pour qui est la liste">changer</button></p>`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
- h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite">${VOX.on ? 'J’écoute… dis par exemple « café, chips et sopalin »' : ''}</p></div>`;
+ h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite"></p></div>`;
  { const n = items.length, k = items.filter(x => x.ok).length; if (n) h += `<div class="tf-cprog"><i class="tf-prog" aria-hidden="true"><i style="width:${Math.round(k / n * 100)}%"></i></i><span>${k} sur ${n} dans le chariot</span>${n > k ? `<button class="tf-shq" data-rp="share" aria-label="Partager la liste par message, WhatsApp ou e-mail">${svg(IC.share, 18)} Partager</button>` : ''}</div>`; }
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
  { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
@@ -1437,7 +1457,7 @@ const triItems = () => liste().items.filter(x => !x.id && !x.ok);
 const triMontrer = items => !S().mxtri?.ok && !S().mxtri?.later && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
 let TRI = null, TRIX = [];
 const TRIZ = [['placard', 'Au placard', 'pâtes, riz, conserves, huile, épices…'], ['frigo', 'Au frigo', 'œufs, fromage, crème, légumes…'], ['congel', 'Au congélo', ''], ['boissons', 'Boissons', ''], ['hygiene', 'Hygiène et maison', '']];
-const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
+const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.id ? stockGuess(x.n) : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
 function openTri() {
  TRI = new Set(); TRIX = []; lastFocus = document.activeElement;
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tris" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
@@ -1473,7 +1493,7 @@ function triAdd(txt) {
   if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
  triRedraw('#rptri'); window.FB?.go?.('set');
 }
-const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; $(sel)?.focus(); };
+const triRedraw = (sel) => { const y = $('#rpm .sheet')?.scrollTop; triSheet(); const s2 = $('#rpm .sheet'); if (s2) s2.scrollTop = y; if (!VOX.on) $(sel)?.focus(); };
 
 /* ---------- Feuille de choix des plats ---------- */
 let F = 'tout', SEL = null, VF = '', MOM = '', QS = '';
@@ -2078,6 +2098,7 @@ document.addEventListener('keydown', e => {
  if (e.target.classList?.contains('tf-isug') && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const k = +e.target.dataset.k + (e.key === 'ArrowDown' ? 1 : -1); (k < 0 ? $('#rpis') : $(`#rpis-${k}`))?.focus(); return; }
  if (e.key === 'Escape' && $('#rpm')) { const r = PF && $('#rpm.tf-pg [data-rp=pfback]'); if (r) r.click(); else closePick(); }
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
+ if (e.key === 'Enter' && /^rpd[nqm]$/.test(e.target.id)) garderDet();
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
  if (e.key === 'Enter' && e.target.id === 'rptri') { e.preventDefault(); triAdd(); }
  if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
@@ -2094,7 +2115,7 @@ function ranger() {
  items.filter(x => x.ok).forEach(x => {
   if (x.id) { o[`mxl.${x.id}`] = undefined;
    // articles ajoutés à la main : rangés au placard dans la bonne zone, comptés à l’unité
-   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || (x.r === 'Ajouts' ? stockGuess(x.n) : zoneDef(x.r)), u: 1 }; }
+   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || stockGuess(x.n), u: 1 }; }
    return; }
   const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
  });
@@ -2175,13 +2196,14 @@ function cuisinerTout(ids) {
 function stockGuess(n) {
  const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
  if (/\b(surgel\w*|congel\w*|glaces?|sorbets?|batonnets? glaces?|frites?|potatoes|nuggets?|poelee|nems?|samoussas?|pizza surgel\w*)\b/.test(t)) return 'congel';
- const f = famille(n); if (f) return zoneDef(f);
+ const r = rayonDe(n); if (r !== 'Ajouts' && r !== 'Fruits et légumes') return zoneDef(r);
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
  return /\b(lait|yaourts?|skyr|fromages?|emmental|comte|mozzarella|ricotta|creme fraiche|creme (dessert|liquide|epaisse)|beurre|oeufs?|jambon|lardons?|saucisses?|poulet|dinde|boeuf|porc|veau|viande|hache|steaks?|poissons?|saumon|cabillaud|crevettes?|surimi|salades?|quiches?|cordons? bleus?|tofu|houmous|mousses? au chocolat|flans?|liegeois|panna cotta|tiramisu|pate (feuilletee|brisee|sablee|a pizza)|traiteur|frais|fraiche)\b/.test(t) && !/\b(uht|lait de coco|en poudre|longue conservation)\b/.test(t) ? 'frigo' : 'placard';
 }
 /* « riz 1 kg », « 6 œufs », « gel douche » -> { k, x: entrée du placard, z } (ajouté à ce qu'il y a déjà) */
 function stOp(v, zc = '') {
- let n = v, g = 1, u = 1; const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
+ let n = v, g = 1, u = 1; v = v.replace(/(\d)\s*(?:kilos?(?![a-zà-ÿ])|kg)\s+(?:de\s+|d’|d')?/i, '$1 kg ').replace(/(\d)\s*litres?(?![a-zà-ÿ])\s+(?:de\s+|d’|d')?/i, '$1 l ').replace(/(\d)\s*grammes?(?![a-zà-ÿ])\s+(?:de\s+|d’|d')?/i, '$1 g ');
+ const m1 = v.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?\s+(.+)$/i), m2 = v.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(kg|g|l|cl|ml)?$/i), mm = m1 ? [m1[3], m1[1], m1[2]] : m2 ? [m2[1], m2[2], m2[3]] : null;
  if (mm) { n = mm[0]; const q = parseFloat(mm[1].replace(',', '.')), un = (mm[2] || '').toLowerCase(); if (un) { u = 0; g = q * ({ kg: 1000, l: 1000, cl: 10, ml: 1, g: 1 }[un]); } else g = q; }
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing && !u) n = ing; if (ing && u && ING[ing][3]) { n = ing; g = g * ING[ing][3]; u = 0; }
  const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
@@ -2217,10 +2239,13 @@ function haveNote(r, id) {
 const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
 /* Dictée sans virgules (« chips couches mayonnaise ») : on coupe entre les mots, sauf quand ils vont ensemble
    (« pommes de terre », « jambon blanc », « sauce soja », « 6 œufs », « lait 2 », noms connus des aliments et du placard) */
-const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
+const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur|qui)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
 const SC_NB = /^(\d+(?:[.,]\d+)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
-const SC_AVANT = /^(petits?|petites?|gros|grosses?|grands?|grandes?|mini|maxi|double|demi|vieux|vieille|jeunes?|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|pots?|barquettes?|tranches?|filets?|bocal|bocaux|briques?|rouleaux?|sacs?|sauce|jus|gel|papier|liquide|pâte|pate|essuie|brosse|film|crème|creme)$/i;
-const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout)$/i;
+const SC_AVANT = /^(petits?|petites?|gros|grosses?|grands?|grandes?|mini|maxi|double|demi|vieux|vieille|jeunes?|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|pots?|barquettes?|tranches?|filets?|bocal|bocaux|briques?|rouleaux?|sacs?|sauce|jus|gel|papier|liquide|pâte|pate|essuie|brosse|film|crème|creme|faux|saint|sainte|chou|choux|chewing|basses|after|red|nuoc|coton|mont|pont|escalope|tarte)$/i;
+const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout|fin|fleur|tige|milanaise|tatin|linge|mam|gum|shave|bull|rit)$/i;
+/* Mot qui qualifie le précédent (« légumes grillés », « poulet rôti ») : il reste avec lui, sauf « … rôti de porc » */
+const SC_QUAL = /^(?!(?:cafés?|thés?|pâtés?|purées?|blés?|rosés?|comtés?|veloutés?|pavés?|sautés?|dragées?|gelées?)$)([a-zà-ÿ-]{3,}(é|ée|és|ées)|rôtie?s?|roti|farcie?s?|confite?s?|bleus?|vapeur|bourguignon|piquante?s?|croquante?s?|milanaise|provençale|italienne|bretonne)$/i;
+const scQual = (b, suite) => SC_QUAL.test(b) && !/^(de$|d’|d')/i.test(suite || '');
 const scN = w => nrm(w).replace(/[’']/g, '').replace(/(s|x)$/, '');
 let SC_PAIRS = null;
 function scPairs() {
@@ -2235,13 +2260,37 @@ function scinde(t) {
  const g = [[w[0]]];
  for (let i = 1; i < w.length; i++) {
   const a = w[i - 1], b = w[i], cur = g[g.length - 1];
-  const colle = SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || SC_AVANT.test(a) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || (/^\d/.test(b) && i === w.length - 2 && SC_UNI.test(w[i + 1])) || SC_ADJ.test(b) || P.has(scN(a) + ' ' + scN(b));
+  const colle = SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || (SC_AVANT.test(a) && !(/^filets?$/i.test(a) && /^faux$/i.test(cur[cur.length - 2] || ''))) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || (/^\d/.test(b) && i === w.length - 2 && SC_UNI.test(w[i + 1])) || SC_ADJ.test(b) || scQual(b, w[i + 1]) || (SC_NB.test(b) && NB_NOM.test(' ' + (w[i + 1] || ''))) || P.has(scN(a) + ' ' + scN(b));
   if (cur.every(x => SC_ART.test(x) || SC_LIEN.test(x)) || SC_UNI.test(a) || (colle && !(SC_ART.test(b) && !/^(à|a)$/i.test(a)))) cur.push(b); else g.push([b]);
  }
  return g.map(x => x.join(' '));
 }
+/* Nombres écrits en toutes lettres par la dictée (« cinq steaks hachés » → « 5 steaks hachés »).
+   « un/une » seuls restent des articles, et les noms de produits (quatre-quarts, quatre fromages) restent en lettres. */
+const NB_VAL = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60 };
+const NB_RE = (() => {
+ const s = '[- ]', u = '(?:deux|trois|quatre|cinq|six|sept|huit|neuf)', ados = `(?:dix${s}(?:sept|huit|neuf)|onze|douze|treize|quatorze|quinze|seize|dix)`;
+ const q80 = `quatre${s}vingts?(?:${s}(?:${ados}|une?|${u}))?`, s60 = `soixante(?:${s}(?:et${s})?onze|${s}${ados}|${s}et${s}une?|${s}(?:${u}|une?))?`;
+ const diz = `(?:vingt|trente|quarante|cinquante)(?:${s}et${s}une?|${s}(?:${u}|une?))?`, moins = `(?:${q80}|${s60}|${diz}|${ados}|${u}|une?)`;
+ return new RegExp(`(?<![\\p{L}\\d’'-])(?:(?:${u}${s})?cents?(?:${s}${moins})?|${moins})(?![\\p{L}\\d-])`, 'giu');
+})();
+const NB_NOM = /^[\s-]+(quarts?|épices|fromages|saisons|baies|céréales|chocolats|poivres|feuilles?)(?!\p{L})/iu;
+const NB_MES = /^\s+(kg|kilos?|g|grammes?|l|litres?|cl|ml)(?!\p{L})/iu;
+const nbVal = t => t.toLowerCase().split(/[\s-]+/).reduce((v, w) => w === 'et' ? v : /^cents?$/.test(w) ? (v || 1) * 100 : /^vingts?$/.test(w) && v % 100 === 4 ? v + 76 : v + NB_VAL[w], 0);
+function nombres(v) {
+ return String(v || '')
+  .replace(NB_RE, (t, i, str) => {
+   const apres = str.slice(i + t.length);
+   if (NB_NOM.test(apres) || (/^une?$/i.test(t) && !NB_MES.test(apres)) || (/^cents?$/i.test(t) && /pour\s$/i.test(str.slice(0, i)))) return t;
+   return String(nbVal(t));
+  })
+  .replace(/(?<![\p{L}\d])(?:(\d+|une?)\s+)?demi[- ]douzaine(?:\s+(?:de\s+|d’|d'))?/giu, (t, n) => `${6 * (+n || 1)} `)
+  .replace(/(?<![\p{L}\d])(\d+|une?)\s+douzaines?(?!\p{L})(?:\s+(?:de\s+|d’|d'))?/giu, (t, n) => `${12 * (+n || 1)} `)
+  .replace(/(?<![\p{L}\d])(?:une?\s+)?demi[- ](?=(?:kilo|litre)s?(?!\p{L}))/giu, '0,5 ')
+  .replace(/(?<![\p{L}\d,.])(\d+)\s+(kilos?|kg|litres?|l)\s+et\s+demie?(?![\p{L}-])/giu, '$1,5 $2');
+}
 function decoupe(v) {
- return String(v || '').replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
+ return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
   .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
@@ -2289,30 +2338,86 @@ function lireListe(l) {
 const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
 const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
 const voxUI = () => { const b = $(VOX.btn); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
+/* La dictée reste ouverte entre les articles : chaque pause ajoute ce qui vient d'être dit, puis on réécoute,
+   jusqu'à « Terminer ». On relance une écoute courte à chaque fois (le mode continu de Safari n'est pas fiable). */
+const VOX_PAUSE = 1600, VOX_SILENCE = 45000;
 function clavierDictee(msg) {
- VOX.on = false; voxUI(); const i = $(VOX.inp); i?.focus();
+ voxFin(); const i = $(VOX.inp); i?.focus();
  voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
 }
-function micro(t) {
- if (VOX.on) { try { VOX.r?.stop(); } catch {} return; }
- Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
- const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
- if (!SR) return clavierDictee();
- let r; try { r = new SR(); } catch { return clavierDictee(); }
- VOX.r = r; VOX.txt = ''; VOX.on = true; VOX.err = '';
- r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
- r.onresult = e => { let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript)); VOX.txt = (f || tmp).trim(); const i = $(VOX.inp); if (i) i.value = (f + tmp).trim(); };
- r.onerror = e => { VOX.err = e.error || 'x'; };
- r.onend = () => {
-  VOX.on = false; VOX.r = null; voxUI();
-  const t = VOX.txt || ($(VOX.inp)?.value || '').trim();
-  if (t) { VOX.add(t); const i = $(VOX.inp); if (i) i.value = ''; voxTip('Plusieurs d’un coup : dis-les à la suite, par exemple « chips, couches, mayonnaise ».'); window.FB?.go?.('set'); return; }
-  if (/not-allowed|service-not-allowed|audio-capture/.test(VOX.err)) clavierDictee(VOX.err === 'audio-capture' ? 'Micro introuvable. Utilise le micro du clavier.' : 'Dictée bloquée ici : touche le micro du clavier (en bas), ou autorise le micro dans Réglages > Safari.');
-  else voxTip(VOX.err === 'no-speech' || !VOX.err ? 'Je n’ai rien entendu. Touche le micro et parle après le bip.' : 'La dictée n’a pas marché. Réessaie, ou utilise le micro du clavier.');
- };
- try { r.start(); } catch { VOX.on = false; return clavierDictee(); }
- voxUI(); voxTip('J’écoute… dis par exemple « café, chips et sopalin »');
+/* Barre « J'écoute… Terminer », posée sur la page pour survivre aux mises à jour de la liste */
+function voxBarre(vu) {
+ let d = document.getElementById('tfdict');
+ if (!VOX.on) return d?.remove();
+ if (!d) {
+  d = document.createElement('div'); d.id = 'tfdict';
+  d.innerHTML = `<i aria-hidden="true"></i><span class="grow" role="status"><b>J’écoute…</b><small></small></span><button class="p" type="button">Terminer</button>`;
+  d.querySelector('button').onclick = voxStop; document.body.appendChild(d);
+ }
+ if (vu !== undefined) d.querySelector('small').textContent = vu || 'Dis un article, fais une pause, puis le suivant.';
 }
+function voxFin(msg) {
+ clearTimeout(VOX.t); const r = VOX.r; VOX.on = false; VOX.r = null; VOX.reste = ''; try { r?.abort?.(); } catch {}
+ voxUI(); voxBarre(); if (msg !== undefined) voxTip(msg);
+}
+/* « Terminer » : on garde ce qui est en train d'être dit, puis on coupe */
+function voxStop() {
+ if (!VOX.on) return;
+ VOX.stop = true; const r = VOX.r; clearTimeout(VOX.t);
+ if (!r) return voxFin('');
+ try { r.stop(); } catch {}
+ VOX.t = setTimeout(() => voxRecu(r), 1500); // certains iPhone ne signalent pas la fin
+}
+/* Fin d'une écoute : ajouter ce qui a été entendu, puis continuer ou couper */
+function voxRecu(r) {
+ if (!VOX.on || VOX.r !== r) return;
+ VOX.r = null; clearTimeout(VOX.t);
+ const i = $(VOX.inp);
+ let t = nombres([VOX.reste, VOX.txt].filter(Boolean).join(' ')).trim(); VOX.txt = ''; VOX.reste = '';
+ if (t && !VOX.stop && /^[\d\s.,]+$/.test(t)) { VOX.reste = t; t = ''; } // « 5 … steaks » : on attend le produit
+ if (t) {
+  VOX.last = Date.now(); VOX.vides = 0;
+  const L = decoupe(t).map(x => (x.q ? x.q + ' ' : '') + x.n);
+  if (i) i.value = '';
+  VOX.add(t); window.FB?.go?.('set');
+  if (L.length) voxBarre(`Ajouté : ${L.join(', ')}`);
+ } else VOX.vides = Date.now() - VOX.debut < 300 ? VOX.vides + 1 : 0;
+ if (VOX.stop || !$(VOX.inp)) return voxFin('');
+ if (/not-allowed|service-not-allowed|audio-capture/.test(VOX.err)) {
+  if (VOX.fois > 1) return voxFin('La dictée s’est coupée : touche le micro pour continuer.');
+  return clavierDictee(VOX.err === 'audio-capture' ? 'Micro introuvable. Utilise le micro du clavier.' : 'Dictée bloquée ici : touche le micro du clavier (en bas), ou autorise le micro dans Réglages > Safari.');
+ }
+ if ((VOX.err && !/no-speech|aborted/.test(VOX.err)) || VOX.vides >= 3) return voxFin('La dictée n’a pas marché. Réessaie, ou utilise le micro du clavier.');
+ if (Date.now() - VOX.last > VOX_SILENCE) return voxFin('Micro coupé après un moment sans rien entendre. Touche-le pour reprendre.');
+ VOX.t = setTimeout(voxEcoute, 250);
+}
+function voxEcoute() {
+ if (!VOX.on) return;
+ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+ let r; try { r = new SR(); } catch { return clavierDictee(); }
+ VOX.r = r; VOX.txt = ''; VOX.err = ''; VOX.fois++; VOX.debut = Date.now();
+ r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1;
+ r.onresult = e => {
+  if (VOX.r !== r) return;
+  let f = '', tmp = ''; for (const x of e.results) (x.isFinal ? (f += ' ' + x[0].transcript) : (tmp += ' ' + x[0].transcript));
+  VOX.txt = (f + tmp).trim(); VOX.last = Date.now(); const i = $(VOX.inp); if (i) i.value = nombres(VOX.txt);
+  clearTimeout(VOX.t); if (!VOX.stop) VOX.t = setTimeout(() => { try { r.stop(); } catch {} VOX.t = setTimeout(() => voxRecu(r), 1500); }, VOX_PAUSE);
+ };
+ r.onerror = e => { if (VOX.r === r) VOX.err = e.error || 'x'; };
+ r.onend = () => voxRecu(r);
+ try { r.start(); } catch { if (VOX.fois > 1) return voxFin('La dictée s’est coupée : touche le micro pour continuer.'); return clavierDictee(); }
+}
+function micro(t) {
+ if (VOX.on) return voxStop();
+ Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
+ if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return clavierDictee();
+ document.activeElement?.blur?.();
+ Object.assign(VOX, { on: true, stop: false, fois: 0, vides: 0, reste: '', last: Date.now() });
+ voxBarre(''); voxUI(); voxTip('');
+ voxEcoute();
+}
+/* L'appli passe en arrière-plan : on ne laisse pas le micro ouvert */
+document.addEventListener('visibilitychange', () => { if (document.hidden && VOX.on) voxStop(); });
 
 
 /* ---------- Journée type du coach : petit-déjeuner, midi, collation, soir pour tenir kcal et protéines ---------- */
@@ -3318,7 +3423,21 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+/* Appui long sur un article de la liste : sa fiche (renommer, quantité, précision) */
+(() => {
+ let tm = 0, lp = false, sx = 0, sy = 0;
+ const off = () => { clearTimeout(tm); tm = 0; };
+ const ligne = t => t.closest?.('button') ? null : t.closest?.('.tf-list li')?.querySelector('[data-rp=chk]');
+ document.addEventListener('pointerdown', e => {
+  lp = false; off(); const c = ligne(e.target); if (!c) return; sx = e.clientX; sy = e.clientY;
+  tm = setTimeout(() => { tm = 0; lp = true; ouvrirDet(c.dataset.k); try { navigator.vibrate?.(10); } catch (er) {} }, 450);
+ });
+ document.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) off(); });
+ ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, off));
+ addEventListener('scroll', off, { passive: true, capture: true });
+ document.addEventListener('contextmenu', e => { if (ligne(e.target)) e.preventDefault(); });
+ // le relâchement ne doit ni cocher l'article ni toucher la fiche qui vient de s'ouvrir
+ document.addEventListener('click', e => { if (lp && e.detail) { lp = false; e.stopPropagation(); e.preventDefault(); } }, true);
 })();
 
 /* Appui long sur un plat de la semaine : Changer ce plat / Retirer de la semaine */
@@ -3345,4 +3464,7 @@ window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxS
    window.MM?.toast?.(`${d.nom} retiré de la semaine`, { label: 'Annuler', fn: () => setPlan({ d: was }) });
   };
  };
+})();
+
+window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

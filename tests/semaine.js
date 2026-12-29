@@ -236,14 +236,35 @@ async function fakeSupa(route) {
  check('« et » sépare aussi, et un article déjà sur la liste n’est pas doublé', artn().includes('Sopalin') && artn().filter(n => n === 'Café').length === 1 && /Déjà sur la liste : café/i.test(await p.textContent('#toast')), JSON.stringify(artn()) + ' / ' + await p.textContent('#toast'));
  await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => { const r = [Object.assign([{ transcript: 'du beurre, 6 œufs et du lait' }], { isFinal: true })]; this.onresult?.({ results: r }); this.onend?.(); }, 200); } stop() { this.onend?.(); } }; });
  await p.click('[data-rp=mic]'); await p.waitForTimeout(80);
- check('micro : « J’écoute… » pendant la dictée', /J’écoute/.test(await p.textContent('#rpaddtip')) && await p.$eval('[data-rp=mic]', b => b.classList.contains('on')));
+ check('micro : « J’écoute… » pendant la dictée', /J’écoute/.test(await p.textContent('#tfdict')) && await p.$eval('[data-rp=mic]', b => b.classList.contains('on')));
  await p.waitForTimeout(600);
  check('dictée « du beurre, 6 œufs et du lait » → 3 articles (6 œufs)', artn().includes('Beurre') && artn().includes('Lait') && Object.values(DOC.data.mxl).some(x => x.n === 'Œufs' && x.q === '6'), JSON.stringify(DOC.data.mxl));
+ await p.click('#tfdict button'); await p.waitForTimeout(200);
+ check('« Terminer » coupe la dictée', !(await p.$('#tfdict')) && !(await p.$eval('[data-rp=mic]', b => b.classList.contains('on'))));
+ // plusieurs écoutes de suite : « dinde … cinq … steaks hachés … poivrons »
+ await p.evaluate(() => { const dits = ['dinde', 'cinq', 'steaks hachés', 'poivrons']; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { const t = dits.shift(); if (!t) return; setTimeout(() => { this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.(); }, 100); } stop() { this.onend?.(); } abort() {} }; });
+ await p.click('[data-rp=mic]'); await p.waitForTimeout(2200);
+ check('dictée continue : chaque article est ajouté, le micro reste ouvert', ['Dinde', 'Poivrons'].every(n => artn().includes(n)) && !!(await p.$('#tfdict')), JSON.stringify(artn()));
+ check('« cinq … steaks hachés » → 5 steaks hachés', Object.values(DOC.data.mxl).some(x => x.n === 'Steaks hachés' && x.q === '5'), JSON.stringify(DOC.data.mxl));
+ await p.click('#tfdict button'); await p.waitForTimeout(200);
  await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { setTimeout(() => { this.onerror?.({ error: 'service-not-allowed' }); this.onend?.(); }, 50); } stop() {} }; });
  await p.click('[data-rp=mic]'); await p.waitForTimeout(300);
  check('dictée bloquée (app écran d’accueil) : on propose le micro du clavier', /micro du clavier/.test(await p.textContent('#rpaddtip')) && await p.evaluate(() => document.activeElement?.id === 'rpadd'));
  await p.evaluate(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; });
+ // renommer un article par appui long
+ await p.fill('#rpadd', 'brioche'); await p.click('[data-rp=add]'); await p.waitForTimeout(400);
+ const ligne = p.locator('.tf-list li', { hasText: 'Brioche' }).locator('label');
+ await ligne.scrollIntoViewIfNeeded(); await ligne.click({ delay: 700 }); await p.waitForTimeout(300);
+ check('appui long : la fiche s’ouvre sans cocher l’article', !!(await p.$('#rpdn')) && !(await p.$eval('#app', a => [...a.querySelectorAll('li.ok')].some(l => /Brioche/.test(l.textContent)))));
+ await p.fill('#rpdn', 'poulet cheddar bacon'); await p.click('[data-rp=detok]'); await p.waitForTimeout(400);
+ check('article renommé, en un seul article', artn().includes('Poulet cheddar bacon') && !artn().includes('Brioche'), JSON.stringify(artn()));
  await p.screenshot({ path: process.env.SHOT || path.join(os.tmpdir(), 'courses-dictee.png') });
+ if (process.env.BARRE) { await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { if (window.DIT) return; window.DIT = 1; setTimeout(() => { this.onresult?.({ results: [Object.assign([{ transcript: 'cinq steaks hachés' }], { isFinal: true })] }); this.onend?.(); }, 100); } stop() {} abort() {} }; }); await p.click('[data-rp=mic]'); await p.waitForTimeout(800); await p.screenshot({ path: process.env.BARRE }); await p.click('#tfdict button'); await p.waitForTimeout(1800); await p.evaluate(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; }); }
+
+ await tab('repas');
+ const plat = p.locator('.tf-gc .tf-gb').first();
+ if (await plat.count()) { await plat.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await plat.click({ delay: 700 }); await p.waitForTimeout(300);
+  check('appui long sur un plat de la semaine : le menu s’ouvre', !!(await p.$('#rplp'))); await p.evaluate(() => document.getElementById('rplp')?.remove()); } else console.log('  (pas de plat affiché : appui long sur un plat non vérifié)');
 
  console.log('6. Hors ligne');
  const avant = patches;
