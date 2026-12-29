@@ -1505,8 +1505,6 @@ input[type=checkbox].mx-sw:checked{background:#3057CB;border-color:#3057CB}input
 .tf-bx{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--bd);display:grid;place-items:center;color:#fff}
 .tf-bo.on .tf-bx{background:var(--pri);border-color:var(--pri)}
 /* Enfant */
-.tf-kpart button{font-size:var(--t-s)}
-.tf-kidnote{margin:12px 0}
 #rpm #rpkn,#rpm #rpka{width:100%}
 .tf-boire{display:flex;gap:12px;align-items:center;margin-top:10px}.tf-boire p{margin:0;flex:1;font-size:var(--t-s)}.tf-boire button{flex:none}
 

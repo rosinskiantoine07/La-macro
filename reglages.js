@@ -134,7 +134,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
  const RPx = window.RP, moi = RPx?.profils?.().find(x => x.id === me);
  if (moi && RPx.GOUTS) h += `<h2>${svg(IC.heart, 18)} Mon alimentation</h2><div class="card">
   <p class="tf-lab" style="margin-top:0">Régime de ${esc(moi.name)}</p><div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Mon régime">${RPx.GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(moi.id)}" data-v="${t}" class="${moi.nogo.includes(t) ? 'on' : ''}" aria-pressed="${moi.nogo.includes(t)}">${l}</button>`).join('')}</div>
-  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans Repas.</p>
+  <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Halal : aucun plat avec du porc n’est proposé (il reste une trentaine de plats variés), et la viande est notée « halal » dans la liste de courses. Les goûts des autres membres se règlent dans ton profil, « Goûts de chacun ».</p>
   ${RPx.goutsMots(moi)}${RPx.ingListe()}
   <p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les plats avec un aliment que tu n’aimes pas passent en bas de la liste, ceux que tu adores en haut.</p></div>`;
  h += `<h2>${svg(IC.eye, 18)} Accessibilité</h2><div class="card">
@@ -145,7 +145,7 @@ const rest = +localStorage.getItem('mxrest') || 180, drives = window.RP?.drives?
   
   ${boss ? `<label class="tf-lab" for="rg-foyer" style="margin-top:0;display:block">Nom du foyer</label><div class="row"><input id="rg-foyer" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin" autocomplete="off" enterkeyhint="done"><button class="p" data-rg="foyer">OK</button></div>`
    : `<p class="tf-lab" style="margin-top:0">Nom du foyer</p><p style="margin:0">${esc(fy.nom || 'Sans nom')}</p><p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">Seul le responsable du foyer peut le renommer.</p>`}
-  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ton prénom, ton objectif et tes portions se règlent dans Objectifs.</p>
+  <p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Ton prénom, ton objectif, tes portions et l’ajout d’un enfant ou d’un adulte : dans Objectifs, « Foyer ».</p>
   <button class="s" style="margin-top:10px" data-lm="tab" data-t="obj">Ouvrir Objectifs</button></div>`;
  h += `<h2>${svg(IC.data, 18)} Mes données</h2><div class="card ux-list tf-rgl">
   ${li('data-mx="export"', IC.share, 'Exporter mon historique')}

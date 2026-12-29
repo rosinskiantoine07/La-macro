@@ -499,10 +499,10 @@ document.addEventListener('focusin', e => { if (e.target.id === 'mxq') setTimeou
 function vPick(first) {
  const ps = Object.entries(profs());
  return `<div class="card"><div class="mx-mh"><h3>${first ? 'Qui utilise ce téléphone ?' : 'Changer de profil'}</h3></div>
- <p class="mut" style="margin-top:0">Chaque personne du foyer a son profil : ses objectifs et ses portions (pâtes, riz…). Le journal reste sur le téléphone.</p>
+ <p class="mut" style="margin-top:0">Chaque personne du foyer a son profil : ses objectifs et ses portions (pâtes, riz…). L’historique complet du journal reste sur le téléphone ; les 4 dernières semaines sont synchronisées dans le foyer.</p>
  ${ps.map(([id, p]) => `<button class="opt" data-mx="me" data-id="${esc(id)}"><span class="oi tf-mo">${window.MASC ? MASC.img(id, 44) : ico(I.user, 22)}</span><span class="grow" style="text-align:left"><b>${esc(p.name || 'Sans nom')}</b>${id === me ? ' <span class="sr">(profil actuel)</span>' : ''}<br><span class="mut">${p.targets ? fmt(p.targets.kcal) + ' kcal' : 'objectifs à définir'} · pâtes ${(p.starch || defStarch()).pates} g cuites</span></span>${id === me ? `<span class="tf-mck">${ico(I.check, 20)}</span>` : ''}</button>`).join('')}
- <div class="row" style="margin-top:12px"><input id="mxnp" placeholder="${ps.length ? 'Ajouter un profil (prénom)' : 'Ton prénom'}" autocomplete="off"><button class="p" data-mx="newp">Créer</button></div>
- ${ps.length && window.RP ? `<button class="tf-implnk" data-mx="kid">Ajouter un enfant (sans compte)</button>` : ''}</div>`;
+ <div class="row" style="margin-top:12px"><input id="mxnp" placeholder="${ps.length ? 'Prénom d’un adulte' : 'Ton prénom'}" autocomplete="off"><button class="p" data-mx="newp">Créer</button></div>
+ ${ps.length && window.RP ? `<p class="tf-lab">Pour un enfant, pas besoin de profil</p>${(window.RP.enfants() || []).length ? `<p class="mut" style="margin:0 0 8px">Déjà dans le foyer : ${window.RP.enfants().map(k => `${esc(k.name)} (${k.age} an${k.age > 1 ? 's' : ''})`).join(', ')}.</p>` : ''}<button class="s big" data-mx="kid">Ajouter un enfant</button>` : ''}</div>`;
 }
 function view(t) {
  if (!MM()?.S) return '<div class="card mut">Chargement…</div>';
@@ -1043,7 +1043,7 @@ function vObj() {
  const v = obVals(), debut = !P()?.targets, li = (k, t, val, html, id) => html ? `<details class="tf-det tf-ob" data-ob="${k}"${id ? ` id="${id}"` : ''}${OB[k] ?? (debut && ['toi', 'act', 'but'].includes(k)) ? ' open' : ''}><summary><span class="grow"><b>${t}</b><small data-ov="${k}">${esc(val)}</small></span></summary><div>${html}</div></details>` : '';
  /* les blocs écrits comme « titre + carte » deviennent une ligne à dérouler */
  const bloc = (k, val, h) => { if (!h) return ''; const m = h.match(/^<h2(?: id="(\w+)")?>([\s\S]*?)<\/h2><div class="card">([\s\S]*)<\/div>\s*$/); return m ? li(k, m[2], val, m[3], m[1]) : h; };
- const tr = P()?.train || { days: [], pct: 10 }, np = Object.keys(profs()).length;
+ const tr = P()?.train || { days: [], pct: 10 }, np = Object.keys(profs()).length, nk = (window.RP?.enfants() || []).length;
  return `<div class="card mx-res" id="mxres"></div>
  ${P()?.coach?.tdee ? `<p class="mx-fine">Dépense réelle mesurée par le coach : ${fmt(P().coach.tdee)} kcal / jour (bilan du ${esc(parseYmd(P().coach.last).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}).</p>` : ''}
  <div class="card tf-obs">${li('toi', 'Toi', v.toi, `<label class="mx-g" style="display:grid;grid-template-columns:1fr;margin-bottom:8px;font-size:var(--t-s);color:var(--mut)">Prénom<input data-g="name" value="${esc(G.name || '')}" autocomplete="off"></label>
@@ -1065,7 +1065,7 @@ function vObj() {
  ${bloc('sport', tr.days.length ? WD.filter(([d]) => tr.days.includes(d)).map(([d]) => ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'][d]).join(', ') + (tr.pct ? ` · ±${tr.pct} %` : '') : 'Aucun jour choisi', vTrain())}
  ${bloc('strava', stLink()?.n || 'Relié', vSport())}
  ${bloc('sante', 'Pas, calories et séances', vHealth())}
- ${bloc('foyer', `${np} profil${np > 1 ? 's' : ''}`, vFoyer())}
+ ${bloc('foyer', `${np} profil${np > 1 ? 's' : ''}${nk ? ` · ${nk} enfant${nk > 1 ? 's' : ''}` : ''}`, vFoyer())}
  ${li('sauv', 'Sauvegarde et suppression', 'Exporter, importer, supprimer le profil', `<p class="mut" style="margin-top:0">Tes 4 dernières semaines, pesées, mensurations et favoris sont synchronisés entre tes appareils (même profil). L’historique complet reste sur ce téléphone : exporte-le de temps en temps.</p>
  <div class="row"><button data-mx="export" style="flex:1">Exporter</button><label class="mx-file" style="flex:1"><button tabindex="-1" style="width:100%;pointer-events:none">Importer</button><input type="file" id="mximp" accept="application/json,.json"></label></div>${iaAccord() ? '<div class="mx-kv" style="margin-top:10px"><span>Repas en photo : tu as accepté l’envoi à Anthropic</span><button class="s" data-mx="iaretire">Retirer</button></div>' : ''}
  <button class="big tf-dang" data-mx="delp" style="margin-top:4px">Supprimer le profil ${esc(P()?.name || '')} et ses données</button>
@@ -1081,12 +1081,13 @@ function vFoyer() {
   return `<h2>${fy.nom ? esc(fy.nom) : 'Foyer'}</h2><div class="card">
   ${boss ? `<label class="tf-lab" for="mxfnom" style="display:block;margin-top:0">Nom du foyer</label><div class="row" style="margin-bottom:10px"><input id="mxfnom" maxlength="40" value="${esc(fy.nom || '')}" placeholder="Ex. Famille Martin, Coloc du 12" autocomplete="off" enterkeyhint="done"><button class="p" data-mx="fnom">OK</button></div>`
    : `<div class="mx-kv"><span>Nom du foyer</span><b>${esc(fy.nom || 'Sans nom')}</b></div><p class="mx-fine" style="margin-top:0">Seul${bn ? ` ${esc(bn)},` : ''} le responsable du foyer, peut le renommer.</p>`}
-  <div class="mx-kv"><span>${n} profil${n > 1 ? 's' : ''}${kids.length ? ` · ${kids.length} enfant${kids.length > 1 ? 's' : ''}` : ''} · connecté avec ${esc(T.email)}</span><button class="s mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter</button></div>
-  <p class="mut">Chaque adulte du foyer installe la même app, puis ouvre ton lien ou tape ton code : vous partagez repas et courses.</p>
-  <p class="mx-fine">L’invitation est valable 7 jours. La personne se connecte avec son e-mail, puis crée son profil : chacun garde son journal.</p>
+  <p class="mut" style="margin-top:0">${n} profil${n > 1 ? 's' : ''}${kids.length ? ` · ${kids.length} enfant${kids.length > 1 ? 's' : ''}` : ''} · connecté avec ${esc(T.email)}</p>
+  <p class="tf-lab">Un enfant</p><p class="mx-fine" style="margin-top:0">Pas de compte ni d’e-mail : tu indiques son prénom et son année de naissance, et cet enfant compte dans les plats et les courses.</p>
+  ${kids.map(k => `<div class="mx-kv"><span>${esc(k.name)} · ${k.age} an${k.age > 1 ? 's' : ''}</span><button class="s" data-mx="kid" data-id="${esc(k.id)}" aria-label="Modifier ${esc(k.name)}">Modifier</button></div>`).join('')}
+  <button class="p big" data-mx="kid" style="margin-top:12px">${kids.length ? 'Ajouter un autre enfant' : 'Ajouter un enfant'}</button>
+  <p class="tf-lab">Un adulte</p><p class="mx-fine" style="margin-top:0">Chaque adulte installe l’app sur son téléphone, se connecte avec son e-mail et ouvre ton invitation (valable 7 jours). Vous partagez repas et courses, chacun garde son journal.</p>
+  <button class="s big mx-ib" data-lm="tfinvite">${ico(I.copy, 15)}Inviter un adulte</button>
   <button class="tf-implnk" data-lm="tfmembres">Voir les comptes du foyer</button>
-  <p class="tf-lab">Enfants sans compte</p><p class="mx-fine" style="margin-top:0">Tu règles tout pour eux : prénom, âge, part dans les plats et goûts.</p>
-  <div class="tf-lnks tf-lrow">${kids.map(k => `<button data-mx="kid" data-id="${esc(k.id)}">Modifier ${esc(k.name)} · ${k.age} ans</button>`).join('')}<button data-mx="kid">Ajouter un enfant</button></div>
   <button class="s" data-lm="logout" style="color:var(--mut)">Se déconnecter</button> <button class="s" data-lm="tfleave" style="color:var(--mut)">Quitter le foyer</button></div>`; }
  const c = MM()?.supa?.code; if (!c) return '';
  const f = String(c).replace(/(.{4})(?=.)/g, '$1-'), link = `${window.APP_URL || location.origin + location.pathname}#rejoindre=${c}`; CP.invite = link; CP.code = f;
