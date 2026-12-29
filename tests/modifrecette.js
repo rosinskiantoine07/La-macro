@@ -61,5 +61,16 @@ async function fakeSupa(route) {
  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/fiche.png' });
  EN_LIGNE = false; await p.click('[data-rp=modif]'); await p.waitForTimeout(600);
  check('recette retirée du public : case décochée', !(await p.isChecked('[data-rp=npub]')));
+ /* ajouter sa recette : un seul toucher depuis Recettes */
+ p = await ouvre(); await p.evaluate(() => { MM.go('repas'); }); await p.waitForTimeout(500);
+ if (!(await p.isVisible('#app [data-rg=nvr]'))) { await p.evaluate(() => document.querySelector('[data-rg=rtab][data-v=rec], [data-v=rec]')?.click()); await p.waitForTimeout(500); }
+ check('Recettes : bouton « Ajouter ma recette » visible', await p.isVisible('#app [data-rg=nvr]'));
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/recettes.png' });
+ await p.click('#app [data-rg=nvr]'); await p.waitForTimeout(500);
+ check('un toucher ouvre le formulaire, avec l’import par lien', !!(await p.$('#rpnom')) && !!(await p.$('#rpm [data-rp=imp]')));
+ await p.click('#rpm [data-rp=back]'); await p.waitForTimeout(400);
+ await p.click('#app [data-rg=rtf][data-v=desserts]'); await p.waitForTimeout(500);
+ check('filtre Desserts : des fiches sucrées', (await p.$$('#app .tf-gc')).length >= 30);
+ if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/desserts.png' });
  await b.close(); srv.close(); console.log(`${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
 })();
