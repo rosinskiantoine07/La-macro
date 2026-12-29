@@ -11,7 +11,7 @@ create table if not exists public.tf_toqui_usage (
 alter table public.tf_toqui_usage enable row level security;
 revoke all on public.tf_toqui_usage from anon, authenticated;
 
--- p_quoi : 'etat' (ne compte rien), 'message', 'programme', ou 'rendre_programme' (l'écriture a échoué).
+-- p_quoi : 'etat' (ne compte rien), 'message', 'programme', ou 'rendre_message' / 'rendre_programme' (l'IA n'a pas répondu).
 -- Limites : 10 messages par jour, 100 par mois, 3 nouveaux programmes par mois (heure de Paris).
 create or replace function public.tf_toqui_droit(p_uid uuid, p_quoi text) returns json
 language plpgsql security definer set search_path = public as $$
@@ -23,6 +23,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('toqui:' || p_uid::text));
   insert into tf_toqui_usage(user_id, jour) values (p_uid, j) on conflict do nothing;
   if p_quoi = 'rendre_programme' then update tf_toqui_usage set programmes = greatest(programmes - 1, 0) where user_id = p_uid and jour = j; end if;
+  if p_quoi = 'rendre_message' then update tf_toqui_usage set messages = greatest(messages - 1, 0) where user_id = p_uid and jour = j; end if;
   select coalesce(sum(messages) filter (where jour = j), 0), coalesce(sum(messages), 0), coalesce(sum(programmes), 0)
     into mj, mm, pm from tf_toqui_usage where user_id = p_uid and jour >= m;
   if p_quoi = 'message' then

@@ -187,6 +187,7 @@ try {
   const g = Array.from({ length: 4 }, () => d('programme'));
   check('Toqui : 3 programmes par mois', g.slice(0, 3).every(x => x.ok) && g[3].raison === 'programmes');
   check('Toqui : un programme raté est rendu', d('rendre_programme').programmes === 1);
+  check('Toqui : un message sans réponse est rendu', d('rendre_message').jour === 1);
 }
 
  console.log('Suppression de compte');

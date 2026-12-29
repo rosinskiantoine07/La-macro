@@ -31,7 +31,7 @@ async function fakeSupa(route) {
  if (f === 'tf_my_foyers') return json([{ foyer_id: 'f1', nom: 'Test' }]);
  if (f === 'tf_get') return json({ data: DOC.data, rev: DOC.rev });
  if (f === 'tf_patch') { (b.p_ops || []).forEach(o => o.d ? delPath(DOC.data, o.p) : setPath(DOC.data, o.p, o.v)); DOC.rev++; patches++; return json(DOC.rev); }
- if (f === 'toqui') { if (b.etat) return json(TQ.etat); TQ.demandes.push(b); return json(TQ.reponse(b)); }
+ if (f === 'toqui') { if (b.etat) return json(TQ.etat); TQ.demandes.push(b); const v = TQ.reponse(b); if (v === 'coupe') return route.abort('connectionfailed'); if (v === 'html') return route.fulfill({ status: 502, contentType: 'text/html', body: '<h1>Bad gateway</h1>' }); if (v.lent) await new Promise(r => setTimeout(r, v.lent)); return json(v); }
  if (f === 'recette') return json({ erreur: 'site' }, 400);
  if (f === 'tf_avis_publier') { AVIS = { id: 'v1', nom: b.p_nom, etoiles: b.p_etoiles, diff: b.p_diff, texte: b.p_texte, utiles: 0, moi: true }; return json(null); }
  if (f === 'tf_avis_supprimer') { AVIS = null; return json(null); }
@@ -103,6 +103,28 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
   check('limite du jour : message clair et texte gardé', /10 messages du jour/.test(await p.textContent('.tq-err')) && (await p.inputValue('#tq-in')) === 'Encore une question');
   await p.click('[data-tq=retirer]'); await p.waitForTimeout(600);
   check('accord retiré : discussion effacée', await p.evaluate(() => !MM.S.mxp.a.toqui && JSON.parse(localStorage.getItem('tf_toqui_a')).length === 0));
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ console.log('Toqui : mis en erreur');
+ { TQ.etat = OUI; TQ.demandes = [];
+  const { p, ctx, errs } = await open('2026-12-29T10:00:00', d => { d.mxp.a.toqui = { ok: 1 }; }); let alerte = false; p.on('dialog', d => { alerte = true; d.dismiss(); });
+  await p.evaluate(() => MM.go('muscu')); await p.waitForSelector('.tq-carte', { timeout: 8000 }); await p.click('.tq-carte'); await p.waitForSelector('#tq-in');
+  const dire = async t => { await p.fill('#tq-in', t); await p.press('#tq-in', 'Enter'); await p.waitForTimeout(500); };
+  for (const [nom, v] of [['réseau coupé', 'coupe'], ['page d’erreur à la place de la réponse', 'html'], ['panne de l’IA', { erreur: 'ia 529' }]]) {
+   TQ.reponse = () => v; await dire('test ' + nom);
+   check(nom + ' : message d’excuse, texte gardé, rien dans la discussion', !!(await p.$('.tq-err')) && (await p.inputValue('#tq-in')) === 'test ' + nom && await p.evaluate(() => JSON.parse(localStorage.getItem('tf_toqui_a') || '[]').length === 0));
+  }
+  await dire('   '); check('message vide : rien n’est envoyé', TQ.demandes.length === 3);
+  const x = '<img src=x onerror=alert(1)>';
+  TQ.reponse = () => ({ lent: 900, message: x, choix: [x, '"><script>alert(2)</script>'], changements: [{ seance: 9, ancien: x, ...exo('Pompes') }], programme: null });
+  await p.fill('#tq-in', x); await p.press('#tq-in', 'Enter'); await p.press('#tq-in', 'Enter'); await p.fill('#tq-in', 'encore'); await p.press('#tq-in', 'Enter'); await p.waitForTimeout(1500);
+  check('envois répétés pendant l’attente : une seule demande', TQ.demandes.length === 4, String(TQ.demandes.length));
+  check('code dans les réponses affiché comme du texte, jamais exécuté', !alerte && !(await p.$('#toqui img[src=x], #toqui script')));
+  await p.click('[data-tq=appliquer]'); await p.waitForTimeout(300);
+  check('changement sur une séance qui n’existe pas : refusé avec un message', /ne retrouve plus/.test(await p.textContent('#toqui')));
+  TQ.reponse = () => ({ message: 'Rien.', programme: { nom: 'Vide', pourquoi: '', seances: [{ nom: 'S', exercices: [exo('Inventé')] }] } });
+  await dire('programme vide'); await p.click('[data-tq=adopter]'); await p.waitForTimeout(300);
+  check('programme sans aucun exercice connu : pas adopté', await p.evaluate(() => MM.S.mxr?.a?.name !== 'Vide'));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);

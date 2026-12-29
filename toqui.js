@@ -18,7 +18,7 @@ let ETAT = lire('tf_toqui_etat', null), vu = 0, ouvert = false, attend = false, 
 const H = () => lire('tf_toqui_' + me(), []);
 const garder = l => ecrire('tf_toqui_' + me(), l.slice(-30));
 
-const ERR = { 'hors-ligne': 'Pas de connexion : Toqui a besoin d’internet.', jour: 'Tu as utilisé tes 10 messages du jour. On se retrouve demain.', mois: 'Tu as utilisé tes 100 messages du mois.', reserve: 'Toqui est réservé à quelques comptes pour le moment.', occupe: 'Toqui est très demandé. Réessaie dans un instant.' };
+const ERR = { 'hors-ligne': 'Pas de connexion : Toqui a besoin d’internet.', jour: 'Tu as utilisé tes 10 messages du jour. On se retrouve demain.', mois: 'Tu as utilisé tes 100 messages du mois.', reserve: 'Toqui est réservé à quelques comptes pour le moment.', connexion: 'Ta connexion a expiré. Reconnecte-toi puis réessaie.', trop_long: 'C’est trop long pour moi. Raccourcis ton message.', occupe: 'Toqui est très demandé. Réessaie dans un instant.' };
 async function appel(body, ms) {
  const f = window.MM?.fn; if (!f?.url || navigator.onLine === false) throw new Error('hors-ligne');
  const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
