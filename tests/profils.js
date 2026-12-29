@@ -176,6 +176,9 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('avec une date, la part des plats passe sur « Auto »', moi.part === 'auto', JSON.stringify(moi.part));
   const seance = () => p.evaluate(() => { MM.go('muscu'); return new Promise(r => setTimeout(() => r(document.querySelector('.mu-r')?.textContent || ''), 600)); });
   await p.evaluate(() => MU.installer(MU.composer({ obj: 'perdre', eq: 'salle', n: 3 }), 'full'));
+  const g3 = await seance();
+  check('Perdre du gras à 3 séances : 25 min de marche à la fin, même sans date', /marche (inclinée|rapide)/i.test(g3) && /25 min/.test(g3), g3.slice(0, 900));
+  await p.evaluate(() => MU.installer(MU.composer({ obj: 'forme', eq: 'salle', n: 3 }), 'full'));
   const doux = await seance();
   await p.evaluate(() => { const m = MX.profil(); MM.setMany({ 'mxp.a.goal': 'cut', 'mxp.a.cible': { ...m.cible, goal: 'cut' } }); });
   const serre = await seance(); await shot(p, 'muscu-marche');
