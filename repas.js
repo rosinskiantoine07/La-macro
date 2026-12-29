@@ -1141,7 +1141,7 @@ const goutsMots = p => `${[['non', 'N’aime pas', 'Ex. champignons, courgettes'
 const ingListe = () => `<datalist id="rping">${Object.keys(ING).map(n => `<option value="${esc(n)}">`).join('')}</datalist>`;
 function goutsHTML() {
  const ps = profils(); if (!ps.length) return '';
- return `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}${p.kid ? ` <small class="mut">${p.age} ans</small>` : ''}</h3>
+ return `<details class="card tf-det" ${fo('gout')}><summary><h3>Goûts de chacun</h3><span class="mut" style="font-size:var(--t-s)">ce qu’on aime ou pas</span></summary>${ps.map(p => `<div class="tf-gout"><h3>${esc(p.name)}${p.kid ? ` <small class="mut">${p.age} an${p.age > 1 ? 's' : ''}</small>` : ''}</h3>
   <div class="chips" style="flex-wrap:wrap;margin:0" role="group" aria-label="Régime de ${esc(p.name)}">${GOUTS.map(([t, l]) => `<button data-rp="nogo" data-id="${esc(p.id)}" data-v="${t}" class="${p.nogo.includes(t) ? 'on' : ''}" aria-pressed="${p.nogo.includes(t)}">${l}</button>`).join('')}</div>
   ${goutsMots(p)}
  </div>`).join('')}${ingListe()}
@@ -1199,7 +1199,7 @@ function view() {
   ${pl.c === 'both' ? `<p class="tf-lab">Soirs légers</p><div class="seg" role="group" aria-label="Soirs légers">${[['auto', 'Auto (kcal)'], ['oui', 'Toujours'], ['non', 'Non']].map(([v, l]) => `<button data-rp="l" data-v="${v}" class="${pl.l === v ? 'on' : ''}" aria-pressed="${pl.l === v}">${l}</button>`).join('')}</div>` : ''}
   <p class="tf-lab">Quel plat chaque jour ?</p><div class="seg" role="group" aria-label="Quel plat chaque jour"><button data-rp="jfix" data-v="choix" class="${pl.j === 'choix' ? 'on' : ''}" aria-pressed="${pl.j === 'choix'}">Au choix, le jour même</button><button data-rp="jfix" data-v="fixe" class="${pl.j === 'fixe' ? 'on' : ''}" aria-pressed="${pl.j === 'fixe'}">Jours fixes</button></div>
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${pl.j === 'choix' ? 'Dans le journal, tu touches le plat que tu as envie de manger : la portion restante se met à jour.' : 'Chaque plat a ses jours, il arrive tout seul dans le journal.'}</p>`}
-  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.kid ? ` · ${p.age} ans` : p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
+  ${ps.length ? `<p class="tf-lab">Pour qui ?</p><div class="chips" style="flex-wrap:wrap">${ps.map(p => `<button data-rp="who" data-id="${esc(p.id)}" class="${pl.who.includes(p.id) ? 'on' : ''}" aria-pressed="${pl.who.includes(p.id)}">${esc(p.name)}${p.kid ? ` · ${p.age} an${p.age > 1 ? 's' : ''}` : p.auto ? ` · ${p.kcal.toLocaleString('fr-FR')} kcal` : p.part !== 1 ? ` · portion ×${String(p.part).replace('.', ',')}` : ''}</button>`).join('')}</div>
   <div class="tf-lnks tf-lrow">${ps.filter(p => p.kid).map(p => `<button data-rp="kidedit" data-id="${esc(p.id)}">Modifier ${esc(p.name)}</button>`).join('')}<button data-rp="kidnew">${svg(IC.plus, 16)} Ajouter un enfant</button>${MM()?.tf ? '<button data-lm="tfinvite">Inviter un adulte</button>' : ''}</div>
   ${pl.d.length ? `<ul class="tf-parts">${pl.d.map(id => { const d = byId(id); return `<li><span>${esc(d.nom)}</span><small>${ps.filter(p => pl.who.includes(p.id)).map(p => { const x = partOf(p, d); const g = Math.round(poidsCuit(d) * x / 10) * 10; return p.kid ? `${esc(p.name)} ≈ ${g} g, ${assiette(g, true)}` : `${esc(p.name)} ${String(x).replace('.', ',')} part${x > 1 ? 's' : ''} · ${Math.round(d.kcal * x)} kcal · ≈ ${g} g, ${assiette(g, true)}`; }).join(' · ')}</small></li>`; }).join('')}</ul>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${ps.some(p => p.auto && pl.who.includes(p.id)) ? 'Portions calculées selon les kcal du jour de chacun : un plat couvre environ un tiers de la journée.' : 'Portions standard.'} Le réglage se fait dans les objectifs de chacun.</p>` : ''}
@@ -1763,7 +1763,7 @@ function kidSheet() {
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${KID.id ? 'Modifier ' + esc(KID.name) : 'Ajouter un enfant'}</h3></div></div>
  <p style="margin:0 0 4px">Pour un enfant qui mange à la maison. <b>Pas de compte ni d’e-mail</b> : il compte seulement dans les plats et les courses.</p>
  <label class="tf-lab" for="rpkn">Son prénom</label><input id="rpkn" value="${esc(KID.name)}" maxlength="30" autocomplete="off" enterkeyhint="done">
- <label class="tf-lab" for="rpka">Son année de naissance</label><select id="rpka">${ans.map(a => `<option value="${a}" ${a === KID.an ? 'selected' : ''}>${a} (${y - a} ans)</option>`).join('')}</select>
+ <label class="tf-lab" for="rpka">Son année de naissance</label><select id="rpka">${ans.map(a => `<option value="${a}" ${a === KID.an ? 'selected' : ''}>${a} (${y - a} an${y - a > 1 ? 's' : ''})</option>`).join('')}</select>
  <label class="tf-lab" for="rpkp">Combien mange cet enfant ?</label><select id="rpkp"><option value="0" ${KID.part ? '' : 'selected'}>Automatique : ${partTxt(cons)}</option>${KPARTS.map(([v, l]) => `<option value="${v}" ${KID.part === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
  <p class="mut" style="font-size:var(--t-s);margin:6px 0 12px">${KID.part ? 'Quantité choisie à la main.' : 'Automatique : la quantité suit son âge et augmente en grandissant.'} Aucune calorie, aucun poids, aucun journal. Ce que cet enfant aime ou pas se règle ensuite dans ton profil, « Goûts de chacun ».</p>
  <button class="p big" data-rp="kidsave">${KID.id ? 'Enregistrer' : 'Ajouter cet enfant'}</button>
@@ -1773,7 +1773,7 @@ function kidSave() {
  const nm = ($('#rpkn')?.value || '').trim().slice(0, 30), an = +($('#rpka')?.value) || KID.an; if (!nm) { MM()?.toast?.('Écris un prénom'); return $('#rpkn')?.focus(); }
  const id = KID.id || 'k' + Date.now().toString(36), o = { [`mxk.${id}.name`]: nm, [`mxk.${id}.an`]: an, [`mxk.${id}.part`]: KID.part || 0 };
  if (!KID.id) Object.assign(o, ajouteAuxSemaines(id));
- const edit = !!KID.id; MM()?.setMany?.(o); closePick(); MM()?.toast?.(edit ? 'Enregistré' : `${nm} ajouté : sa part compte dans les plats et la liste`); MM()?.rerender?.();
+ const edit = !!KID.id; MM()?.setMany?.(o); closePick(); MM()?.toast?.(edit ? 'Enregistré' : `${nm} fait partie du foyer : sa part compte dans les plats et la liste`); MM()?.rerender?.();
 }
 document.addEventListener('change', e => {
  const t = e.target; if (!KID || (t.id !== 'rpka' && t.id !== 'rpkp')) return;
