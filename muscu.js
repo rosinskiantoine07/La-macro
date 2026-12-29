@@ -328,11 +328,14 @@ const PLAIN = [[/^Push( B)? · /, 'Poussée$1 · '], [/^Pull( B)? · /, 'Tirage$
 const plain = n => PLAIN.reduce((t, [a, b]) => t.replace(a, b), String(n || ''));
 /* Objectif daté serré (perdre du poids à rythme normal) : un peu de marche à la fin des séances de muscu, sans séance en plus.
    Rien sur les jours qui ont déjà marche ou cardio, les programmes course / cardio, les circuits et les séances de moins de 30 min. */
+/* « Perdre du gras » sans jour de marche (2 ou 3 séances) : la marche est à la fin de chaque séance de muscu, avec ou sans date */
+const grasSansMarche = r => r.sid === 'gras' && !r.days?.some(j => j.ex.some(x => x.u === 's' && x.lo >= 300));
+const avecMarche = (pr, dur) => pr.days.map(d => { const m = grasSansMarche(pr) && marcheFin({ ...pr, dur }, d.ex); return m ? { ...d, ex: [...d.ex, m] } : d; });
 function marcheFin(r, ex) {
- const p = window.MX?.profil?.() || {}, c = p.cible, d = r.dur || 'full';
- if (r.perso || r.fixe || p.goal !== 'cut' || c?.goal !== 'cut' || !(c.date >= new Date().toISOString().slice(0, 10))) return null;
+ const p = window.MX?.profil?.() || {}, c = p.cible, d = r.dur || 'full', gras = grasSansMarche(r);
+ if (r.perso || r.fixe || (!gras && (p.goal !== 'cut' || c?.goal !== 'cut' || !(c.date >= new Date().toISOString().slice(0, 10))))) return null;
  if (['cardio', 'course'].includes(r.goal) || (d !== 'full' && !(+d >= 30)) || ex.some(x => x.u === 's' && x.lo >= 300)) return null;
- const min = d === 'full' ? 15 : 10;
+ const min = gras ? (d === 'full' ? 25 : +d >= 45 ? 15 : 10) : d === 'full' ? 15 : 10;
  return { ...CF((r.eq || 'salle') === 'salle' ? 'Tapis en marche inclinée' : 'Marche rapide ou course', 1, min * 60, 60, `${min} min, tu peux parler`), fin: min };
 }
 function DAY(r) {
@@ -998,11 +1001,11 @@ function qzDraw() {
   <h3 class="mu-qzt">${Q[1]}</h3><div class="mu-pages">${Q[2].map(([v, l, d]) => `<button data-mu="qzans" data-v="${v}" class="${SH.a[Q[0]] === v ? 'on' : ''}" aria-pressed="${SH.a[Q[0]] === v}"><span class="grow"><b>${l}</b>${d ? `<small>${d}</small>` : ''}</span>${ico('<path d="m9 6 6 6-6 6"/>', 16)}</button>`).join('')}</div>`;
   return;
  }
- const c = qzChoix(SH.a), pr = composed(c), dur = /^\d+$/.test(SH.a.dur) ? +SH.a.dur : 'full', jours = pr.days.map((d, i) => dur === 'full' ? d : DAY({ ...pr, i, dur, fixe: 1 })), v = volume(jours), force = c.sid === 'force', muscu = pr.days.filter(d => d.ex.some(x => Object.keys(volOf(x.ex)).length));
+ const c = qzChoix(SH.a), pr = composed(c), dur = /^\d+$/.test(SH.a.dur) ? +SH.a.dur : 'full', jours = grasSansMarche(pr) ? pr.days.map((_, i) => DAY({ ...pr, i, dur })) : pr.days.map((d, i) => dur === 'full' ? d : DAY({ ...pr, i, dur, fixe: 1 })), v = volume(jours), force = c.sid === 'force', muscu = pr.days.filter(d => d.ex.some(x => Object.keys(volOf(x.ex)).length));
  const deux = Object.keys(VOLM).filter(m => freqOf(jours, m) >= 2).length, bas = force ? [] : Object.keys(VOLM).filter(m => (v[m] || 0) < VMIN[SH.a.niv] * (pr.g === 'f' && HAUT.includes(m) ? 0.7 : 1)).map(m => VOLM[m].toLowerCase());
  el.innerHTML = `<div class="mx-mh"><button class="s" data-mu="qzback">Retour</button><button class="s" data-mu="close">Fermer</button></div>
  <h3 class="mu-qzt">${esc(pr.name)}</h3>
- ${fiche(NIVQ[SH.a.niv] || 'Débutant', minutesDe(pr.days, dur), MATS[pr.eq || SH.a.eq], nbSeances(pr.days.length))}
+ ${fiche(NIVQ[SH.a.niv] || 'Débutant', minutesDe(jours, dur), MATS[pr.eq || SH.a.eq], nbSeances(pr.days.length))}
  <div class="mu-pds">${jours.map((dd, k) => `<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}</span></li>`).join('')}</ul></details>`).join('')}</div>
  <h4 class="mu-h4">Pourquoi ce programme</h4>
  <ul class="mu-why"><li>${muscu.length} séance${muscu.length > 1 ? 's' : ''} de musculation${pr.days.length > muscu.length ? ` et ${pr.days.length - muscu.length} de marche ou cardio` : ''}, ${deux} groupes de muscles sur ${Object.keys(VOLM).length} travaillés au moins 2 fois par semaine.</li>
@@ -1095,14 +1098,14 @@ const SEQ = { salle: 'Salle', H: 'Haltères', P: 'Sans matériel' };
 function vSimple(has) {
  const CH = ico('<path d="m9 6 6 6-6 6"/>', 16), back = (v, l, t) => `<div class="mu-back"><button data-mu="${v}">${ico('<path d="m15 6-6 6 6 6"/>', 18)} ${l}</button><b>${t}</b></div>`;
  if (PK.sid && SIMPLE[PK.sid]) {
-  const P = SIMPLE[PK.sid], eqs = P.eqs || ['salle', 'H', 'P'], eq = eqs.includes(PK.eq) ? PK.eq : eqs[0], total = P.ns.includes(PK.sn) ? PK.sn : P.per, pr = simpleProg(PK.sid, eq, { n: total, intense: PK.intense });
+  const P = SIMPLE[PK.sid], eqs = P.eqs || ['salle', 'H', 'P'], eq = eqs.includes(PK.eq) ? PK.eq : eqs[0], total = P.ns.includes(PK.sn) ? PK.sn : P.per, pr = simpleProg(PK.sid, eq, { n: total, intense: PK.intense }), vus = avecMarche(pr, PK.dur);
   return back('sback', 'Programmes', P.n) + `<div class="card"><h4 class="mu-h4" style="margin-top:0">${esc(pr.name)}</h4><p class="mut" style="margin:4px 0 10px">${esc(P.txt)}</p>
-  ${fiche(NIVS[PK.sid] || 'Tous niveaux', minutesDe(pr.days, P.nodur ? 'full' : PK.dur), PK.sid === 'doux' ? 'Chaise, bouteilles' : MATS[eq], nbSeances(total))}
+  ${fiche(NIVS[PK.sid] || 'Tous niveaux', minutesDe(vus, P.nodur ? 'full' : PK.dur), PK.sid === 'doux' ? 'Chaise, bouteilles' : MATS[eq], nbSeances(total))}
   ${eqs.length > 1 ? `<p class="mu-lab">Où ?</p><div class="seg mu-eq">${eqs.map(k => `<button data-mu="pkeq" data-v="${k}" class="${eq === k ? 'on' : ''}">${SEQ[k]}</button>`).join('')}</div>` : ''}
   <p class="mu-lab">Séances par semaine</p><div class="seg mu-eq">${P.ns.map(k => `<button data-mu="sn" data-v="${k}" class="${total === k ? 'on' : ''}">${k}</button>`).join('')}</div>
   ${P.intense && total > 3 ? `<p class="mu-lab">Cardio</p><div class="seg mu-eq"><button data-mu="sint" data-v="0" class="${PK.intense ? '' : 'on'}">Facile</button><button data-mu="sint" data-v="1" class="${PK.intense ? 'on' : ''}">Plus intense</button></div>` : ''}
   ${P.nodur ? '' : `<p class="mu-lab">Temps par séance</p><div class="seg mu-eq">${DURS.map(([v, l]) => `<button data-mu="pkdur" data-v="${v}" class="${String(PK.dur || 'full') === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`}
-  <div class="mu-pds" style="margin-top:12px">${pr.days.map((dd, k) => `${dd.sem && dd.sem !== pr.days[k - 1]?.sem ? `<p class="mu-lab">${esc(dd.sem)}</p>` : ''}<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
+  <div class="mu-pds" style="margin-top:12px">${vus.map((dd, k) => `${dd.sem && dd.sem !== vus[k - 1]?.sem ? `<p class="mu-lab">${esc(dd.sem)}</p>` : ''}<details class="mu-pd"><summary><span class="mu-pdn">${k + 1}</span><span class="grow"><b>${esc(plain(dd.n))}</b><small>${dd.ex.length} exercice${dd.ex.length > 1 ? 's' : ''}</small></span><svg class="mu-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><ul>${dd.ex.map(x => `<li><span class="mu-li">${fig(x.ex, 28, true)}${esc(nm(x.ex))}</span><span>${tgtOf(x)}${x.kn ? ` · ${esc(x.kn)}` : ''}</span></li>`).join('')}</ul></details>`).join('')}</div>
   ${P.limit ? `<p class="mut" style="font-size:var(--t-s);margin:10px 0 0"><b>À savoir :</b> ${esc(P.limit)}</p>` : ''}
   <p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Les séances s’enchaînent dans l’ordre, au rythme que tu choisis.</p>
   <div class="bar"><button class="p" data-mu="sstart">Commencer ce programme</button></div></div>${PK.sid === 'hyrox' ? window.HY?.card() || '' : ''}`;
