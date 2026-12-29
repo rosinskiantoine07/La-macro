@@ -24,7 +24,7 @@ const MAIL = 'victime@exemple.fr';
    const u = route.request().url(), b = route.request().postDataJSON?.() || {};
    const json = (v, s = 200) => route.fulfill({ status: s, contentType: 'application/json', body: JSON.stringify(v) });
    const session = () => { const t = new Date().toISOString(); const premiere = !S.compte.confirme; if (premiere) S.compte.confirme = t;
-    return { access_token: 'x.y.z', refresh_token: 'r', expires_in: 3600, user: { email: MAIL, email_confirmed_at: S.compte.confirme, last_sign_in_at: t, created_at: '2026-01-01T00:00:00Z' } }; };
+    return { access_token: 'x.y.z', refresh_token: 'r', expires_in: 3600, user: { email: MAIL, user_metadata: S.compte.meta, email_confirmed_at: S.compte.confirme, last_sign_in_at: t, created_at: '2026-01-01T00:00:00Z' } }; };
    if (u.includes('/rpc/tf_prof_mine')) return json(S.prof || null);
    if (u.includes('/rpc/tf_prof_save')) { if (b.p_pseudo === 'Pris') return json({ message: 'pseudo pris' }, 400); S.prof = { pseudo: b.p_pseudo }; return json(null); }
    if (u.includes('/rpc/tf_acces_verif')) return json(b.p_code === 'BONCODE' ? 'ok' : 'faux');
@@ -108,6 +108,13 @@ const MAIL = 'victime@exemple.fr';
  check('nouveau mot de passe trop court refusé', m.S.compte.mdp === 'ancien-motdepasse' && !(await m.connecte()));
  await m.p.fill('#tfnew', 'nouveau-motdepasse'); await m.p.click('[data-lm=tfnew]'); await att();
  check('nouveau mot de passe enregistré et connexion', m.S.compte.mdp === 'nouveau-motdepasse' && await m.connecte()); await m.ctx.close();
+
+ for (const [nom, champ] of [['NomDunAutre', 'NomDunAutre'], ['Grosconnard', '']]) {
+  m = await monde({ mdp: 'motdepasse-pirate', confirme: null, meta: { tf_pseudo: nom } });
+  await m.p.click('[data-lm=tfmode]'); await m.p.fill('#tfmail', MAIL); await m.p.click('[data-lm=tfoubli]'); await m.code();
+  await m.p.fill('#tfnew', 'motdepasse-victime'); await m.p.click('[data-lm=tfnew]'); await m.p.waitForSelector('#tfps2');
+  check(`nom préparé par un autre (${nom}) : rien n’est publié sans accord`, !m.S.prof && await m.p.inputValue('#tfps2') === champ); await m.ctx.close();
+ }
 
  check('aucune erreur de page', !errs.length); if (errs.length) console.log(errs);
  await br.close(); srv.close(); process.exit(ko ? 1 : 0);

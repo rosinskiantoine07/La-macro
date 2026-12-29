@@ -38,7 +38,7 @@ let SESS = (() => { try { return JSON.parse(LS.get('tf_sess') || sessionStorage.
 const authCall = (path, body) => fetch(`${TF_URL}/auth/v1/${path}`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
  .then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'erreur ' + r.status); return j; });
 const saveSess = j => { LS.set('tf_deja', '1'); const mail = String(j.user?.email || '').toLowerCase(), avant = LS.get('tf_mail');
- if (mail && avant && avant !== mail) { forget(); FOYER = null; LS.del('tf_foyer'); LS.del('tf_pseudo_ok'); }
+ if (mail && avant && avant !== mail) videCompte();
  if (mail) LS.set('tf_mail', mail);
  SESS = { at: j.access_token, rt: j.refresh_token, exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000, email: j.user?.email || SESS?.email || '' }; const keep = LS.get('tf_keep') !== '0'; if (keep) LS.set('tf_sess', JSON.stringify(SESS)); else { LS.del('tf_sess'); try { sessionStorage.setItem('tf_sess', JSON.stringify(SESS)); } catch (e) {} } };
 let refreshing = null;
@@ -484,34 +484,38 @@ async function accesCode(c) {
 }
 /* Nom d'utilisateur : demandé à l'inscription, il devient le pseudo du profil public (tf_prof), enregistré à la première connexion */
 let NOM = '';
-const nomOk = v => /^[\p{L}\p{N}_.\- ]{3,20}$/u.test(v);
+const nomOk = v => /^[\p{L}\p{N}_.\- ]{3,20}$/u.test(v) && /[\p{L}\p{N}]/u.test(v);
+const nomPropre = v => window.PROPRE(v) && !/conn?ard|connass|salope|encul|pouffiass|couille|bitte|fuck|nigg|hitler|nazi/.test(v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase());
 function nomRefus() {
  NOM = ($('#tfnom')?.value || '').trim();
  if (!nomOk(NOM)) return 'Choisis un nom d’utilisateur de 3 à 20 caractères (lettres, chiffres, espace, point, tiret ou _).';
- return window.PROPRE(NOM) ? '' : 'Choisis un autre nom d’utilisateur.';
+ return nomPropre(NOM) ? '' : 'Choisis un autre nom d’utilisateur.';
 }
-const nomGarde = (m, p) => LS.set('tf_pseudo', JSON.stringify({ m: m.toLowerCase(), p }));
+const nomGarde = (m, p, voir) => LS.set('tf_pseudo', JSON.stringify({ m: m.toLowerCase(), p, voir }));
 const nomAttente = () => { try { return JSON.parse(LS.get('tf_pseudo')); } catch (e) { return null; } };
-/* compte confirmé sur un autre téléphone : le nom choisi est aussi gardé sur le compte */
-const nomDuCompte = j => { const p = j.user?.user_metadata?.tf_pseudo, m = j.user?.email; if (typeof p === 'string' && m && nomOk(p) && nomAttente()?.m !== m.toLowerCase()) nomGarde(m, p); };
+/* Compte confirmé sur un autre téléphone : le nom est aussi gardé sur le compte. Une inscription jamais confirmée a pu être faite
+   par quelqu'un d'autre avec cette adresse : ce nom-là est seulement proposé, jamais publié sans un « Enregistrer » */
+const nomDuCompte = j => { const p = j.user?.user_metadata?.tf_pseudo, m = j.user?.email; if (typeof p === 'string' && m && nomOk(p) && nomAttente()?.m !== m.toLowerCase()) nomGarde(m, p, 1); };
 async function posePseudo() {
  const a = nomAttente(); if (!a || !SESS || a.m !== String(SESS.email).toLowerCase()) return;
  const fini = p => { LS.del('tf_pseudo'); if (p) LS.set('tf_pseudo_ok', p); };
  const m = await trpc('tf_prof_mine'); if (m) return fini(m.pseudo);
+ if (a.voir || !nomPropre(a.p)) return nomFiche(nomPropre(a.p) ? a.p : '');
  try { await trpc('tf_prof_save', { p_pseudo: a.p, p_bio: null, p_reseaux: {} }); fini(a.p); }
- catch (e) { if (/pris|invalide/.test(e.message)) nomPris(a.p); else throw e; }
+ catch (e) { if (/pris|invalide/.test(e.message)) nomFiche('', a.p); else throw e; }
 }
-function nomPris(p, msg) {
+function nomFiche(propose, pris) {
  document.getElementById('tfps')?.remove();
  document.body.insertAdjacentHTML('beforeend', `<div id="tfps" style="position:fixed;inset:0;z-index:40;display:flex;align-items:flex-end;justify-content:center;background:rgba(21,32,70,.32)"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tfpst">
-  <h3 id="tfpst">Ce nom est déjà pris</h3><p class="mut">« ${esc(p)} » appartient à quelqu’un d’autre. Choisis-en un autre pour ton profil public.</p>
-  <label class="tf-lab" for="tfps2">Nom d’utilisateur</label><input id="tfps2" maxlength="20" autocomplete="off" enterkeyhint="done">
-  <p class="lm-err" role="alert">${msg ? esc(msg) : ''}</p>
+  <h3 id="tfpst">${pris ? 'Ce nom est déjà pris' : 'Ton nom d’utilisateur'}</h3><p class="mut">${pris ? `« ${esc(pris)} » appartient à quelqu’un d’autre. Choisis-en un autre pour ton profil public.` : 'Les autres le verront sur ton profil public. Vérifie-le avant d’enregistrer.'}</p>
+  <label class="tf-lab" for="tfps2">Nom d’utilisateur</label><input id="tfps2" maxlength="20" autocomplete="off" enterkeyhint="done" value="${esc(propose)}">
+  <p class="lm-err" role="alert"></p>
   <button class="p big" data-lm="tfpsok">Enregistrer</button><button class="big" data-lm="tfpsno" style="margin-top:8px">Plus tard</button></div></div>`);
 }
 async function tfNomAutre() {
  const p = ($('#tfps2')?.value || '').trim(), err = t => { $('#tfps .lm-err').textContent = t; };
- if (!nomOk(p) || !window.PROPRE(p)) return err('3 à 20 caractères : lettres, chiffres, espace, point, tiret ou _.');
+ if (!nomOk(p)) return err('3 à 20 caractères : lettres, chiffres, espace, point, tiret ou _.');
+ if (!nomPropre(p)) return err('Choisis un autre nom d’utilisateur.');
  try { await trpc('tf_prof_save', { p_pseudo: p, p_bio: null, p_reseaux: {} }); }
  catch (e) { return err(/pris/.test(e.message) ? 'Ce nom est déjà pris aussi.' : 'Impossible pour le moment, vérifie ta connexion.'); }
  LS.del('tf_pseudo'); LS.set('tf_pseudo_ok', p); document.getElementById('tfps')?.remove(); toast('Nom d’utilisateur enregistré');
@@ -767,7 +771,15 @@ async function tfInvite() {
 }
 // déconnexion : on efface aussi la copie du foyer gardée pour le hors ligne
 const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' + FOYER); return IDB.del('doc:tf:' + FOYER); };
-function tfLogout(silent) { const f = forget(); LS.del('tf_sess'); LS.del('tf_pseudo'); LS.del('tf_pseudo_ok'); document.getElementById('tfps')?.remove(); RESET = ''; RESETJ = null; try { sessionStorage.removeItem('tf_sess'); } catch (e) {} LS.del('tf_foyer'); LS.del('tf_coach_rv'); LS.del('tf_coach_ag'); LS.del('tf_coach_rs'); LS.del('tf_coach_dm'); window.NATIVE?.rdv?.([]); LS.del('tf_push'); LS.del('tf_essai'); const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {}); SESS = null; FOYER = null; if (!silent) Promise.allSettled([f, Promise.race([desabo, new Promise(ok => setTimeout(ok, 1500))])]).then(() => location.reload()); }
+/* Tout ce qui appartient au compte sur cet appareil : à la déconnexion, et quand un autre compte se connecte sans déconnexion */
+function videCompte() {
+ const f = forget();
+ ['tf_foyer', 'tf_coach_rv', 'tf_coach_ag', 'tf_coach_rs', 'tf_coach_dm', 'tf_push', 'tf_essai', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k));
+ window.NATIVE?.rdv?.([]); document.getElementById('tfps')?.remove();
+ const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {});
+ FOYER = null; return [f, desabo];
+}
+function tfLogout(silent) { const [f, desabo] = videCompte(); LS.del('tf_sess'); LS.del('tf_pseudo'); RESET = ''; RESETJ = null; try { sessionStorage.removeItem('tf_sess'); } catch (e) {} SESS = null; if (!silent) Promise.allSettled([f, Promise.race([desabo, new Promise(ok => setTimeout(ok, 1500))])]).then(() => location.reload()); }
 /* Quitter sans supprimer son compte. Seul dans le foyer, on ne part pas : cela effacerait tout (c'est « Supprimer mon compte »). */
 let quitArm = 0;
 async function tfLeave() {
@@ -798,7 +810,7 @@ async function tfProfil(id) {
  if (kickArm !== id) { kickArm = id; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour effacer ce profil et toutes ses données. Impossible à annuler'); }
  kickArm = ''; window.MX?.effacerProfil?.(id); toast('Profil effacé'); await tfMembres();
 }
-async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k)); location.reload(); }
+async function tfDelete() { await trpc('tf_delete_account'); await forget(); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k)); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
