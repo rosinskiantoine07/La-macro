@@ -162,7 +162,7 @@ const RAY_MOTS = [
 function rayonDe(n) {
  const f = famille(n); if (f) return f;
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)); if (ing) return ING[ing][2];
- const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
+ const t = nrm0(orthographe(n)).replace(/[^a-z0-9]+/g, ' ');
  return RAY_MOTS.find(([, re]) => re.test(t))?.[0] || 'Ajouts';
 }
 
@@ -2301,6 +2301,29 @@ function nombres(v) {
 }
 /* « 1000GR », « 500 gr », « 1 kilo » s'écrivent « 1000 g », « 500 g », « 1 kg » */
 const unite = q => q.replace(/(\d)\s*(?:kilos?|kg)$/i, '$1 kg').replace(/(\d)\s*(?:grammes?|gr|g)$/i, '$1 g').replace(/(\d)\s*(?:litres?|l)$/i, '$1 l');
+/* Fautes de frappe ou de dictée sur les aliments courants (« steack », « tomatte », « yahourt ») : une seule lettre
+   d'écart, même initiale, mot d'au moins 6 lettres ; le reste (marques comprises) est laissé tel quel. */
+const ORTHO = ('steak bifteck entrecôte bavette escalope saucisse merguez chipolata poulet jambon lardon saumon cabillaud crevette poisson surimi ' +
+ 'yaourt fromage beurre emmental mozzarella parmesan camembert tomate carotte courgette aubergine poivron poivre concombre salade épinard brocoli ' +
+ 'poireau oignon échalote champignon banane orange citron fraise framboise cerise abricot nectarine raisin pastèque ananas mangue avocat ' +
+ 'haricot lentille semoule farine confiture moutarde ketchup mayonnaise chocolat biscuit céréales baguette brioche compote légume ' +
+ 'lessive shampoing dentifrice sopalin éponge boisson limonade').split(' ');
+const ORTHO_FIXE = { beure: 'beurre', biftek: 'bifteck', steack: 'steak', steacks: 'steaks', stek: 'steak', poulé: 'poulet', yahourt: 'yaourt', yahourts: 'yaourts', yogourt: 'yaourt' };
+const unEcart = (a, b) => { // une lettre en trop, en moins, changée, ou deux inversées
+ if (a === b || Math.abs(a.length - b.length) > 1) return false;
+ let i = 0; while (a[i] === b[i]) i++;
+ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+};
+const sansS = w => w.replace(/[sx]$/, '');
+let ORTHO_N = null;
+const orthographe = n => n.replace(/\p{L}+/gu, w => {
+ const bas = w.toLowerCase(), rendre = r => w[0] === w[0].toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r;
+ if (ORTHO_FIXE[bas]) return rendre(ORTHO_FIXE[bas]);
+ ORTHO_N = ORTHO_N || ORTHO.map(x => [sansS(nrm0(x)), x]);
+ const t = sansS(nrm0(bas)); if (t.length < 6 || ORTHO_N.some(([k]) => k === t)) return w;
+ const c = ORTHO_N.filter(([k]) => k[0] === t[0] && unEcart(t, k)); if (c.length !== 1) return w;
+ const bon = c[0][1]; return rendre(/[sx]$/.test(bas) && !/[sx]$/.test(bon) ? bon + 's' : bon);
+});
 function decoupe(v) {
  return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
@@ -2308,7 +2331,7 @@ function decoupe(v) {
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
    m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
    return { n: t, q: '' }; })
-  .map(o => ({ n: o.n.charAt(0).toUpperCase() + o.n.slice(1, 60), q: unite(o.q).slice(0, 20) }));
+  .map(o => { const n = orthographe(o.n); return { n: n.charAt(0).toUpperCase() + n.slice(1, 60), q: unite(o.q).slice(0, 20) }; });
 }
 /* Propositions sous « Ajouter : café, chips… » pendant qu'on tape, même avec une faute */
 function addProps() {
