@@ -772,7 +772,7 @@ const RESEAUX = [
 PLATS.push(...RESEAUX);
 /* Plats du quotidien ajoutés le 29/12 */
 const QUOTIDIEN = [
- ['bourguignon', 'Bœuf mijoté façon bourguignon', ['viande', 'maison'], 150, { 'Bœuf à mijoter': 150, 'Carottes': 100, 'Champignons de Paris': 80, 'Oignons': 50, 'Lardons': 20, 'Vin blanc': 50, 'Pommes de terre': 200 },
+ ['bourguignon', 'Bœuf mijoté aux champignons et lardons', ['viande', 'maison'], 150, { 'Bœuf à mijoter': 150, 'Carottes': 100, 'Champignons de Paris': 80, 'Oignons': 50, 'Lardons': 20, 'Vin blanc': 50, 'Pommes de terre': 200 },
   ['Fais dorer le bœuf en cubes avec les lardons et les oignons.', 'Ajoute les carottes, le vin, un bouillon et de l’eau à hauteur.', 'Couvre et laisse mijoter 2 heures à feu doux.', 'Ajoute les champignons 30 minutes avant la fin et cuis les pommes de terre à l’eau à côté.']],
  ['endivesjambon', 'Endives au jambon gratinées', ['viande', 'maison'], 45, { 'Endives': 300, 'Jambon blanc': 90, 'Lait demi-écrémé': 150, 'Farine': 12, 'Beurre': 8, 'Fromage râpé': 25 },
   ['Cuis les endives 20 minutes à la vapeur et presse-les bien.', 'Fais fondre le beurre, ajoute la farine puis le lait, et remue jusqu’à ce que la sauce épaississe.', 'Enroule chaque endive dans le jambon et range-les dans un plat.', 'Nappe de sauce, ajoute le fromage et enfourne 20 minutes à 200 °C.']],
@@ -828,7 +828,7 @@ const QUOTIDIEN = [
   ['Fais revenir l’oignon avec du curry.', 'Ajoute les lentilles, le potiron en dés, les tomates, le lait de coco et un verre d’eau.', 'Cuis 20 minutes puis ajoute les pois chiches.', 'Sers avec le riz.']],
  ['courgechevre', 'Courge rôtie, quinoa et chèvre', ['vege'], 40, { 'Potiron (butternut)': 250, 'Quinoa': 45, 'Pois chiches (conserve)': 100, 'Chèvre (bûche)': 40, 'Noix': 15, 'Roquette': 30, 'Huile d’olive': 5 },
   ['Rôtis le potiron en dés 30 minutes à 200 °C.', 'Cuis le quinoa et rince les pois chiches.', 'Mélange avec la roquette et l’huile.', 'Ajoute le chèvre et les noix.']],
- ['saladeendives', 'Salade d’endives, jambon, noix et chèvre', ['viande', 'rapide', 'soir'], 10, { 'Endives': 200, 'Jambon blanc': 90, 'Noix': 15, 'Chèvre (bûche)': 30, 'Pomme': 80, 'Pain complet': 40 },
+ ['saladeendives', 'Salade d’endives, jambon, noix et chèvre', ['viande', 'rapide', 'soir'], 10, { 'Endives': 200, 'Jambon blanc': 90, 'Noix': 15, 'Chèvre (bûche)': 30, 'Pomme': 80, 'Pain complet': 40, 'Moutarde': 8 },
   ['Émince les endives et la pomme.', 'Coupe le jambon en lanières.', 'Ajoute les noix et le chèvre.', 'Assaisonne avec moutarde et vinaigre, sers avec le pain.']]
 ].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('qt-' + id, nom, tags, min, ing); ETAPES[d.id] = et; return d; });
 PLATS.push(...QUOTIDIEN);
@@ -1083,6 +1083,12 @@ const PIECE = { 'Endives': [150, 'endive'], 'Poire': [160, 'poire'], 'Kiwi': [80
  'Tomates': [120, 'tomate'], 'Concombre': [300, 'concombre'], 'Brocoli': [400, 'brocoli'], 'Pommes de terre': [150, 'pomme de terre', 'pommes de terre'], 'Patates douces': [250, 'patate douce', 'patates douces'],
  'Blanc de poulet': [130, 'filet'], 'Escalope de dinde': [120, 'escalope'], 'Pavé de saumon': [125, 'pavé'], 'Dos de cabillaud': [125, 'dos', 'dos'], 'Haut de cuisse de poulet': [110, 'haut de cuisse', 'hauts de cuisse'] };
 const piece = (n, g) => { const p = PIECE[n]; if (!p) return ''; const k = Math.max(1, Math.round(g / p[0])); const w = k > 1 ? (p[2] || p[1] + 's') : p[1]; return ` · ≈ ${k}${w.length <= 10 ? ' ' + w : ''}`; };
+/* Fiche d'un dessert (une seule portion) : les quantités exactes de la recette, sans arrondi de courses */
+function qtyD(n, g) {
+ const u = ING[n][3]; if (u) return g === u / 2 ? '½' : g % u ? `${g} g` : `${g / u}`;
+ if (n === 'Huile d’olive' || n === 'Sauce soja') return qty(n, g);
+ return /^(Lait|Boisson végétale)/.test(n) ? `${g} ml` : `${g} g`;
+}
 function qty(n, g) {
  const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
@@ -1505,7 +1511,7 @@ function modifier(id) {
   retour: () => { NEW = null; REC = { id: 'u' + id, from }; recette(); } };
  sheetNew(); $('#rpnom')?.focus();
  /* la version publique est-elle toujours en ligne ? (retirée depuis un autre appareil, on ne la remet pas sans le demander) */
- if (x.pub && MM()?.fn) { const N = NEW; pubRpc('tf_pub_liste3', { p_q: x.nom, p_tri: 'new', p_periode: 'tout', p_lim: 30 }).then(L => { if (NEW !== N || !(L || []).some(c => c.id === x.pub && c.mine)) return; N.live = N.pub = true; const f = document.activeElement, k = f?.id; sheetNew(); if (k) $('#' + k)?.focus(); }).catch(() => {}); }
+ if (x.pub && MM()?.fn) { const N = NEW; pubRpc('tf_pub_liste3', { p_q: x.nom, p_tri: 'new', p_periode: 'tout', p_lim: 30 }).then(L => { N.vu = true; if (NEW !== N || !(L || []).some(c => c.id === x.pub && c.mine)) return; N.live = N.pub = true; const f = document.activeElement, k = f?.id; sheetNew(); if (k) $('#' + k)?.focus(); }).catch(() => {}); }
 }
 function creerDepuis() {
  const g = GS, nr = NR;
@@ -1609,7 +1615,7 @@ function recetteDessert(s, d) {
   ${heros(d)}${actions(d)}
   ${avisSG(d, et)}
   <h4 class="tf-lab">Ingrédients pour 1 portion</h4>
-  <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qty(n, g))}</b></li>`).join('')}</ul>
+  <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qtyD(n, g))}</b></li>`).join('')}</ul>
   <button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
   <button class="${on ? '' : 'p '}big" data-rp="ptog" data-id="${esc(d.id)}" aria-pressed="${on}" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>`;
 }
@@ -1967,7 +1973,7 @@ document.addEventListener('click', async e => {
   const pick = k => { const o = {}; for (const n in ing) if (N[k]?.[n]) o[n] = N[k][n]; return Object.keys(o).length ? o : undefined; }, et = (N.et || []).map(t => String(t).trim()).filter(Boolean);
   if (N.pub && !pseudoSave(N.pseudo ?? pseudoGet()) && !pseudoGet()) { N.pub = false; m?.toast?.('Pas partagé : choisis un pseudo de 3 caractères ou plus'); }
   m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ ...old, nom: N.nom.trim(), ing, et: et.length ? et : undefined, ph: N.ph || undefined, nut: pick('nut'), mac: pick('mac') })) });
-  pubAfter(id, N, N.live ? old.pub : null); const back = N.retour; NEW = null; setTimeout(back, 30); m?.toast?.('Recette modifiée'); }
+  pubAfter(id, N, old.pub); const back = N.retour; NEW = null; setTimeout(back, 30); m?.toast?.(old.pub && !N.pub && !N.vu ? 'Recette modifiée ; la version publique n’a pas changé' : 'Recette modifiée'); }
  else if (a === 'savenew') { const ing = ingNew(true);
   const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), par: m?.uid?.() || undefined, ing, et: (NEW.et || []).map(t => String(t).trim()).filter(Boolean).length ? NEW.et.map(t => String(t).trim()).filter(Boolean) : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); const slot = NEW.slot; NEW = null; if (slot) { /* créée depuis un repas du planning : elle y prend sa place */ GS = slot; slotSet('u' + id); return; } if (ADD === 'livre') { /* créée depuis Recettes : on revient au livre, pas au choix de la semaine */ closePick(); RT.f = 'livre'; RT.q = ''; setTimeout(() => m?.rerender?.(), 30); m?.toast?.('Recette enregistrée dans ton livre'); return; } ADD = null; F = 'mine'; QS = ''; MOM = ''; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
@@ -2409,7 +2415,7 @@ const DESSERTS = [
  ['fluff', 'reseaux', 'Mousse glacée géante (protein fluff)', { 'Fruits rouges (surgelés)': 150, 'Whey (protéine de lait)': 25, 'Lait demi-écrémé': 30 }, 10, ['Mets les fruits encore congelés dans le bol d’un robot.', 'Mixe par à-coups jusqu’à obtenir des miettes.', 'Ajoute la whey et le lait.', 'Fouette 5 minutes au batteur : le volume triple. Mange tout de suite.']],
  ['basque', 'reseaux', 'Cheesecake basque protéiné', { 'Fromage blanc 0 %': 150, 'Œufs': 60, 'Sucre': 8, 'Farine': 5 }, 35, ['Préchauffe le four à 220 °C.', 'Fouette tous les ingrédients jusqu’à ce que ce soit lisse.', 'Verse dans un ramequin chemisé de papier cuisson.', '25 minutes au four : le dessus doit être bien foncé. Laisse refroidir puis 2 heures au frais.']],
  ['cafeprot', 'reseaux', 'Café glacé protéiné', { 'Lait demi-écrémé': 200, 'Whey (protéine de lait)': 20 }, 5, ['Prépare un expresso et laisse-le tiédir.', 'Secoue le lait et la whey dans un shaker.', 'Remplis un grand verre de glaçons, verse le lait.', 'Ajoute le café par-dessus, mélange.']]
-].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], 0, ing, 20), min, t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; });
+].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], min, ing, 20), t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; });
 /* Gâteaux et desserts ajoutés le 29/12, pour une portion */
 DESSERTS.push(...[
  ['compotepp', 'leger', 'Compote pommes et poires maison', { 'Pomme': 120, 'Poire': 100 }, 20, ['Épluche et coupe les fruits en dés.', 'Mets-les dans une casserole avec 3 cuillères d’eau et de la cannelle.', 'Couvre et cuis 15 minutes.', 'Écrase à la fourchette ou mixe.']],
@@ -2442,7 +2448,7 @@ DESSERTS.push(...[
  ['congolais', 'gourmand', 'Rochers à la noix de coco', { 'Noix de coco râpée': 30, 'Blancs d’œufs': 25, 'Sucre': 20 }, 25, ['Préchauffe le four à 170 °C.', 'Mélange la coco, le blanc et le sucre.', 'Forme des petits tas sur du papier cuisson.', 'Cuis 15 minutes, ils doivent juste dorer.']],
  ['tartepomme', 'gourmand', 'Tarte fine aux pommes', { 'Rouleau de pâte brisée': 45, 'Pomme': 120, 'Sucre': 10, 'Beurre': 6 }, 35, ['Découpe un rond de pâte et pique-le.', 'Range dessus de fines lamelles de pomme.', 'Ajoute le sucre et le beurre.', 'Cuis 25 minutes à 200 °C.']],
  ['bananasplit', 'gourmand', 'Banane rôtie chocolat et amandes', { 'Banane': 120, 'Chocolat noir 70 %': 20, 'Amandes': 10, 'Yaourt grec 0 %': 60 }, 15, ['Fends la banane dans sa peau et glisse le chocolat.', 'Passe 10 minutes au four à 200 °C.', 'Ajoute le yaourt et les amandes.']]
-].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], 0, ing, 20), min, t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; }));
+].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], min, ing, 20), t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; }));
 PETITS.push(...DESSERTS);
 /* Mes collations / petits-déj ajoutés à la main : mxpxu.<id> = { nom, kcal, p, st, t } (pas d'ingrédients, donc rien dans la liste de courses) */
 const mesPetits = () => Object.entries(S().mxpxu || {}).filter(([, v]) => v?.nom).map(([id, v]) => ({ id, nom: String(v.nom), kcal: Math.round(+v.kcal || 0), p: Math.round(+v.p || 0), st: v.st === 'sale' ? 'sale' : 'sucre', t: v.t === 'pdj' ? 'pdj' : 'col', tags: [], ing: {}, perso: 1, u: +v.u || 0 })).sort((a, b) => b.u - a.u);
@@ -2755,6 +2761,7 @@ document.addEventListener('click', e => {
  else if (a === 'rtfo') { RT.fo = !RT.fo; m?.rerender?.(); }
  else if (a === 'rtf') { const v = b.dataset.v; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
+ else if (a === 'mnu' && byId(b.dataset.id)?.dz) { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id; if (L.includes(id)) return m?.toast?.('Déjà dans ta semaine'); m?.setMany?.({ [`mxpx.${wk}`]: [...L, id] }); m?.toast?.('Ajouté à ta semaine'); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
  else if (a === 'mnd' && MN) { MN.i = +b.dataset.v; menuSheet(); }
  else if (a === 'mnm' && MN) { MN.m = b.dataset.v; menuSheet(); }

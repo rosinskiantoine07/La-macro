@@ -72,5 +72,9 @@ async function fakeSupa(route) {
  await p.click('#app [data-rg=rtf][data-v=desserts]'); await p.waitForTimeout(500);
  check('filtre Desserts : des fiches sucrées', (await p.$$('#app .tf-gc')).length >= 30);
  if (process.argv[2]) await p.screenshot({ path: process.argv[2] + '/desserts.png' });
+ await p.click('#app [data-rg=mnu][data-id=xmousse]'); await p.waitForTimeout(500);
+ check('dessert « + Menu » : rangé dans la semaine, pas à la place d’un repas', Object.values(DOC.data.mxpx || {}).some(l => l.includes('xmousse')) && !JSON.stringify(DOC.data.mxmp || {}).includes('xmousse'), JSON.stringify([DOC.data.mxpx, DOC.data.mxmp]));
+ await p.fill('#rtq', 'Cookies aux pépites'); await p.waitForTimeout(500); await p.click('#app [data-rp=rec][data-id=xcookies]'); await p.waitForTimeout(500);
+ const t = await p.textContent('#rpm .tf-ing'); check('fiche dessert : quantités exactes', /18 g/.test(t) && /15 g/.test(t), t);
  await b.close(); srv.close(); console.log(`${ok} ok, ${ko} échec(s)`); process.exit(ko ? 1 : 0);
 })();
