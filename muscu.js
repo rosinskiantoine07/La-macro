@@ -205,7 +205,14 @@ const build = (g, n, eq = 'salle') => { const home = eq !== 'salle', [nm, ...k] 
 let PK = { g: 'h', n: 3, eq: 'salle', open: false, sid: null, more: false, intense: false };
 const RTN = () => S().mxr?.[me()] || null;
 const tgtOf = x => x.d ? `${x.s > 1 ? `${x.s} × ` : ''}${x.d}` : x.u === 's' && x.lo >= 300 && x.lo === x.hi && x.s === 1 ? `${x.lo / 60} min` : `${x.s} × ${x.lo}-${x.hi}${x.u === 's' ? ' s' : ''}`;
-function lastRt(ex, k) { return logs().find(e => !e.lg && norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k)) || (k ? null : null); }
+function lastRt(ex, k, f) { return logs().find(e => !e.lg && norm(e.ex) === norm(ex) && e.rs?.length && (k ? e.k === k : !e.k) && (!f || f(e))) || null; }
+/* « Paliers » : le même mouvement est lourd (5 × 3) un jour et moyen (3 × 10) un autre. Chaque créneau ne relit que ses propres séances,
+   sinon la charge du 5 × 3 serait proposée pour les 10 reps. Séance libre ou d’un autre programme : on juge aux reps faites. */
+function creneau(x, e) {
+ const r = RTN(), v = r?.days?.flatMap(d => d.ex.filter(y => norm(y.ex) === norm(x.ex)).map(y => [d, y])); if (!v?.some(([, y]) => y.t1)) return true;
+ const p = e.rt === r.id && v.find(([d]) => d.n === e.day); return !!x.t1 === (p ? !!p[1].t1 : Math.max(...e.rs) <= 6);
+}
+const lastSl = x => lastRt(x.ex, x.k, e => creneau(x, e));
 /* Programmes de force : un même mouvement a plusieurs types de séance (volume, léger, record...). La première séance du programme
    où il apparaît sert de départ : les autres types en découlent (léger = 80 %, record = 110 %...). Changer la charge de départ
    (tapée dans la séance, ou validée) recalcule donc toutes les autres. r.base.<mouvement> = { kg, at } = dernière charge de départ tapée. */
@@ -237,7 +244,7 @@ function conseil(x, own) {
   return { kg: dv.kg, txt: `${l0 ? `Dernière fois : ${l0.rs.join(', ')}${l0.kg ? ` à ${kg(l0.kg)} kg` : ''}. ` : ''}Calculé depuis ${dv.from.n} (${kg(dv.from.kg)} kg) : ${Math.round(KR[x.k] / KR[dv.from.k] * 100)} %.` }; }
  if (!own && x.k && x.inc) { const r = RTN(), R = refOf(x.ex, r), b = r?.base?.[nkey(x.ex)], l1 = lastRt(x.ex, x.k);
   if (R && R.k === x.k && b && b.kg && b.at > (l1 ? `${l1.d}T${l1.t || '00:00'}` : '')) return { kg: b.kg, txt: `Charge de départ : ${kg(b.kg)} kg. Les autres séances suivent.` }; }
- const l = lastRt(x.ex, x.k); if (!l) { const d = x.inc && S().mxp?.[me()]?.dep?.[nkey(x.ex)]; /* charge de départ donnée au questionnaire */
+ const l = lastSl(x); if (!l) { const d = x.inc && S().mxp?.[me()]?.dep?.[nkey(x.ex)]; /* charge de départ donnée au questionnaire */
   return d ? { kg: d, txt: `Charge de départ : ${kg(d)} kg. Ajuste si c’est trop lourd ou trop léger.` } : { kg: '', txt: '', first: 1 }; }
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
@@ -835,7 +842,7 @@ function withGoal(pr, goal) {
 }
 // Reps visées pour une série : un peu mieux que la dernière fois, sinon le bas de la fourchette
 function repTarget(x, j) {
- const l = lastRt(x.ex), a = advice(x); if (!l || a.up) return x.lo;
+ const l = lastRt(x.ex, undefined, e => creneau(x, e)), a = advice(x); if (!l || a.up) return x.lo;
  const p = l.rs[j] ?? l.rs[l.rs.length - 1]; return Math.min(x.hi, Math.max(x.lo, p + 1));
 }
 
@@ -892,7 +899,7 @@ function boboWarn(x) {
 const muscles = ex => MUS.filter(([l, , re]) => l !== 'les bras' && l !== 'le cardio' && re.test(norm(ex))).map(([l]) => l.replace(/^les? /, ''));
 /* La même série la dernière fois, à côté de la saisie */
 function prevSet(x, j) {
- const l = lastRt(x.ex, x.k); if (!l) return '';
+ const l = lastSl(x); if (!l) return '';
  const r = l.rs[j] ?? l.rs[l.rs.length - 1], w = num(l.ks?.[j] ?? l.kg);
  return r ? `<p class="mug-prev">Dernière fois <b>${esc(r)}${x.u === 's' ? ' s' : ' reps'}${x.inc && w ? ` × ${kg(w)} kg` : ''}</b></p>` : '';
 }
