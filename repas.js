@@ -832,6 +832,54 @@ const QUOTIDIEN = [
   ['Émince les endives et la pomme.', 'Coupe le jambon en lanières.', 'Ajoute les noix et le chèvre.', 'Assaisonne avec moutarde et vinaigre, sers avec le pain.']]
 ].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('qt-' + id, nom, tags, min, ing); ETAPES[d.id] = et; return d; });
 PLATS.push(...QUOTIDIEN);
+/* Recettes faciles et gourmandes, peu de légumes, souvent au air fryer (29/12) */
+const FACILES = [
+ ['fritesair', 'Frites maison au air fryer et steak haché', ['viande'], 30, { 'Pommes de terre': 250, 'Huile d’olive': 5, 'Bœuf haché 5 %': 130 },
+  ['Coupe les pommes de terre en bâtonnets, rince-les et sèche-les bien.', 'Mélange avec l’huile et du sel.', 'Cuis 20 minutes à 200 °C au air fryer en secouant à mi-cuisson.', 'Saisis le steak 3 minutes par face.']],
+ ['bacondoeuf', 'Allumettes de bacon, œufs au plat et pain grillé', ['viande'], 10, { 'Bacon 3 %': 80, 'Œufs': 120, 'Pain complet': 60, 'Beurre': 5 },
+  ['Coupe le bacon en allumettes et fais-les dorer à la poêle.', 'Casse les œufs par-dessus avec le beurre.', 'Cuis 3 minutes à couvert.', 'Sers avec le pain grillé.']],
+ ['fritescheddar', 'Frites chargées express : bacon, cheddar et œuf', ['viande'], 20, { 'Frites surgelées au four': 180, 'Bacon 3 %': 70, 'Cheddar': 20, 'Œufs': 60 },
+  ['Cuis les frites 15 minutes au air fryer à 200 °C.', 'Fais dorer le bacon en allumettes.', 'Ajoute cheddar et bacon sur les frites, 2 minutes de plus.', 'Pose l’œuf au plat dessus.']],
+ ['wrapoeuf', 'Wrap hack : omelette, jambon et fromage en une poêle', ['viande'], 10, { 'Œufs': 120, 'Tortillas de blé': 60, 'Jambon blanc': 45, 'Fromage râpé': 15 },
+  ['Bats les œufs et verse-les dans la poêle chaude.', 'Pose la tortilla sur les œufs encore baveux, puis retourne le tout.', 'Ajoute jambon et fromage.', 'Plie et dore 1 minute par face.']],
+ ['tendersair', 'Tenders croustillants au air fryer et frites', ['viande'], 30, { 'Blanc de poulet': 140, 'Chapelure': 20, 'Œufs': 30, 'Frites surgelées au four': 150, 'Sauce barbecue': 15 },
+  ['Coupe le poulet en lanières.', 'Passe-les dans l’œuf battu puis la chapelure.', 'Cuis au air fryer 12 minutes à 200 °C en retournant à mi-cuisson.', 'Cuis les frites ensuite 12 minutes et sers avec la sauce.']],
+ ['cordonfrites', 'Cordon bleu et frites au air fryer', ['viande'], 20, { 'Cordon bleu': 130, 'Frites surgelées au four': 150, 'Œufs': 60 },
+  ['Mets le cordon bleu au air fryer 8 minutes à 190 °C.', 'Retourne-le et ajoute les frites.', 'Cuis encore 12 minutes en secouant les frites.', 'Ajoute un œuf au plat.']],
+ ['nuggetsexpress', 'Nuggets maison 3 ingrédients', ['viande'], 25, { 'Haché de poulet': 160, 'Fromage râpé': 20, 'Chapelure': 25, 'Sauce barbecue': 15 },
+  ['Mélange le poulet haché et le fromage.', 'Forme des nuggets et roule-les dans la chapelure.', 'Cuis 12 minutes au air fryer à 190 °C.', 'Sers avec la sauce.']],
+ ['coquillettes', 'Coquillettes jambon fromage', ['viande', 'pates'], 15, { 'Pâtes': 80, 'Jambon blanc': 90, 'Fromage râpé': 25, 'Beurre': 5 },
+  ['Cuis les pâtes.', 'Coupe le jambon en dés.', 'Égoutte, ajoute beurre, fromage et jambon.', 'Mélange jusqu’à ce que ce soit fondant.']],
+ ['patesbacon', 'Pâtes crémeuses bacon et parmesan en une casserole', ['viande', 'pates'], 15, { 'Pâtes': 75, 'Bacon 3 %': 70, 'Crème légère 15 %': 40, 'Parmesan': 10 },
+  ['Fais dorer le bacon dans la casserole.', 'Ajoute les pâtes et de l’eau à hauteur.', 'Cuis en remuant jusqu’à absorption.', 'Ajoute la crème et le parmesan.']],
+ ['rizbaconoeuf', 'Riz sauté bacon et œuf', ['viande'], 15, { 'Riz basmati': 65, 'Bacon 3 %': 70, 'Œufs': 120, 'Sauce soja': 10 },
+  ['Cuis le riz.', 'Fais dorer le bacon.', 'Ajoute les œufs et brouille-les.', 'Ajoute le riz et la sauce soja, fais sauter 2 minutes.']],
+ ['croqueair', 'Croque-monsieur au air fryer', ['viande'], 10, { 'Pain de mie': 70, 'Jambon blanc': 60, 'Emmental': 30, 'Beurre': 5 },
+  ['Garnis le pain de jambon et de fromage.', 'Beurre légèrement l’extérieur.', 'Cuis 6 minutes à 190 °C au air fryer, retourne à mi-cuisson.']],
+ ['pizzapain', 'Pizza pain express au chorizo', ['viande'], 15, { 'Baguette': 80, 'Tomates concassées': 60, 'Mozzarella': 50, 'Chorizo': 20, 'Jambon blanc': 30 },
+  ['Ouvre la baguette en deux.', 'Étale la tomate, puis le jambon, le chorizo et la mozzarella.', 'Cuis 8 minutes au four ou au air fryer à 200 °C.']],
+ ['saucissesair', 'Saucisses et potatoes au air fryer', ['viande'], 30, { 'Saucisses de Toulouse': 120, 'Pommes de terre': 220, 'Fromage blanc 0 %': 80, 'Moutarde': 10 },
+  ['Coupe les pommes de terre en quartiers, ajoute des épices.', 'Cuis 10 minutes à 200 °C.', 'Ajoute les saucisses piquées.', 'Cuis encore 15 minutes en retournant.', 'Mélange fromage blanc et moutarde pour la sauce.']],
+ ['burgerexpress', 'Cheeseburger maison en 15 minutes', ['viande'], 15, { 'Pain à burger': 70, 'Bœuf haché 5 %': 130, 'Cheddar': 20, 'Sauce burger': 15, 'Cornichons': 20 },
+  ['Forme un steak fin.', 'Saisis-le 2 minutes par face et pose le cheddar dessus.', 'Toaste le pain.', 'Monte avec la sauce et les cornichons.']],
+ ['hotdogair', 'Hot-dog gratiné au air fryer', ['viande'], 10, { 'Pain à hot-dog': 70, 'Saucisses de Strasbourg': 100, 'Emmental': 25, 'Moutarde': 8 },
+  ['Mets la saucisse dans le pain avec la moutarde.', 'Couvre de fromage.', 'Cuis 6 minutes à 180 °C au air fryer.']],
+ ['tacosfacile', 'French tacos maison sans friteuse', ['viande'], 20, { 'Tortillas de blé': 70, 'Haché de poulet': 120, 'Frites surgelées au four': 70, 'Cheddar': 20, 'Sauce burger': 10 },
+  ['Cuis les frites au air fryer.', 'Fais dorer le poulet haché avec des épices.', 'Garnis la tortilla de viande, frites, cheddar et sauce.', 'Plie et dore 2 minutes par face.']],
+ ['quesabacon', 'Quesadilla bacon cheddar', ['viande'], 10, { 'Tortillas de blé': 70, 'Bacon 3 %': 60, 'Cheddar': 30 },
+  ['Fais dorer le bacon.', 'Garnis la tortilla de cheddar et de bacon.', 'Plie et dore 2 minutes par face.']],
+ ['gnocchiair', 'Gnocchis croustillants au air fryer et poulet', ['viande'], 20, { 'Gnocchis': 150, 'Blanc de poulet': 130, 'Parmesan': 10, 'Huile d’olive': 5 },
+  ['Mélange gnocchis, poulet en dés, huile et épices.', 'Cuis 15 minutes à 200 °C au air fryer en secouant deux fois.', 'Ajoute le parmesan.']],
+ ['pdtcrousty', 'Pommes de terre écrasées au fromage et lardons', ['viande'], 35, { 'Pommes de terre': 250, 'Lardons': 40, 'Fromage râpé': 30, 'Jambon blanc': 45 },
+  ['Cuis les pommes de terre à l’eau 20 minutes.', 'Écrase-les à plat sur la plaque du air fryer.', 'Ajoute lardons, jambon et fromage.', 'Cuis 10 minutes à 200 °C.']],
+ ['painperdusale', 'Pain perdu salé jambon fromage', ['viande'], 15, { 'Pain de mie': 70, 'Œufs': 60, 'Lait demi-écrémé': 50, 'Jambon blanc': 60, 'Emmental': 20 },
+  ['Fais un sandwich jambon fromage.', 'Trempe-le dans l’œuf battu avec le lait.', 'Dore 3 minutes par face à la poêle.']],
+ ['poisspane', 'Poisson pané maison et frites', ['poisson'], 25, { 'Dos de cabillaud': 140, 'Chapelure': 25, 'Œufs': 30, 'Frites surgelées au four': 150, 'Mayonnaise': 10 },
+  ['Coupe le poisson en bâtonnets.', 'Passe-les dans l’œuf puis la chapelure.', 'Cuis 10 minutes à 200 °C au air fryer.', 'Cuis les frites et sers avec la mayonnaise.']],
+ ['boulettesfromage', 'Boulettes au cœur fondant et pâtes', ['viande', 'pates'], 25, { 'Bœuf haché 5 %': 120, 'Mozzarella': 30, 'Pâtes': 70, 'Tomates concassées': 100 },
+  ['Enferme un cube de mozzarella dans chaque boulette.', 'Cuis 10 minutes au air fryer à 190 °C.', 'Cuis les pâtes et réchauffe la tomate.', 'Mélange le tout.']]
+].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('fc-' + id, nom, [...tags, 'facile'], min, ing); ETAPES[d.id] = et; return d; });
+PLATS.push(...FACILES);
 const DESSERT_ID = new Map(); // les desserts protéinés s'ouvrent comme un plat
 const byId = id => { if (typeof id !== 'string') return undefined; if (DESSERT_ID.has(id)) return DESSERT_ID.get(id); const i = id.indexOf('~'); if (i < 0) return allPlats().find(x => x.id === id); const b = PLATS.find(x => x.id === id.slice(0, i)); return echange(variante(b, id.slice(i + 1)) || b); };
 PLATS.forEach(vInit);
@@ -2595,7 +2643,7 @@ function rtHead(pl) {
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
-const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
+const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['facile', 'Faciles'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
  return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
@@ -2611,7 +2659,7 @@ function rtView() {
  const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
  /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
  const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
- const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : f === 'facile' ? PLATS.filter(d => d.tags.includes('facile')).map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
@@ -2677,7 +2725,7 @@ function slotSheet() {
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span>${cur.vf ? `<button class="s" data-rg="vch" data-id="${esc(cur.id)}">Viande</button>` : ''}<button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span><b>Placer aussi ${J7[i + 1].toLowerCase()} midi</b><small>Cuisiné une fois, mangé ${J7[i].toLowerCase()} et ${J7[i + 1].toLowerCase()} midi. Décoche pour ${J7[i].toLowerCase()} seulement.</small></span></label>` : ''}
   <div class="tf-srow"><div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>${plusF('data-rg="gsfo"', GS.fo, f !== 'tout' || !!GS.e)}</div>
-  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().filter(x => x[0] !== 'desserts').map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div></div>
+  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().filter(x => x[0] !== 'desserts' && x[0] !== 'facile').map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div></div>
   <div class="tf-gres">${res}</div>`;
 }
 /* Redessine la feuille en gardant la recherche et la position dans la liste */
