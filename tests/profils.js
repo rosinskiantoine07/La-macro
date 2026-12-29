@@ -183,6 +183,12 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.evaluate(() => MU.installer(MU.composer({ obj: 'perdre', eq: 'salle', n: 3 }), 'full'));
   const g3 = await seance();
   check('Perdre du gras à 3 séances : 25 min de marche à la fin, même sans date', /marche (inclinée|rapide)/i.test(g3) && /25 min/.test(g3), g3.slice(0, 900));
+  /* Paliers : après un squat lourd 5 × 3, le jour 3 × 10 ne doit pas reprendre cette charge */
+  await p.evaluate(() => { MU.installer({ sid: 'force', key: 'paliers', eq: 'salle', n: 4, m: 4 }, 'full');
+   MM.setMany({ [`mxml.${MX.me()}.lourd`]: { d: '2026-12-20', t: '10:00', ex: 'Squat', kg: 100, rs: [3, 3, 3, 3, 3], reps: 3, sets: 5 } }); });
+  const pal = await p.evaluate(() => ({ moyen: MU._advice({ ex: 'Squat', s: 3, lo: 10, hi: 10, inc: 5 }).kg, lourd: MU._advice({ ex: 'Squat', s: 5, lo: 3, hi: 3, inc: 5, t1: 1 }).kg }));
+  check('Paliers : la charge du 5 × 3 n’est pas proposée pour 3 × 10', pal.moyen !== 100 && pal.lourd === 105, JSON.stringify(pal));
+  await p.evaluate(() => MM.setMany({ [`mxml.${MX.me()}.lourd`]: null }));
   await p.evaluate(() => MU.installer(MU.composer({ obj: 'forme', eq: 'salle', n: 3 }), 'full'));
   const doux = await seance();
   await p.evaluate(() => { const m = MX.profil(); MM.setMany({ 'mxp.a.goal': 'cut', 'mxp.a.cible': { ...m.cible, goal: 'cut' } }); });
