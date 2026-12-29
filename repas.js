@@ -135,6 +135,13 @@ const glu100 = n => { if (MAC[n]) return MAC[n][0]; try { const v = v100(n); ret
 const IGHAUT = /frites|pain de campagne|pain de mie(?! complet)|baguette|tortillas|gnocchis|galettes de riz|pain a burger|pain pita|pate a pizza|pain sans gluten|polenta/;
 function gluOf(ing) { let g = 0; for (const n in ing) { const x = glu100(n); if (x == null) return null; g += x * ing[n] / 100; } return Math.round(g); }
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
+/* Titres de la liste : la viande, le poisson et le frais sont en « Frigo » ou « Congélo » (le rayon sert encore au prix et au placard) */
+const SECTIONS = ['Fruits et légumes', 'Frigo', 'Congélo', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
+const AU_FRAIS = ['Boucherie', 'Poissonnerie', 'Frais'];
+const section = x => { const t = nrm0(x.n), z = detOf(x.n).z, frais = AU_FRAIS.includes(x.r);
+ if (frais && z) return z === 'congel' ? 'Congélo' : 'Frigo';
+ if (/\b(surgel\w*|congel\w*)\b/.test(t) || (frais && /\b(glaces?|sorbets?)\b/.test(t))) return 'Congélo';
+ return frais ? 'Frigo' : x.r; };
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
 const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
 const BOIS = /\b(eau|eaux|cristaline|evian|vittel|volvic|badoit|perrier|jus|nectar|sodas?|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirops?|boissons?|smoothies?|bieres?|vins?|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|cafe|capsules?|dosettes?|the|infusions?|tisanes?|lait (d.avoine|d.amande|de soja|de riz))\b/;
@@ -1119,7 +1126,7 @@ function liste(w) {
  const man = Object.entries(S().mxl || {}).filter(([, x]) => x?.n).map(([id, x]) => ({ k: 'm-' + id, id, n: x.n, q: x.q || '', r: rayonDe(x.n), ok: !!chk['m-' + id] }));
  return { pl, pr, chk, items: [...auto, ...man] };
 }
-const texte = items => ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}${detOf(x.n).m ? ` (${detOf(x.n).m})` : ''}${detOf(x.n).u ? ' ❗urgent' : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
+const texte = items => ['Ajouts', ...SECTIONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => section(x) === r && !x.ok); return L.length ? `${r.toUpperCase()}\n${L.map(x => `☐ ${x.n}${x.q ? ` : ${x.q}` : ''}${detOf(x.n).m ? ` (${detOf(x.n).m})` : ''}${detOf(x.n).u ? ' ❗urgent' : ''}`).join('\n')}` : ''; }).filter(Boolean).join('\n\n');
 
 /* Prix moyens en supermarché (France, fin 2026), en € par kg (ou par litre) : [bas (premier prix, promo), haut (bio, grandes marques) : la fourchette prend 70 % de l’écart], et taille du plus petit paquet courant en g */
 const PRIX = {
@@ -1155,7 +1162,7 @@ const prixMain = x => { const m = PMOT.find(([re]) => re.test(nrm(x.n))); return
 /* Fourchette pour une liste : [bas, haut, articles estimés au mot] */
 function budget(items) {
  let lo = 0, hi = 0, man = 0; const ray = {};
- items.forEach(x => { const [a, b] = x.id ? (man++, prixMain(x)) : prixAuto(x); lo += a; hi += b; const r = ray[x.r] = ray[x.r] || [0, 0]; r[0] += a; r[1] += b; });
+ items.forEach(x => { const [a, b] = x.id ? (man++, prixMain(x)) : prixAuto(x); lo += a; hi += b; const s = section(x), r = ray[s] = ray[s] || [0, 0]; r[0] += a; r[1] += b; });
  return { lo, hi, man, ray };
 }
 /* ---------- Mes dépenses de courses : mxdep.<période> = { d: date, a: montant du ticket, lo, hi: estimation } ---------- */
@@ -1355,11 +1362,12 @@ function peutEtre(items) {
 let DET = null;
 const fermerDet = () => { document.getElementById('rpdet')?.remove(); DET = null; };
 function ouvrirDet(k) {
- const x = liste().items.find(y => y.k === k); if (!x) return; fermerDet(); const d = detOf(x.n); DET = { k, id: x.id, n: x.n, u: !!d.u };
+ const x = liste().items.find(y => y.k === k); if (!x) return; fermerDet(); const d = detOf(x.n); const frais = AU_FRAIS.includes(x.r); DET = { k, id: x.id, n: x.n, u: !!d.u, z: frais ? (section(x) === 'Congélo' ? 'congel' : 'frigo') : '' };
  document.body.insertAdjacentHTML('beforeend', `<div id="rpdet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpdett">
   <div class="row"><i class="tf-ia">${img(x.n)}</i><h3 class="grow" id="rpdett">${esc(x.n)}</h3><button class="tf-x" data-rp="detx" aria-label="Fermer">${svg(IC.x, 18)}</button></div>
   ${x.id ? `<label class="tf-lab" for="rpdn">Nom de l’article</label><input id="rpdn" value="${esc(x.n)}" maxlength="60" autocomplete="off" enterkeyhint="done"><label class="tf-lab" for="rpdq">Quantité</label><input id="rpdq" value="${esc(x.q)}" placeholder="Ex. 2, 500 g, 1 pack" maxlength="20" autocomplete="off">` : `<p class="mut">Quantité calculée d’après tes plats : ${esc(x.q)}</p>`}
   <label class="tf-lab" for="rpdm">Marque ou précision</label><input id="rpdm" value="${esc(d.m || '')}" placeholder="Ex. bio, sans lactose, une marque" maxlength="40" autocomplete="off">
+  ${DET.z ? `<div class="seg tf-dz" role="group" aria-label="À ranger au">${[['frigo', 'Frigo'], ['congel', 'Congélo']].map(([z, l]) => `<button type="button" data-rp="dz" data-v="${z}" class="${DET.z === z ? 'on' : ''}" aria-pressed="${DET.z === z}">${l}</button>`).join('')}</div>` : ''}
   <button class="big tf-urg${DET.u ? ' on' : ''}" data-rp="urg" aria-pressed="${DET.u}">Urgent</button>
   <button class="p big" data-rp="detok">Enregistrer</button></div></div>`);
 }
@@ -1367,7 +1375,7 @@ function garderDet() {
  if (!DET) return; const m = (document.getElementById('rpdm')?.value || '').trim(), q = document.getElementById('rpdq')?.value.trim(), nom = DET.id && (document.getElementById('rpdn')?.value || '').trim().slice(0, 60) || DET.n, o = {};
  // article renommé : les précisions suivent le nouveau nom
  if (slug(nom) !== slug(DET.n)) o[`mxld.${slug(DET.n)}`] = undefined;
- o[`mxld.${slug(nom)}`] = m || DET.u ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}) } : undefined;
+ o[`mxld.${slug(nom)}`] = m || DET.u || DET.z ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}), ...(DET.z ? { z: DET.z } : {}) } : undefined;
  if (nom !== DET.n) o[`mxl.${DET.id}.n`] = nom.charAt(0).toUpperCase() + nom.slice(1);
  if (DET.id && q != null) o[`mxl.${DET.id}.q`] = q;
  fermerDet(); MM()?.setMany?.(o); MM()?.rerender?.();
@@ -1391,7 +1399,7 @@ function passe() {
  let h = `<button class="tf-implnk" data-rp="cv" data-v="liste" style="margin-top:6px">‹ Ma liste</button><h2 class="sr">Mes listes précédentes</h2>`;
  if (!ws.length) return h + `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Pas encore de liste passée.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Les listes des semaines terminées apparaîtront ici.</p></div>`;
  return h + ws.map(w => { const { items } = liste(w), k = items.filter(x => x.ok).length;
-  return `<details class="card tf-det"><summary><h3>Semaine du ${wkDates(w)}</h3><span class="tf-cnt">${k}/${items.length}</span></summary>${items.length ? RAYONS.map(r => { const L = items.filter(x => x.r === r); return L.length ? `<h4 class="tf-lab" style="margin:10px 0 4px">${r}</h4><ul class="tf-list tf-past">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${x.ok ? '✓ ' : ''}${esc(x.n)}${x.q ? ` <small class="mut">${esc(x.q)}</small>` : ''}</span></li>`).join('')}</ul>` : ''; }).join('') : '<p class="mut">Liste vide.</p>'}</details>`; }).join('');
+  return `<details class="card tf-det"><summary><h3>Semaine du ${wkDates(w)}</h3><span class="tf-cnt">${k}/${items.length}</span></summary>${items.length ? SECTIONS.map(r => { const L = items.filter(x => section(x) === r); return L.length ? `<h4 class="tf-lab" style="margin:10px 0 4px">${r}</h4><ul class="tf-list tf-past">${L.map(x => `<li class="${x.ok ? 'ok' : ''}"><span>${x.ok ? '✓ ' : ''}${esc(x.n)}${x.q ? ` <small class="mut">${esc(x.q)}</small>` : ''}</span></li>`).join('')}</ul>` : ''; }).join('') : '<p class="mut">Liste vide.</p>'}</details>`; }).join('');
 }
 function courses() {
  fixZones();
@@ -1408,7 +1416,7 @@ function courses() {
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
  { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
   opt += `<details class="card tf-det tf-bud" ${SHUT.has('_bud') ? '' : 'open'} data-ray="_bud"><summary><span class="grow"><b>Budget estimé : ${fourchette(b.lo, b.hi)}</b><small>${R.length} article${R.length > 1 ? 's' : ''} à acheter · voir le détail</small></span></summary>`
-   + `<ul class="tf-budl">${RAYONS.filter(r => b.ray[r]).map(r => `<li><span>${r}</span><span>${fourchette(...b.ray[r])}</span></li>`).join('')}${bc ? `<li class="mut"><span>Déjà dans le chariot</span><span>${fourchette(bc.lo, bc.hi)}</span></li>` : ''}</ul>`
+   + `<ul class="tf-budl">${SECTIONS.filter(r => b.ray[r]).map(r => `<li><span>${r}</span><span>${fourchette(...b.ray[r])}</span></li>`).join('')}${bc ? `<li class="mut"><span>Déjà dans le chariot</span><span>${fourchette(bc.lo, bc.hi)}</span></li>` : ''}</ul>`
    + `<p class="mut" style="margin:8px 0 0;font-size:var(--t-s)">Prix moyens en supermarché : le bas pour les premiers prix et les promos, le haut pour les grandes marques (le bio coûte souvent plus). Ce que tu as déjà au placard n’est pas compté${b.man ? `, et ${b.man > 1 ? `les ${b.man} articles ajoutés à la main sont estimés` : 'l’article ajouté à la main est estimé'} à l’unité` : ''}.</p></details>`; } }
  opt += habCarte(pr); opt += depCarte(pr);
  opt += `<button class="tf-implnk" data-rp="cv" data-v="passe">${svg(IC.clock, 18)} Voir mes listes précédentes</button>`;
@@ -1417,7 +1425,7 @@ function courses() {
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
  else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${tuiles ? `<i class="tf-ia">${img(x.n)}</i>` : ''}${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${tuiles && !x.ok ? esc(x.q).replace(' · ', '<br>') : esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
-  h += `<div class="${tuiles ? 'tf-tuiles' : 'tf-cols'}">` + ['Ajouts', ...RAYONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => x.r === r && !x.ok).sort((p, q) => urg(q) - urg(p)); if (!L.length) return '';
+  h += `<div class="${tuiles ? 'tf-tuiles' : 'tf-cols'}">` + ['Ajouts', ...SECTIONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => section(x) === r && !x.ok).sort((p, q) => urg(q) - urg(p)); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
  h += peutEtre(items);
@@ -1457,7 +1465,7 @@ const triItems = () => liste().items.filter(x => !x.id && !x.ok);
 const triMontrer = items => !S().mxtri?.ok && !S().mxtri?.later && items.some(x => !x.id && !x.ok) && Object.values(stock()).filter(x => x?.n && x.g > 0).length < 5;
 let TRI = null, TRIX = [];
 const TRIZ = [['placard', 'Au placard', 'pâtes, riz, conserves, huile, épices…'], ['frigo', 'Au frigo', 'œufs, fromage, crème, légumes…'], ['congel', 'Au congélo', ''], ['boissons', 'Boissons', ''], ['hygiene', 'Hygiène et maison', '']];
-const triZone = x => /surgel/i.test(x.n) ? 'congel' : x.id ? stockGuess(x.n) : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r);
+const triZone = x => detOf(x.n).z || (/surgel|congel/i.test(x.n) ? 'congel' : x.id ? stockGuess(x.n) : x.r === 'Fruits et légumes' ? (/oignon|\bail\b|echalote|pommes? de terre|patates?|bananes?|citrons?/.test(nrm(x.n)) ? 'placard' : 'frigo') : zoneDef(x.r));
 function openTri() {
  TRI = new Set(); TRIX = []; lastFocus = document.activeElement;
  document.body.insertAdjacentHTML('beforeend', `<div id="rpm" style="position:fixed;inset:0;z-index:30;display:flex;align-items:flex-end;justify-content:center;background:rgba(23,33,28,.32)"><div class="sheet tf-tris" role="dialog" aria-modal="true" aria-labelledby="rpmt"></div></div>`);
@@ -2049,6 +2057,7 @@ document.addEventListener('click', async e => {
  else if (a === 'go-courses') m?.go?.('courses');
  else if (a === 'det') ouvrirDet(b.dataset.k);
  else if (a === 'detx') fermerDet();
+ else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
  else if (a === 'urg') { if (DET) { DET.u = !DET.u; b.classList.toggle('on', DET.u); b.setAttribute('aria-pressed', DET.u); } }
  else if (a === 'detok') garderDet();
  else if (a === 'vue') { try { localStorage.setItem('tf_liste', enListe() ? 't' : 'l'); } catch {} m?.rerender?.(); }
@@ -2115,9 +2124,9 @@ function ranger() {
  items.filter(x => x.ok).forEach(x => {
   if (x.id) { o[`mxl.${x.id}`] = undefined;
    // articles ajoutés à la main : rangés au placard dans la bonne zone, comptés à l’unité
-   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: cur?.z || stockGuess(x.n), u: 1 }; }
+   { const k = slug(x.n), cur = st[k]; o[`mxst.${k}`] = { n: x.n, g: (cur?.g || 0) + (parseInt(x.q) > 0 && parseInt(x.q) < 50 ? parseInt(x.q) : 1), z: detOf(x.n).z || cur?.z || stockGuess(x.n), u: 1 }; }
    return; }
-  const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: cur?.z || zoneDef(x.r) };
+  const cur = st[x.k]; o[`mxst.${x.k}`] = { n: x.n, g: Math.round((cur?.g || 0) + x.g), z: detOf(x.n).z || cur?.z || zoneDef(x.r) };
  });
  items.filter(x => x.ok && detOf(x.n).u).forEach(x => { o[`mxld.${slug(x.n)}.u`] = undefined; });
  Object.assign(o, histoAdd(items.filter(x => x.ok && x.id).map(x => ({ n: x.n, q: x.q })), 'liste'));
@@ -2236,11 +2245,11 @@ function haveNote(r, id) {
  document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
 }
 /* Un ou plusieurs articles : « café, chips et sopalin », « 6 œufs », « lait 2 » */
-const QTE = '\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
+const QTE = '(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
 /* Dictée sans virgules (« chips couches mayonnaise ») : on coupe entre les mots, sauf quand ils vont ensemble
    (« pommes de terre », « jambon blanc », « sauce soja », « 6 œufs », « lait 2 », noms connus des aliments et du placard) */
 const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur|qui)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
-const SC_NB = /^(\d+(?:[.,]\d+)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
+const SC_NB = /^((\d+x)?\d+(?:[.,]\d+)?(kg|g|gr|grammes?|kilos?|l|cl|ml)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
 const SC_AVANT = /^(petits?|petites?|gros|grosses?|grands?|grandes?|mini|maxi|double|demi|vieux|vieille|jeunes?|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|pots?|barquettes?|tranches?|filets?|bocal|bocaux|briques?|rouleaux?|sacs?|sauce|jus|gel|papier|liquide|pâte|pate|essuie|brosse|film|crème|creme|faux|saint|sainte|chou|choux|chewing|basses|after|red|nuoc|coton|mont|pont|escalope|tarte)$/i;
 const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout|fin|fleur|tige|milanaise|tatin|linge|mam|gum|shave|bull|rit)$/i;
 /* Mot qui qualifie le précédent (« légumes grillés », « poulet rôti ») : il reste avec lui, sauf « … rôti de porc » */
@@ -2272,11 +2281,12 @@ const NB_RE = (() => {
  const s = '[- ]', u = '(?:deux|trois|quatre|cinq|six|sept|huit|neuf)', ados = `(?:dix${s}(?:sept|huit|neuf)|onze|douze|treize|quatorze|quinze|seize|dix)`;
  const q80 = `quatre${s}vingts?(?:${s}(?:${ados}|une?|${u}))?`, s60 = `soixante(?:${s}(?:et${s})?onze|${s}${ados}|${s}et${s}une?|${s}(?:${u}|une?))?`;
  const diz = `(?:vingt|trente|quarante|cinquante)(?:${s}et${s}une?|${s}(?:${u}|une?))?`, moins = `(?:${q80}|${s60}|${diz}|${ados}|${u}|une?)`;
- return new RegExp(`(?<![\\p{L}\\d’'-])(?:(?:${u}${s})?cents?(?:${s}${moins})?|${moins})(?![\\p{L}\\d-])`, 'giu');
+ const cent = `(?:(?:${u}${s})?cents?(?:${s}${moins})?|${moins})`;
+ return new RegExp(`(?<![\\p{L}\\d’'-])(?:(?:${moins}${s})?mille(?:${s}${cent})?|${cent})(?![\\p{L}\\d-])`, 'giu');
 })();
 const NB_NOM = /^[\s-]+(quarts?|épices|fromages|saisons|baies|céréales|chocolats|poivres|feuilles?)(?!\p{L})/iu;
 const NB_MES = /^\s+(kg|kilos?|g|grammes?|l|litres?|cl|ml)(?!\p{L})/iu;
-const nbVal = t => t.toLowerCase().split(/[\s-]+/).reduce((v, w) => w === 'et' ? v : /^cents?$/.test(w) ? (v || 1) * 100 : /^vingts?$/.test(w) && v % 100 === 4 ? v + 76 : v + NB_VAL[w], 0);
+const nbVal = t => t.toLowerCase().split(/[\s-]+/).reduce((v, w) => w === 'et' ? v : /^cents?$/.test(w) ? v - v % 1000 + (v % 1000 || 1) * 100 : w === 'mille' ? (v || 1) * 1000 : /^vingts?$/.test(w) && v % 100 === 4 ? v + 76 : v + NB_VAL[w], 0);
 function nombres(v) {
  return String(v || '')
   .replace(NB_RE, (t, i, str) => {
@@ -2289,6 +2299,8 @@ function nombres(v) {
   .replace(/(?<![\p{L}\d])(?:une?\s+)?demi[- ](?=(?:kilo|litre)s?(?!\p{L}))/giu, '0,5 ')
   .replace(/(?<![\p{L}\d,.])(\d+)\s+(kilos?|kg|litres?|l)\s+et\s+demie?(?![\p{L}-])/giu, '$1,5 $2');
 }
+/* « 1000GR », « 500 gr », « 1 kilo » s'écrivent « 1000 g », « 500 g », « 1 kg » */
+const unite = q => q.replace(/(\d)\s*(?:kilos?|kg)$/i, '$1 kg').replace(/(\d)\s*(?:grammes?|gr|g)$/i, '$1 g').replace(/(\d)\s*(?:litres?|l)$/i, '$1 l');
 function decoupe(v) {
  return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
@@ -2296,7 +2308,7 @@ function decoupe(v) {
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
    m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
    return { n: t, q: '' }; })
-  .map(o => ({ n: o.n.charAt(0).toUpperCase() + o.n.slice(1, 60), q: o.q.slice(0, 20) }));
+  .map(o => ({ n: o.n.charAt(0).toUpperCase() + o.n.slice(1, 60), q: unite(o.q).slice(0, 20) }));
 }
 /* Propositions sous « Ajouter : café, chips… » pendant qu'on tape, même avec une faute */
 function addProps() {
