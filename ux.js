@@ -40,7 +40,7 @@ function butCard() {
  PICK = PICK || ['cuis'];
  return `<div class="card ux-but"><h3>Personnalise ton app</h3><p class="mut">Coche ce qui te concerne, l’app met en avant ce qui t’est utile.</p>
  <div class="ux-bc">${BUTS.map(([k, , , i]) => `<button class="ux-chip ${PICK.includes(k) ? 'on' : ''}" data-ux="but" data-v="${k}" aria-pressed="${PICK.includes(k)}">${svg(PICK.includes(k) ? IC.check : i, 18)}${({ cuis: 'Je cuisine', muscu: 'Je fais de la muscu', course: 'Je cours' })[k]}</button>`).join('')}</div>
- <button class="p" data-ux="butok" ${PICK.length ? '' : 'disabled'}>C’est bon</button></div>`;
+ <p class="tf-manque">Coche au moins une réponse.</p><button class="p" data-ux="butok" ${PICK.length ? '' : 'disabled'}>C’est bon</button></div>`;
 }
 const butsHTML = () => `<div class="ux-bl">${BUTS.map(([k, t, , i]) => { const on = (buts() || ['cuis', 'muscu']).includes(k); return `<button class="ux-bo sm ${on ? 'on' : ''}" data-ux="butset" data-v="${k}" aria-pressed="${on}"><span class="oi">${svg(i, 20)}</span><span class="grow"><b>${t}</b></span><span class="ux-ck">${on ? svg(IC.check, 18) : ''}</span></button>`; }).join('')}</div>`;
 
@@ -222,7 +222,7 @@ function remarque() {
  <button class="p big" data-ux="remok">Envoyer</button>`);
 }
 function remEnvoie() {
- const t = $('#uxrem')?.value.trim(); if (!t) { $('#uxrem')?.focus(); return; }
+ const t = $('#uxrem')?.value.trim(); if (!t) { window.MM?.toast?.('Écris ta remarque avant d’envoyer'); $('#uxrem')?.focus(); return; }
  const v = document.querySelector('script[src^="app.js"]')?.src.split('v=')[1] || '';
  location.href = 'mailto:toqueforme@gmail.com?subject=' + encodeURIComponent('Toque & Forme : remarque') + '&body=' + encodeURIComponent(`${t}\n\nVersion ${v} · ${navigator.userAgent}`);
  window.MM?.toast?.('Rien ne s’ouvre ? Écris-nous à toqueforme@gmail.com');
