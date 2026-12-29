@@ -1862,7 +1862,7 @@ document.addEventListener('click', e => {
   case 'qzans': SH.a[QZ[SH.q][0]] = b.dataset.v; SH.q++; draw(); $('#mus').scrollTop = 0; break;
   case 'qzback': SH.q--; draw(); break;
   case 'qzgo': case 'qzedit': { const c = qzChoix(SH.a); if (qzPlus(c) && window.AB && !AB.gate('prog')) break; const pr = composed(c), dur = /^\d+$/.test(SH.a.dur) ? +SH.a.dur : 'full';
-   if (a === 'qzedit') { open({ mode: 'prog', neuf: 1, k: 0, p: { id: uid(), name: pr.name, perso: 1, eq: pr.eq, days: pr.days.map(d => ({ ...d, n: plain(d.n) })) } }); pgSave(); break; }
+   if (a === 'qzedit') { open({ mode: 'prog', neuf: 1, k: 0, p: { id: uid(), name: pr.name, perso: 1, eq: pr.eq, days: avecMarche(pr, dur).map(d => ({ ...d, n: plain(d.n) })) } }); pgSave(); break; }
    if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break;
    close(); MV = 'seance'; PK.sid = null; PK.more = false; set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur, created: new Date().toISOString() } }); rr(); scrollTo(0, 0); toast('Programme prêt : touche « Commencer la séance »'); break; }
   case 'lpick': open({ mode: 'lpick', q: '', pp: SH?.pp, ss: SH?.ss }); setTimeout(() => $('[data-lq]')?.focus(), 60); break;
@@ -2079,7 +2079,7 @@ window.MU = {
  suivi: c => { const r = RTN(); return r ? { nom: r.name, propre: !!(r.perso || r.coach || r.g === 'perso'), meme: !!c && composed(c).name === r.name } : null; },
  apercu: (c, dur, garder = true) => { const garde = garder ? RTN() : null, pr = garde ? { ...garde, dur: dur || garde.dur } : c && { ...composed(c), id: 'apercu', dur: dur || 'full' }; if (!pr) return null;
   return { garde: !!garde, nom: pr.name, jours: pr.days.map((_, i) => { const d = DAY({ ...pr, i }); return { nom: d.n, min: Math.max(1, Math.round(d.est / 60)), muscles: [...new Set(d.ex.flatMap(x => muscles(x.ex)))].map(m => m[0].toUpperCase() + m.slice(1)),
-   ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
+   ex: d.ex.map(x => ({ nom: nm(x.ex), cle: nkey(x.ex), poids: !!x.inc && x.u !== 's', series: x.fin ? `${x.fin} min` : x.d ? x.d : `${x.s} × ${x.lo === x.hi ? x.lo : `${x.lo}-${x.hi}`}${x.u === 's' ? ' s' : ''}` })) }; }) }; },
  enCours: () => { try { return me() ? enCours() : ''; } catch (e) { return ''; } },
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
  installer: (c, dur) => { if (!c || !me()) return; set({ [`mxr.${me()}`]: { ...composed(c), id: uid(), i: 0, dur: dur || 'full', created: new Date().toISOString() } }); },

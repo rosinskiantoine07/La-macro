@@ -132,7 +132,7 @@ const SUCRE = /barbecue|pistache|miel|(?<!sans )sucre|sirop|confiture|chocolat|d
 const nrmR = t => String(t).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const glu100 = n => { if (MAC[n]) return MAC[n][0]; try { const v = v100(n); return v ? v[2] : null; } catch { return null; } };
 /* féculents à index glycémique haut : pas dans les plats « glucides maîtrisés » */
-const IGHAUT = /frites|pain de campagne|pain de mie(?! complet)|baguette|tortillas|gnocchis|galettes de riz|pain a burger|pain pita|pate a pizza|pain sans gluten|polenta/;
+const IGHAUT = /frites|pain de campagne|pain de mie(?! complet)|baguette|tortillas|gnocchis|galettes de riz|pain a burger|pain a hot.dog|pain pita|pate a pizza|pain sans gluten|polenta/;
 function gluOf(ing) { let g = 0; for (const n in ing) { const x = glu100(n); if (x == null) return null; g += x * ing[n] / 100; } return Math.round(g); }
 const RAYONS = ['Fruits et légumes', 'Boucherie', 'Poissonnerie', 'Frais', 'Épicerie', 'Boissons', 'Hygiène et entretien', 'Ajouts'];
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
@@ -749,7 +749,7 @@ const RESEAUX = [
  ['marryme', 'Poulet « marry me » : sauce tomate crémeuse au parmesan', ['viande'], 25, { 'Blanc de poulet': 160, 'Tomates concassées': 150, 'Crème légère 7 %': 40, 'Parmesan': 10, 'Épinards': 100, 'Riz basmati': 50 },
   ['Dore le poulet 4 minutes par face, réserve-le.', 'Dans la même poêle, fais revenir ail, origan et un peu de piment, puis les tomates.', 'Ajoute crème et parmesan, remets le poulet, laisse 10 minutes à feu doux.', 'Ajoute les épinards à la fin. Sers avec le riz.']],
  ['smashpdt', 'Pommes de terre écrasées croustillantes et poulet', ['viande'], 40, { 'Blanc de poulet': 150, 'Pommes de terre': 220, 'Fromage blanc 0 %': 60, 'Parmesan': 10, 'Huile d’olive': 5, 'Haricots verts': 120 },
-  ['Cuis les petites pommes de terre 15 minutes à l’eau.', 'Écrase-les sur une plaque avec le fond d’un verre, huile, ail et parmesan.', 'Enfourne 20 minutes à 220 °C, ou au air fryer.', 'Cuis poulet et haricots, sers avec la sauce au fromage blanc et aux herbes.']],
+  ['Cuis les petites pommes de terre 15 minutes à l’eau.', 'Écrase-les sur une plaque avec le fond d’un verre, huile, ail et parmesan.', 'Enfourne 20 minutes à 220 °C, ou à l’air fryer.', 'Cuis poulet et haricots, sers avec la sauce au fromage blanc et aux herbes.']],
  ['rizcroustillant', 'Salade de riz croustillant, saumon et concombre', ['poisson'], 30, { 'Pavé de saumon': 120, 'Riz basmati': 50, 'Concombre': 120, 'Edamame (surgelés)': 60, 'Sauce soja': 15, 'Huile d’olive': 3 },
   ['Cuis le riz et laisse-le refroidir (ou prends un reste de la veille).', 'Étale-le sur une plaque avec l’huile et la moitié de la sauce soja, 20 minutes à 210 °C.', 'Cuis le saumon et émiette-le.', 'Mélange au dernier moment avec concombre, edamame, citron vert et le reste de sauce.']],
  ['bangbang', 'Poulet bang bang au four, riz et brocoli', ['viande'], 30, { 'Blanc de poulet': 160, 'Chapelure': 15, 'Riz basmati': 45, 'Brocoli': 150, 'Fromage blanc 0 %': 60, 'Miel': 8 },
@@ -832,54 +832,56 @@ const QUOTIDIEN = [
   ['Émince les endives et la pomme.', 'Coupe le jambon en lanières.', 'Ajoute les noix et le chèvre.', 'Assaisonne avec moutarde et vinaigre, sers avec le pain.']]
 ].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('qt-' + id, nom, tags, min, ing); ETAPES[d.id] = et; return d; });
 PLATS.push(...QUOTIDIEN);
-/* Recettes faciles et gourmandes, peu de légumes, souvent au air fryer (29/12) */
+/* Recettes faciles et gourmandes, peu de légumes, souvent à l’air fryer (29/12) */
 const FACILES = [
- ['fritesair', 'Frites maison au air fryer et steak haché', ['viande'], 30, { 'Pommes de terre': 250, 'Huile d’olive': 5, 'Bœuf haché 5 %': 130 },
-  ['Coupe les pommes de terre en bâtonnets, rince-les et sèche-les bien.', 'Mélange avec l’huile et du sel.', 'Cuis 20 minutes à 200 °C au air fryer en secouant à mi-cuisson.', 'Saisis le steak 3 minutes par face.']],
+ ['fritesair', 'Frites maison à l’air fryer et steak haché', ['viande'], 30, { 'Pommes de terre': 250, 'Huile d’olive': 5, 'Bœuf haché 5 %': 130 },
+  ['Coupe les pommes de terre en bâtonnets, rince-les et sèche-les bien.', 'Mélange avec l’huile et du sel.', 'Cuis 20 minutes à 200 °C à l’air fryer en secouant à mi-cuisson.', 'Cuis le steak 3 à 5 minutes par face. Poulet ou porc haché : bien cuit à cœur, plus rien de rose.']],
  ['bacondoeuf', 'Allumettes de bacon, œufs au plat et pain grillé', ['viande'], 10, { 'Bacon 3 %': 80, 'Œufs': 120, 'Pain complet': 60, 'Beurre': 5 },
   ['Coupe le bacon en allumettes et fais-les dorer à la poêle.', 'Casse les œufs par-dessus avec le beurre.', 'Cuis 3 minutes à couvert.', 'Sers avec le pain grillé.']],
  ['fritescheddar', 'Frites chargées express : bacon, cheddar et œuf', ['viande'], 20, { 'Frites surgelées au four': 180, 'Bacon 3 %': 70, 'Cheddar': 20, 'Œufs': 60 },
-  ['Cuis les frites 15 minutes au air fryer à 200 °C.', 'Fais dorer le bacon en allumettes.', 'Ajoute cheddar et bacon sur les frites, 2 minutes de plus.', 'Pose l’œuf au plat dessus.']],
+  ['Cuis les frites 15 minutes à l’air fryer à 200 °C.', 'Fais dorer le bacon en allumettes.', 'Ajoute cheddar et bacon sur les frites, 2 minutes de plus.', 'Pose l’œuf au plat dessus.']],
  ['wrapoeuf', 'Wrap hack : omelette, jambon et fromage en une poêle', ['viande'], 10, { 'Œufs': 120, 'Tortillas de blé': 60, 'Jambon blanc': 45, 'Fromage râpé': 15 },
   ['Bats les œufs et verse-les dans la poêle chaude.', 'Pose la tortilla sur les œufs encore baveux, puis retourne le tout.', 'Ajoute jambon et fromage.', 'Plie et dore 1 minute par face.']],
- ['tendersair', 'Tenders croustillants au air fryer et frites', ['viande'], 30, { 'Blanc de poulet': 140, 'Chapelure': 20, 'Œufs': 30, 'Frites surgelées au four': 150, 'Sauce barbecue': 15 },
-  ['Coupe le poulet en lanières.', 'Passe-les dans l’œuf battu puis la chapelure.', 'Cuis au air fryer 12 minutes à 200 °C en retournant à mi-cuisson.', 'Cuis les frites ensuite 12 minutes et sers avec la sauce.']],
- ['cordonfrites', 'Cordon bleu et frites au air fryer', ['viande'], 20, { 'Cordon bleu': 130, 'Frites surgelées au four': 150, 'Œufs': 60 },
-  ['Mets le cordon bleu au air fryer 8 minutes à 190 °C.', 'Retourne-le et ajoute les frites.', 'Cuis encore 12 minutes en secouant les frites.', 'Ajoute un œuf au plat.']],
- ['nuggetsexpress', 'Nuggets maison 3 ingrédients', ['viande'], 25, { 'Haché de poulet': 160, 'Fromage râpé': 20, 'Chapelure': 25, 'Sauce barbecue': 15 },
-  ['Mélange le poulet haché et le fromage.', 'Forme des nuggets et roule-les dans la chapelure.', 'Cuis 12 minutes au air fryer à 190 °C.', 'Sers avec la sauce.']],
+ ['tendersair', 'Tenders croustillants à l’air fryer et frites', ['viande'], 30, { 'Blanc de poulet': 140, 'Chapelure': 20, 'Œufs': 30, 'Frites surgelées au four': 150, 'Sauce barbecue': 15 },
+  ['Coupe le poulet en lanières.', 'Passe-les dans l’œuf battu puis la chapelure.', 'Cuis à l’air fryer 12 minutes à 200 °C en retournant à mi-cuisson.', 'Cuis les frites ensuite 12 minutes et sers avec la sauce.']],
+ ['cordonfrites', 'Cordon bleu et frites à l’air fryer', ['viande'], 20, { 'Cordon bleu': 130, 'Frites surgelées au four': 150, 'Œufs': 60 },
+  ['Mets le cordon bleu à l’air fryer 8 minutes à 190 °C.', 'Retourne-le et ajoute les frites.', 'Cuis encore 12 minutes en secouant les frites.', 'Cuis un œuf au plat à la poêle et pose-le dessus.']],
+ ['nuggetsexpress', 'Nuggets maison express', ['viande'], 25, { 'Haché de poulet': 160, 'Fromage râpé': 20, 'Chapelure': 25, 'Sauce barbecue': 15 },
+  ['Mélange le poulet haché et le fromage.', 'Forme des nuggets et roule-les dans la chapelure.', 'Cuis 12 minutes à l’air fryer à 190 °C.', 'Sers avec la sauce.']],
  ['coquillettes', 'Coquillettes jambon fromage', ['viande', 'pates'], 15, { 'Pâtes': 80, 'Jambon blanc': 90, 'Fromage râpé': 25, 'Beurre': 5 },
   ['Cuis les pâtes.', 'Coupe le jambon en dés.', 'Égoutte, ajoute beurre, fromage et jambon.', 'Mélange jusqu’à ce que ce soit fondant.']],
  ['patesbacon', 'Pâtes crémeuses bacon et parmesan en une casserole', ['viande', 'pates'], 15, { 'Pâtes': 75, 'Bacon 3 %': 70, 'Crème légère 15 %': 40, 'Parmesan': 10 },
   ['Fais dorer le bacon dans la casserole.', 'Ajoute les pâtes et de l’eau à hauteur.', 'Cuis en remuant jusqu’à absorption.', 'Ajoute la crème et le parmesan.']],
  ['rizbaconoeuf', 'Riz sauté bacon et œuf', ['viande'], 15, { 'Riz basmati': 65, 'Bacon 3 %': 70, 'Œufs': 120, 'Sauce soja': 10 },
   ['Cuis le riz.', 'Fais dorer le bacon.', 'Ajoute les œufs et brouille-les.', 'Ajoute le riz et la sauce soja, fais sauter 2 minutes.']],
- ['croqueair', 'Croque-monsieur au air fryer', ['viande'], 10, { 'Pain de mie': 70, 'Jambon blanc': 60, 'Emmental': 30, 'Beurre': 5 },
-  ['Garnis le pain de jambon et de fromage.', 'Beurre légèrement l’extérieur.', 'Cuis 6 minutes à 190 °C au air fryer, retourne à mi-cuisson.']],
+ ['croqueair', 'Croque-monsieur à l’air fryer', ['viande'], 10, { 'Pain de mie': 70, 'Jambon blanc': 60, 'Emmental': 30, 'Beurre': 5 },
+  ['Garnis le pain de jambon et de fromage.', 'Beurre légèrement l’extérieur.', 'Cuis 6 minutes à 190 °C à l’air fryer, retourne à mi-cuisson.']],
  ['pizzapain', 'Pizza pain express au chorizo', ['viande'], 15, { 'Baguette': 80, 'Tomates concassées': 60, 'Mozzarella': 50, 'Chorizo': 20, 'Jambon blanc': 30 },
-  ['Ouvre la baguette en deux.', 'Étale la tomate, puis le jambon, le chorizo et la mozzarella.', 'Cuis 8 minutes au four ou au air fryer à 200 °C.']],
- ['saucissesair', 'Saucisses et potatoes au air fryer', ['viande'], 30, { 'Saucisses de Toulouse': 120, 'Pommes de terre': 220, 'Fromage blanc 0 %': 80, 'Moutarde': 10 },
+  ['Ouvre la baguette en deux.', 'Étale la tomate, puis le jambon, le chorizo et la mozzarella.', 'Cuis 8 minutes au four ou à l’air fryer à 200 °C.']],
+ ['saucissesair', 'Saucisses et potatoes à l’air fryer', ['viande'], 30, { 'Saucisses de Toulouse': 120, 'Pommes de terre': 220, 'Fromage blanc 0 %': 80, 'Moutarde': 10 },
   ['Coupe les pommes de terre en quartiers, ajoute des épices.', 'Cuis 10 minutes à 200 °C.', 'Ajoute les saucisses piquées.', 'Cuis encore 15 minutes en retournant.', 'Mélange fromage blanc et moutarde pour la sauce.']],
  ['burgerexpress', 'Cheeseburger maison en 15 minutes', ['viande'], 15, { 'Pain à burger': 70, 'Bœuf haché 5 %': 130, 'Cheddar': 20, 'Sauce burger': 15, 'Cornichons': 20 },
-  ['Forme un steak fin.', 'Saisis-le 2 minutes par face et pose le cheddar dessus.', 'Toaste le pain.', 'Monte avec la sauce et les cornichons.']],
- ['hotdogair', 'Hot-dog gratiné au air fryer', ['viande'], 10, { 'Pain à hot-dog': 70, 'Saucisses de Strasbourg': 100, 'Emmental': 25, 'Moutarde': 8 },
-  ['Mets la saucisse dans le pain avec la moutarde.', 'Couvre de fromage.', 'Cuis 6 minutes à 180 °C au air fryer.']],
+  ['Forme un steak fin.', 'Cuis-le 3 à 5 minutes par face (poulet ou porc haché : bien cuit à cœur, plus rien de rose), puis pose le cheddar.', 'Toaste le pain.', 'Monte avec la sauce et les cornichons.']],
+ ['hotdogair', 'Hot-dog gratiné à l’air fryer', ['viande'], 10, { 'Pain à hot-dog': 70, 'Saucisses de Strasbourg': 100, 'Emmental': 25, 'Moutarde': 8 },
+  ['Mets la saucisse dans le pain avec la moutarde.', 'Couvre de fromage.', 'Cuis 6 minutes à 180 °C à l’air fryer.']],
  ['tacosfacile', 'French tacos maison sans friteuse', ['viande'], 20, { 'Tortillas de blé': 70, 'Haché de poulet': 120, 'Frites surgelées au four': 70, 'Cheddar': 20, 'Sauce burger': 10 },
-  ['Cuis les frites au air fryer.', 'Fais dorer le poulet haché avec des épices.', 'Garnis la tortilla de viande, frites, cheddar et sauce.', 'Plie et dore 2 minutes par face.']],
+  ['Cuis les frites à l’air fryer.', 'Fais dorer le poulet haché avec des épices.', 'Garnis la tortilla de viande, frites, cheddar et sauce.', 'Plie et dore 2 minutes par face.']],
  ['quesabacon', 'Quesadilla bacon cheddar', ['viande'], 10, { 'Tortillas de blé': 70, 'Bacon 3 %': 60, 'Cheddar': 30 },
   ['Fais dorer le bacon.', 'Garnis la tortilla de cheddar et de bacon.', 'Plie et dore 2 minutes par face.']],
- ['gnocchiair', 'Gnocchis croustillants au air fryer et poulet', ['viande'], 20, { 'Gnocchis': 150, 'Blanc de poulet': 130, 'Parmesan': 10, 'Huile d’olive': 5 },
-  ['Mélange gnocchis, poulet en dés, huile et épices.', 'Cuis 15 minutes à 200 °C au air fryer en secouant deux fois.', 'Ajoute le parmesan.']],
+ ['gnocchiair', 'Gnocchis croustillants à l’air fryer et poulet', ['viande'], 20, { 'Gnocchis': 150, 'Blanc de poulet': 130, 'Parmesan': 10, 'Huile d’olive': 5 },
+  ['Mélange gnocchis, poulet en dés, huile et épices.', 'Cuis 15 minutes à 200 °C à l’air fryer en secouant deux fois.', 'Ajoute le parmesan.']],
  ['pdtcrousty', 'Pommes de terre écrasées au fromage et lardons', ['viande'], 35, { 'Pommes de terre': 250, 'Lardons': 40, 'Fromage râpé': 30, 'Jambon blanc': 45 },
-  ['Cuis les pommes de terre à l’eau 20 minutes.', 'Écrase-les à plat sur la plaque du air fryer.', 'Ajoute lardons, jambon et fromage.', 'Cuis 10 minutes à 200 °C.']],
+  ['Cuis les pommes de terre à l’eau 20 minutes.', 'Écrase-les à plat sur la plaque de l’air fryer.', 'Ajoute lardons, jambon et fromage.', 'Cuis 10 minutes à 200 °C.']],
  ['painperdusale', 'Pain perdu salé jambon fromage', ['viande'], 15, { 'Pain de mie': 70, 'Œufs': 60, 'Lait demi-écrémé': 50, 'Jambon blanc': 60, 'Emmental': 20 },
   ['Fais un sandwich jambon fromage.', 'Trempe-le dans l’œuf battu avec le lait.', 'Dore 3 minutes par face à la poêle.']],
  ['poisspane', 'Poisson pané maison et frites', ['poisson'], 25, { 'Dos de cabillaud': 140, 'Chapelure': 25, 'Œufs': 30, 'Frites surgelées au four': 150, 'Mayonnaise': 10 },
-  ['Coupe le poisson en bâtonnets.', 'Passe-les dans l’œuf puis la chapelure.', 'Cuis 10 minutes à 200 °C au air fryer.', 'Cuis les frites et sers avec la mayonnaise.']],
+  ['Coupe le poisson en bâtonnets.', 'Passe-les dans l’œuf puis la chapelure.', 'Cuis 10 minutes à 200 °C à l’air fryer.', 'Cuis les frites et sers avec la mayonnaise.']],
  ['boulettesfromage', 'Boulettes au cœur fondant et pâtes', ['viande', 'pates'], 25, { 'Bœuf haché 5 %': 120, 'Mozzarella': 30, 'Pâtes': 70, 'Tomates concassées': 100 },
-  ['Enferme un cube de mozzarella dans chaque boulette.', 'Cuis 10 minutes au air fryer à 190 °C.', 'Cuis les pâtes et réchauffe la tomate.', 'Mélange le tout.']]
+  ['Enferme un cube de mozzarella dans chaque boulette.', 'Cuis 12 minutes à l’air fryer à 190 °C : les boulettes doivent être cuites à cœur, plus rien de rose.', 'Cuis les pâtes et réchauffe la tomate.', 'Mélange le tout.']]
 ].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('fc-' + id, nom, [...tags, 'facile'], min, ing); ETAPES[d.id] = et; return d; });
 PLATS.push(...FACILES);
+/* leurs étapes et temps de cuisson sont écrits pour cette viande : pas de « viande au choix » (poulet saisi 2 minutes) */
+FACILES.forEach(d => VNON.add(d.id));
 const DESSERT_ID = new Map(); // les desserts protéinés s'ouvrent comme un plat
 const byId = id => { if (typeof id !== 'string') return undefined; if (DESSERT_ID.has(id)) return DESSERT_ID.get(id); const i = id.indexOf('~'); if (i < 0) return allPlats().find(x => x.id === id); const b = PLATS.find(x => x.id === id.slice(0, i)); return echange(variante(b, id.slice(i + 1)) || b); };
 PLATS.forEach(vInit);
@@ -2458,7 +2460,7 @@ const DESSERTS = [
  ['ecorce', 'reseaux', 'Écorce de yaourt glacé aux fraises', { 'Skyr': 200, 'Fraises': 80, 'Miel': 5, 'Chocolat noir 70 %': 5 }, 10, ['Mélange le skyr et le miel.', 'Étale en couche fine sur du papier cuisson.', 'Ajoute les fraises en lamelles et des copeaux de chocolat.', '2 heures au congélateur, casse en éclats et mange sans attendre.']],
  ['cottageglace', 'reseaux', 'Glace au cottage cheese et cacao', { 'Cottage cheese': 200, 'Cacao non sucré': 8, 'Miel': 12 }, 5, ['Mixe le cottage cheese, le cacao et le miel très longtemps, jusqu’à ce que ce soit parfaitement lisse.', 'Verse dans une boîte.', '2 à 3 heures au congélateur en remuant une fois.', 'Laisse ramollir 5 minutes avant de servir.']],
  ['fraisespot', 'reseaux', 'Fraises au chocolat en pot', { 'Fraises': 120, 'Skyr': 150, 'Chocolat noir 70 %': 12 }, 10, ['Coupe les fraises en morceaux et mets-les au fond d’un pot.', 'Couvre de skyr.', 'Verse le chocolat fondu en couche fine.', '10 minutes au frais, puis casse le chocolat à la cuillère.']],
- ['toastcustard', 'reseaux', 'Toast façon flan aux fruits rouges', { 'Pain complet': 40, 'Skyr': 100, 'Œufs': 30, 'Fruits rouges (surgelés)': 50, 'Miel': 5 }, 15, ['Creuse le centre de la tranche avec le dos d’une cuillère.', 'Mélange skyr, œuf battu et miel, verse dans le creux.', 'Ajoute les fruits.', '10 minutes au air fryer à 180 °C (ou 12 au four).']],
+ ['toastcustard', 'reseaux', 'Toast façon flan aux fruits rouges', { 'Pain complet': 40, 'Skyr': 100, 'Œufs': 30, 'Fruits rouges (surgelés)': 50, 'Miel': 5 }, 15, ['Creuse le centre de la tranche avec le dos d’une cuillère.', 'Mélange skyr, œuf battu et miel, verse dans le creux.', 'Ajoute les fruits.', '10 minutes à l’air fryer à 180 °C (ou 12 au four).']],
  ['tiraoats', 'reseaux', 'Tiramisu aux flocons d’avoine', { 'Flocons d’avoine': 30, 'Lait demi-écrémé': 60, 'Skyr': 150, 'Whey (protéine de lait)': 10, 'Cacao non sucré': 5 }, 10, ['Mélange les flocons avec le lait et 2 cuillères de café fort.', 'Tasse au fond d’un bocal.', 'Mélange skyr et whey, verse par-dessus.', 'Une nuit au frais, cacao au moment de servir.']],
  ['fluff', 'reseaux', 'Mousse glacée géante (protein fluff)', { 'Fruits rouges (surgelés)': 150, 'Whey (protéine de lait)': 25, 'Lait demi-écrémé': 30 }, 10, ['Mets les fruits encore congelés dans le bol d’un robot.', 'Mixe par à-coups jusqu’à obtenir des miettes.', 'Ajoute la whey et le lait.', 'Fouette 5 minutes au batteur : le volume triple. Mange tout de suite.']],
  ['basque', 'reseaux', 'Cheesecake basque protéiné', { 'Fromage blanc 0 %': 150, 'Œufs': 60, 'Sucre': 8, 'Farine': 5 }, 35, ['Préchauffe le four à 220 °C.', 'Fouette tous les ingrédients jusqu’à ce que ce soit lisse.', 'Verse dans un ramequin chemisé de papier cuisson.', '25 minutes au four : le dessus doit être bien foncé. Laisse refroidir puis 2 heures au frais.']],
@@ -2598,7 +2600,8 @@ const fautes = (a, b, max) => { // distance d'édition (lettres inversées = 1 f
  return p[b.length];
 };
 const proche = (x, mot) => { if (x.length < 4) return false; const max = x.length >= 7 ? 2 : 1; return [x.length - 1, x.length, x.length + 1, mot.length].some(n => mot[0] === x[0] && fautes(x, mot.slice(0, n), max) <= max); };
-const platTxt = d => nrmQ(d.nom + ' ' + Object.keys(d.ing).join(' '));
+/* nrmR et non nrm : nrm coupe à 40 lettres, la recherche perdait la fin des noms longs et les ingrédients */
+const platTxt = d => nrmR(d.nom + ' ' + Object.keys(d.ing).join(' ')).replace(/s\b/g, '');
 /* un mot court qui finit par « s » (« pois ») doit être un mot entier : sinon il devient « poi » et ramène les poivrons */
 const motsQ = q => nrm(q).split(' ').filter(Boolean).map(b => { const x = nrmQ(b); return { x, entier: x !== b && x.length < 4 }; }).filter(w => w.x);
 /* on cherche au début des mots (« ail » ne ramène pas la volaille) ; quelques débuts trompeurs sont écartés */

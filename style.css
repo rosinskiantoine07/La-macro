@@ -2857,7 +2857,7 @@ nav .tf-nb{position:absolute;top:-6px;left:calc(50% + 6px);min-width:17px;height
 /* Recettes : onglets et filtres plus petits (la zone à toucher reste grande), cœur sur l'image */
 html body #app .tf-rtseg{margin-bottom:10px;padding:3px}
 html body #app .tf-rtseg button{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:13px}
-html body #app .tf-rtch{gap:6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:nowrap}
+html body #app .tf-rtch{gap:12px 6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:wrap}
 html body #app .tf-rtch:not(.tf-envies) button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
 html body #app .tf-envies button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 11px;font-size:12.5px}
 html body #app .tf-rtch button{position:relative}
