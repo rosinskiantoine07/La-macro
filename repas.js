@@ -25,6 +25,7 @@ const slug = s => String(s).toLowerCase().replace(/œ/g, 'oe').normalize('NFD').
 
 /* Ingrédients : kcal et protéines pour 100 g cru (table Ciqual arrondie), rayon, poids d'une unité si vendu à la pièce */
 const ING = {
+ 'Endives': [17, 1, 'Fruits et légumes'], 'Potiron (butternut)': [40, 1, 'Fruits et légumes'], 'Bœuf à mijoter': [160, 22, 'Boucherie'], 'Poire': [55, 0.4, 'Fruits et légumes'], 'Mangue': [62, 0.7, 'Fruits et légumes'], 'Kiwi': [60, 1.1, 'Fruits et légumes'], 'Orange': [46, 0.9, 'Fruits et légumes'], 'Riz rond': [350, 7, 'Épicerie'], 'Noix de coco râpée': [630, 6, 'Épicerie'],
  'Blanc de poulet': [110, 23, 'Boucherie'], 'Escalope de dinde': [105, 24, 'Boucherie'], 'Bœuf haché 5 %': [125, 21, 'Boucherie'],
  'Pavé de saumon': [200, 20, 'Poissonnerie'], 'Dos de cabillaud': [80, 18, 'Poissonnerie'], 'Thon au naturel': [116, 26, 'Épicerie'],
  'Œufs': [140, 12.5, 'Frais', 60], 'Yaourt grec 0 %': [60, 10, 'Frais'], 'Crème légère 15 %': [160, 3, 'Frais'], 'Fromage râpé': [380, 27, 'Frais'], 'Feta': [265, 14, 'Frais'],
@@ -81,6 +82,7 @@ const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|
 const SANS_GLUTEN = new Set(Object.keys(ING).filter(n => !GLUTEN.test(n)));
 /* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
 const MAC = {
+ 'Endives': [2.4, 0.2, 150, '1 endive'], 'Potiron (butternut)': [8, 0.1, 200, ''], 'Bœuf à mijoter': [0, 8, 130, ''], 'Poire': [12, 0.3, 160, '1 poire'], 'Mangue': [13.5, 0.4, 150, '½ mangue'], 'Kiwi': [11, 0.5, 80, '1 kiwi'], 'Orange': [9, 0.2, 150, '1 orange'], 'Riz rond': [78, 0.7, 60, ''], 'Noix de coco râpée': [7, 62, 15, ''],
  'Blanc de poulet': [0, 1.5, 150, '1 filet'], 'Escalope de dinde': [0, 1.5, 130, '1 escalope'], 'Bœuf haché 5 %': [0, 5, 125, '1 steak'],
  'Pavé de saumon': [0, 13, 125, '1 pavé'], 'Dos de cabillaud': [0, 0.7, 150, '1 dos'], 'Thon au naturel': [0, 1, 100, '1 petite boîte'],
  'Œufs': [0.7, 9.5, 120, '2 œufs'], 'Yaourt grec 0 %': [4, 0.2, 100, ''], 'Crème légère 15 %': [4, 15, 30, '2 c. à s.'], 'Fromage râpé': [0.5, 29, 20, '1 poignée'], 'Feta': [1, 21, 30, ''],
@@ -768,6 +770,68 @@ const RESEAUX = [
   ['Mélange le poulet avec paprika, origan, ail et citron, saisis-le 10 minutes.', 'Fais gonfler la semoule dans le même volume d’eau bouillante.', 'Râpe la moitié du concombre, presse-le, mélange au yaourt avec ail et citron.', 'Monte le bol avec les crudités et la sauce.']]
 ].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('rs-' + id, nom, [...tags, 'reseaux'], min, ing); ETAPES[d.id] = et; return d; });
 PLATS.push(...RESEAUX);
+/* Plats du quotidien ajoutés le 29/12 */
+const QUOTIDIEN = [
+ ['bourguignon', 'Bœuf mijoté aux champignons et lardons', ['viande', 'maison'], 150, { 'Bœuf à mijoter': 150, 'Carottes': 100, 'Champignons de Paris': 80, 'Oignons': 50, 'Lardons': 20, 'Vin blanc': 50, 'Pommes de terre': 200 },
+  ['Fais dorer le bœuf en cubes avec les lardons et les oignons.', 'Ajoute les carottes, le vin, un bouillon et de l’eau à hauteur.', 'Couvre et laisse mijoter 2 heures à feu doux.', 'Ajoute les champignons 30 minutes avant la fin et cuis les pommes de terre à l’eau à côté.']],
+ ['endivesjambon', 'Endives au jambon gratinées', ['viande', 'maison'], 45, { 'Endives': 300, 'Jambon blanc': 90, 'Lait demi-écrémé': 150, 'Farine': 12, 'Beurre': 8, 'Fromage râpé': 25 },
+  ['Cuis les endives 20 minutes à la vapeur et presse-les bien.', 'Fais fondre le beurre, ajoute la farine puis le lait, et remue jusqu’à ce que la sauce épaississe.', 'Enroule chaque endive dans le jambon et range-les dans un plat.', 'Nappe de sauce, ajoute le fromage et enfourne 20 minutes à 200 °C.']],
+ ['veloutepotiron', 'Velouté de potiron et tartines au jambon', ['viande', 'soir'], 30, { 'Potiron (butternut)': 300, 'Pommes de terre': 80, 'Oignons': 40, 'Crème légère 15 %': 30, 'Pain complet': 60, 'Jambon blanc': 60, 'Emmental': 20 },
+  ['Fais revenir l’oignon, ajoute le potiron et la pomme de terre en dés.', 'Couvre d’eau avec un bouillon et cuis 20 minutes.', 'Mixe avec la crème.', 'Passe les tartines jambon-emmental 5 minutes au four et sers avec.']],
+ ['risottopotiron', 'Risotto au potiron et au poulet', ['viande'], 40, { 'Riz basmati': 60, 'Potiron (butternut)': 180, 'Blanc de poulet': 120, 'Oignons': 30, 'Parmesan': 15, 'Huile d’olive': 5 },
+  ['Fais dorer le poulet en dés, réserve.', 'Fais revenir l’oignon et le potiron en petits dés dans l’huile.', 'Ajoute le riz, puis le bouillon louche par louche pendant 18 minutes.', 'Remets le poulet, ajoute le parmesan et mélange.']],
+ ['pouletnormande', 'Poulet à la normande et riz', ['viande', 'maison'], 35, { 'Blanc de poulet': 140, 'Pomme': 80, 'Champignons de Paris': 80, 'Crème légère 15 %': 50, 'Oignons': 30, 'Riz basmati': 60 },
+  ['Cuis le riz.', 'Fais dorer le poulet en morceaux avec l’oignon.', 'Ajoute les champignons et la pomme en quartiers, cuis 10 minutes.', 'Verse la crème, laisse épaissir 5 minutes et sers sur le riz.']],
+ ['soupeoignon', 'Soupe à l’oignon gratinée au jambon', ['viande', 'soir'], 40, { 'Oignons': 200, 'Beurre': 8, 'Farine': 8, 'Baguette': 50, 'Fromage râpé': 30, 'Jambon blanc': 70 },
+  ['Fais fondre les oignons émincés dans le beurre 15 minutes.', 'Saupoudre de farine, ajoute 40 cl d’eau avec un bouillon et cuis 15 minutes.', 'Ajoute le jambon en lanières.', 'Verse dans des bols, pose le pain et le fromage, et gratine 5 minutes.']],
+ ['tartethon', 'Tarte au thon, tomate et moutarde', ['poisson', 'maison'], 40, { 'Rouleau de pâte brisée': 60, 'Thon au naturel': 90, 'Tomates': 100, 'Moutarde': 10, 'Fromage râpé': 20, 'Laitue': 50 },
+  ['Préchauffe le four à 190 °C et étale la pâte dans le moule.', 'Tartine le fond de moutarde.', 'Répartis le thon émietté, les tomates en rondelles et le fromage.', 'Enfourne 30 minutes et sers avec la salade.']],
+ ['tartesaumon', 'Tarte aux poireaux et saumon fumé', ['poisson'], 45, { 'Rouleau de pâte brisée': 55, 'Poireaux': 150, 'Saumon fumé': 60, 'Œufs': 60, 'Crème légère 15 %': 50 },
+  ['Fais fondre les poireaux émincés 10 minutes à la poêle.', 'Étale la pâte, garnis de poireaux et de saumon.', 'Bats l’œuf avec la crème et verse.', 'Enfourne 30 minutes à 190 °C.']],
+ ['mimosa', 'Œufs mimosa et salade composée', ['vege', 'soir', 'rapide'], 20, { 'Œufs': 180, 'Mayonnaise': 15, 'Fromage blanc 0 %': 40, 'Tomates': 120, 'Laitue': 80, 'Pain complet': 40 },
+  ['Cuis les œufs 10 minutes, refroidis-les et coupe-les en deux.', 'Écrase les jaunes avec la mayonnaise et le fromage blanc.', 'Remplis les blancs avec ce mélange.', 'Sers avec la salade, les tomates et le pain.']],
+ ['cassoulet', 'Cassoulet express aux saucisses', ['viande', 'maison'], 40, { 'Saucisses de Toulouse': 100, 'Haricots blancs (conserve)': 180, 'Tomates concassées': 120, 'Carottes': 60, 'Oignons': 40, 'Lardons': 20 },
+  ['Fais dorer les saucisses et les lardons dans une cocotte.', 'Ajoute l’oignon et les carottes en rondelles.', 'Verse les tomates et les haricots rincés.', 'Laisse mijoter 25 minutes à feu doux.']],
+ ['saucisselentilles', 'Saucisses aux lentilles et carottes', ['viande', 'maison'], 40, { 'Saucisses de Toulouse': 100, 'Lentilles vertes': 70, 'Carottes': 100, 'Oignons': 40, 'Moutarde': 10 },
+  ['Fais revenir l’oignon et les carottes en dés.', 'Ajoute les lentilles et trois fois leur volume d’eau.', 'Pose les saucisses dessus, couvre et cuis 30 minutes.', 'Sers avec la moutarde.']],
+ ['pouletmielcarottes', 'Poulet rôti au miel, carottes et pommes de terre', ['viande', 'maison'], 45, { 'Haut de cuisse de poulet': 160, 'Carottes': 150, 'Pommes de terre': 200, 'Miel': 10, 'Huile d’olive': 5 },
+  ['Préchauffe le four à 200 °C.', 'Coupe les légumes et mets-les dans un plat avec l’huile.', 'Pose le poulet dessus et badigeonne de miel.', 'Enfourne 35 minutes en retournant à mi-cuisson.']],
+ ['crevettesmangue', 'Crevettes à la mangue, coco et riz', ['poisson', 'rapide'], 20, { 'Crevettes décortiquées': 150, 'Mangue': 80, 'Lait de coco léger': 60, 'Poivrons': 60, 'Riz basmati': 60 },
+  ['Cuis le riz.', 'Saisis les poivrons en lanières 5 minutes.', 'Ajoute les crevettes, 3 minutes, puis le lait de coco.', 'Ajoute la mangue en dés hors du feu et sers.']],
+ ['saladepouletmangue', 'Salade de poulet, mangue et avocat', ['viande', 'rapide'], 20, { 'Blanc de poulet': 140, 'Mangue': 100, 'Avocat': 50, 'Laitue': 80, 'Riz basmati': 40, 'Sauce soja': 10 },
+  ['Cuis le riz et laisse-le tiédir.', 'Saisis le poulet 12 minutes à la poêle puis tranche-le.', 'Coupe la mangue et l’avocat en dés.', 'Assemble avec la salade et la sauce soja.']],
+ ['cabmoutarde', 'Cabillaud sauce moutarde et fondue de poireaux', ['poisson'], 30, { 'Dos de cabillaud': 150, 'Poireaux': 180, 'Crème légère 15 %': 40, 'Moutarde': 10, 'Pommes de terre': 200 },
+  ['Cuis les pommes de terre 20 minutes à l’eau.', 'Fais fondre les poireaux 12 minutes.', 'Cuis le cabillaud 10 minutes à la poêle couverte.', 'Mélange crème et moutarde, réchauffe et nappe le poisson.']],
+ ['saumonparmesan', 'Saumon en croûte de parmesan, haricots verts', ['poisson', 'rapide'], 20, { 'Pavé de saumon': 130, 'Parmesan': 10, 'Chapelure': 10, 'Haricots verts': 200, 'Pommes de terre': 120 },
+  ['Préchauffe le four à 200 °C.', 'Mélange parmesan et chapelure, presse sur le saumon.', 'Enfourne 12 minutes.', 'Cuis haricots et pommes de terre à la vapeur.']],
+ ['gratinthoncourg', 'Gratin de courgettes au thon', ['poisson', 'soir'], 35, { 'Courgettes': 250, 'Thon au naturel': 90, 'Œufs': 60, 'Crème légère 7 %': 50, 'Fromage râpé': 20 },
+  ['Fais revenir les courgettes en rondelles 8 minutes.', 'Étale-les dans un plat avec le thon émietté.', 'Verse l’œuf battu avec la crème, ajoute le fromage.', 'Enfourne 20 minutes à 190 °C.']],
+ ['auberparmesane', 'Aubergines à la parmesane', ['vege', 'maison'], 50, { 'Aubergines': 300, 'Tomates concassées': 150, 'Mozzarella light': 90, 'Parmesan': 20, 'Huile d’olive': 5 },
+  ['Coupe les aubergines en tranches, huile-les et passe-les 20 minutes au four à 200 °C.', 'Alterne aubergines, tomate et mozzarella dans un plat.', 'Termine par le parmesan.', 'Enfourne 20 minutes jusqu’à ce que ce soit doré.']],
+ ['amatriciana', 'Spaghetti façon amatriciana', ['viande', 'pates', 'rapide'], 20, { 'Spaghetti complets': 80, 'Bacon 3 %': 60, 'Tomates concassées': 150, 'Oignons': 30, 'Parmesan': 15 },
+  ['Fais cuire les pâtes.', 'Fais dorer le bacon avec l’oignon.', 'Ajoute les tomates et laisse réduire 10 minutes.', 'Mélange avec les pâtes et parsème de parmesan.']],
+ ['patessaumonfume', 'Pâtes au saumon fumé et épinards', ['poisson', 'pates', 'rapide'], 15, { 'Pâtes': 75, 'Saumon fumé': 60, 'Épinards': 120, 'Fromage frais léger': 40 },
+  ['Cuis les pâtes, garde un peu d’eau de cuisson.', 'Fais tomber les épinards à la poêle.', 'Ajoute le fromage frais et un peu d’eau de cuisson.', 'Mélange avec les pâtes et le saumon en lanières.']],
+ ['shawarma', 'Poulet façon shawarma en pita', ['viande'], 25, { 'Haut de cuisse de poulet': 150, 'Pain pita': 80, 'Yaourt grec 0 %': 60, 'Tomates': 80, 'Concombre': 80, 'Oignons': 30 },
+  ['Mélange le poulet avec cumin, paprika, ail et citron.', 'Saisis-le 12 minutes à la poêle puis émince-le.', 'Mélange le yaourt avec ail et herbes.', 'Garnis la pita de poulet, crudités et sauce.']],
+ ['bowlmexicain', 'Bol mexicain au bœuf et avocat', ['viande'], 25, { 'Bœuf haché 5 %': 120, 'Riz basmati': 50, 'Haricots rouges (conserve)': 60, 'Maïs (conserve)': 40, 'Tomates': 80, 'Avocat': 40 },
+  ['Cuis le riz.', 'Fais dorer le bœuf avec cumin et paprika.', 'Réchauffe les haricots et le maïs.', 'Monte le bol avec les tomates et l’avocat en dés.']],
+ ['galettescourg', 'Galettes de courgettes et feta, salade', ['vege', 'soir'], 30, { 'Courgettes': 250, 'Œufs': 120, 'Feta': 40, 'Farine': 30, 'Laitue': 60, 'Fromage blanc 0 %': 60 },
+  ['Râpe les courgettes, sale et presse-les fort.', 'Mélange avec les œufs, la farine et la feta.', 'Cuis des petits tas 4 minutes par face à la poêle.', 'Sers avec la salade et le fromage blanc aux herbes.']],
+ ['croqthon', 'Croquettes de thon et pommes de terre', ['poisson', 'enfants'], 35, { 'Thon au naturel': 100, 'Pommes de terre': 200, 'Œufs': 60, 'Chapelure': 20, 'Laitue': 60, 'Huile d’olive': 5 },
+  ['Cuis les pommes de terre et écrase-les.', 'Mélange avec le thon et l’œuf.', 'Forme des croquettes et roule-les dans la chapelure.', 'Dore-les 4 minutes par face et sers avec la salade.']],
+ ['porccaramel', 'Porc au caramel et riz', ['viande'], 35, { 'Filet mignon de porc': 140, 'Miel': 15, 'Sauce soja': 15, 'Oignons': 40, 'Carottes': 80, 'Riz basmati': 60 },
+  ['Cuis le riz.', 'Fais dorer le porc en cubes avec l’oignon et les carottes.', 'Ajoute miel, sauce soja, ail et un peu d’eau.', 'Laisse réduire 10 minutes jusqu’à ce que la sauce nappe.']],
+ ['boulettessuedoises', 'Boulettes à la suédoise et purée', ['viande', 'enfants'], 40, { 'Bœuf haché 5 %': 130, 'Pommes de terre': 250, 'Lait demi-écrémé': 80, 'Crème légère 15 %': 40, 'Oignons': 30, 'Haricots verts': 100 },
+  ['Mélange la viande avec l’oignon râpé et forme des boulettes.', 'Dore-les 10 minutes puis ajoute la crème.', 'Cuis les pommes de terre et écrase-les avec le lait.', 'Sers avec les haricots verts.']],
+ ['dahlpotiron', 'Dahl de lentilles, pois chiches et potiron', ['vege'], 35, { 'Lentilles corail': 45, 'Pois chiches (conserve)': 100, 'Potiron (butternut)': 200, 'Lait de coco léger': 60, 'Tomates concassées': 100, 'Oignons': 40, 'Riz basmati': 50 },
+  ['Fais revenir l’oignon avec du curry.', 'Ajoute les lentilles, le potiron en dés, les tomates, le lait de coco et un verre d’eau.', 'Cuis 20 minutes puis ajoute les pois chiches.', 'Sers avec le riz.']],
+ ['courgechevre', 'Courge rôtie, quinoa et chèvre', ['vege'], 40, { 'Potiron (butternut)': 250, 'Quinoa': 45, 'Pois chiches (conserve)': 100, 'Chèvre (bûche)': 40, 'Noix': 15, 'Roquette': 30, 'Huile d’olive': 5 },
+  ['Rôtis le potiron en dés 30 minutes à 200 °C.', 'Cuis le quinoa et rince les pois chiches.', 'Mélange avec la roquette et l’huile.', 'Ajoute le chèvre et les noix.']],
+ ['saladeendives', 'Salade d’endives, jambon, noix et chèvre', ['viande', 'rapide', 'soir'], 10, { 'Endives': 200, 'Jambon blanc': 90, 'Noix': 15, 'Chèvre (bûche)': 30, 'Pomme': 80, 'Pain complet': 40, 'Moutarde': 8 },
+  ['Émince les endives et la pomme.', 'Coupe le jambon en lanières.', 'Ajoute les noix et le chèvre.', 'Assaisonne avec moutarde et vinaigre, sers avec le pain.']]
+].map(([id, nom, tags, min, ing, et]) => { const d = mkPlat('qt-' + id, nom, tags, min, ing); ETAPES[d.id] = et; return d; });
+PLATS.push(...QUOTIDIEN);
 const DESSERT_ID = new Map(); // les desserts protéinés s'ouvrent comme un plat
 const byId = id => { if (typeof id !== 'string') return undefined; if (DESSERT_ID.has(id)) return DESSERT_ID.get(id); const i = id.indexOf('~'); if (i < 0) return allPlats().find(x => x.id === id); const b = PLATS.find(x => x.id === id.slice(0, i)); return echange(variante(b, id.slice(i + 1)) || b); };
 PLATS.forEach(vInit);
@@ -1015,10 +1079,16 @@ const stock = () => S().mxst || {};
 const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
 const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
 /* Poids moyen d'une pièce, pour écrire « ≈ 4 oignons » à côté des grammes */
-const PIECE = { 'Oignons': [110, 'oignon'], 'Poivrons': [160, 'poivron'], 'Carottes': [100, 'carotte'], 'Courgettes': [250, 'courgette'], 'Aubergines': [300, 'aubergine'],
+const PIECE = { 'Endives': [150, 'endive'], 'Poire': [160, 'poire'], 'Kiwi': [80, 'kiwi'], 'Orange': [180, 'orange'], 'Oignons': [110, 'oignon'], 'Poivrons': [160, 'poivron'], 'Carottes': [100, 'carotte'], 'Courgettes': [250, 'courgette'], 'Aubergines': [300, 'aubergine'],
  'Tomates': [120, 'tomate'], 'Concombre': [300, 'concombre'], 'Brocoli': [400, 'brocoli'], 'Pommes de terre': [150, 'pomme de terre', 'pommes de terre'], 'Patates douces': [250, 'patate douce', 'patates douces'],
  'Blanc de poulet': [130, 'filet'], 'Escalope de dinde': [120, 'escalope'], 'Pavé de saumon': [125, 'pavé'], 'Dos de cabillaud': [125, 'dos', 'dos'], 'Haut de cuisse de poulet': [110, 'haut de cuisse', 'hauts de cuisse'] };
 const piece = (n, g) => { const p = PIECE[n]; if (!p) return ''; const k = Math.max(1, Math.round(g / p[0])); const w = k > 1 ? (p[2] || p[1] + 's') : p[1]; return ` · ≈ ${k}${w.length <= 10 ? ' ' + w : ''}`; };
+/* Fiche d'un dessert (une seule portion) : les quantités exactes de la recette, sans arrondi de courses */
+function qtyD(n, g) {
+ const u = ING[n][3]; if (u) return g === u / 2 ? '½' : g % u ? `${g} g` : `${g / u}`;
+ if (n === 'Huile d’olive' || n === 'Sauce soja') return qty(n, g);
+ return /^(Lait|Boisson végétale)/.test(n) ? `${g} ml` : `${g} g`;
+}
 function qty(n, g) {
  const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
@@ -1424,6 +1494,25 @@ function vChips(d, who, fiche) {
 }
 /* Recherche sans résultat : proposer de créer la recette, le nom déjà rempli */
 const creerBtn = q => { const n = q.trim(); return n ? `<button class="opt ux-opt tf-addpl tf-creer" data-rg="creer" style="margin-top:8px"><span class="oi">${svg(IC.plus)}</span><span class="grow"><b>Créer la recette « ${esc(n)} »</b><small>Le nom est déjà rempli, ajoute les ingrédients</small></span></button>` : ''; };
+/* Modifier une recette : réservé au compte qui l'a créée (x.par). Les recettes reçues (publiques ou par lien) ne sont jamais modifiables.
+   Les recettes d'avant (sans x.par) : le responsable du foyer. */
+let BOSS = null, BOSSK = '';
+function peutModifier(d) {
+ const x = d?.mine && S().mxpl?.[d.mine]; if (!x || x.de || /^Partagé/.test(x.src || '')) return false;
+ const M = MM(); if (x.par) return x.par === M?.uid?.();
+ if (!M?.tf?.boss) return true;
+ const k = M.uid?.() || ''; if (BOSSK !== k) { BOSSK = k; BOSS = null; M.tf.boss().then(b => { BOSS = b; if (b && REC && $('#rpm .sheet')) recette(); }).catch(() => { BOSSK = ''; }); }
+ return BOSS === true;
+}
+function modifier(id) {
+ const x = S().mxpl?.[id], d = byId('u' + id); if (!x || !peutModifier(d)) return;
+ const from = REC?.from; ICAT = null; window.MX?.xtLoad?.(); OFFR = null; IMP = null;
+ NEW = { edit: id, nom: x.nom, rows: Object.entries(x.ing).map(([n, g]) => ({ n, g: String(g) })), q: '', et: [...(x.et || [])], ph: x.ph || '', nut: { ...(x.nut || {}) }, mac: { ...(x.mac || {}) }, pub: false, live: false,
+  retour: () => { NEW = null; REC = { id: 'u' + id, from }; recette(); } };
+ sheetNew(); $('#rpnom')?.focus();
+ /* la version publique est-elle toujours en ligne ? (retirée depuis un autre appareil, on ne la remet pas sans le demander) */
+ if (x.pub && MM()?.fn) { const N = NEW; pubRpc('tf_pub_liste3', { p_q: x.nom, p_tri: 'new', p_periode: 'tout', p_lim: 30 }).then(L => { N.vu = true; if (NEW !== N || !(L || []).some(c => c.id === x.pub && c.mine)) return; N.live = N.pub = true; const f = document.activeElement, k = f?.id; sheetNew(); if (k) $('#' + k)?.focus(); }).catch(() => {}); }
+}
 function creerDepuis() {
  const g = GS, nr = NR;
  let q, retour;
@@ -1526,7 +1615,7 @@ function recetteDessert(s, d) {
   ${heros(d)}${actions(d)}
   ${avisSG(d, et)}
   <h4 class="tf-lab">Ingrédients pour 1 portion</h4>
-  <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qty(n, g))}</b></li>`).join('')}</ul>
+  <ul class="tf-ing">${Object.entries(d.ing).map(([n, g]) => `<li><i class="tf-ia">${img(n)}</i><span>${esc(n)}</span><b>${esc(qtyD(n, g))}</b></li>`).join('')}</ul>
   <button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
   <button class="${on ? '' : 'p '}big" data-rp="ptog" data-id="${esc(d.id)}" aria-pressed="${on}" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>`;
 }
@@ -1537,6 +1626,7 @@ function recette() {
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
   ${heros(d)}${actions(d)}
+  ${peutModifier(d) ? `<button class="big" data-rp="modif" data-id="${esc(d.mine)}">Modifier ma recette</button>` : ''}
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
@@ -1699,8 +1789,9 @@ function sheetNew() {
  const s = $('#rpm .sheet'); if (!s) return;
  const ing = ingNew();
  const d = mkPlat('x', NEW.nom || 'Mon plat', autoTags(ing), 0, ing);
- s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Créer mon plat</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${NEW.edit ? 'Modifier ma recette' : 'Créer mon plat'}</h3><button class="tf-x" data-rp="back" aria-label="Retour">${svg(IC.x)}</button></div></div>
   ${NEW.src ? `<p class="tf-impok">${NEW.nr?.length ? `${svg(IC.check, 16)} ` : ''}Recette ${/texte|photo/.test(NEW.src) ? 'lue' : `importée de ${esc(NEW.src.replace(/\.(com|fr|org|tv)$/, '').replace(/^./, c => c.toUpperCase()))}`}${NEW.por > 1 ? `, pour une portion sur ${NEW.por}` : ''}. Vérifie les quantités.${NEW.nr?.length ? `<br><span class="mut">À ajouter toi-même : ${esc(NEW.nr.join(', '))}</span>` : ''}</p>` : ''}
+  ${!NEW.edit && !NEW.src && !NEW.nom && !NEW.rows.some(r => r.n) ? `<button type="button" class="tf-implnk" data-rp="imp">${svg(IC.share, 16)} Ou depuis un lien TikTok, Instagram, un site</button>` : ''}
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
   <p class="tf-lab">Ingrédients pour une portion</p>
   ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
@@ -1714,9 +1805,9 @@ function sheetNew() {
   <button type="button" class="tf-implnk" data-rp="etadd">${svg(IC.plus, 16)} Ajouter une étape</button>
   <p class="tf-lab">Photo du plat (facultatif)</p>
   <div class="tf-nph">${jpg(NEW.ph) ? `<img src="${NEW.ph}" alt="Photo du plat"><button type="button" class="tf-implnk" data-rp="nphotox">Retirer la photo</button>` : `<button type="button" class="tf-chip" data-rp="nphoto">${svg(IC.cam, 16)} Ajouter une photo</button>`}<input type="file" id="rpnph" accept="image/*" hidden aria-label="Choisir la photo du plat"></div>
-  ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span><b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small></span></label>
+  ${MM()?.fn ? `<label class="tf-npub"><input type="checkbox" data-rp="npub" ${NEW.pub ? 'checked' : ''}><span>${NEW.live ? '<b>Mettre aussi à jour la version publique</b><small>Décoché, les autres gardent l’ancienne version. Ceux qui l’ont déjà ajoutée gardent la leur.</small>' : '<b>Partager cette recette avec les autres</b><small>Publique : tout le monde peut la voir (avec ta photo) et l’ajouter à ses plats. Tu verras combien l’ont ajoutée, et tu peux la retirer quand tu veux. Seul ton pseudo est montré, jamais ton prénom.</small>'}</span></label>
   ${NEW.pub ? `<label class="tf-lab" for="rpps">Ton pseudo public (3 à 20 caractères)</label><input id="rpps" data-rpi="pseudo" value="${esc(NEW.pseudo ?? pseudoGet())}" maxlength="20" placeholder="Ex. ChefLéa" autocomplete="off">` : ''}` : ''}
-  <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>Enregistrer le plat</button>`;
+  <button class="p big" data-rp="savenew" ${NEW.nom.trim() && d.kcal ? '' : 'disabled'}>${NEW.edit ? 'Enregistrer les changements' : 'Enregistrer le plat'}</button>`;
 }
 document.addEventListener('input', e => {
  const i = e.target.closest('[data-rpi]'); if (!i || !NEW) return;
@@ -1857,7 +1948,7 @@ document.addEventListener('click', async e => {
  else if (a === 'scopy') sCopy(b.dataset.id, b.dataset.p);
  else if (a === 'dec') (MM()?.go ? MM().go('decouvrir') : openDec());
  else if (a === 'motx') { try { localStorage.setItem(motCle(), '1'); } catch (e) {} b.closest('.tf-mot')?.remove(); }
- else if (a === 'motrec') { RT.tab = 'rec'; RT.f = 'livre'; m?.go?.('repas'); setTimeout(() => document.querySelector('#app [data-rg=nosadd]')?.click(), 250); }
+ else if (a === 'motrec') { RT.tab = 'rec'; RT.f = 'livre'; m?.go?.('repas'); setTimeout(() => document.querySelector('#app [data-rg=nvr]')?.click(), 250); }
  else if (a === 'motsea') m?.go?.('muscu');
  else if (a === 'dtab') { DEC.tab = b.dataset.v; DEC.fl = {}; loadDec(); }
  else if (a === 'dtri') { DEC.tri = b.dataset.v; loadDec(); }
@@ -1878,8 +1969,13 @@ document.addEventListener('click', async e => {
  else if (a === 'crep') { COMM.rep = COMM.rep === b.dataset.id ? null : b.dataset.id; sheetComm(); }
  else if (a === 'crepm') cReport(b.dataset.id, b.dataset.v);
  else if (a === 'cret') cRetire(b.dataset.id);
+ else if (a === 'savenew' && NEW.edit) { const ing = ingNew(true), id = NEW.edit, old = S().mxpl?.[id], N = NEW; if (!old || !peutModifier(byId('u' + id))) return;
+  const pick = k => { const o = {}; for (const n in ing) if (N[k]?.[n]) o[n] = N[k][n]; return Object.keys(o).length ? o : undefined; }, et = (N.et || []).map(t => String(t).trim()).filter(Boolean);
+  if (N.pub && !pseudoSave(N.pseudo ?? pseudoGet()) && !pseudoGet()) { N.pub = false; m?.toast?.('Pas partagé : choisis un pseudo de 3 caractères ou plus'); }
+  m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ ...old, nom: N.nom.trim(), ing, et: et.length ? et : undefined, ph: N.ph || undefined, nut: pick('nut'), mac: pick('mac') })) });
+  pubAfter(id, N, old.pub); const back = N.retour; NEW = null; setTimeout(back, 30); m?.toast?.(old.pub && !N.pub && !N.vu ? 'Recette modifiée ; la version publique n’a pas changé' : 'Recette modifiée'); }
  else if (a === 'savenew') { const ing = ingNew(true);
-  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), ing, et: (NEW.et || []).map(t => String(t).trim()).filter(Boolean).length ? NEW.et.map(t => String(t).trim()).filter(Boolean) : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); const slot = NEW.slot; NEW = null; if (slot) { /* créée depuis un repas du planning : elle y prend sa place */ GS = slot; slotSet('u' + id); return; } if (ADD === 'livre') { /* créée depuis Recettes : on revient au livre, pas au choix de la semaine */ closePick(); RT.f = 'livre'; RT.q = ''; setTimeout(() => m?.rerender?.(), 30); m?.toast?.('Recette enregistrée dans ton livre'); return; } ADD = null; F = 'mine'; QS = ''; MOM = ''; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
+  const id = Date.now().toString(36), nut = {}, mac = {}; for (const n in ing) { if (NEW.nut?.[n]) nut[n] = NEW.nut[n]; if (NEW.mac?.[n]) mac[n] = NEW.mac[n]; } m?.setMany?.({ [`mxpl.${id}`]: JSON.parse(JSON.stringify({ nom: NEW.nom.trim(), par: m?.uid?.() || undefined, ing, et: (NEW.et || []).map(t => String(t).trim()).filter(Boolean).length ? NEW.et.map(t => String(t).trim()).filter(Boolean) : undefined, src: NEW.src || undefined, ph: NEW.ph || undefined, nut: Object.keys(nut).length ? nut : undefined, mac: Object.keys(mac).length ? mac : undefined })) }); if (NEW.pub && !pseudoSave(NEW.pseudo ?? pseudoGet()) && !pseudoGet()) { NEW.pub = false; MM()?.toast?.('Plat enregistré, pas partagé : choisis un pseudo de 3 caractères ou plus'); } pubAfter(id, NEW); const slot = NEW.slot; NEW = null; if (slot) { /* créée depuis un repas du planning : elle y prend sa place */ GS = slot; slotSet('u' + id); return; } if (ADD === 'livre') { /* créée depuis Recettes : on revient au livre, pas au choix de la semaine */ closePick(); RT.f = 'livre'; RT.q = ''; setTimeout(() => m?.rerender?.(), 30); m?.toast?.('Recette enregistrée dans ton livre'); return; } ADD = null; F = 'mine'; QS = ''; MOM = ''; SEL.push('u' + id); setTimeout(sheet, 30); m?.toast?.('Plat enregistré'); }
  else if (a === 'delpl') { const id = b.dataset.id, was = S().mxpl?.[id]; m?.setMany?.({ [`mxpl.${id}`]: undefined }); SEL = SEL.filter(x => x !== 'u' + id); setTimeout(sheet, 30); m?.toast?.('Plat supprimé', was ? { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxpl.${id}`]: was }); setTimeout(sheet, 30); } } : undefined); }
  else if (a === 'tog') { let id = b.dataset.id; const bs = baseOf(id); if (byId(bs)?.vf && SEL.some(x => baseOf(x) === bs)) { SEL = SEL.filter(x => baseOf(x) !== bs); sheet(); $(`#rpm [data-rp=tog][data-id="${bs}"]`)?.focus(); return; } if (id === bs && byId(bs)?.vf) id = vDefaut(byId(bs), plan().who).id; if (SEL.includes(id)) SEL = SEL.filter(x => x !== id); else if ((!window.AB || AB.gate('plats', SEL.length + 1))) SEL.push(id); else return; sheet(); $(`#rpm [data-id="${id}"]`)?.focus(); }
  else if (a === 'unsel') { const id = b.dataset.id, d = byId(id), was = plan().d.slice(); setPlan({ d: was.filter(x => x !== id) }); m?.toast?.(`${d?.nom || 'Plat'} retiré`, { label: 'Annuler', fn: () => setPlan({ d: was }) }); }
@@ -1937,6 +2033,7 @@ document.addEventListener('click', async e => {
  else if (a === 'detok') garderDet();
  else if (a === 'vue') { try { localStorage.setItem('tf_liste', enListe() ? 't' : 'l'); } catch {} m?.rerender?.(); }
  else if (a === 'cookplan') { if (window.AB && !AB.gate('cuisson')) return; const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
+ else if (a === 'modif') modifier(b.dataset.id);
  else if (a === 'cookone') { if (window.AB && !AB.gate('cuisson')) return; const id = REC?.id; if (id) { closePick(); window.UX?.cook?.([id]); } }
  else if (a === 'go-repas') { m?.go?.('repas'); openPick(); }
  else if (a === 'add') addItem();
@@ -2318,7 +2415,40 @@ const DESSERTS = [
  ['fluff', 'reseaux', 'Mousse glacée géante (protein fluff)', { 'Fruits rouges (surgelés)': 150, 'Whey (protéine de lait)': 25, 'Lait demi-écrémé': 30 }, 10, ['Mets les fruits encore congelés dans le bol d’un robot.', 'Mixe par à-coups jusqu’à obtenir des miettes.', 'Ajoute la whey et le lait.', 'Fouette 5 minutes au batteur : le volume triple. Mange tout de suite.']],
  ['basque', 'reseaux', 'Cheesecake basque protéiné', { 'Fromage blanc 0 %': 150, 'Œufs': 60, 'Sucre': 8, 'Farine': 5 }, 35, ['Préchauffe le four à 220 °C.', 'Fouette tous les ingrédients jusqu’à ce que ce soit lisse.', 'Verse dans un ramequin chemisé de papier cuisson.', '25 minutes au four : le dessus doit être bien foncé. Laisse refroidir puis 2 heures au frais.']],
  ['cafeprot', 'reseaux', 'Café glacé protéiné', { 'Lait demi-écrémé': 200, 'Whey (protéine de lait)': 20 }, 5, ['Prépare un expresso et laisse-le tiédir.', 'Secoue le lait et la whey dans un shaker.', 'Remplis un grand verre de glaçons, verse le lait.', 'Ajoute le café par-dessus, mélange.']]
-].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], 0, ing, 20), min, t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; });
+].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], min, ing, 20), t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; });
+/* Gâteaux et desserts ajoutés le 29/12, pour une portion */
+DESSERTS.push(...[
+ ['compotepp', 'leger', 'Compote pommes et poires maison', { 'Pomme': 120, 'Poire': 100 }, 20, ['Épluche et coupe les fruits en dés.', 'Mets-les dans une casserole avec 3 cuillères d’eau et de la cannelle.', 'Couvre et cuis 15 minutes.', 'Écrase à la fourchette ou mixe.']],
+ ['pommefour', 'leger', 'Pomme au four à la cannelle', { 'Pomme': 180, 'Miel': 8, 'Amandes': 8 }, 30, ['Évide la pomme et pose-la dans un ramequin.', 'Garnis le centre de miel, d’amandes concassées et de cannelle.', 'Enfourne 25 minutes à 180 °C.']],
+ ['saladefruits', 'leger', 'Salade de fruits frais', { 'Orange': 100, 'Kiwi': 80, 'Pomme': 80, 'Banane': 50 }, 10, ['Pèle et coupe tous les fruits.', 'Mélange dans un bol avec un filet de jus de citron.', 'Garde 15 minutes au frais.']],
+ ['poirepochee', 'leger', 'Poire pochée et chocolat', { 'Poire': 170, 'Chocolat noir 70 %': 10, 'Sucre': 8 }, 25, ['Épluche la poire entière.', 'Fais-la cuire 20 minutes à petit feu dans l’eau sucrée.', 'Égoutte et nappe de chocolat fondu.']],
+ ['rizaulaitleger', 'leger', 'Riz au lait léger à la vanille', { 'Riz rond': 30, 'Lait demi-écrémé': 200, 'Sucre': 8 }, 35, ['Porte le lait à ébullition avec la vanille.', 'Ajoute le riz et baisse le feu.', 'Cuis 30 minutes en remuant souvent.', 'Sucre en fin de cuisson.']],
+ ['semoulelait', 'leger', 'Semoule au lait', { 'Semoule': 25, 'Lait demi-écrémé': 200, 'Sucre': 8 }, 10, ['Fais chauffer le lait.', 'Verse la semoule en pluie en fouettant.', 'Cuis 5 minutes à feu doux, sucre.', 'Sers tiède ou froid.']],
+ ['ileflottante', 'leger', 'Île flottante légère', { 'Lait demi-écrémé': 120, 'Œufs': 30, 'Blancs d’œufs': 60, 'Sucre': 12 }, 25, ['Fouette le jaune avec la moitié du sucre, ajoute le lait chaud.', 'Épaissis à feu très doux sans faire bouillir, puis réfrigère.', 'Monte les blancs avec le reste du sucre.', 'Cuis-les 30 secondes au micro-ondes et pose-les sur la crème.']],
+ ['flanoeufs', 'leger', 'Flan aux œufs maison', { 'Lait demi-écrémé': 150, 'Œufs': 60, 'Sucre': 12 }, 45, ['Préchauffe le four à 160 °C.', 'Fouette l’œuf et le sucre, ajoute le lait tiède et la vanille.', 'Verse dans un ramequin posé dans un plat d’eau chaude.', 'Cuis 35 minutes puis réfrigère.']],
+ ['clafoutisrouge', 'leger', 'Clafoutis aux fruits rouges', { 'Fruits rouges (surgelés)': 100, 'Œufs': 60, 'Lait demi-écrémé': 80, 'Farine': 15, 'Sucre': 10 }, 35, ['Préchauffe le four à 180 °C.', 'Fouette l’œuf, le sucre, la farine et le lait.', 'Mets les fruits dans un ramequin et verse la pâte.', 'Cuis 30 minutes.']],
+ ['mangueskyr', 'leger', 'Verrine mangue, skyr et coco', { 'Mangue': 100, 'Skyr': 150, 'Noix de coco râpée': 6 }, 5, ['Coupe la mangue en dés.', 'Alterne skyr et mangue dans un verre.', 'Termine par la noix de coco.']],
+ ['sorbetmangue', 'leger', 'Sorbet minute mangue et banane', { 'Mangue': 120, 'Banane': 60, 'Yaourt grec 0 %': 60 }, 5, ['Congèle la mangue et la banane en morceaux à l’avance.', 'Mixe-les encore gelées avec le yaourt.', 'Sers tout de suite.']],
+ ['crepeslegeres', 'leger', 'Crêpes légères (2 crêpes)', { 'Farine': 30, 'Œufs': 30, 'Lait demi-écrémé': 80, 'Compote sans sucres ajoutés': 50 }, 20, ['Fouette la farine et l’œuf, puis ajoute le lait peu à peu.', 'Laisse reposer 10 minutes.', 'Cuis dans une poêle chaude à peine huilée, 1 minute par face.', 'Garnis de compote.']],
+ ['crumbleleger', 'leger', 'Crumble pomme et avoine léger', { 'Pomme': 150, 'Flocons d’avoine': 20, 'Beurre': 6, 'Miel': 6 }, 30, ['Coupe la pomme en dés dans un ramequin.', 'Frotte flocons, beurre et miel du bout des doigts.', 'Répartis sur la pomme.', 'Cuis 25 minutes à 180 °C.']],
+ ['gateauyaourtleger', 'leger', 'Petit gâteau au yaourt léger', { 'Yaourt grec 0 %': 40, 'Farine': 25, 'Œufs': 30, 'Sucre': 10 }, 25, ['Préchauffe le four à 180 °C.', 'Mélange le yaourt, l’œuf et le sucre.', 'Ajoute la farine avec un peu de levure.', 'Verse dans un petit moule et cuis 18 minutes.']],
+ ['soupeorange', 'leger', 'Carpaccio d’orange et kiwi au miel', { 'Orange': 150, 'Kiwi': 80, 'Miel': 6 }, 10, ['Pèle l’orange à vif et le kiwi.', 'Coupe-les en fines rondelles.', 'Dispose sur une assiette, ajoute le miel et de la menthe.']],
+ ['crepes', 'gourmand', 'Crêpes maison (3 crêpes)', { 'Farine': 45, 'Œufs': 45, 'Lait demi-écrémé': 110, 'Beurre': 6, 'Sucre': 8 }, 25, ['Fouette la farine, le sucre et les œufs.', 'Ajoute le lait puis le beurre fondu.', 'Laisse reposer 15 minutes.', 'Cuis dans une poêle chaude, 1 minute par face.']],
+ ['gaufres', 'gourmand', 'Gaufres maison', { 'Farine': 40, 'Œufs': 30, 'Lait demi-écrémé': 60, 'Beurre': 15, 'Sucre': 10 }, 25, ['Fouette la farine, le sucre et l’œuf.', 'Ajoute le lait, le beurre fondu et un peu de levure.', 'Cuis dans le gaufrier 4 minutes.']],
+ ['gateauyaourt', 'gourmand', 'Gâteau au yaourt aux pépites', { 'Yaourt grec 0 %': 30, 'Farine': 30, 'Sucre': 18, 'Œufs': 30, 'Beurre': 10, 'Chocolat noir 70 %': 10 }, 30, ['Préchauffe le four à 180 °C.', 'Mélange yaourt, sucre et œuf.', 'Ajoute la farine avec un peu de levure, le beurre fondu et les pépites.', 'Cuis 20 minutes dans un petit moule.']],
+ ['fondantchoc', 'gourmand', 'Fondant au chocolat', { 'Chocolat noir 70 %': 35, 'Beurre': 20, 'Œufs': 45, 'Sucre': 12, 'Farine': 8 }, 20, ['Préchauffe le four à 210 °C.', 'Fais fondre le chocolat et le beurre.', 'Ajoute l’œuf battu avec le sucre, puis la farine.', 'Cuis 9 minutes en ramequin : le cœur reste coulant.']],
+ ['moussechoc', 'gourmand', 'Mousse au chocolat de grand-mère', { 'Chocolat noir 70 %': 40, 'Œufs': 60 }, 20, ['Fais fondre le chocolat.', 'Ajoute le jaune d’œuf.', 'Monte le blanc en neige et incorpore-le doucement.', 'Laisse 3 heures au frais. Contient de l’œuf cru : à manger le jour même.']],
+ ['cookies', 'gourmand', 'Cookies aux pépites (2 cookies)', { 'Farine': 30, 'Beurre': 15, 'Sucre': 18, 'Œufs': 15, 'Chocolat noir 70 %': 15 }, 25, ['Préchauffe le four à 180 °C.', 'Mélange beurre mou et sucre, puis l’œuf.', 'Ajoute la farine et les pépites.', 'Forme 2 boules et cuis 12 minutes.']],
+ ['muffinpepites', 'gourmand', 'Muffin aux pépites de chocolat', { 'Farine': 30, 'Sucre': 15, 'Lait demi-écrémé': 30, 'Œufs': 25, 'Beurre': 12, 'Chocolat noir 70 %': 12 }, 30, ['Préchauffe le four à 180 °C.', 'Mélange farine, sucre et un peu de levure.', 'Ajoute œuf, lait et beurre fondu sans trop remuer.', 'Ajoute les pépites et cuis 20 minutes.']],
+ ['painperdu', 'gourmand', 'Pain perdu', { 'Pain de mie': 70, 'Œufs': 60, 'Lait demi-écrémé': 60, 'Sucre': 10, 'Beurre': 8 }, 15, ['Fouette l’œuf, le lait et le sucre.', 'Trempe les tranches des deux côtés.', 'Dore-les 2 minutes par face dans le beurre.']],
+ ['rizaulait', 'gourmand', 'Riz au lait crémeux', { 'Riz rond': 40, 'Lait demi-écrémé': 220, 'Sucre': 18, 'Beurre': 8 }, 40, ['Porte le lait à ébullition avec la vanille.', 'Ajoute le riz et cuis 35 minutes à feu doux.', 'Ajoute le sucre et le beurre, mélange.', 'Sers tiède ou froid.']],
+ ['crumblebeurre', 'gourmand', 'Crumble aux pommes', { 'Pomme': 150, 'Farine': 30, 'Beurre': 20, 'Sucre': 15 }, 35, ['Coupe les pommes dans un ramequin.', 'Frotte farine, beurre et sucre en sable grossier.', 'Couvre les pommes.', 'Cuis 30 minutes à 180 °C.']],
+ ['moelleuxpoire', 'gourmand', 'Moelleux poire et chocolat', { 'Poire': 100, 'Farine': 20, 'Œufs': 45, 'Sucre': 12, 'Chocolat noir 70 %': 15, 'Beurre': 10 }, 30, ['Préchauffe le four à 180 °C.', 'Fais fondre chocolat et beurre.', 'Ajoute œuf, sucre et farine.', 'Verse sur la poire en dés et cuis 20 minutes.']],
+ ['cremechoc', 'gourmand', 'Crème au chocolat', { 'Lait demi-écrémé': 150, 'Chocolat noir 70 %': 25, 'Farine': 8, 'Sucre': 10 }, 15, ['Délaie la farine dans un peu de lait froid.', 'Chauffe le reste avec le chocolat et le sucre.', 'Ajoute la farine délayée et fouette jusqu’à épaississement.', 'Verse en pot et réfrigère.']],
+ ['congolais', 'gourmand', 'Rochers à la noix de coco', { 'Noix de coco râpée': 30, 'Blancs d’œufs': 25, 'Sucre': 20 }, 25, ['Préchauffe le four à 170 °C.', 'Mélange la coco, le blanc et le sucre.', 'Forme des petits tas sur du papier cuisson.', 'Cuis 15 minutes, ils doivent juste dorer.']],
+ ['tartepomme', 'gourmand', 'Tarte fine aux pommes', { 'Rouleau de pâte brisée': 45, 'Pomme': 120, 'Sucre': 10, 'Beurre': 6 }, 35, ['Découpe un rond de pâte et pique-le.', 'Range dessus de fines lamelles de pomme.', 'Ajoute le sucre et le beurre.', 'Cuis 25 minutes à 200 °C.']],
+ ['bananasplit', 'gourmand', 'Banane rôtie chocolat et amandes', { 'Banane': 120, 'Chocolat noir 70 %': 20, 'Amandes': 10, 'Yaourt grec 0 %': 60 }, 15, ['Fends la banane dans sa peau et glisse le chocolat.', 'Passe 10 minutes au four à 200 °C.', 'Ajoute le yaourt et les amandes.']]
+].map(([id, dz, nom, ing, min, et]) => { const d = { ...mkPlat('x' + id, nom, [], min, ing, 20), t: 'col', st: 'sucre', dz }; ETAPES[d.id] = et; DESSERT_ID.set(d.id, d); return d; }));
 PETITS.push(...DESSERTS);
 /* Mes collations / petits-déj ajoutés à la main : mxpxu.<id> = { nom, kcal, p, st, t } (pas d'ingrédients, donc rien dans la liste de courses) */
 const mesPetits = () => Object.entries(S().mxpxu || {}).filter(([, v]) => v?.nom).map(([id, v]) => ({ id, nom: String(v.nom), kcal: Math.round(+v.kcal || 0), p: Math.round(+v.p || 0), st: v.st === 'sale' ? 'sale' : 'sucre', t: v.t === 'pdj' ? 'pdj' : 'col', tags: [], ing: {}, perso: 1, u: +v.u || 0 })).sort((a, b) => b.u - a.u);
@@ -2433,7 +2563,7 @@ const aLesMots = (texte, q) => { const W = motsQ(q), t = nrmQ(texte); if (enTerr
 let VOC = '';
 const trouve = q => {
  const W = motsQ(q), w = W.map(z => z.x); if (!w.length) return () => true;
- VOC = [...PLATS, ...mesPlats(), ...(RT.L || []).map(pubPlat)].map(platTxt).join(' ');
+ VOC = [...PLATS, ...DESSERTS, ...mesPlats(), ...(RT.L || []).map(pubPlat)].map(platTxt).join(' ');
  const exact = w.map(x => VOC.includes(x));
  const terre = enTerre(w);
  return d => { const t = platTxt(d), mots = t.split(' '); return w.every((x, i) => (terre ? mots.some(m => m.startsWith(x)) : contient(t, W[i])) || (!exact[i] && mots.some(m => proche(x, m)))); };
@@ -2465,7 +2595,7 @@ function rtHead(pl) {
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
-const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['app', 'De l’app'], ['comm', GENS.les]];
+const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
  return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
@@ -2481,16 +2611,15 @@ function rtView() {
  const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
  /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
  const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
- const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? allPlats().filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? PLATS.map(echange).filter(bon) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
  if (f === 'comm' && RT.err) body = `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>`;
  else if (f === 'comm' && RT.L === null) body = '<p class="mut" role="status">Chargement…</p>';
- else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p><button class="p big" data-rg="nosadd">${svg(IC.plus)} Créer une recette</button></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
- else if (f === 'livre') body += `<button class="big tf-rtmore" data-rg="nosadd">${svg(IC.plus, 18)} Créer une recette</button>`;
+ else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
- return `<div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
+ return `<button class="p big tf-nvr" data-rg="nvr">${svg(IC.plus, 20)} Ajouter ma recette</button><div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
 }
 /* Redessine sans perdre le curseur dans la recherche */
 function rtDraw() { /* on ne redessine que les résultats : le clavier reste ouvert pendant qu'on tape */
@@ -2548,7 +2677,7 @@ function slotSheet() {
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span>${cur.vf ? `<button class="s" data-rg="vch" data-id="${esc(cur.id)}">Viande</button>` : ''}<button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span><b>Placer aussi ${J7[i + 1].toLowerCase()} midi</b><small>Cuisiné une fois, mangé ${J7[i].toLowerCase()} et ${J7[i + 1].toLowerCase()} midi. Décoche pour ${J7[i].toLowerCase()} seulement.</small></span></label>` : ''}
   <div class="tf-srow"><div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>${plusF('data-rg="gsfo"', GS.fo, f !== 'tout' || !!GS.e)}</div>
-  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div></div>
+  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().filter(x => x[0] !== 'desserts').map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div></div>
   <div class="tf-gres">${res}</div>`;
 }
 /* Redessine la feuille en gardant la recherche et la position dans la liste */
@@ -2632,6 +2761,7 @@ document.addEventListener('click', e => {
  else if (a === 'rtfo') { RT.fo = !RT.fo; m?.rerender?.(); }
  else if (a === 'rtf') { const v = b.dataset.v; RT.f = v; RT.n = 40; if (v === 'comm') rtLoad(); else m?.rerender?.(); }
  else if (a === 'rtmore') { RT.n += 40; m?.rerender?.(); }
+ else if (a === 'mnu' && byId(b.dataset.id)?.dz) { const wk = plan().wk, L = petitsSem(wk), id = b.dataset.id; if (L.includes(id)) return m?.toast?.('Déjà dans ta semaine'); m?.setMany?.({ [`mxpx.${wk}`]: [...L, id] }); m?.toast?.('Ajouté à ta semaine'); }
  else if (a === 'mnu') { const pl = plan(), t = ymd(new Date()), i0 = Math.max(0, Math.min(6, Math.round((new Date(t + 'T12:00') - new Date(pl.wk + 'T12:00')) / 864e5))); MN = { id: b.dataset.id, i: i0, m: 'd' }; if (!$('#rpm')) rgOpen(); menuSheet(); }
  else if (a === 'mnd' && MN) { MN.i = +b.dataset.v; menuSheet(); }
  else if (a === 'mnm' && MN) { MN.m = b.dataset.v; menuSheet(); }
@@ -2651,6 +2781,7 @@ document.addEventListener('click', e => {
   else { const pl = plan(); if (pl.d.includes(d.id)) return m?.toast?.('Déjà dans ta semaine'); if (window.AB && !AB.gate('plats', pl.d.length + 1)) return; setPlan({ d: [...pl.d, d.id] }); m?.toast?.('Ajouté à ta semaine · liste de courses à jour'); redraw(); } }
  else if (a === 'nostog') { const d = byId(b.dataset.id); if (!d) return; const on = enNos(d); m?.setMany?.({ [`mxnr.${nosKey(d)}`]: on ? 0 : 1 }); recette(); $('#rpm [data-rg=nostog]')?.focus(); }
  else if (a === 'creer') creerDepuis();
+ else if (a === 'nvr') { closePick(); openPick(); ADD = 'livre'; IMP = null; ICAT = null; window.MX?.xtLoad?.(); OFFR = null; NEW = { nom: '', rows: [], q: '', retour: () => closePick() }; sheetNew(); $('#rpnom')?.focus(); }
  else if (a === 'nosadd') { NR = null; closePick(); openPick(); ADD = 'livre'; NEW = null; IMP = null; sheetAdd(); $('#rpm [data-rp=new]')?.focus(); }
 });
 document.addEventListener('input', e => {
@@ -2663,7 +2794,7 @@ document.addEventListener('input', e => {
 });
 
 /* ---------- Photo d'un plat et recettes publiques (serveur : server/supabase/recettes_publiques.sql) ---------- */
-const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || ''); };
+const pseudoGet = () => { const me = window.MX?.me?.(); return String(S().mxp?.[me]?.pseudo || localStorage.getItem('tf_pseudo_ok') || ''); };
 const pseudoOk = v => String(v || '').trim().replace(/[^\p{L}\p{N}_.\- ]/gu, '').slice(0, 20).trim();
 const pseudoSave = v => { const me = window.MX?.me?.(), p = pseudoOk(v); if (me && p.length >= 3) MM()?.setMany?.({ [`mxp.${me}.pseudo`]: p }); return p.length >= 3 ? p : ''; };
 /* Une photo venue d'ailleurs n'est affichée que si c'est une vraie image JPEG entière : rien ne peut être collé derrière */
@@ -2681,10 +2812,10 @@ document.addEventListener('change', async e => {
  try { NEW.ph = await photoSmall(e.target.files[0]); sheetNew(); } catch (er) { MM()?.toast?.('Photo illisible, essaie-en une autre'); }
 });
 const pubData = x => JSON.parse(JSON.stringify({ ing: x.ing, et: x.et, nut: x.nut, mac: x.mac, min: x.min }));
-async function pubAfter(id, N) {
+async function pubAfter(id, N, pubId) {
  if (!N?.pub || !MM()?.fn) return;
- try { const x = S().mxpl?.[id] || {}, pre = pseudoGet(), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null }; if (window.PROPRE && !window.PROPRE(a.p_nom, pre || '', JSON.stringify(a.p_data))) return MM()?.toast?.('Plat enregistré, mais pas partagé : retire l’insulte du texte'); let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
-  MM()?.setMany?.({ [`mxpl.${id}.pub`]: uid }); MM()?.toast?.('Recette partagée avec les autres'); }
+ try { const x = S().mxpl?.[id] || {}, pre = pseudoGet(), a = { p_nom: N.nom.trim(), p_data: pubData(x), p_photo: N.ph || null, ...(pubId ? { p_id: pubId } : {}) }; if (window.PROPRE && !window.PROPRE(a.p_nom, pre || '', JSON.stringify(a.p_data))) return MM()?.toast?.('Plat enregistré, mais pas partagé : retire l’insulte du texte'); let uid; try { uid = await pubRpc('tf_pub_publier2', { ...a, p_auteur: pre || null }); } catch (e2) { uid = await pubRpc('tf_pub_publier', a); }
+  MM()?.setMany?.({ [`mxpl.${id}.pub`]: uid }); MM()?.toast?.(pubId ? 'Version publique mise à jour' : 'Recette partagée avec les autres'); }
  catch (er) { MM()?.toast?.('Plat enregistré, mais le partage n’a pas marché : ' + (/trop/.test(er.message) ? '20 recettes publiques au maximum' : 'vérifie ta connexion')); }
 }
 let COMM = { q: '', tri: 'top', per: 'sem', L: null, err: '', rep: null };
@@ -2804,7 +2935,7 @@ function sheetProf() {
  const retour = !PF.root || (PF.mode === 'edit' && PF.existe);
  const top = t => `<div class="mx-top"><div class="row">${retour ? `<button class="tf-x tf-retour" data-rp="pfback" aria-label="Retour">${svg(IC.back)}</button>` : ''}<h3 class="grow" id="rpmt" style="margin:0">${t}</h3>${PF.root ? `<button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button>` : ''}</div></div>`;
  if (PF.mode === 'edit') { s.innerHTML = top('Mon profil public') + `<p class="mut" style="margin:4px 0 10px;font-size:var(--t-s)">Visible par les autres avec tes recettes partagées. Ton prénom reste privé.</p>
-  <label class="tf-lab" for="pfps">Pseudo (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
+  <label class="tf-lab" for="pfps">Nom d’utilisateur (3 à 20 caractères)</label><input id="pfps" data-pf="pseudo" value="${esc(PF.pseudo)}" maxlength="20" autocomplete="off">
   <label class="tf-lab" for="pfbio">Petite bio (160 caractères)</label><textarea id="pfbio" data-pf="bio" rows="3" maxlength="160" placeholder="Ex. Papa de 2 enfants, cuisine rapide du soir">${esc(PF.bio)}</textarea>
   ${NETS.map(([k, l]) => `<label class="tf-lab" for="pf-${k}">${l} (ton identifiant, sans @)</label><input id="pf-${k}" data-pf="r-${k}" value="${esc(PF.r[k] || '')}" maxlength="200" autocomplete="off" autocapitalize="off" placeholder="ex. toqueforme">`).join('')}
   ${PF.peutPrive ? `<label class="tf-prive" for="pfprive"><input type="checkbox" id="pfprive" data-pf="prive" ${PF.prive ? 'checked' : ''}><span><b>Profil privé</b><small>Tes recettes, séances et liens ne sont visibles que par les abonnés que tu acceptes. Ton pseudo et ta bio restent visibles.</small></span></label>` : ''}
@@ -2840,7 +2971,7 @@ async function pfSave() {
   await pubRpc('tf_prof_save', { p_pseudo: p, p_bio: PF.bio.trim() || null, p_reseaux: r });
   if (change && !fait) await prive();
   pseudoSave(p); MM()?.toast?.('Profil public enregistré'); COMM.L = null; monProfil(!!PF?.root); }
- catch (e) { PF.err = /pris/.test(e.message) ? 'Ce pseudo est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
+ catch (e) { PF.err = /pris/.test(e.message) ? 'Ce nom est déjà pris, essaie-en un autre.' : /invalide/.test(e.message) ? 'Vérifie le pseudo et les identifiants (lettres, chiffres, point, tiret).' : 'Impossible pour le moment, vérifie ta connexion.'; sheetProf(); }
 }
 async function pfReport() { try { await pubRpc('tf_prof_signaler', { p_user: PF.u, p_motif: 'profil' }); MM()?.toast?.('Merci, c’est signalé'); PF = null; sheetComm(); } catch (e) { MM()?.toast?.('Signalement impossible, vérifie ta connexion'); } }
 
