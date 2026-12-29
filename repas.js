@@ -881,7 +881,8 @@ const profils = () => Object.entries(S().mxp || {}).map(([id, p]) => ({ id, name
    Pas de compte, pas de journal, aucun chiffre : seulement leur part dans les plats et dans la liste. */
 const kidAge = an => Math.max(0, new Date().getFullYear() - (+an || new Date().getFullYear()));
 const kidPart = age => age <= 5 ? 0.5 : age <= 10 ? 0.7 : age <= 14 ? 0.9 : 1;
-const KPARTS = [[0, 'Selon l’âge'], [0.5, '½'], [0.7, '70 %'], [0.9, '90 %'], [1, '1 part']];
+const KPARTS = [[0.5, 'La moitié d’un adulte'], [0.7, 'Un peu moins qu’un adulte (70 %)'], [0.9, 'Presque comme un adulte (90 %)'], [1, 'Comme un adulte']];
+const partTxt = v => v === 1 ? 'comme un adulte' : v === 0.5 ? 'la moitié d’un adulte' : `${Math.round(v * 100)} % d’un adulte`;
 const enfants = () => Object.entries(S().mxk || {}).filter(([, k]) => k?.name).map(([id, k]) => { const age = kidAge(k.an); return { id, kid: true, age, an: +k.an, pchoix: +k.part || 0, name: k.name, auto: false, kcal: 0, part: +k.part || kidPart(age), nogo: arr(k.nogo), non: arr(k.non), aime: arr(k.aime) }; });
 const pkey = p => (p.kid ? 'mxk.' : 'mxp.') + p.id;
 /* Goûts de chacun : régimes (cases), aliments qu'il n'aime pas et aliments qu'il adore (texte libre).
@@ -1760,12 +1761,12 @@ function kidSheet() {
  const s = $('#rpm .sheet'); if (!s || !KID) return;
  const y = new Date().getFullYear(), age = kidAge(KID.an), cons = kidPart(age), ans = Array.from({ length: 17 }, (_, i) => y - 1 - i);
  s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${KID.id ? 'Modifier ' + esc(KID.name) : 'Ajouter un enfant'}</h3></div></div>
- <label class="tf-lab" for="rpkn">Prénom</label><input id="rpkn" value="${esc(KID.name)}" maxlength="30" autocomplete="off" enterkeyhint="done">
- <label class="tf-lab" for="rpka">Né en</label><select id="rpka">${ans.map(a => `<option value="${a}" ${a === KID.an ? 'selected' : ''}>${a} (${y - a} ans)</option>`).join('')}</select>
- <p class="tf-lab">Sa part dans les plats</p><div class="seg tf-kpart" role="group" aria-label="Sa part dans les plats">${KPARTS.map(([v, l]) => `<button data-rp="kpart" data-v="${v}" class="${KID.part === v ? 'on' : ''}" aria-pressed="${KID.part === v}">${l}</button>`).join('')}</div>
- <p class="mut" style="font-size:var(--t-s);margin:6px 0 0">${KID.part ? `Part choisie à la main.` : `Selon l’âge : ${cons === 1 ? 'une part adulte' : cons === 0.5 ? 'la moitié d’une part adulte' : Math.round(cons * 100) + ' % d’une part adulte'} à ${age} ans. Elle change toute seule en grandissant.`}</p>
- <div class="card tf-kidnote"><p style="margin:0">Pas de calories, pas de poids, pas de journal : juste sa part dans les plats et les courses. Ses goûts se règlent dans ton profil, « Goûts de chacun ».</p></div>
- <button class="p big" data-rp="kidsave">${KID.id ? 'Enregistrer' : 'Ajouter'}</button>
+ <p style="margin:0 0 4px">Pour un enfant qui mange à la maison. <b>Pas de compte ni d’e-mail</b> : il compte seulement dans les plats et les courses.</p>
+ <label class="tf-lab" for="rpkn">Son prénom</label><input id="rpkn" value="${esc(KID.name)}" maxlength="30" autocomplete="off" enterkeyhint="done">
+ <label class="tf-lab" for="rpka">Son année de naissance</label><select id="rpka">${ans.map(a => `<option value="${a}" ${a === KID.an ? 'selected' : ''}>${a} (${y - a} ans)</option>`).join('')}</select>
+ <label class="tf-lab" for="rpkp">Combien mange cet enfant ?</label><select id="rpkp"><option value="0" ${KID.part ? '' : 'selected'}>Automatique : ${partTxt(cons)}</option>${KPARTS.map(([v, l]) => `<option value="${v}" ${KID.part === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+ <p class="mut" style="font-size:var(--t-s);margin:6px 0 12px">${KID.part ? 'Quantité choisie à la main.' : 'Automatique : la quantité suit son âge et augmente en grandissant.'} Aucune calorie, aucun poids, aucun journal. Ce que cet enfant aime ou pas se règle ensuite dans ton profil, « Goûts de chacun ».</p>
+ <button class="p big" data-rp="kidsave">${KID.id ? 'Enregistrer' : 'Ajouter cet enfant'}</button>
  ${KID.id ? `<button class="mx-dell" data-rp="kiddel">Retirer ${esc(KID.name)} du foyer</button>` : ''}`;
 }
 function kidSave() {
@@ -1774,6 +1775,10 @@ function kidSave() {
  if (!KID.id) Object.assign(o, ajouteAuxSemaines(id));
  const edit = !!KID.id; MM()?.setMany?.(o); closePick(); MM()?.toast?.(edit ? 'Enregistré' : `${nm} ajouté : sa part compte dans les plats et la liste`); MM()?.rerender?.();
 }
+document.addEventListener('change', e => {
+ const t = e.target; if (!KID || (t.id !== 'rpka' && t.id !== 'rpkp')) return;
+ KID.name = $('#rpkn')?.value ?? KID.name; KID.an = +($('#rpka')?.value) || KID.an; KID.part = +($('#rpkp')?.value) || 0; kidSheet(); $('#' + t.id)?.focus();
+});
 /* ---------- Petit appétit : ajouts caloriques cochés dans la fiche d'un plat ----------
    mxbo.<lundi>.<profil>.<plat> = [clés] : comptés dans la part du journal et ajoutés à la liste (une fois par repas). */
 const BOOST = [['huile', '1 c. à soupe d’huile d’olive', 'Huile d’olive', 10], ['fromage', '20 g de fromage râpé', 'Fromage râpé', 20], ['amandes', '1 poignée d’amandes (30 g)', 'Amandes', 30], ['creme', '2 c. à soupe de crème fraîche', 'Crème fraîche épaisse', 30], ['avocat', '½ avocat', 'Avocat', 75]];
@@ -1804,7 +1809,6 @@ document.addEventListener('click', async e => {
  else if (a === 'close') closePick();
  else if (a === 'kidnew') openKid();
  else if (a === 'kidedit') openKid(b.dataset.id);
- else if (a === 'kpart') { KID.name = $('#rpkn')?.value ?? KID.name; KID.an = +($('#rpka')?.value) || KID.an; KID.part = +b.dataset.v; kidSheet(); $(`#rpm [data-rp=kpart][data-v="${b.dataset.v}"]`)?.focus(); }
  else if (a === 'kidsave') kidSave();
  else if (a === 'kiddel') { const k = enfants().find(x => x.id === KID?.id); if (!k) return; const raw = S().mxk?.[k.id]; MM()?.setMany?.({ [`mxk.${k.id}`]: undefined }); closePick(); MM()?.rerender?.(); MM()?.toast?.(`${k.name} retiré`, { label: 'Annuler', fn: () => MM()?.setMany?.({ [`mxk.${k.id}`]: raw }) }); }
  else if (a === 'boost') { const me = boostOn(), id = REC?.id, pl = plan(); if (!me || !id) return; const ks = boostsOf(me, id, pl.wk), k = b.dataset.k, n = ks.includes(k) ? ks.filter(x => x !== k) : [...ks, k]; MM()?.setMany?.({ [`mxbo.${pl.wk}.${me}.${id}`]: n }); recette(); $(`#rpm [data-rp=boost][data-k="${k}"]`)?.focus(); }

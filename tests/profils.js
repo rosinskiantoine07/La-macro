@@ -144,7 +144,7 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   const po3 = await p.evaluate(() => RP.portions('bolo')), t3 = po3.find(x => x.name === 'Tom'), a3 = po3.find(x => x.name === 'Antoine');
   check('Tom (7 ans) ajouté à la semaine, 70 % d’une part', t3 && Math.abs(t3.g / (a3.g || 1) - 0.7 / (await p.evaluate(() => RP.parPersonne('bolo').pers.find(x => x.name === 'Antoine').part))) < 0.08, JSON.stringify(po3));
   await p.evaluate(() => document.querySelectorAll('#app details.tf-more, #app details.tf-det:has([data-rp=who])').forEach(d => d.open = true)); await p.click('#app [data-rp=kidedit][data-id=k1]'); await p.waitForTimeout(400);
-  await p.click('#rpm [data-rp=kpart][data-v="1"]'); await p.click('#rpm [data-rp=kidsave]'); await p.waitForTimeout(400);
+  await p.selectOption('#rpkp', '1'); await p.click('#rpm [data-rp=kidsave]'); await p.waitForTimeout(400);
   check('modifier Jade : part choisie à la main', DOC.data.mxk.k1.part === 1 && DOC.data.mxk.k1.name === 'Jade');
   const f = await p.evaluate(() => { RP.byId('bolo'); return ['bolo', 'chili', 'gratin'].map(id => RP.byId(id).tags.includes('enfants')); });
   check('étiquette « Les enfants aiment » sur les plats doux', f[0] && !f[1] && f[2]);
