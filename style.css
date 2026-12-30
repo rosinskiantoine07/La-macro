@@ -2973,7 +2973,7 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 /* Import du mode coach */
 .ci-bientot{opacity:.65;padding:14px 16px}
 #tfmail{margin-bottom:12px}
-#tfpw,#tfcode,#tfnom,#tfnew,#tfps2{margin-bottom:12px}
+#tfpw,#tfcode,#tfnom,#tfnew,#tfps2,#tfcha,#tfchn{margin-bottom:12px}
 .lm-wel label[for=tfcode]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
 .tf-gens button.p,.tf-gens button.s{min-height:44px}
 .tf-gens li{flex-wrap:wrap}

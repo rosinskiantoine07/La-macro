@@ -116,6 +116,16 @@ const MAIL = 'victime@exemple.fr';
   check(`nom préparé par un autre (${nom}) : rien n’est publié sans accord`, !m.S.prof && await m.p.inputValue('#tfps2') === champ); await m.ctx.close();
  }
 
+ m = await monde({ ...ancien });
+ await m.p.click('[data-lm=tfmode]'); await m.p.fill('#tfmail', MAIL); await m.p.fill('#tfpw', 'ancien-motdepasse'); await m.p.click('[data-lm=tfmdp]'); await att();
+ const ouvre = () => m.p.evaluate(() => { const b = document.createElement('button'); b.dataset.lm = 'tfch'; document.body.append(b); b.click(); b.remove(); });
+ await ouvre(); await m.p.fill('#tfcha', 'faux-motdepasse'); await m.p.fill('#tfchn', 'nouveau-motdepasse'); await m.p.click('[data-lm=tfchok]'); await att();
+ check('changer de mot de passe : refusé si l’actuel est faux', m.S.compte.mdp === 'ancien-motdepasse' && /actuel incorrect/.test(await m.p.textContent('#tfch .lm-err')));
+ await m.p.fill('#tfcha', 'ancien-motdepasse'); await m.p.click('[data-lm=tfchok]'); await att();
+ check('avec l’actuel, le mot de passe change', m.S.compte.mdp === 'nouveau-motdepasse' && !(await m.p.$('#tfch')));
+ await ouvre(); await m.p.click('[data-lm=tfchcode]'); await att(); await m.p.fill('#tfcha', '12345678'); await m.p.fill('#tfchn', 'encore-un-autre'); await m.p.click('[data-lm=tfchok]'); await att();
+ check('sans l’actuel, un code par e-mail permet de changer', m.S.compte.mdp === 'encore-un-autre'); await m.ctx.close();
+
  check('aucune erreur de page', !errs.length); if (errs.length) console.log(errs);
  await br.close(); srv.close(); process.exit(ko ? 1 : 0);
 })();
