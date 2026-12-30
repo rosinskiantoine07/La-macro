@@ -393,12 +393,12 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const kgIn = await p.$('#mugkg');
   check('le poids est un champ où on peut écrire', !!kgIn);
   if (kgIn) {
-   await kgIn.fill(''); await p.type('#mugkg', '22,5');
+   await kgIn.fill(''); await p.waitForTimeout(100); await p.type('#mugkg', '22,5'); // le champ sélectionne tout juste après le focus : attendre avant de taper
    const v1 = await p.$eval('#mugkg', i => i.value);
    await p.click('[data-mu=gkg][data-d^="-"]'); const v2 = await p.$eval('#mugkg', i => i.value);
    await p.click('[data-mu=gkg]:not([data-d^="-"])'); await p.click('[data-mu=gkg]:not([data-d^="-"])'); const v3 = await p.$eval('#mugkg', i => i.value);
    await p.fill('#mugkg', '30.5'); await p.$eval('#mugkg', i => i.blur()); const v4 = await p.$eval('#mugkg', i => i.value);
-   await p.fill('#mugrp', ''); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
+   await p.fill('#mugrp', ''); await p.waitForTimeout(100); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
    const vol = await p.evaluate(() => new Promise(res => { const a = document.querySelector('#mugkg'), b = document.querySelector('#mugrp'); let n = 0; a.focus(); b.focus(); const h = () => n++; a.addEventListener('focus', h); setTimeout(() => { a.removeEventListener('focus', h); b.blur(); res(n); }, 100); }));
    check('passer vite d’un champ à l’autre ne ramène pas sur le premier', vol === 0, String(vol));
    await p.click('[data-mu=gok]');
@@ -696,7 +696,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
   check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : rangés par objectif, et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Prépa Hyrox,Fessiers + haut du corps,Reprise en douceur' && r.more, JSON.stringify(r.list));
+  check('Programmes : rangés par objectif, et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Haut / Bas + 2 cardio,Prépa Hyrox,Fessiers + haut du corps,Reprise en douceur' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos + épaules,Bras + abdos,Jambes,Rappel pecs + épaules' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);

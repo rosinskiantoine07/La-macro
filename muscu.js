@@ -276,7 +276,20 @@ const plusJours = n => { const d = new Date(`${today()}T12:00`); d.setDate(d.get
 const leger = r => !!(r?.leger && today() <= r.leger) || blocLeger(r);
 /* Blocs de 5 semaines : 4 semaines qui montent (reps en réserve 3, 2, 1, puis dernière série à fond), la 5e est légère.
    Programmes muscle, poids et tonus seulement ; la semaine 1 part de la première séance validée (r.bloc), et une pause de 2 semaines fait repartir à 1. */
-const BLOC_SID = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess'];
+const BLOC_SID = ['corps3', 'hautbas', 'muscle5', 'masse', 'gras', 'fess', 'hbc'];
+/* Programme suivant : après 2 blocs (10 semaines), la marche d'après. Les charges suivent toutes seules, elles sont rangées par exercice. */
+function suivant(r) {
+ if (!r?.bloc || r.perso || r.fixe) return null;
+ const n = +r.n, s = r.sid === 'corps3' ? (n < 3 ? ['corps3', 3] : ['hautbas', 4]) : r.sid === 'hautbas' ? (n < 4 ? ['hautbas', 4] : ['masse', 5]) : r.sid === 'masse' && n < 6 ? ['masse', 6] : null;
+ if (!s) return null;
+ const depuis = r.suite > r.bloc ? r.suite : r.bloc;
+ if (new Date(`${today()}T12:00`) - new Date(`${depuis}T12:00`) < 70 * 864e5 || new Set(logs().filter(e => e.rt === r.id).map(e => e.d)).size < 12) return null;
+ return { sid: s[0], n: s[1] };
+}
+function carteSuite(r) {
+ const s = suivant(r); if (!s) return '';
+ return `<div class="ban mu-suite"><b>2 blocs terminés : prêt pour la suite ?</b> Programme suivant : ${esc(SIMPLE[s.sid].n)}, ${s.n} séances par semaine. Tes charges suivent. <span class="mu-legerb"><button class="s" data-mu="suite" data-v="${s.sid}" data-n="${s.n}">Voir le programme</button><button class="s" data-mu="suitenon">Garder celui-ci</button></span></div>`;
+}
 const blocOK = r => !!r && !r.perso && !r.fixe && !r.pk && (r.sid ? BLOC_SID.includes(r.sid) : ['muscle', 'perte', 'tonif', 'course'].includes(r.goal));
 function semBloc(r) {
  if (!blocOK(r) || !r.bloc) return 1;
@@ -676,6 +689,12 @@ const FORCE = {
   dy('Jour 3 · couché lourd, squat moyen', K(X('Développé couché', 4, 3, 5, 2.5, 180), 'lourd', 'lourd'), K(X('Squat', 4, 6, 8, 2.5, 150), 'moyen', 'moyen'), X('Rowing haltère', 3, 10, 12, 2, 90)),
   dy('Jour 4 · léger', K(X('Squat', 3, 10, 12, 2.5, 120), 'leger', 'léger'), K(X('Développé couché', 3, 10, 12, 2.5, 90), 'leger', 'léger'), K(X('Soulevé de terre roumain', 3, 8, 10, 2.5, 120), 'leger'), X('Gainage', 3, 30, 60, 0, 60, 's'))] }
 };
+FORCE.fv = { n: 'Force + volume', lvl: 'Intermédiaire', per: 4, txt: 'Deux jours lourds pour la force, deux jours avec plus de reps pour le muscle. Haut et bas du corps en alternance. Garde 1 à 2 reps en réserve.', days: [
+ dy('Haut lourd', X('Développé couché', 4, 4, 6, 2.5, 180), X('Rowing barre', 4, 5, 8, 2.5, 150), X('Développé militaire barre', 3, 5, 8, 1.25, 120), X('Tirage vertical', 3, 6, 8, 2.5, 120), X('Barre au front', 2, 8, 10, 1.25, 90)),
+ dy('Bas lourd', X('Squat', 4, 4, 6, 2.5, 180), X('Soulevé de terre', 3, 4, 6, 5, 210), X('Presse à cuisses', 3, 6, 8, 5, 150), X('Mollets debout', 3, 8, 12, 5, 60), X('Gainage', 3, 30, 60, 0, 45, 's')),
+ dy('Haut volume', X('Développé incliné haltères', 4, 8, 12, 2, 90), X('Rowing assis poulie', 4, 10, 12, 2.5, 90), X('Élévations latérales', 3, 12, 15, 1, 60), X('Tirage vertical prise serrée', 3, 10, 12, 2.5, 90), X('Curl biceps haltères', 3, 10, 12, 1, 60), X('Extension triceps corde', 3, 10, 15, 2.5, 60)),
+ dy('Bas volume', X('Fentes bulgares', 3, 8, 12, 1, 90), X('Soulevé de terre roumain', 3, 8, 10, 2.5, 120), X('Hip thrust', 3, 8, 12, 5, 90), X('Leg curl', 3, 10, 15, 2.5, 60), X('Leg extension', 3, 12, 15, 2.5, 60), X('Crunch', 3, 12, 20, 0, 45))
+] };
 const C = (ex, s, sec, r = 20) => X(ex, s, Math.round(sec * 0.75), sec, 0, r, 's');
 const CARDIO = {
  brule: { n: 'Brûle-graisses 30 min', per: 3, txt: 'Circuit : 40 secondes d’effort, 20 secondes pour changer, puis 10 minutes de cardio au choix.', days: [
@@ -845,6 +864,7 @@ const DOUX = () => { const com = [X('Lever de chaise', 3, 8, 12, 0, 90)], fin = 
  return [dy('Reprise A · jambes, poussée, équilibre', ...com, X('Pompes contre un mur', 3, 8, 15, 0, 75), X('Rowing avec bouteilles', 3, 10, 15, 0, 75), X('Montée sur la pointe des pieds', 3, 10, 15, 0, 60), ...fin),
   dy('Reprise B · jambes, dos, équilibre', ...com, X('Rowing avec bouteilles', 3, 10, 15, 0, 75), X('Pont fessier', 3, 8, 15, 0, 60), X('Pompes contre un mur', 2, 8, 15, 0, 75), ...fin)]; };
 SIMPLE.doux = { n: 'Reprise en douceur', per: 2, ns: [2, 3], tag: 'Seniors', plus: false, eqs: ['P'], fixe: 1, nodur: 1, sub: 'Chaise, mur et équilibre, pour (re)commencer', txt: 'Des mouvements simples avec une chaise, un mur et deux bouteilles d’eau, et de l’équilibre à chaque séance. Marche un peu les autres jours.', limit: 'Fais l’équilibre près d’un mur ou d’une chaise solide. Si tu as un problème de santé, des vertiges ou des chutes récentes, demande d’abord à ton médecin.', days: (eq, m) => { const d = DOUX(); return Array.from({ length: m }, (_, i) => clone(d[i % 2])); } };
+SIMPLE.hbc = { n: 'Haut / Bas + 2 cardio', per: 5, ns: [5], mu: 3, tag: '', plus: true, sub: 'Haut, bas, corps entier et 2 cardio', txt: 'Un jour pour le haut, un pour le bas, un pour tout le corps, et deux séances de cardio facile (tu peux parler) entre elles.', days: (eq, m, niv) => seances(eq, 'ua la fa', niv) };
 const SORDER = ['corps3', 'doux', 'hautbas', 'muscle5', 'masse', 'gras', 'fess', 'hyrox'];
 /* Marches ajoutées après les séances de muscu ; « plus intense » remplace la première par des intervalles */
 const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40, 45, 50, 40][k % 4]; return dy(`Marche inclinée · ${m} min${k > 2 ? ' (bis)' : ''}`, eq === 'salle' ? EASY(m) : OUT(m)); },
@@ -852,7 +872,7 @@ const withWalks = (days, w, eq, intense) => { const walk = k => { const m = [40,
  const W = Array.from({ length: w }, (_, k) => intense && !k ? iv() : walk(k)), out = [];
  days.forEach(d => { out.push(d); if (W.length) out.push(W.shift()); }); return out.concat(W); };
 const eqOf = (P, eq) => { const l = P.eqs || ['salle', 'H', 'P']; return l.includes(eq) ? eq : l[0]; };
-const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = id === 'gras' ? (total === 4 ? 2 : Math.min(total, 3)) : m ?? total; // perdre du gras à 4 jours : muscu et marche en alternance
+const simpleProg = (id, eq, { n, m, intense, niv } = {}) => { const P = SIMPLE[id], e = eqOf(P, eq), total = P.ns.includes(n) ? n : P.per, mu = id === 'gras' ? (total === 4 ? 2 : Math.min(total, 3)) : P.mu ?? m ?? total; // perdre du gras à 4 jours : muscu et marche en alternance
  const days = withWalks(P.days(e, mu, niv).map(clone), Math.max(0, total - mu), e, intense);
  return spreadDups({ ...(P.fixe ? { fixe: 1 } : {}), name: `${P.n} · ${total} séances/sem.${e !== 'salle' ? ' · ' + (e === 'P' ? 'sans matériel' : 'maison') : ''}`, g: id === 'fess' ? 'f' : 'h', n: total, eq: e, goal: 'simple', sid: id, days }); };
 /* Réponses du questionnaire → programme. Jamais plus de séances (marches comprises) que de jours choisis. */
@@ -1026,7 +1046,7 @@ function vRoutine(r) {
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><small>${esc(plain(r.name))}</small><h3>${esc(day.n)}</h3></div><span class="mu-cnt">${r.i + 1}/${r.days.length}</span></div>
   <p>${day.ex.length} exercices · ${day.circuit ? '3 tours · ' : ''}environ ${Math.round(day.est / 60)} min</p>
   </div>
- ${carteBloc(r)}
+ ${carteSuite(r)}${carteBloc(r)}
  ${carteLeger(r)}
  ${day.circuit ? '<p class="ban" style="margin:0 0 10px">Circuit intense : enchaîne les exercices avec 20 s pour changer, 1 min de pause entre les 3 tours. Prends un peu plus léger que d’habitude.</p>' : r.dur && r.dur !== 'full' && day.ex.filter(x => !x.fin).length < r.days[r.i].ex.filter(x => !x.fin).length ? `<p class="mut" style="font-size:var(--t-s);margin:0 0 6px">Version ${r.dur} min : séries et repos raccourcis, ${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length} exercice${r.days[r.i].ex.length - day.ex.filter(x => !x.fin).length > 1 ? 's' : ''} retiré${r.days[r.i].ex.length - day.ex.length > 1 ? 's' : ''}.</p>` : ''}
  <button class="p big mu-go" data-mu="go">${rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? 'Reprendre la séance' : 'Commencer la séance'}</button>
@@ -1157,7 +1177,7 @@ function vMine() {
 }
 
 /* Fiche claire d'un programme : niveau, durée, matériel, séances par semaine */
-const NIVS = { doux: 'Débutant', hyrox: 'Débutant', corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux' };
+const NIVS = { doux: 'Débutant', hyrox: 'Débutant', corps3: 'Débutant', hautbas: 'Intermédiaire', muscle5: 'Intermédiaire', masse: 'Confirmé', gras: 'Tous niveaux', fess: 'Tous niveaux', hbc: 'Intermédiaire' };
 const NIVQ = { debutant: 'Débutant', inter: 'Intermédiaire', confirme: 'Confirmé' };
 const MATS = { salle: 'Salle de sport', H: 'Haltères, élastique', P: 'Aucun' };
 function minutesDe(days, dur) {
@@ -1208,8 +1228,8 @@ function detailSeances(days, pr) {
 }
 /* Liste : un conseil en tête, des filtres, puis les programmes rangés par objectif */
 const CATS = [['muscle', 'Muscle', 'Prendre du muscle', ['corps3', 'hautbas', 'muscle5', 'masse']],
- ['force', 'Force', 'Devenir plus fort', ['force:depart', 'force:paliers', 'force:texas', 'force:ondule', 'cycles']],
- ['gras', 'Perdre du gras', 'Perdre du gras', ['gras', 'cardio:brule']],
+ ['force', 'Force', 'Devenir plus fort', ['force:depart', 'force:paliers', 'force:texas', 'force:ondule', 'force:fv', 'cycles']],
+ ['gras', 'Perdre du gras', 'Perdre du gras', ['gras', 'hbc', 'cardio:brule']],
  ['cardio', 'Cardio renfo', 'Cardio renfo', ['cardio:hybride', 'cardio:fitness', 'cardio:maison', 'cardio:kb', 'hyrox', 'cardio:doux']],
  ['cible', 'Ciblés', 'Ciblés', ['fess', 'doux']]];
 function conseille() {
@@ -2072,6 +2092,8 @@ document.addEventListener('click', e => {
   case 'sn': PK.sn = +b.dataset.v; rr(); break;
   case 'spick': PK.sn = b.dataset.hero ? +b.dataset.n : null; PK.jour = 0; PK.sid = b.dataset.v; rr(); scrollTo(0, 0); break;
   case 'ppick': PK.tpl = [b.dataset.g, b.dataset.v]; PK.jour = 0; rr(); scrollTo(0, 0); break;
+  case 'suite': { const r = RTN(); if (!r) break; PK.sid = b.dataset.v; PK.sn = +b.dataset.n; PK.eq = r.eq || 'salle'; PK.dur = r.dur || 'full'; PK.jour = 0; MV = 'progs'; rr(); scrollTo(0, 0); break; }
+  case 'suitenon': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, suite: today() } }); toast('D’accord, on continue avec celui-ci'); break; }
   case 'pday': PK.jour = +b.dataset.v; rr(); break;
   case 'pcat': PK.f = b.dataset.v; rr(); break;
   case 'volaj': ouvrirMuscles([b.dataset.v]); break;

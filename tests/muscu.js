@@ -139,6 +139,24 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
   await tap(p, '.mu-volc [data-mu=volaj][data-v=pecs]'); check('« Ajouter » ouvre la séance par muscle', await p.evaluate(() => /Pecs/.test(document.getElementById('mus')?.textContent || '')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
+ console.log('Nouveaux programmes');
+ { const { p, ctx, errs } = await open('2026-12-30T10:00:00'); p.on('dialog', d => d.accept());
+  await demarrer(p, 'hbc'); const h = (await R(p)).days.map(d => d.n);
+  check('Haut / Bas + 2 cardio : 3 séances de muscu et 2 de cardio en alternance', h.length === 5 && /Marche/.test(h[1]) && /Marche/.test(h[3]), h.join());
+  await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, '[data-mu=ppick][data-v=fv]');
+  check('Force + volume : quatre jours, lourd puis volume', (await p.$$eval('.mu-pdt button', l => l.map(x => x.textContent))).join() === 'Haut lourd,Bas lourd,Haut volume,Bas volume'); await shot(p, 'm-fv');
+  await tap(p, '[data-mu=pstart]'); check('il se démarre', (await R(p)).pk === 'fv' && !errs.length, errs.join()); await ctx.close(); }
+
+ console.log('Programme suivant');
+ const jours = Array.from({ length: 12 }, (_, i) => log(`2026-12-${String(i * 2 + 6).padStart(2, '0')}`, 'Squat', 60 + i * 2.5, [8, 8, 8]));
+ { const { p, ctx, errs } = await open('2026-12-30T10:00:00', avec(prog({ bloc: '2026-10-14' }), jours)); await va(p);
+  check('après 2 blocs : le programme d’après est proposé', /Haut \/ Bas, 4 séances/.test(await txt(p, '.mu-suite'))); await shot(p, 'm-suite');
+  await tap(p, '[data-mu=suite]'); check('« Voir le programme » ouvre sa page, rien n’est remplacé', (await txt(p, '.mu-back b')) === 'Haut / Bas' && (await R(p)).sid === 'corps3');
+  await tap(p, '[data-mu=sback]'); await tap(p, '.mu-back [data-mu=mv]'); await tap(p, '[data-mu=suitenon]');
+  check('« Garder celui-ci » retire la proposition', !(await p.$('.mu-suite')) && !errs.length, errs.join()); await ctx.close(); }
+ { const { p, ctx } = await open('2026-12-30T10:00:00', avec(prog({ bloc: '2026-12-02' }), jours)); await va(p);
+  check('avant 10 semaines : rien n’est proposé', !(await p.$('.mu-suite'))); await ctx.close(); }
+
  await b.close(); srv.close();
  console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
 })();
