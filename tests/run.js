@@ -687,8 +687,8 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
    draw(); o.rows = [...app.querySelectorAll('.mu-tiles b,.mu-plus>button')].map(b => b.textContent);
    go('progs'); draw(); o.list = [...app.querySelectorAll('[data-mu=spick] b')].map(b => b.textContent); o.more = !!q('[data-mu=smore]');
-   click('[data-mu=spick][data-v=muscle5]'); draw(); o.days5 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent); o.limit = /fonctionne aussi/.test(app.textContent);
-   click('[data-mu=sback]'); draw(); click('[data-mu=spick][data-v=gras]'); draw(); o.days6 = [...app.querySelectorAll('.mu-pd summary b')].map(b => b.textContent);
+   click('[data-mu=spick][data-v=muscle5]'); draw(); o.days5 = [...app.querySelectorAll('.mu-pdt button')].map(b => b.textContent); o.limit = /fonctionne aussi/.test(app.textContent);
+   click('[data-mu=sback]'); draw(); click('[data-mu=spick][data-v=gras]'); draw(); o.days6 = [...app.querySelectorAll('.mu-pdt button')].map(b => b.textContent);
    click('[data-mu=sstart]'); const R = MM.S.mxr.a; o.ex = R.days.flatMap(d => d.ex.map(x => x.ex)); o.noInt = !o.days6.some(n => /Intervalles/.test(n));
    draw(); o.today = (app.querySelector('.mu-r h3')?.textContent || '').trim();
    o.lite = !!q('.mu-lite') && !q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display === 'none'; click('[data-mu=saisie]'); draw(); o.sais = !q('.mu-lite') && !!q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display !== 'none'; click('[data-mu=saisie]'); draw();
@@ -696,7 +696,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
   check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
-  check('Programmes : 8 programmes simples et « Plus de programmes »', r.list.join() === 'Corps entier,Reprise en douceur,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Fessiers + haut du corps,Prépa Hyrox' && r.more, JSON.stringify(r.list));
+  check('Programmes : rangés par objectif, et « Plus de programmes »', r.list.join() === 'Corps entier,Haut / Bas,Par muscle,Muscle 5-6 jours,Perdre du gras,Prépa Hyrox,Fessiers + haut du corps,Reprise en douceur' && r.more, JSON.stringify(r.list));
   check('Par muscle : 5 jours, tout le corps, phrase « fonctionne aussi »', r.days5.join() === 'Pecs,Dos + épaules,Bras + abdos,Jambes,Rappel pecs + épaules' && r.limit, JSON.stringify(r.days5));
   check('Perdre du gras : 3 muscu + 3 marches, sans intervalles, machines nommées', r.days6.length === 6 && r.noInt && r.ex.includes('Tapis en marche inclinée') && r.ex.includes('Squat'), JSON.stringify(r.days6));
   check('Plus de programmes : l’ancien choix est toujours là', r.old);
