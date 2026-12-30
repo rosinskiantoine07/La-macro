@@ -1143,7 +1143,7 @@ function besoinPetits(pl) {
 /* À acheter = besoin − ce qui est déjà au placard */
 function needs(pl, tot = besoin(pl)) {
  const st = stock();
- return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
+ return Object.entries(tot).map(([n, g]) => [n, g - (st[cle(st, n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
   .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
 }
 /* Besoin de toute une période de courses (plusieurs semaines), et ce qui sert après la 1re semaine (viande et poisson à congeler) */
@@ -1154,6 +1154,19 @@ function besoinPer(pr) {
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
+/* Noms courants : « riz » au placard compte pour « Riz basmati », « carotte » pour « Carottes ». */
+const ALIAS = { 'Riz basmati': ['riz', 'riz blanc'], 'Blanc de poulet': ['poulet', 'filet de poulet', 'escalope de poulet'], 'Escalope de dinde': ['dinde'], 'Bœuf haché 5 %': ['bœuf haché', 'steak haché', 'viande hachée'],
+ 'Pavé de saumon': ['saumon', 'filet de saumon'], 'Dos de cabillaud': ['cabillaud'], 'Thon au naturel': ['thon'], 'Yaourt grec 0 %': ['yaourt grec'], 'Crème légère 15 %': ['crème', 'crème fraîche', 'crème liquide'], 'Fromage râpé': ['gruyère', 'gruyère râpé', 'emmental râpé'],
+ 'Lait demi-écrémé': ['lait'], 'Lait de coco léger': ['lait de coco'], 'Huile d’olive': ['huile'], 'Pommes de terre': ['patate'], 'Jambon blanc': ['jambon'], 'Mozzarella light': ['mozzarella'], 'Fromage blanc 0 %': ['fromage blanc'],
+ 'Pois chiches (conserve)': ['pois chiches'], 'Haricots rouges (conserve)': ['haricots rouges'], 'Maïs (conserve)': ['maïs'], 'Champignons de Paris': ['champignons'], 'Crevettes décortiquées': ['crevettes'], 'Tortillas de blé': ['tortillas', 'wraps'],
+ 'Flocons d’avoine': ['avoine', 'flocons avoine'], 'Fruits rouges (surgelés)': ['fruits rouges'], 'Edamame (surgelés)': ['edamame'], 'Petits pois (surgelés)': ['petits pois'], 'Tofu ferme': ['tofu'], 'Chocolat noir 70 %': ['chocolat noir'] };
+const sing = k => k.split('-').map(w => w.length > 3 ? w.replace(/[sx]$/, '') : w).join('-');
+/* Clé du placard qui correspond à un ingrédient : le nom exact d'abord, sinon un nom courant ou le singulier */
+function cle(st, nom) {
+ const k = slug(nom); if (st[k]) return k;
+ const noms = new Set([nom, ...(ALIAS[nom] || [])].map(x => sing(slug(x))));
+ return Object.keys(st).find(x => st[x] && noms.has(sing(x))) || k;
+}
 const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
 const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
 /* Poids moyen d'une pièce, pour écrire « ≈ 4 oignons » à côté des grammes */
@@ -1671,7 +1684,7 @@ function avisSG(d, et) {
 let REC = null;
 function besoinPlat(d, pl = plan()) {
  const n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
- const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[slug(nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
+ const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[cle(st, nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
 }
 /* Badge « placard » là où l'on choisit un plat. Les fonds de placard (huile, moutarde, sauce soja) ne bloquent pas. */
@@ -1692,7 +1705,7 @@ function ideesPlacard() {
  const st = stock(); if (!Object.values(st).some(x => x?.g > 0)) return [];
  const pl = plan();
  return allPlats().filter(d => !refus(d, pl.who).length).map(d => { const { tot, m } = dispo(d, pl); return { d, tot, m, ai: tot - m.length }; })
-  .filter(x => x.ai > 0 && x.ai / x.tot >= 0.6 && Object.keys(x.d.ing).some(n => !BESOINS_BASE.has(n) && st[slug(n)]?.g > 0))
+  .filter(x => x.ai > 0 && x.ai / x.tot >= 0.6 && Object.keys(x.d.ing).some(n => !BESOINS_BASE.has(n) && st[cle(st, n)]?.g > 0))
   .sort((a, b) => a.m.length - b.m.length || b.ai - a.ai);
 }
 /* Quatre gestes sur chaque recette : garder, acheter, prévoir, envoyer */
@@ -1705,7 +1718,7 @@ function actions(d) {
 function rCourses(d) {
  const wk = plan().wk, prevu = d.dz ? petitsSem(wk).includes(d.id) : plan().d.includes(d.id);
  if (prevu) return MM()?.toast?.('Ce plat est dans ta semaine : ses ingrédients sont déjà sur ta liste');
- const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[slug(nom)]?.u ? 0 : Math.max(0, g - (st[slug(nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
+ const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[cle(st, nom)]?.u ? 0 : Math.max(0, g - (st[cle(st, nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
  if (!rows.length) return MM()?.toast?.('Tu as déjà tout au placard');
  const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}; let t = Date.now();
  rows.filter(r => !deja.has(slug(r.nom))).forEach(r => { o[`mxl.a${(t++).toString(36)}`] = { n: r.nom, q: qty(r.nom, r.manque) }; });
@@ -2274,8 +2287,8 @@ function habOk() {
 /* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
 function cuisiner(id) {
  const pl = plan(), st = stock(), on = pl.k.includes(id), need = besoin({ ...pl, k: [] }, id), o = {};
- for (const n in need) { const k = slug(n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
-  if (on) o[`mxst.${k}`] = { n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
+ for (const n in need) { const k = cle(st, n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
+  if (on) o[`mxst.${k}`] = { n: cur?.n || n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = on ? pl.k.filter(x => x !== id) : [...pl.k, id];
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard', { label: 'Annuler', fn: () => cuisiner(id) });
 }
@@ -2285,7 +2298,7 @@ function cuisinerTout(ids) {
  if (!todo.length) return 0;
  todo.forEach(id => { const need = besoin({ ...pl, k: [] }, id); for (const n in need) g[n] = (g[n] || 0) + need[n]; });
  const avant = {};
- for (const n in g) { const k = slug(n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
+ for (const n in g) { const k = cle(st, n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = [...pl.k, ...todo];
  MM()?.setMany?.(o);
  MM()?.toast?.(`C’est noté : ${todo.length > 1 ? todo.length + ' plats cuisinés' : 'plat cuisiné'}, ingrédients retirés du placard. Bon appétit !`, { label: 'Annuler', fn: () => MM()?.setMany?.({ ...avant, [`mxmp.${pl.wk}.k`]: pl.k }) });
