@@ -125,6 +125,7 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
   TQ.reponse = () => ({ message: 'Rien.', programme: { nom: 'Vide', pourquoi: '', seances: [{ nom: 'S', exercices: [exo('Inventé')] }] } });
   await dire('programme vide'); await p.click('[data-tq=adopter]'); await p.waitForTimeout(300);
   check('programme sans aucun exercice connu : pas adopté', await p.evaluate(() => MM.S.mxr?.a?.name !== 'Vide'));
+  check('à la déconnexion, la discussion est effacée de l’appareil', await p.evaluate(() => { localStorage.setItem('tf_toqui_a', '[{"r":"moi","t":"épaule"}]'); videCompte(); return Object.keys(localStorage).every(k => !k.startsWith('tf_toqui_')); }));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  await b.close(); srv.close(); console.log(`\n${ok} réussis, ${ko} en échec`); process.exit(ko ? 1 : 0);
