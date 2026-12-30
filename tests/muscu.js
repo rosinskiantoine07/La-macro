@@ -87,8 +87,8 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
   const e = await txt(p, '.mu-ech');
   check('échauffement chiffré sur le premier gros mouvement, une seule fois', (await p.$$('.mu-ech')).length === 1 && /Barre seule/.test(e) && /30 kg × 5/.test(e) && /45 kg × 3/.test(e), e); await shot(p, 'm-seance');
   await tap(p, '[data-mu=go]'); await p.waitForSelector('#mug.on');
-  check('en séance guidée, l’échauffement est ouvert', !!(await p.$('#mug .mu-ech[open]'))); await shot(p, 'm-guide-ech');
-  await tap(p, '#mug [data-mu=ech] >> nth=0'); check('une série d’échauffement se coche', !!(await p.$('#mug [data-mu=ech].on')));
+  check('en séance guidée, l’échauffement est replié et ne cache pas la saisie', !!(await p.$('#mug .mu-ech:not([open])'))); await shot(p, 'm-guide-ech');
+  await tap(p, '#mug .mu-ech summary'); await tap(p, '#mug [data-mu=ech] >> nth=0'); check('une série d’échauffement se coche', !!(await p.$('#mug [data-mu=ech].on')));
   for (let i = 0; i < 3; i++) { await tap(p, '#mug [data-mu=gok]'); await p.evaluate(() => document.querySelector('[data-mu=reststop]')?.click()); await p.waitForTimeout(200); }
   check('après l’exercice : « c’était comment ? »', !!(await p.$('#mug .mu-ef'))); await shot(p, 'm-guide-effort');
   await tap(p, '#mug [data-mu=ef][data-v="1"]'); await tap(p, '#mug [data-mu=gend]'); await tap(p, '#mug [data-mu=gsave]'); await p.waitForTimeout(600);

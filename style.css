@@ -3077,3 +3077,4 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 #mug .mu-ech summary,#mug .mu-ech button{color:#fff}#mug .mu-ech summary small,#mug .mu-ech button.mu-echoff,#mug .mu-ef span,#mug .mu-ssl{color:#C9D4F5}
 #mug .mu-ech button i{border-color:#C9D4F5}#mug .mu-ech button.on{color:#9AA6C8}#mug .mu-ech button.on i{background:#8FA8FF;border-color:#8FA8FF}
 #mug .mu-ef button.on{background:#fff;color:#152046}#mug .mu-stall{color:#fff}
+html.th-dark .mu-vol.zero>span,html.th-dark .mu-vol.zero>b{color:#FBBF24}@media (prefers-color-scheme:dark){html:not(.th-light) .mu-vol.zero>span,html:not(.th-light) .mu-vol.zero>b{color:#FBBF24}}

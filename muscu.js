@@ -98,8 +98,13 @@ function vImport() {
  ${pg && !(IMP.logs || []).length ? `<p class="mut" style="margin:0">Ordre : ${pg.steps.map(s => `${esc(s.l)} (${s.reps} reps)`).join(' → ')}. Prochaine séance : ${esc(pg.steps[pg.i || 0].l)} à ${kg(loadOf(pg, pg.i || 0))} kg.</p>` : ''}
  ${okWho ? `<div class="bar"><button data-mu="impno">Ignorer</button><button class="p" data-mu="impok">${(IMP.logs || []).length ? 'Ajouter' : 'Mettre à jour'}</button></div>` : `<div class="ban w" style="margin:10px 0 0">Ce lien est pour ${esc(IMP.for)} et le profil ouvert est ${esc(who)}. <button class="s" data-lm="who" style="margin-top:8px">Changer de profil</button></div>`}</div>`;
 }
+/* programme reçu par un lien : les champs affichés tels quels redeviennent des nombres ou du texte sans balises */
+function propre(p) { const r = structuredClone(p), sain = v => String(v).replace(/[<>"'&`]/g, '').slice(0, 40);
+ (r.days || []).forEach(d => (d.ex || []).forEach(x => { for (const f of ['s', 'r', 'lo', 'hi', 'inc']) if (f in x) x[f] = Number(x[f]) || 0; if (x.d) x.d = sain(x.d); }));
+ for (const f of ['n', 'dur']) if (typeof r[f] === 'string') r[f] = sain(r[f]);
+ return r; }
 function doImport() {
- if (IMP.share && IMP.routine) { const pr = IMP.routine; impDone(); if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) return MM()?.rerender?.(); set({ [`mxr.${me()}`]: { ...structuredClone(pr), id: uid(), i: 0, created: new Date().toISOString() } }); toast('Programme ajouté'); return; }
+ if (IMP.share && IMP.routine) { const pr = IMP.routine; impDone(); if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) return MM()?.rerender?.(); set({ [`mxr.${me()}`]: { ...propre(pr), id: uid(), i: 0, created: new Date().toISOString() } }); toast('Programme ajouté'); return; }
  if (IMP.share && IMP.prog) { const pg = IMP.prog; impDone(); open({ isNew: true, p: { acc: [], ...structuredClone(pg), id: uid(), created: new Date().toISOString(), max: 0, ref: 0, i: 0, cyc: 1, res: [], fails: 0 } }); return; }
  const ops = {}, ids = []; const pg = IMP.prog;
  let id = pg && (progs().find(p => norm(p.ex) === norm(pg.ex))?.id || uid());
@@ -257,7 +262,7 @@ function conseil(x, own) {
   return d ? { kg: d, txt: `Charge de départ : ${kg(d)} kg. Ajuste si c’est trop lourd ou trop léger.` } : { kg: '', txt: '', first: 1 }; }
  const top = l.rs.length >= x.s && l.rs.every(r => r >= x.hi), low = l.rs.some(r => r < x.lo);
  const base = `Dernière fois : ${l.rs.join(', ')}${x.u === 's' ? ' s' : ''}${l.kg ? ` à ${kg(l.kg)} kg` : ''}.`;
- if (top && x.inc && l.kg && l.ef === 1) return { kg: Math.round((l.kg + 2 * INC(x)) * 100) / 100, txt: `${base} Tout au max et facile : monte à ${kg(l.kg + 2 * INC(x))} kg.`, up: 1 };
+ if (top && x.inc && l.kg && l.ef === 1 && 2 * INC(x) <= l.kg * 0.05) return { kg: Math.round((l.kg + 2 * INC(x)) * 100) / 100, txt: `${base} Tout au max et facile : monte à ${kg(l.kg + 2 * INC(x))} kg.`, up: 1 };
  if (l.ef === 3 && l.kg && !low) return { kg: l.kg, txt: `${base} C’était très dur : garde la charge.` };
  if (top && x.inc && l.kg) return { kg: Math.round((l.kg + INC(x)) * 100) / 100, txt: `${base} Tout au max : monte à ${kg(l.kg + INC(x))} kg.`, up: 1 };
  if (top && !x.inc) return { kg: l.kg || '', txt: `${base} Tout au max : ajoute des reps ou ralentis la descente.` };
@@ -279,10 +284,10 @@ function semBloc(r) {
  return Math.floor(Math.max(0, Math.round((new Date(`${today()}T12:00`) - new Date(`${r.bloc}T12:00`)) / 864e5)) / 7) % 5 + 1;
 }
 function blocLeger(r) { return !!r?.bloc && semBloc(r) === 5; }
-const RESERVE = ['', 'Garde 3 reps en réserve à chaque série.', 'Garde 2 reps en réserve à chaque série.', 'Garde 1 rep en réserve à chaque série.', 'Dernière série de chaque exercice à fond, en restant propre.', 'Semaine légère : moitié moins de séries et 10 % plus léger.'];
+const RESERVE = ['', 'Garde 3 reps en réserve à chaque série.', 'Garde 2 reps en réserve à chaque série.', 'Garde 1 rep en réserve à chaque série.', 'Dernière série à fond, en restant propre. Sans barres de sécurité ni pareur, garde 1 rep en réserve au squat et aux développés à la barre.', 'Semaine légère : moitié moins de séries et 10 % plus léger.'];
 function carteBloc(r) {
- if (!blocOK(r)) return ''; const n = semBloc(r);
- return `<div class="mu-bloc${n === 5 ? ' leg' : ''}"><b>Semaine ${n} sur 5</b><span>${RESERVE[n]}</span>${n >= 4 ? '<button class="s" data-mu="blocdec">Décaler la semaine légère</button>' : ''}</div>`;
+ if (!blocOK(r) || !DAY(r).ex.some(x => Object.keys(volOf(x.ex)).length)) return ''; const n = semBloc(r);
+ return `<div class="mu-bloc${n === 5 ? ' leg' : ''}"><b>Semaine ${n} sur 5</b><span>${RESERVE[n]}</span>${n >= 4 && !rdraft(r).ex.some(q => q.rs.some(v => num(v))) ? '<button class="s" data-mu="blocdec">Décaler la semaine légère</button>' : ''}</div>`;
 }
 /* Exercices du programme en baisse deux fois de suite (plus de 3 % à chaque fois). Charge : maximum estimé ; sans charge : total des reps. */
 function enBaisse(r) {
@@ -892,13 +897,14 @@ function echauf(day, k, q, ouvert) {
  if (i !== k) return '';
  const w = num(q.kg), barre = /barre|^squat$|^developpe couche$|^souleve de terre/.test(norm(x.ex)), pas = x.inc && x.inc <= 2 ? 1 : 2.5, p = f => `${kg(rnd(w * f, pas))} kg`;
  const L = !x.inc ? ['1 série facile, loin de tes limites'] : !w ? ['10 reps très légères', '5 reps à la moitié de ta charge']
-  : [...(barre && w * 0.5 > 20 ? ['Barre seule (20 kg) × 10'] : []), `${p(0.5)} × 5`, `${p(0.75)} × 3`];
+  : [...(barre ? ['Barre seule (20 kg) × 10'] : []), ...[[0.5, 5], [0.75, 3]].filter(([f]) => !barre || w * f > 20).map(([f, n]) => `${p(f)} × ${n}`)];
  return `<details class="mu-ech"${ouvert ? ' open' : ''}><summary>Échauffement <small>${L.length} série${L.length > 1 ? 's' : ''}, pas notées</small></summary>${L.map((t, j) => `<button data-mu="ech" data-k="${k}" data-v="${j}" class="${q.ech?.includes(j) ? 'on' : ''}" aria-pressed="${!!q.ech?.includes(j)}"><i aria-hidden="true"></i>${t}</button>`).join('')}<button class="mu-echoff" data-mu="echoff">Ne plus proposer l’échauffement</button></details>`;
 }
 /* Effort ressenti par exercice (facultatif) : il règle la charge de la prochaine fois */
 const efRow = (k, q, titre) => `<div class="mu-ef" role="group" aria-label="Difficulté"><span>${titre}</span>${[[1, 'Facile'], [2, 'Juste bien'], [3, 'Très dur']].map(([v, l]) => `<button data-mu="ef" data-k="${k}" data-v="${v}" class="${q.ef === v ? 'on' : ''}" aria-pressed="${q.ef === v}">${l}</button>`).join('')}</div>`;
 const carteBloque = (x, k) => bloque(x) ? `<div class="mu-stall" role="note">Ça n’avance plus depuis 3 séances.<span><button class="s" data-mu="stbas" data-k="${k}">Baisser de 10 % et remonter</button><button class="s" data-mu="how" data-k="${k}">Changer d’exercice</button><button class="s" data-mu="stplus" data-k="${k}">Plus tard</button></span></div>` : '';
-const avecQui = (day, k) => { const x = day.ex[k]; return x.ss ? `<p class="mu-ssl">Superset avec <b>${esc(nm(day.ex[x.ss === 'a' ? k + 1 : k - 1].ex))}</b> : une série de chaque, puis le repos.</p>` : ''; };
+const enDuo = (day, k) => { const x = day.ex[k]; return !!x.ss && day.ex[x.ss === 'a' ? k + 1 : k - 1]?.ss === (x.ss === 'a' ? 'b' : 'a'); };
+const avecQui = (day, k) => { const x = day.ex[k]; return enDuo(day, k) ? `<p class="mu-ssl">Superset avec <b>${esc(nm(day.ex[x.ss === 'a' ? k + 1 : k - 1].ex))}</b> : une série de chaque, puis le repos.</p>` : ''; };
 
 /* Mode guidé : un exercice à la fois, plein écran */
 let GD = null;
@@ -906,6 +912,8 @@ document.body.insertAdjacentHTML('beforeend', '<div id="mug" role="dialog" aria-
 function guideOpen() { const r = RTN(); if (!r) return; const dr = rdraft(r), day = DAY(r); let k, j;
  if (day.circuit) { j = 0; k = 0; outer: for (let jj = 0; jj < 3; jj++) for (let kk = 0; kk < dr.ex.length; kk++) if (!dr.ex[kk].rs[jj]) { j = jj; k = kk; break outer; } }
  else { k = dr.ex.findIndex(q => q.rs.some(v => !v)); if (k < 0) k = 0; j = Math.max(0, dr.ex[k].rs.findIndex(v => !v)); }
+ if (!day.circuit && day.ex[k]?.ss === 'a' && day.ex[k + 1]?.ss === 'b') { const m = Math.max(day.ex[k].s, day.ex[k + 1].s);
+  paire: for (let jj = 0; jj < m; jj++) for (const kk of [k, k + 1]) if (jj < day.ex[kk].s && !dr.ex[kk].rs[jj]) { k = kk; j = jj; break paire; } }
  GD = { k, j, t0: GD?.t0 || Date.now() }; clearInterval(GT); GT = setInterval(() => { const e = $('#mugt'); if (e && GD) { const s = Math.floor((Date.now() - GD.t0) / 1000); e.textContent = `${Math.floor(s / 60)}:${p2(s % 60)}`; } }, 1000); guideSet(); $('#mug').classList.add('on'); document.body.style.overflow = 'hidden'; guideDraw(); }
 let GT = null;
 /* Séance commencée et pas terminée : libre (gardée sur l'appareil) ou guidée (des séries cochées) */
@@ -972,7 +980,7 @@ function guideDraw() {
  <div class="mug-c"><div class="mug-l"><h2>${esc(nm(x.ex))}</h2>${muscles(x.ex).length ? `<p class="mug-mus">${muscles(x.ex).map(m => `<span>${esc(m)}</span>`).join('')}</p>` : ''}</div>${boboWarn(x)}<div class="mug-l"><p class="mug-s">${day.circuit ? (x.u === 's' ? 'Tiens' : 'Enchaîne') : `Série ${GD.j + 1} sur ${x.s}`} · objectif ${x.d ? `${x.d}, note ton temps` : `${x.lo}-${x.hi}${tSec ? ' s' : ' reps'}`}</p>
   <div class="mug-dots">${q.rs.map((v, j) => `<i class="${num(v) ? 'ok' : j === GD.j ? 'cur' : ''}">${num(v) ? esc(v) : ''}</i>`).join('')}</div></div>
   ${GD.prev != null && day.ex[GD.prev]?.inc && !day.circuit ? efRow(GD.prev, rdraft(r).ex[GD.prev], `${esc(nm(day.ex[GD.prev].ex))} : c’était comment ?`) : ''}
-  ${avecQui(day, GD.k)}${GD.j === 0 ? echauf(day, GD.k, q, true) + carteBloque(x, GD.k) : ''}
+  ${avecQui(day, GD.k)}${GD.j === 0 ? echauf(day, GD.k, q, false) + carteBloque(x, GD.k) : ''}
   ${prevSet(x, GD.j)}
   ${x.inc ? `<div class="mug-f"><span>Charge</span><div class="mug-st"><button data-mu="gkg" data-d="-${stepK}" aria-label="Moins lourd">−</button><label class="mug-v"><input id="mugkg" data-gi="kg" style="width:${gw(kg(GD.kg))}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${kg(GD.kg)}" aria-label="Charge en kilos, tape la valeur ou utilise moins et plus"><small aria-hidden="true">kg</small></label><button data-mu="gkg" data-d="${stepK}" aria-label="Plus lourd">+</button></div></div>` : ''}
   <div class="mug-f"><span>${tSec ? 'Secondes' : 'Reps'}</span><div class="mug-st"><button data-mu="grep" data-d="${tSec ? -5 : -1}" aria-label="Moins">−</button><label class="mug-v"><input id="mugrp" data-gi="reps" style="width:${gw(GD.reps)}" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="done" autocomplete="off" value="${GD.reps}" aria-label="${tSec ? 'Secondes' : 'Répétitions'}, tape la valeur ou utilise moins et plus"></label><button data-mu="grep" data-d="${tSec ? 5 : 1}" aria-label="Plus">+</button></div></div>
@@ -990,7 +998,7 @@ function guideNext(rest) {
   guideSet(); guideDraw(); if (rest) startRest(wait, false, GD.k === 0 ? 'Fin du tour' : 'Change'); return;
  }
  const fini = GD.k; if (rest && GD.j === x.s - 1) GD.prev = fini;
- if (x.ss) { const a = x.ss === 'a' ? GD.k : GD.k - 1, b = a + 1, suite = [];
+ if (enDuo(day, GD.k)) { const a = x.ss === 'a' ? GD.k : GD.k - 1, b = a + 1, suite = [];
   for (let j = 0; j < Math.max(day.ex[a].s, day.ex[b].s); j++) for (const k of [a, b]) if (j < day.ex[k].s && !GD.saut?.[k]) suite.push([k, j]);
   const n = suite.find(([k, j]) => j > GD.j || (j === GD.j && k > GD.k)); if (n) [GD.k, GD.j] = n; else { GD.k = b + 1; GD.j = 0; } }
  else if (GD.j + 1 < x.s) GD.j++; else { GD.k++; GD.j = 0; }
@@ -1192,7 +1200,7 @@ function vSimple(has) {
 /* Détail : une séance à la fois (onglets), puis les séries de la semaine par muscle */
 function detailSeances(days, pr) {
  const i = Math.min(PK.jour || 0, days.length - 1), d = days[i], court = (x, k) => { const n = plain(x.n).split(' · ')[0]; return days.filter(y => plain(y.n).split(' · ')[0] === n).length > 1 ? `${k + 1}. ${n}` : n; };
- const gros = d.ex.findIndex(x => x.inc && GROS.test(norm(x.ex))), v = pr ? volume(days) : {}, max = Math.max(20, ...Object.values(v));
+ const gros = d.ex.findIndex(x => x.inc && GROS.test(norm(x.ex))), f = pr ? (Number(pr.n) || days.length) / days.length : 1, v = pr ? Object.fromEntries(Object.entries(volume(days)).map(([m, n]) => [m, Math.round(n * f * 2) / 2])) : {}, max = Math.max(20, ...Object.values(v));
  return `${d.sem ? `<p class="mu-lab">${esc(d.sem)}</p>` : ''}<div class="chips mu-pdt" role="group" aria-label="Séances">${days.map((x, k) => `<button data-mu="pday" data-v="${k}" class="${k === i ? 'on' : ''}" aria-pressed="${k === i}">${esc(court(x, k))}</button>`).join('')}</div>
  <div class="mu-pdh"><b>${esc(plain(d.n))}</b><small>${d.ex.length} exercice${d.ex.length > 1 ? 's' : ''}</small></div>
  ${d.ex.map((x, k) => { const m = muscles(x.ex); return `<div class="mu-pex"><i>${k + 1}</i><span class="grow"><b>${esc(nm(x.ex))}</b>${m.length ? `<small>${esc(m.join(', '))}${k === gros && pr && blocOK(pr) ? ' · 2 à 3 reps en réserve' : ''}</small>` : ''}</span><em>${esc(tgtOf(x))}</em></div>`; }).join('')}
@@ -2092,7 +2100,7 @@ document.addEventListener('click', e => {
   case 'stbas': case 'stplus': { const r = RTN(), k = +b.dataset.k, x = r && DAY(r).ex[k], q = r && rdraft(r).ex[k]; if (!x) break; const at = `${today()}T${hm()}`, cle = nkey(x.ex), w = num(q.kg) || num(lastSl(x)?.kg), bas = Math.round(w * 0.9 * 2) / 2;
    const nr = { ...r, calme: { ...(r.calme || {}), [cle]: at } }; if (a === 'stbas' && bas) { nr.bas = { ...(r.bas || {}), [cle]: { kg: bas, at } }; q.kg = bas; }
    set({ [`mxr.${me()}`]: nr }); if (GD) { guideSet(); guideDraw(); } toast(a === 'stbas' && bas ? `Charge baissée à ${kg(bas)} kg` : 'D’accord, on en reparle plus tard'); break; }
-  case 'go': if (window.AB && !RTN()?.deb && !RTN()?.perso && !AB.gate('prog')) break; guideOpen(); break;
+  case 'go': if (window.AB && !RTN()?.deb && !RTN()?.perso && !(SIMPLE[RTN()?.sid] && !SIMPLE[RTN().sid].plus) && !AB.gate('prog')) break; guideOpen(); break;
   case 'gotoday': MV = 'seance'; MM()?.go?.('muscu'); setTimeout(guideOpen, 120); break;
   /* Jour sans : charges conseillées −10 % pour cette séance seulement (arrondi au 0,5 kg), la progression reprend ensuite */
   case 'low': { const r = RTN(); if (!r) break; const dr = rdraft(r); dr.low = !dr.low;
