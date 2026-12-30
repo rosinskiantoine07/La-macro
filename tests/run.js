@@ -58,6 +58,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    o.pasCrev = !RP.byId('hachis').vopts.includes('crevettes'); o.faux = RP.byId('curry~truc')?.id === 'curry' && RP.byId('bolo~poulet')?.id === 'bolo';
    o.rizhache = RP.byId('rizhache').vopts.join(','); o.dec = RP.decoupe('des chips couches mayonnaise pommes de terre jambon blanc 6 œufs lait 2').map(x => (x.q ? x.q + ' ' : '') + x.n).join(' | ');
    o.steak = !RP.byId('fritessteak').vf;
+   const avant = MM.S.mxl; MM.S.mxl = Object.fromEntries(['Biftecks', 'Bifteck', 'Entrecôte', 'Pavé de cabillaud', 'Poivrons', 'Yaourts nature', 'Bouillon de poulet', 'Thon', 'Truc'].map((n, i) => ['r' + i, { n }]));
+   const T = RP.courses(); o.ray = Object.keys(MM.S.mxl).map(id => (T.slice(0, T.indexOf(`data-id="${id}"`)).match(/data-ray="[^"]*"/g) || ['?']).pop().replace(/data-ray=|"/g, '')).join(' '); MM.S.mxl = avant;
+   const nb = t => RP.decoupe(t).map(x => (x.q ? x.q + ' ' : '') + x.n).join(' | ');
+   o.nb = ['cinq steaks hachés', 'un kilo et demi de pommes de terre', 'vingt et un yaourts', 'une douzaine d’œufs', 'deux cent cinquante grammes de beurre', 'quatre-vingt-dix capsules', 'un quatre-quarts', 'pizza quatre fromages', 'une salade et du lait demi-écrémé'].map(nb).join(' / ');
+   o.qual = nb('légume grillé poulet rôti rôti de porc café poivrons grillés pâté saumon fumé steak rôti de boeuf');
+   o.gr = ['1000GR steak', 'steak 1000GR', '100g de bifteck', '1kg poulet', '500 gr de viande hachée', 'mille grammes de boeuf', 'steak 2x125g'].map(nb).join(' / ');
+   { const av = MM.S.mxl; MM.S.mxl = { c1: { n: 'Steak surgelé' }, c2: { n: 'Poulet' } }; MM.S.mxld = { poulet: { z: 'congel' } };
+     const h = RP.courses(); o.cg = ['c1', 'c2'].map(id => (h.slice(0, h.indexOf(`data-id="${id}"`)).match(/data-ray="[^"]*"/g) || ['?']).pop().replace(/data-ray=|"/g, '')).join(' '); MM.S.mxl = av; delete MM.S.mxld; }
+   o.fautes = ['steack haché', 'biftek', 'yahourts', 'tomattes', 'poullet', 'courgetes', 'beure', 'sapin', 'boules de pétanque', 'poivre', 'danette', 'saucisson'].map(nb).join(' / ');
+   o.rel = ['banette', 'lait chocolaté', 'compte', 'poison', 'sucre glace', 'foie gras', 'glace à la vanille', 'litière chat', '500 grs de riz', 'sept up', 'pain neuf'].map(nb).join(' / ');
+   o.mots = nb('dinde faux filet poivrons deux biftecks chou fleur saint nectaire vache qui rit deux faux filets');
    const c = RP.curWeek(); MM.S.mxmp = { [c]: { d: ['curry~porc', 'bolo'], c: 'midi', k: [] } };
    const L = RP.courses(); o.listePorc = /Filet mignon de porc/.test(L); o.listePoulet = /Blanc de poulet/.test(L);
    o.view = /Curry coco et riz|Porc curry/.test(RP.view());
@@ -68,6 +79,14 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('nouveau plat à modèle de nom', r.fajitas === 'Fajitas au poulet, poivrons et oignons / Fajitas à la dinde, poivrons et oignons', r.fajitas);
   check('bolognaise : seulement bœuf ou végé (pas de poulet ni de porc)', r.bolo === 'boeuf,vege / Pâtes bolognaise légère végé', r.bolo);
   check('riz viande hachée : toutes les viandes hachées', r.rizhache === 'boeuf,poulet,porc,vege', r.rizhache);
+  check('nombres dictés en chiffres, noms de produits gardés', r.nb === '5 Steaks hachés / 1,5 kg Pommes de terre / 21 Yaourts / 12 Œufs / 250 g Beurre / 90 Capsules / Quatre-quarts / Pizza quatre fromages / Salade | Lait demi-écrémé', r.nb);
+  check('articles écrits ou dictés rangés dans le bon rayon', r.ray === 'Frigo Frigo Frigo Frigo Fruits et légumes Frigo Épicerie Épicerie Ajouts', r.ray);
+  check('noms en plusieurs mots gardés entiers (faux filet, chou fleur…)', r.mots === 'Dinde | Faux filet | Poivrons | 2 Biftecks | Chou fleur | Saint nectaire | Vache qui rit | 2 Faux filets', r.mots);
+  check('« légumes grillés » reste un seul article', r.qual === 'Légume grillé | Poulet rôti | Rôti de porc | Café | Poivrons grillés | Pâté | Saumon fumé | Steak | Rôti de boeuf', r.qual);
+  check('quantités en g et kg : 1000GR, 100g, 1kg, mille grammes', r.gr === '1000 g Steak / 1000 g Steak / 100 g Bifteck / 1 kg Poulet / 500 g Viande hachée / 1000 g Boeuf / 2x125 g Steak', r.gr);
+  check('viande surgelée ou mise au congélo : section Congélo', r.cg === 'Congélo Congélo', r.cg);
+  check('fautes courantes corrigées, le reste laissé tel quel', r.fautes === 'Steak haché / Bifteck / Yaourts / Tomates / Poulet / Courgettes / Beurre / Sapin / Boules de pétanque / Poivre / Danette / Saucisson', r.fautes);
+  check('retours de relecture : mots vrais non corrigés, noms composés, surgelés, grs, crème solaire', r.rel === 'Banette / Lait chocolaté / Compte / Poison / Sucre glace / Foie gras / Glace à la vanille / Litière chat / 500 g Riz / Sept up / Pain neuf', r.rel);
   check('dictée sans virgules : un article par produit', r.dec === 'Chips | Couches | Mayonnaise | Pommes de terre | Jambon blanc | 6 Œufs | 2 Lait', r.dec);
   check('étapes réécrites avec la viande choisie et un conseil', !r.etPoulet && /bœuf/.test(r.etapes[0]), JSON.stringify(r.etapes.slice(0, 2)));
   check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue ou retirée = plat de base', r.pasCrev && r.steak && r.faux);

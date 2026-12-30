@@ -1148,6 +1148,17 @@ html.bl-open{overflow:hidden}
 @keyframes tfmic{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.tf-mic.on::after{animation:none;opacity:.6}}
 .tf-addtip{margin:8px 2px 0;font-size:var(--t-s)}
+.tf-list li [data-rp=stnom]{min-height:36px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-decoration:none;font-weight:inherit}
+.tf-list li label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#rpdet .tf-dz{margin:10px 0}#rpdet .tf-dz button{min-height:44px}
+#tfdict{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:10px 10px 10px 16px;border-radius:20px;background:var(--card);color:var(--txt);border:1px solid var(--bd);box-shadow:0 10px 30px rgba(0,0,0,.2)}
+#tfdict i{flex:none;width:12px;height:12px;border-radius:50%;background:#D93B30;animation:tfdict 1.2s ease-in-out infinite}
+#tfdict span{min-width:0}#tfdict b,#tfdict small{display:block}#tfdict small{color:var(--mut);font-size:var(--t-s)}
+#tfdict button{flex:none;min-height:48px;padding:0 18px}
+body:has(#tfdict) #tfhave{bottom:calc(184px + env(safe-area-inset-bottom))}
+@keyframes tfdict{50%{opacity:.35}}
+@media (prefers-reduced-motion:reduce){#tfdict i{animation:none}}
+html.no-motion #tfdict i{animation:none}
 /* ---------- Étirements (etirements.js) ---------- */
 #etr{position:fixed;inset:0;z-index:22;background:var(--ink);color:#EFF0F4;display:none}#etr.on{display:block}
 #etr.et-sheet{background:rgba(21,32,70,.32);color:var(--txt)}#etr.et-sheet.on{display:flex;align-items:flex-end;justify-content:center}
@@ -2962,7 +2973,7 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 /* Import du mode coach */
 .ci-bientot{opacity:.65;padding:14px 16px}
 #tfmail{margin-bottom:12px}
-#tfpw,#tfcode,#tfnom,#tfnew,#tfps2{margin-bottom:12px}
+#tfpw,#tfcode,#tfnom,#tfnew,#tfps2,#tfcha,#tfchn{margin-bottom:12px}
 .lm-wel label[for=tfcode]{display:block;text-align:left;margin:0 2px 6px;font-size:var(--t-s)}
 .tf-gens button.p,.tf-gens button.s{min-height:44px}
 .tf-gens li{flex-wrap:wrap}
@@ -2991,3 +3002,44 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 /* Bouton grisé : la ligne au-dessus dit ce qui manque, et disparaît dès qu’il s’allume */
 .tf-manque{margin:8px 0 0;text-align:center;font-size:var(--t-s);color:var(--mut)}
 .tf-manque:has(+ button:not(:disabled)),.tf-manque:has(+ div button.p:not(:disabled)){display:none}
+
+/* Toqui, le coach IA */
+.tq-carte{display:flex;gap:14px;align-items:center;width:100%;text-align:left;margin:0 0 14px;padding:16px;border:0;border-radius:22px;background:#152046;color:#fff}
+.tq-carte>svg{flex:none}.tq-carte>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tq-carte small,.tq-carte span span{color:#C9D4F5;font-size:var(--t-s)}.tq-carte b{font-size:20px}
+#toqui{position:fixed;inset:0;z-index:19;display:none;flex-direction:column;background:var(--bg);color:var(--txt);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#toqui.on{display:flex}
+#toqui>*{width:100%;max-width:560px;margin-left:auto;margin-right:auto}
+.tq-tete{display:flex;align-items:center;gap:10px;padding:8px 12px}.tq-tete h2{margin:0;font-size:22px}.tq-tete small{color:var(--mut)}
+.tq-tete button{width:44px;height:44px;padding:0;border:0;background:none;color:var(--pri)}
+.tq-fil{flex:1;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:8px 14px 14px}
+.tq-fil>*{flex:none}
+.tq-b{align-self:flex-start;max-width:86%;margin:0;padding:11px 14px;border-radius:18px;background:var(--card);white-space:pre-line;overflow-wrap:anywhere}
+.tq-moi{align-self:flex-end;background:#2F5BEA;color:#fff}
+.tq-err{margin:0;color:var(--warn);font-weight:600}
+.tq-prop{background:var(--card);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.tq-prop p{margin:0}.tq-prop small{color:var(--mut)}
+.tq-prop summary{min-height:44px;display:flex;align-items:center;font-weight:600}
+.tq-prop ul{list-style:none;margin:0;padding:0}.tq-prop li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid var(--bd)}.tq-prop li b{white-space:nowrap}
+.tq-prop button{min-height:48px}.tq-oui{background:#2F5BEA;color:#fff;border:0}
+.tq-choix{display:flex;flex-wrap:wrap;gap:8px}.tq-choix button{min-height:44px}
+.tq-lien{align-self:center;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:var(--t-s);min-height:44px;margin-top:auto}
+.tq-saisie{display:flex;gap:8px;padding:8px 12px 10px}.tq-saisie input{flex:1;min-width:0;min-height:48px;border-radius:24px;padding:0 16px}
+.tq-saisie button{width:48px;height:48px;padding:0;border-radius:24px;border:0;background:#2F5BEA;color:#fff;flex:none}
+/* Coachs près de chez toi */
+.an-sug{display:flex;flex-direction:column;gap:2px;margin:-4px 0 10px}
+.an-sug button{display:flex;align-items:center;gap:10px;text-align:left;background:var(--card);border-radius:12px;min-height:44px}
+.an-sug p{margin:4px 2px}
+.an-cb{display:flex;align-items:center;gap:10px;min-height:44px;margin:0 0 6px}.an-cb input{flex:none}
+.an-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.an-chips button{border-radius:999px;background:var(--card);border:1px solid var(--bd);min-height:40px;padding:8px 13px;font-size:var(--t-s);font-weight:600}
+.an-chips button.on{background:var(--pri);border-color:var(--pri);color:var(--onp)}
+.an-ou{display:flex;align-items:center;gap:6px;color:var(--mut);margin:0 0 10px}
+.an-c{display:flex;flex-direction:column;gap:10px}.an-c small{display:block}.an-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;flex:none}
+.an-l{font-size:var(--t-s)}.an-l svg{vertical-align:-2px;color:var(--pri)}
+.an-ok{display:inline-flex;align-items:center;gap:5px;background:#E3F4E8;color:#17603A;border-radius:999px;padding:5px 10px;font-size:var(--t-xs);font-weight:700}
+.an-btn{flex:1;text-align:center;background:var(--fill);color:var(--txt);border-radius:12px;padding:11px 14px;font-weight:600;text-decoration:none}
+.an-dem small{display:block}.an-dem p{margin:6px 0}
+.an-pied{display:block;margin:14px auto 0}
+.an-trouve{margin-top:6px}
+.an-part p{margin:4px 0 8px}.an-lab{margin:6px 0 8px;font-size:var(--t-s)}
