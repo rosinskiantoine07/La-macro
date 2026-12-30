@@ -3015,3 +3015,37 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tq-lien{align-self:center;background:none;border:0;color:var(--mut);text-decoration:underline;font-size:var(--t-s);min-height:44px;margin-top:auto}
 .tq-saisie{display:flex;gap:8px;padding:8px 12px 10px}.tq-saisie input{flex:1;min-width:0;min-height:48px;border-radius:24px;padding:0 16px}
 .tq-saisie button{width:48px;height:48px;padding:0;border-radius:24px;border:0;background:#2F5BEA;color:#fff;flex:none}
+
+/* Refonte muscu : programmes par objectif, blocs, échauffement, difficulté, séries par muscle */
+.mu-cats{margin:0 0 12px}.mu-cats button,.mu-pdt button{min-height:44px;background:var(--card)}
+.mu-hero{background:var(--card);border-radius:18px;padding:16px;margin-bottom:4px;border:2px solid var(--pri)}
+.mu-hero small{color:var(--mut)}.mu-hero h3{margin:4px 0}.mu-hero p{margin:0 0 10px;color:var(--mut)}
+.mu-cath{margin:18px 0 8px;font-size:1.05rem}
+.mu-pdt{margin:14px 0 6px}.mu-pdh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:4px 0}.mu-pdh small{color:var(--mut)}
+.mu-pex{display:flex;gap:10px;align-items:center;min-height:52px;border-bottom:1px solid var(--bd)}
+.mu-pex>i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:var(--t-s)}
+.mu-pex b{display:block;font-weight:600}.mu-pex small{display:block;color:var(--mut);font-size:var(--t-s)}.mu-pex em{font-style:normal;font-weight:700;white-space:nowrap}
+.mu-vol{display:flex;align-items:center;gap:8px;min-height:30px;font-size:var(--t-s)}
+.mu-vol>span{width:112px;flex:none}.mu-vol>i{flex:1;height:10px;border-radius:5px;background:var(--fill);overflow:hidden;position:relative}
+.mu-vol u{display:block;height:100%;border-radius:5px;background:var(--pri)}.mu-vol i.zone::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--mut)}
+.mu-vol>b{width:30px;text-align:right}.mu-volc .mu-vol{min-height:44px}.mu-volc .mu-vol>button,.mu-volc .mu-vol>em{width:76px;flex:none;min-height:36px}
+.mu-vol.zero>span,.mu-vol.zero>b{color:#B45309}.mu-vol.zero>i{background:rgba(217,119,6,.25)}
+.mu-bloc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:var(--fill);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:var(--t-s)}
+.mu-bloc span{flex:1;min-width:180px}.mu-bloc.leg{border:2px solid var(--pri)}
+.mu-ech{background:var(--fill);border-radius:12px;padding:8px 12px;margin:8px 0;text-align:left;width:100%}
+.mu-ech summary{font-weight:600;min-height:30px;cursor:pointer}.mu-ech summary small{font-weight:400;color:var(--mut)}
+.mu-ech button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;background:none;text-align:left;padding:4px 0}
+.mu-ech button i{width:20px;height:20px;border-radius:50%;border:2px solid var(--mut);flex:none}
+.mu-ech button.on i{background:var(--pri);border-color:var(--pri)}.mu-ech button.on{color:var(--mut);text-decoration:line-through}
+.mu-ech button.mu-echoff{justify-content:center;font-size:var(--t-s);color:var(--mut)}
+.mu-ef{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;width:100%}
+.mu-ef span{width:100%;font-size:var(--t-s);color:var(--mut)}.mu-ef button{flex:1;min-height:44px;border-radius:12px;background:var(--fill);font-size:var(--t-s)}
+.mu-ef button.on{background:var(--txt);color:var(--bg);font-weight:700}
+.mu-stall{border:2px solid #D97706;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:var(--t-s);width:100%;text-align:left}
+.mu-stall span{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.mu-stall button{min-height:36px}
+.mu-ssl{font-size:var(--t-s);margin:6px 0;color:var(--mut)}
+/* séance guidée (fond sombre) */
+#mug .mu-ech,#mug .mu-ef button,#mug .mu-stall button{background:rgba(255,255,255,.12);color:#fff}
+#mug .mu-ech summary,#mug .mu-ech button{color:#fff}#mug .mu-ech summary small,#mug .mu-ech button.mu-echoff,#mug .mu-ef span,#mug .mu-ssl{color:#C9D4F5}
+#mug .mu-ech button i{border-color:#C9D4F5}#mug .mu-ech button.on{color:#9AA6C8}#mug .mu-ech button.on i{background:#8FA8FF;border-color:#8FA8FF}
+#mug .mu-ef button.on{background:#fff;color:#152046}#mug .mu-stall{color:#fff}
