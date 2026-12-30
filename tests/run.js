@@ -393,12 +393,12 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   const kgIn = await p.$('#mugkg');
   check('le poids est un champ où on peut écrire', !!kgIn);
   if (kgIn) {
-   await kgIn.fill(''); await p.type('#mugkg', '22,5');
+   await kgIn.fill(''); await p.waitForTimeout(100); await p.type('#mugkg', '22,5'); // le champ sélectionne tout juste après le focus : attendre avant de taper
    const v1 = await p.$eval('#mugkg', i => i.value);
    await p.click('[data-mu=gkg][data-d^="-"]'); const v2 = await p.$eval('#mugkg', i => i.value);
    await p.click('[data-mu=gkg]:not([data-d^="-"])'); await p.click('[data-mu=gkg]:not([data-d^="-"])'); const v3 = await p.$eval('#mugkg', i => i.value);
    await p.fill('#mugkg', '30.5'); await p.$eval('#mugkg', i => i.blur()); const v4 = await p.$eval('#mugkg', i => i.value);
-   await p.fill('#mugrp', ''); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
+   await p.fill('#mugrp', ''); await p.waitForTimeout(100); await p.type('#mugrp', '9'); await p.click('[data-mu=grep][data-d="1"]'); const r1 = await p.$eval('#mugrp', i => i.value);
    const vol = await p.evaluate(() => new Promise(res => { const a = document.querySelector('#mugkg'), b = document.querySelector('#mugrp'); let n = 0; a.focus(); b.focus(); const h = () => n++; a.addEventListener('focus', h); setTimeout(() => { a.removeEventListener('focus', h); b.blur(); res(n); }, 100); }));
    check('passer vite d’un champ à l’autre ne ramène pas sur le premier', vol === 0, String(vol));
    await p.click('[data-mu=gok]');
