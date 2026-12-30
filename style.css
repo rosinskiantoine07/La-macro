@@ -3083,3 +3083,12 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 #mug .mu-ech button i{border-color:#C9D4F5}#mug .mu-ech button.on{color:#9AA6C8}#mug .mu-ech button.on i{background:#8FA8FF;border-color:#8FA8FF}
 #mug .mu-ef button.on{background:#fff;color:#152046}#mug .mu-stall{color:#fff}
 html.th-dark .mu-vol.zero>span,html.th-dark .mu-vol.zero>b{color:#FBBF24}@media (prefers-color-scheme:dark){html:not(.th-light) .mu-vol.zero>span,html:not(.th-light) .mu-vol.zero>b{color:#FBBF24}}
+
+/* Liste de courses : la case (ou l'image) coche, le nom ouvre la fiche pour renommer */
+.tf-list label.tf-coche{flex:none;min-width:36px;min-height:44px;justify-content:center}
+.tf-list button.tf-nom{flex:1;min-width:0;min-height:44px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;font-weight:inherit;text-align:left;-webkit-user-select:none;user-select:none}
+.tf-list button.tf-nom span{display:block;overflow-wrap:anywhere}
+.tf-tuiles .tf-list label.tf-coche{position:relative;width:100%;min-height:40px}
+.tf-tuiles .tf-list button.tf-nom{flex:none;width:100%;min-height:32px;text-align:center}
+.tf-tuiles .tf-list button.tf-nom span{display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:var(--t-xs);line-height:1.15;hyphens:auto}
+.tf-ok .tf-list button.tf-nom span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

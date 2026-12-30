@@ -1513,7 +1513,7 @@ function courses() {
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
  let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; if (profils().length) h += `<p class="mut tf-wfor">Liste pour ${pl.who.length} personne${pl.who.length > 1 ? 's' : ''} · <button class="tf-quil" data-rp="qui" aria-label="Changer pour qui est la liste">changer</button></p>`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
- h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite"></p></div>`;
+ h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite"></p></div>`;
  { const n = items.length, k = items.filter(x => x.ok).length; if (n) h += `<div class="tf-cprog"><i class="tf-prog" aria-hidden="true"><i style="width:${Math.round(k / n * 100)}%"></i></i><span>${k} sur ${n} dans le chariot</span>${n > k ? `<button class="tf-shq" data-rp="share" aria-label="Partager la liste par message, WhatsApp ou e-mail">${svg(IC.share, 18)} Partager</button>` : ''}</div>`; }
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
  { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
@@ -1526,7 +1526,7 @@ function courses() {
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${tuiles ? `<i class="tf-ia">${img(x.n)}</i>` : ''}${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${tuiles && !x.ok ? esc(x.q).replace(' · ', '<br>') : esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
+ else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label class="tf-coche"><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" aria-label="${esc(x.n)}" ${x.ok ? 'checked' : ''}>${tuiles ? `<i class="tf-ia">${img(x.n)}</i>` : ''}</label><button class="tf-nom" data-rp="det" data-k="${esc(x.k)}"><span>${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></button>${x.q ? `<small class="mut">${tuiles && !x.ok ? esc(x.q).replace(' · ', '<br>') : esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
   h += `<div class="${tuiles ? 'tf-tuiles' : 'tf-cols'}">` + ['Ajouts', ...SECTIONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => section(x) === r && !x.ok).sort((p, q) => urg(q) - urg(p)); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
@@ -1542,7 +1542,7 @@ function courses() {
 function placard() {
  const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length, nTri = triItems().length;
  const addBox = `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="tf-mic" data-rp="mic" data-t="st" aria-pressed="false" aria-label="Dicter ce que tu as à la maison">${svg(IC.mic)}</button><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche un nom pour le renommer. Écris ou dicte plusieurs produits d’un coup. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
+  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche un nom pour le renommer. Écris ou dicte plusieurs produits d’un coup, séparés par une virgule. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
  // placard vide (premier usage) : une seule carte qui explique, au lieu de cinq zones vides
  if (!st.length) return `<div class="card tf-tri1">${window.MASC?.cherche() || ''}<h3 style="margin:0">Ton placard est vide pour l’instant</h3><p style="margin:6px 0 0">Il se remplit tout seul : quand tu as fini tes courses, ce que tu as coché est rangé ici. Quand tu cuisines, les ingrédients en sortent.</p>
   <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
@@ -1599,7 +1599,7 @@ function triOk() {
 function triAdd(txt) {
  const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) { MM()?.toast?.('Écris d’abord ce que tu veux ajouter'); return i?.focus(); }
  const L = triItems(), MOT = t => MOTS(t)[0];
- decoupe(v).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => memeNom(y.n, x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
+ decoupe(v, true).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => memeNom(y.n, x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
   if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
  triRedraw('#rptri'); window.FB?.go?.('set');
 }
@@ -2337,12 +2337,12 @@ function stOp(v, zc = '') {
  const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
  return { k, n, z: zc || cur?.z || stockGuess(n), x: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } };
 }
-function addStock(txt) {
+function addStock(txt, dicte) {
  const i = $('#rpst'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
  const zc = ZF !== 'tout' ? ZF : '', o = {}, avant = {}, ou = {};
- decoupe(v).forEach(p => { const { k, n, z, x } = stOp(p.q ? `${p.q} ${p.n}` : p.n, zc); if (!(`mxst.${k}` in avant)) avant[`mxst.${k}`] = stock()[k]; o[`mxst.${k}`] = x; (ou[z] = ou[z] || []).push(n); });
+ decoupe(v, !!dicte || (txt == null && i?.dataset.dicte === '1')).forEach(p => { const { k, n, z, x } = stOp(p.q ? `${p.q} ${p.n}` : p.n, zc); if (!(`mxst.${k}` in avant)) avant[`mxst.${k}`] = stock()[k]; o[`mxst.${k}`] = x; (ou[z] = ou[z] || []).push(n); });
  if (!Object.keys(o).length) return i?.focus();
- if (i && txt == null) i.value = '';
+ if (i && txt == null) { i.value = ''; delete i.dataset.dicte; }
  MM()?.setMany?.(o);
  const L = { frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' };
  MM()?.toast?.(`Rangé ${Object.entries(ou).map(([z, ns]) => `${L[z] || ''} : ${ns.join(', ')}`).join(' ; ')}`, Object.keys(o).length > 1 ? { label: 'Annuler', fn: () => MM()?.setMany?.(avant) } : undefined);
@@ -2429,14 +2429,19 @@ const ORTHO = Object.fromEntries(('steack:steak steacks:steaks stek:steak steks:
  'champingnon:champignon champingnons:champignons bananne:banane banannes:bananes avocas:avocat harricot:haricot harricots:haricots farrine:farine moutard:moutarde mayonaise:mayonnaise biscuis:biscuits cereale:céréale ' +
  'dentifrisse:dentifrice shampooin:shampoing').split(' ').map(x => x.split(':')));
 const orthographe = n => n.replace(/\p{L}+/gu, w => { const bon = ORTHO[w.toLowerCase()]; return !bon ? w : w[0] === w[0].toUpperCase() ? bon.charAt(0).toUpperCase() + bon.slice(1) : bon; });
-function decoupe(v) {
- return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
-  .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
+/* Dictée sans virgules : un mot qu'on ne reconnaît pas seul (« blonde », « lays », « rosso ») complète l'article d'avant. */
+const recolle = g => g.reduce((L, m) => { if (L.length && !m.includes(' ') && rayonDe(m.replace(new RegExp(QTE, 'gi'), ' ').trim()) === 'Ajouts') L[L.length - 1] += ' ' + m; else L.push(m); return L; }, []);
+/* Écrit au clavier : gardé tel quel, comme sur un papier ; seuls la virgule, le point-virgule, la ligne et « et » séparent deux articles.
+   Dicté (`dicte`) : on découpe aussi sur « et », les pauses entre produits connus, et on corrige l'écriture. */
+function decoupe(v, dicte = true) {
+ const txt = dicte ? nombres(v).replace(/\s+virgules?\s+/gi, ',') : String(v || '');
+ return txt.split(dicte ? /\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i : /\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|(?<!\bsel)\s+et\s+)\s*/i)
+  .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => dicte ? recolle(scinde(t)) : [t])
   .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
    m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
    return { n: t, q: '' }; })
-  .map(o => { const n = orthographe(o.n); return { n: n.charAt(0).toUpperCase() + n.slice(1, 60), q: unite(o.q).slice(0, 20) }; });
+  .map(o => { const n = dicte ? orthographe(o.n) : o.n; return { n: n.charAt(0).toUpperCase() + n.slice(1, 60), q: unite(o.q).slice(0, 20) }; });
 }
 /* Propositions sous « Ajouter : café, chips… » pendant qu'on tape, même avec une faute */
 function addProps() {
@@ -2444,12 +2449,13 @@ function addProps() {
  let L = []; if (v.length >= 3 && !/[,;+\n]| et /.test(v) && !/\d/.test(v)) { const c = window.MATCH?.corrige?.(v, () => icat().map(x => x.name), 'icat' + icat().length); L = iSearch(c || v).slice(0, 4).map(x => x.name).filter(n => nrm0(n) !== nrm0(v)); }
  box.innerHTML = L.map(n => `<button data-rp="addp" data-v="${esc(n)}">${svg(IC.plus, 14)} ${esc(n)}</button>`).join('');
 }
-function addItem(txt) {
+function addItem(txt, dicte) {
  const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
- const L = decoupe(v); if (!L.length) return i?.focus();
- if (i && txt == null) i.value = '';
+ const L = decoupe(v, !!dicte || (txt == null && i?.dataset.dicte === '1')); if (!L.length) return i?.focus();
+ if (i && txt == null) { i.value = ''; delete i.dataset.dicte; }
  poser(L);
- if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+ // on redessine tout de suite (sinon rien n'apparaît tant que le champ est actif), puis on rend le champ
+ if (!VOX.on) { MM()?.rerender?.(true); $('#rpadd')?.focus(); }
 }
 /* Met les articles sur la liste, sans doublon, avec « Annuler » */
 function poser(L, dire) {
@@ -2475,14 +2481,14 @@ function lireListe(l) {
  }).filter(x => /[a-zà-ÿœ]/i.test(x.n));
 }
 /* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
-const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
+const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t, true) };
 const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
 const voxUI = () => { const b = $(VOX.btn); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
 /* La dictée reste ouverte entre les articles : chaque pause ajoute ce qui vient d'être dit, puis on réécoute,
    jusqu'à « Terminer ». On relance une écoute courte à chaque fois (le mode continu de Safari n'est pas fiable). */
 const VOX_PAUSE = 1600, VOX_SILENCE = 45000;
 function clavierDictee(msg) {
- voxFin(); const i = $(VOX.inp); i?.focus();
+ voxFin(); const i = $(VOX.inp); i?.focus(); if (i) i.dataset.dicte = '1'; // micro du clavier : même découpage que la dictée
  voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
 }
 /* Barre « J'écoute… Terminer », posée sur la page pour survivre aux mises à jour de la liste */
@@ -2517,7 +2523,7 @@ function voxRecu(r) {
  if (t && !VOX.stop && /^[\d\s.,]+$/.test(t)) { VOX.reste = t; t = ''; } // « 5 … steaks » : on attend le produit
  if (t) {
   VOX.last = Date.now(); VOX.vides = 0;
-  const L = decoupe(t).map(x => (x.q ? x.q + ' ' : '') + x.n);
+  const L = decoupe(t, true).map(x => (x.q ? x.q + ' ' : '') + x.n);
   if (i) i.value = '';
   VOX.add(t); window.FB?.go?.('set');
   if (L.length) voxBarre(`Ajouté : ${L.join(', ')}`);
@@ -2549,7 +2555,7 @@ function voxEcoute() {
 }
 function micro(t) {
  if (VOX.on) return voxStop();
- Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
+ Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x, true) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x, true) });
  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return clavierDictee();
  document.activeElement?.blur?.();
  Object.assign(VOX, { on: true, stop: false, fois: 0, vides: 0, reste: '', last: Date.now() });
