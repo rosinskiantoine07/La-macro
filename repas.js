@@ -59,7 +59,7 @@ const ING = {
  'Fromage à raclette': [340, 23, 'Frais'], 'Fromage à fondue (comté, beaufort)': [400, 27, 'Frais'], 'Reblochon': [330, 20, 'Frais', 450], 'Jambon cru': [250, 27, 'Frais'], 'Rosette': [400, 24, 'Frais'],
  'Lardons': [270, 15, 'Frais'], 'Chorizo': [450, 24, 'Frais'], 'Bœuf haché 15 %': [215, 18, 'Boucherie'], 'Cheddar': [400, 25, 'Frais'], 'Mozzarella': [250, 18, 'Frais', 125], 'Parmesan': [390, 33, 'Frais'],
  'Crème fraîche épaisse': [300, 2.4, 'Frais'], 'Beurre': [740, 0.7, 'Frais'], 'Rouleau de pâte à pizza': [270, 7.5, 'Frais', 260], 'Frites surgelées au four': [150, 2.5, 'Frais'],
- 'Pain à burger': [280, 9, 'Épicerie', 75], 'Pain pita': [275, 9, 'Épicerie', 70], 'Baguette': [270, 9, 'Épicerie', 250], 'Pain de mie': [270, 8.5, 'Épicerie'], 'Farine': [350, 10, 'Épicerie'],
+ 'Pain à burger': [280, 9, 'Épicerie', 75], 'Pain pita': [275, 9, 'Épicerie', 70], 'Baguette': [270, 9, 'Épicerie', 250], 'Pain de mie': [270, 8.5, 'Épicerie'], 'Farine': [350, 10, 'Épicerie'], 'Levure chimique': [108, 0.1, 'Épicerie'], 'Maïzena': [365, 0.3, 'Épicerie'], 'Sel': [0, 0, 'Épicerie'],
  'Sauce burger': [450, 1, 'Épicerie'], 'Mayonnaise': [700, 1.5, 'Épicerie'], 'Chips tortilla (nachos)': [490, 7, 'Épicerie'], 'Laitue': [15, 1.3, 'Fruits et légumes'], 'Vin blanc': [70, 0.1, 'Boissons'],
  /* végétal (vegan) et glucides maîtrisés (diabète) */
  'Tofu fumé': [160, 16, 'Frais'], 'Tempeh': [195, 19, 'Frais'], 'Protéines de soja texturées': [345, 50, 'Épicerie'], 'Haricots blancs (conserve)': [100, 7, 'Épicerie'],
@@ -82,6 +82,7 @@ const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|
 const SANS_GLUTEN = new Set(Object.keys(ING).filter(n => !GLUTEN.test(n)));
 /* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
 const MAC = {
+ 'Levure chimique': [26.9, 0, 5, ''], 'Maïzena': [90, 0.1, 15, '1 c. à s.'], 'Sel': [0, 0, 1, ''],
  'Endives': [2.4, 0.2, 150, '1 endive'], 'Potiron (butternut)': [8, 0.1, 200, ''], 'Bœuf à mijoter': [0, 8, 130, ''], 'Poire': [12, 0.3, 160, '1 poire'], 'Mangue': [13.5, 0.4, 150, '½ mangue'], 'Kiwi': [11, 0.5, 80, '1 kiwi'], 'Orange': [9, 0.2, 150, '1 orange'], 'Riz rond': [78, 0.7, 60, ''], 'Noix de coco râpée': [7, 62, 15, ''],
  'Blanc de poulet': [0, 1.5, 150, '1 filet'], 'Escalope de dinde': [0, 1.5, 130, '1 escalope'], 'Bœuf haché 5 %': [0, 5, 125, '1 steak'],
  'Pavé de saumon': [0, 13, 125, '1 pavé'], 'Dos de cabillaud': [0, 0.7, 150, '1 dos'], 'Thon au naturel': [0, 1, 100, '1 petite boîte'],
@@ -1915,7 +1916,7 @@ async function impGo() {
   if (IMP.lu && !IMP.txt) { IMP.txt = IMP.lu; IMP.url = ''; }
   IMP.msg = IMP.lu ? 'Voici la description de la vidéo, mais on n’y a pas trouvé de quantités. Ajoute-les dans le texte (ex. « 200 g de poulet ») ou prends en photo la description complète.' : d.texte || d.ingredients?.length ? 'On n’a pas trouvé de quantités d’ingrédients. Ajoute-les (ex. « 200 g de poulet ») ou prends en photo la description.' : 'La vidéo ne contient pas la recette en description. Prends en photo la liste des ingrédients ou écris-la ci-dessous.'; return sheetImp(); }
  for (const n in r.nut) if (!ING[n]) ING[n] = r.nut[n];
- NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, por: r.portions };
+ NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, inc: r.inc, por: r.portions };
  IMP = null; sheetNew(); $('#rpnom')?.focus();
 }
 /* Ligne « Ta portion » : valeurs pour la quantité saisie + quantité proposée si elle diffère */
@@ -1935,7 +1936,7 @@ function sheetNew() {
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
   <p class="tf-lab">Ingrédients pour une portion</p>
   ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
-  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); const v = v100(r.n), pg = propG(r.n), gv = +String(r.g).replace(',', '.') || 0; return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut tf-ircru">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${v ? `<p class="tf-irv"><span class="mut">Pour 100 g${r.c ? ' cru' : ''} :</span> ${vTxt(v)}</p><p class="tf-irv tf-irq" data-i="${i}">${irq(r, v, pg, gv)}</p>` : ''}${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
+  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); const inc = NEW.inc?.includes(r.n), v = inc ? null : v100(r.n), pg = propG(r.n), gv = +String(r.g).replace(',', '.') || 0; return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut tf-ircru">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${v ? `<p class="tf-irv"><span class="mut">Pour 100 g${r.c ? ' cru' : ''} :</span> ${vTxt(v)}</p><p class="tf-irv tf-irq" data-i="${i}">${irq(r, v, pg, gv)}</p>` : inc ? '<p class="tf-irv mut">Aliment inconnu : ses kcal ne sont pas comptées.</p>' : ''}${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
   <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
@@ -1958,7 +1959,7 @@ document.addEventListener('input', e => {
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
  if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-ircru'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`;
-  const q = i.closest('.tf-ir')?.querySelector('.tf-irq'), v = r && v100(r.n); if (q && v) q.innerHTML = irq(r, v, propG(r.n), +String(r.g).replace(',', '.') || 0); }
+  const q = i.closest('.tf-ir')?.querySelector('.tf-irq'), v = r && !NEW.inc?.includes(r.n) && v100(r.n); if (q && v) q.innerHTML = irq(r, v, propG(r.n), +String(r.g).replace(',', '.') || 0); }
  const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
  const ing = ingNew(); const d = mkPlat('x', '', [], 0, ing);
  c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);

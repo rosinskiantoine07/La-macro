@@ -10,7 +10,8 @@ const SYN = [
  [/blanc.* poulet|filet.* poulet|escalope.* poulet|aiguillette|^poulet\b|\bpoulet$/, 'Blanc de poulet'], [/dinde/, 'Escalope de dinde'],
  [/steak hache|boeuf hache|viande hachee|hache de boeuf/, 'Bœuf haché 5 %'], [/saumon/, 'Pavé de saumon'], [/cabillaud|colin|merlu|poisson blanc/, 'Dos de cabillaud'],
  [/\bthon\b/, 'Thon au naturel'], [/crevette/, 'Crevettes décortiquées'], [/\boeuf|\boeufs\b/, 'Œufs'], [/blanc d.oeuf/, 'Œufs'],
- [/skyr|yaourt|fromage blanc|faisselle/, m => /fromage blanc|faisselle/.test(m) ? 'Fromage blanc 0 %' : 'Yaourt grec 0 %'], [/cottage/, 'Cottage cheese'],
+ [/skyr/, 'Skyr'], [/levure chimique|poudre a lever/, 'Levure chimique'], [/maizena|fecule/, 'Maïzena'], [/^sel\b/, 'Sel'],
+ [/yaourt|fromage blanc|faisselle/, m => /fromage blanc|faisselle/.test(m) ? 'Fromage blanc 0 %' : 'Yaourt grec 0 %'], [/cottage/, 'Cottage cheese'],
  [/\bcreme\b/, m => /7|allege|legere|15/.test(m) ? (/7/.test(m) ? 'Crème légère 7 %' : 'Crème légère 15 %') : 'Crème légère 15 %'],
  [/mozza/, 'Mozzarella light'], [/feta/, 'Feta'], [/gruyere|emmental|comte|fromage rape|parmesan|cheddar|raclette|mimolette/, 'Fromage râpé'],
  [/\briz\b/, 'Riz basmati'], [/spaghetti|penne|tagliatelle|coquillette|fusilli|macaroni|linguine|\bpates?\b/, 'Pâtes'], [/quinoa/, 'Quinoa'], [/semoule|couscous/, 'Semoule'],
@@ -22,6 +23,13 @@ const SYN = [
  [/jambon/, 'Jambon blanc'], [/filet mignon|porc/, 'Filet mignon de porc'], [/moutarde/, 'Moutarde'], [/flocons? d.avoine|avoine/, 'Flocons d’avoine'], [/banane/, 'Banane'], [/pesto/, 'Pesto'], [/miel/, 'Miel'], [/cornichon/, 'Cornichons']
 ];
 const SKIP = /^(maizena|fecule|tabasco|sriracha|sauce piquante|sel|poivre|eau|epices?|herbes?|persil|ciboulette|coriandre|basilic|thym|origan|paprika|cumin|curry|curcuma|piment|ail|gousses? d.ail|citron|jus de citron|levure|bicarbonate|vanille|cannelle|muscade|gingembre|garam|sucre|edulcorant|glacons?)\b/;
+/* Lignes qui ne sont pas des ingrédients : publicité, valeurs nutritionnelles annoncées par la vidéo */
+const PUB = /\b(code|promo|e ?book|abonne\w*|profil|lien en bio)\b/;
+const MACRO = /^(?:de |d )?(proteines?(?! en poudre)|prot|glucides?|lipides?|calories?|kcal|fibres?|macros?)\b/;
+/* « Levure de riz : 5g » -> « Levure de riz » (ingrédient inconnu : on garde son nom tel qu'écrit) */
+const nomBrut = raw => { const n = raw.replace(/\(.*?\)/g, ' ').replace(/(?:^|\s)[\d.,/½¼¾]+\s?(?:kg|grammes?|gr|g|ml|cl|l|c\.?\s?[àa]?\.?\s?(?:soupe|caf[ée]|[sc])\b\.?|cas|cac|cs|cc|cuill?[eè]res?\s(?:à|a)\s(?:soupe|caf[ée]))(?![\p{L}])/giu, ' ')
+  .replace(/[:=]/g, ' ').replace(/^[^\p{L}]+|[^\p{L}%]+$/gu, '').replace(/^(?:de |d'|d’|du |des )/i, '').replace(/\s+/g, ' ').trim();
+ return n.length >= 3 && n.length <= 35 && n.split(' ').length <= 5 && !/http|@/.test(n) ? n.replace(/^./, c => c.toUpperCase()) : ''; };
 const RAY = n => /poulet|dinde|boeuf|porc|veau|agneau|steak|viande|saucisse|merguez/.test(n) ? 'Boucherie' : /saumon|thon|cabillaud|crevette|poisson|colin|sardine|maquereau/.test(n) ? 'Poissonnerie'
  : /fromage|yaourt|skyr|lait|creme|beurre|oeuf|jambon|lardon|bacon|mozza|feta|cottage/.test(n) ? 'Frais' : /pomme|banane|fruit|legume|salade|tomate|courgette|carotte|champignon|avocat|citron|poireau|chou|aubergine|concombre/.test(n) ? 'Fruits et légumes' : 'Épicerie';
 /* Grammes d'une unité de mesure ; « pièce » dépend de l'aliment */
@@ -59,7 +67,9 @@ function match(name, ING) {
  for (const [re, v] of SYN) if (re.test(n)) { const nm = typeof v === 'function' ? v(n) : v; if (ING[nm]) return { n: nm }; }
  const w = n.split(' ').filter(x => !STOP.has(x) && !/^\d/.test(x) && !/^(light|allegee?|legere?|zero|nature)$/.test(x)).map(sing); if (!w.length) return null;
  let best = null, bs = 0;
- for (const c of cat(ING)) { const hit = c.t.filter(x => w.includes(x)).length; if (!hit) continue; const s = hit / c.t.length + (c.t[0] === w[0] ? 0.3 : 0) + hit / w.length * 0.5 - (c.alim ? 0.05 : 0); if (s > bs) { bs = s; best = c; } }
+ for (const c of cat(ING)) { const hit = c.t.filter(x => w.includes(x)).length; if (!hit) continue;
+  // « graines de nigelle » n'est pas « graines de chia » : chacun a un mot que l'autre n'a pas
+  if (hit < c.t.length && w.some(x => !c.t.includes(x))) continue; const s = hit / c.t.length + (c.t[0] === w[0] ? 0.3 : 0) + hit / w.length * 0.5 - (c.alim ? 0.05 : 0); if (s > bs) { bs = s; best = c; } }
  return bs >= 0.75 ? { n: best.n, nut: best.alim ? [best.k, best.p, RAY(nrm(best.n))] : null } : null;
 }
 /* « 200 g de poulet », « 2 œufs », « Poulet : 200g », « 1 c. à s. d'huile », « ½ oignon » */
@@ -73,23 +83,44 @@ function line(raw, ING, libre) {
  else if ((m = t.match(/^([a-z][a-z ]{2,30}?)\s+x?\s?(\d+)$/))) { qte = true; name = m[1]; q = num(m[2]); }
  else if (!/[a-z]{3}/.test(t) || !libre || t.length > 40) return null;
  name = name.replace(/^(de |d |d')/, '').trim();
- if (SKIP.test(name)) return { skip: true };
- const f = match(name, ING); if (!f) return qte ? { nr: raw.trim().replace(/^[\s\-–•·*]+/, '').slice(0, 50) } : null;
+ if (MACRO.test(name) || PUB.test(t)) return { skip: true };
+ // assaisonnement sans quantité mesurée : ignoré ; avec une quantité, il fait partie de la recette
+ if (u == null && SKIP.test(name)) return { skip: true };
+ const f = match(name, ING); if (!f) { if (!qte) return null; const nom = u != null && nomBrut(raw); return nom ? { n: nom, g: q * u, inc: true, nut: [0, 0, 'Épicerie'] } : { nr: raw.trim().replace(/^[\s\-–•·*]+/, '').slice(0, 50) }; }
  let g = u != null ? q * u : null;
  if (g == null) { const pc = PIECE.find(([re]) => re.test(nrm(name))); g = q * (ING[f.n]?.[3] || pc?.[1] || 100); }
  return { n: f.n, g, nut: f.nut };
 }
 function parse(d, ING) {
  const txt = propre(d.texte).replace(/#[\p{L}\p{N}_]+/gu, ' ').replace(/[ \t]+/g, ' ');
- const lignes = d.ingredients?.length ? d.ingredients : decoupe(txt);
  let por = +d.portions || 0; const pm = nrm(txt + ' ' + (d.titre || '')).match(/pour (\d+) (?:personnes?|portions?|parts?|pers|boites?|repas|jours?)|(\d+) (?:portions?|parts?|personnes?|pers)\b|pour (\d{1,2})\b(?!\s?(?:g|gr|kg|ml|cl|min|minutes?|euros?)\b)/); if (!por && pm) por = +(pm[1] || pm[2] || pm[3]);
- const rows = {}, nr = [], nut = {};
  const libre = !!d.ingredients?.length;
- for (const l of lignes) { const r = line(l, ING, libre); if (!r || r.skip) continue; if (r.nr) { nr.push(r.nr); continue; } rows[r.n] = (rows[r.n] || 0) + r.g; if (r.nut) nut[r.n] = r.nut; }
+ let rows, nr, nut, inc;
+ const lire = lignes => { rows = {}; nr = []; nut = {}; inc = [];
+  for (const l of lignes) { const r = line(l, ING, libre); if (!r || r.skip) continue; if (r.nr) { nr.push(r.nr); continue; } rows[r.n] = (rows[r.n] || 0) + r.g; if (r.nut) nut[r.n] = r.nut; if (r.inc) inc.push(r.n); } };
+ // « pour 4 wraps » annonce le nombre de portions : ce ne sont pas des wraps à acheter
+ const sansPortions = t => t.replace(/\(?\s*\bpour\s+\d{1,2}\s+(?!(?:g|gr|kg|ml|cl)\b)\p{L}+\s*\)?\s*:?/giu, '\n');
+ if (libre) lire(d.ingredients);
+ else {
+  // quand la description annonce « Ingrédients », la phrase d'accroche qui précède n'en fait pas partie
+  const h = txt.search(/\bingr[ée]dients?\b/i);
+  if (h >= 0) lire(decoupe(sansPortions(txt.slice(h).replace(/^ingr[ée]dients?/i, ''))));
+  if (h < 0 || !Object.keys(rows).length) lire(decoupe(sansPortions(txt)));
+ }
  const et = d.etapes?.length ? d.etapes : txt.split(/\n+|(?=\b\d\s?[.)-]\s)|(?=[EÉ]tape \d)/).map(s => s.replace(/#\S+/g, '').trim()).filter(s => s.length > 12 && !/http/.test(s) && (s.match(/\d+\s?(g|gr|kg|ml|cl)\b/gi) || []).length < 2 && !/^ingr[eé]dients?/i.test(s) && !/^[-–•*]/.test(s) && !/^[\d½¼,.]+\s?(g|gr|kg|ml|cl|c\b|cs|cas|cuil|[a-zé]+s?$)/i.test(s) && !/pour \d+ (pers|portion)/i.test(s)).map(s => s.replace(/^(\d\s?[.)-]|[EÉ]tape \d+\s?:?)\s*/, '')).slice(0, 12);
  const p = Math.max(1, por || 1);
- const ti = (propre(d.titre) || txt.split(/\n|[.!?:(]|\p{Extended_Pictographic}|\bpour \d|\b\d+\s?(?:g|gr|kg)\b|ingr[ée]dient/iu)[0] || '').replace(/#\S+/g, '').replace(/[^\p{L}\p{N} '’,&-]/gu, '').replace(/\s+/g, ' ').trim().replace(/^(?:ma |la )?recette (?:de |du |des |d'|d’)?/i, '').replace(/^./, c => c.toUpperCase()).slice(0, 60);
- return { titre: /^ingr|^recette$/i.test(ti) ? '' : ti, portions: p, rows: Object.entries(rows).map(([n, g]) => ({ n, g: String(Math.round(g / p)) })), nr: [...new Set(nr.map(nomNr).filter(Boolean))].slice(0, 5), nut, et: et.map(s => s.replace(/\s+/g, ' ').slice(0, 300)) };
+ return { titre: titreDe(d, txt), portions: p, rows: Object.entries(rows).map(([n, g]) => ({ n, g: String(g / p < 10 ? Math.round(g / p * 10) / 10 : Math.round(g / p)).replace('.', ',') })), nr: [...new Set(nr.map(nomNr).filter(Boolean))].slice(0, 5), nut, inc, et: et.map(s => s.replace(/\s+/g, ' ').slice(0, 300)) };
+}
+/* Nom court du plat : le titre du site, sinon la 1re phrase de la description si elle ressemble à un nom,
+   sinon ce que la recette annonce faire (« pour 4 wraps »). Jamais la description recopiée. */
+function titreDe(d, txt) {
+ const net = t => String(t || '').replace(/#\S+/g, '').replace(/[^\p{L}\p{N} '’,&-]/gu, '').replace(/\s+/g, ' ').trim().replace(/^(?:ma |la )?recette (?:de |du |des |d'|d’)?/i, '').replace(/^./, c => c.toUpperCase());
+ if (d.titre) return net(propre(d.titre)).slice(0, 60);
+ const un = net(txt.replace(/^[^\p{L}\p{N}]+/u, '').split(/\n|[.!?:(]|\p{Extended_Pictographic}|\bpour \d|\b\d+\s?(?:g|gr|kg)\b|ingr[ée]dient/iu)[0]);
+ const phrase = /^(c est|je |j ai|j |on |tu |vous |il |voici|voila|la plus|le truc|la meilleure|le meilleur|alors|aujourd|enregistre|sauvegarde|abonne|comment |si |quand |qui |this |if )|\b(est|sont|peux|peut|faut|vas|veux|adore|fais|faire)\b/.test(nrm(un).replace(/'/g, ' '));
+ if (un && !phrase && un.length <= 45 && un.split(' ').length <= 6 && !/^(ingr|recette$)/i.test(un)) return un;
+ const m = txt.match(/\bpour\s+\d{1,2}\s+(\p{L}{3,20})/iu);
+ return m && !/^(personnes?|pers|portions?|parts?|boites?|repas|jours?|gourmands?|minutes?|min|euros?|fois|semaines?)$/.test(nrm(m[1])) ? m[1].toLowerCase().replace(/^./, c => c.toUpperCase()) : '';
 }
 async function fetchRec(url) {
  const f = window.MM?.fn; if (!f?.url || !navigator.onLine) throw new Error('hors-ligne');
