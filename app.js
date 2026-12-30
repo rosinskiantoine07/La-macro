@@ -777,6 +777,7 @@ const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' +
 function videCompte() {
  const f = forget();
  ['tf_foyer', 'tf_coach_rv', 'tf_coach_ag', 'tf_coach_rs', 'tf_coach_dm', 'tf_push', 'tf_essai', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k));
+ Object.keys(localStorage).filter(k => k.startsWith('tf_toqui_')).forEach(k => localStorage.removeItem(k)); // la discussion avec Toqui (douleurs comprises) ne reste pas sur l'appareil
  window.NATIVE?.rdv?.([]); document.getElementById('tfps')?.remove();
  const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {});
  FOYER = null; return [f, desabo];
