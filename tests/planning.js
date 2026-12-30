@@ -124,6 +124,14 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('… avec nos recettes', ids.every(id => NOS.includes(id)), ids.join(','));
   check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
+ await p.click('#app [data-rg=cuisem]'); await p.waitForTimeout(400);
+ const nc = (await p.$$('#rpm [data-rg=cuistog]')).length;
+ check('« Je cuisine ma semaine » : les plats prévus, tous cochés, avec ce qui sort du placard', nc > 1 && (await p.$$('#rpm [data-rg=cuistog][aria-pressed=true]')).length === nc && /sortent de ton placard/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rg=cuistog]'); await p.waitForTimeout(200);
+ check('on peut décocher un plat', (await p.$$('#rpm [data-rg=cuistog][aria-pressed=true]')).length === nc - 1);
+ await p.click('#rpm [data-rg=cuisgo]'); await p.waitForTimeout(500);
+ check('le plan de cuisson se lance avec la sélection', !!(await p.$('#uxk.on [data-ux=kgo]')));
+ await p.click('#uxk [data-ux=kclose]'); await p.waitForTimeout(400);
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
   check('fiche recette : Favori, Courses, Planifier, Partager', (await p.$$('#rpm .tf-4a button')).length === 4); await shot(p, '4b-fiche');
   check('plat de mon livre : Favori coché', await p.getAttribute('#rpm [data-rg=fav]', 'aria-pressed') === 'true');

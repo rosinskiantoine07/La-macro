@@ -161,12 +161,17 @@ async function fakeSupa(route) {
  check('planning : filtres rangés derrière « + »', !(await p.isVisible('#rpm .tf-fpan')));
  await p.click('#rpm [data-rg=gsfo]'); await p.waitForTimeout(300);
  check('planning : mêmes 5 filtres', (await lab('#rpm [data-rg=gsf]')) === F.replace('|Desserts', ''), await lab('#rpm [data-rg=gsf]'));
+ check('planning : recherche et filtres défilent avec la liste, seul le titre reste', await p.evaluate(() => { const h = document.querySelector('#rpm .sheet .mx-top'); return !h.querySelector('.tf-srow, .tf-fpan, .tf-g2') && !!h.querySelector('#rpmt'); }));
  check('planning, Toutes : d’abord des suggestions', (await N()) < 25 && !!(await p.$('#rpm [data-rg=gsall]')), await N());
  await p.click('#rpm [data-rg=gsall]'); await p.waitForTimeout(300);
  check('planning, Toutes : tous les plats après « Voir tous les plats »', (await N()) === total + 2, `${await N()} / ${total + 2}`);
  if (OUT) await p.screenshot({ path: OUT + '/creneau.png' });
  await p.click('#rpm [data-rg=gsf][data-v=app]'); await p.waitForTimeout(200); check('planning, De l’app : tous les plats de l’app', (await N()) === total, await N());
  await p.click('#rpm [data-rg=gsf][data-v=livre]'); await p.waitForTimeout(200); check('planning, Mon livre : ma recette', (await N()) === 1 && /Mon gratin/.test(await p.textContent('#rpm .tf-gres')));
+ await p.click('#rpm [data-rg=voir]'); await p.waitForTimeout(300);
+ check('planning : toucher un plat ouvre sa fiche (ingrédients, bouton « Mettre »), sans rien placer', !!(await p.$('#rpm .tf-ing')) && !!(await p.$('#rpm [data-rg=mettre]')) && !G().d2);
+ await p.click('#rpm [data-rg=rgback]'); await p.waitForTimeout(300);
+ check('planning : retour à la recherche, même filtre', (await N()) === 1 && !!(await p.$('#rpm [data-rg=set]')));
  await p.click('#rpm [data-rg=set]'); await p.waitForTimeout(500); check('un plat de mon livre va dans le repas touché', G().d2 === 'umien', JSON.stringify(DOC.data.mxmp));
  await slot('d3'); await p.click('#rpm [data-rg=gsfo]'); await p.click('#rpm [data-rg=gsf][data-v=comm]'); await p.waitForTimeout(600); await p.click('#rpm [data-rg=setpub]'); await p.waitForTimeout(800);
  const aj = Object.keys(DOC.data.mxpl).find(k => DOC.data.mxpl[k].de === 'aaaa');
