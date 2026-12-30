@@ -1127,10 +1127,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    st(sans.slice(1)); o.un = txt();
    st(sans.slice(3)); o.trois = txt();
    st(sans); MM.S.mxst[slug(sans[0])] = { n: sans[0], g: 1, u: 1 }; o.sansQte = txt();
+   st(sans); o.idees = window.RP.ideesPlacard().map(x => [x.d.id, x.m.length, x.ai]);
+   MM.S.mxst = {}; o.sansStock = window.RP.ideesPlacard().length;
+   const courant = { 'Blanc de poulet': 'poulet', 'Riz basmati': 'riz', 'Lait de coco léger': 'lait de coco', 'Oignons': 'oignon' };
+   st(ing.map(n => courant[n] || n)); o.courant = txt();
+   st(ing.filter(n => n !== 'Lait de coco léger').concat('lait')); o.lait = txt();
    return o; });
+  check('idées : le plat complet arrive en tête, rien sans placard', r.idees[0]?.[1] === 0 && r.idees.some(x => x[0] === 'curry') && r.sansStock === 0, JSON.stringify(r.idees.slice(0, 4)));
+  check('noms courants reconnus (riz, poulet, oignon), sans confondre lait et lait de coco', r.courant === 'Tout au placard' && r.lait === 'Il manque 1', `${r.courant} / ${r.lait}`);
   check('badge placard : rien quand le placard est vide', r.vide === '', r.vide);
   check('badge « Tout au placard », l’huile ne bloque pas', r.tout === 'Tout au placard', r.tout);
-  check('badge « Il manque 1 », rien au-delà de 2', r.un === 'Il manque 1' && r.trois === '', `${r.un} / ${r.trois}`);
+  check('badge « Il manque 1 », rien sous 60 %', r.un === 'Il manque 1' && r.trois === '', `${r.un} / ${r.trois}`);
   check('article noté sans quantité : compté comme présent', r.sansQte === 'Tout au placard', r.sansQte);
   check('badge placard : aucune erreur', !errs.length, errs.join(' | '));
   await p.close(); }

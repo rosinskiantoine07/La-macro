@@ -1144,7 +1144,7 @@ function besoinPetits(pl) {
 /* À acheter = besoin − ce qui est déjà au placard */
 function needs(pl, tot = besoin(pl)) {
  const st = stock();
- return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
+ return Object.entries(tot).map(([n, g]) => [n, g - (st[cle(st, n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
   .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
 }
 /* Besoin de toute une période de courses (plusieurs semaines), et ce qui sert après la 1re semaine (viande et poisson à congeler) */
@@ -1155,6 +1155,19 @@ function besoinPer(pr) {
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
+/* Noms courants : « riz » au placard compte pour « Riz basmati », « carotte » pour « Carottes ». */
+const ALIAS = { 'Riz basmati': ['riz', 'riz blanc'], 'Blanc de poulet': ['poulet', 'filet de poulet', 'escalope de poulet'], 'Escalope de dinde': ['dinde'], 'Bœuf haché 5 %': ['bœuf haché', 'steak haché', 'viande hachée'],
+ 'Pavé de saumon': ['saumon', 'filet de saumon'], 'Dos de cabillaud': ['cabillaud'], 'Thon au naturel': ['thon'], 'Yaourt grec 0 %': ['yaourt grec'], 'Crème légère 15 %': ['crème', 'crème fraîche', 'crème liquide'], 'Fromage râpé': ['gruyère', 'gruyère râpé', 'emmental râpé'],
+ 'Lait demi-écrémé': ['lait'], 'Lait de coco léger': ['lait de coco'], 'Huile d’olive': ['huile'], 'Pommes de terre': ['patate'], 'Jambon blanc': ['jambon'], 'Mozzarella light': ['mozzarella'], 'Fromage blanc 0 %': ['fromage blanc'],
+ 'Pois chiches (conserve)': ['pois chiches'], 'Haricots rouges (conserve)': ['haricots rouges'], 'Maïs (conserve)': ['maïs'], 'Champignons de Paris': ['champignons'], 'Crevettes décortiquées': ['crevettes'], 'Tortillas de blé': ['tortillas', 'wraps'],
+ 'Flocons d’avoine': ['avoine', 'flocons avoine'], 'Fruits rouges (surgelés)': ['fruits rouges'], 'Edamame (surgelés)': ['edamame'], 'Petits pois (surgelés)': ['petits pois'], 'Tofu ferme': ['tofu'], 'Chocolat noir 70 %': ['chocolat noir'] };
+const sing = k => k.split('-').map(w => w.length > 3 ? w.replace(/[sx]$/, '') : w).join('-');
+/* Clé du placard qui correspond à un ingrédient : le nom exact d'abord, sinon un nom courant ou le singulier */
+function cle(st, nom) {
+ const k = slug(nom); if (st[k]) return k;
+ const noms = new Set([nom, ...(ALIAS[nom] || [])].map(x => sing(slug(x))));
+ return Object.keys(st).find(x => st[x] && noms.has(sing(x))) || k;
+}
 const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
 const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
 /* Poids moyen d'une pièce, pour écrire « ≈ 4 oignons » à côté des grammes */
@@ -1319,7 +1332,7 @@ function view() {
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
   const grid = `<div class="tf-grid">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length, ck = pl.k.includes(id), pr = portions(id, pl);
-   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gx" data-rp="unsel" data-id="${id}" aria-label="Retirer ${esc(d.nom)} de la semaine">${svg(IC.x, 14)}</button><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}${sgBadge(d)}</span></button>${`<button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button>`}</div>`; }).join('')}</div>`;
+   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gx" data-rp="unsel" data-id="${id}" aria-label="Retirer ${esc(d.nom)} de la semaine">${svg(IC.x, 14)}</button><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}${sgBadge(d)}${ck ? '' : placardBadge(d)}</span></button>${`<button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button>`}</div>`; }).join('')}</div>`;
   const [main, links] = cur === 1 ? [btnListe(true), `<button class="tf-next" data-rp="etape" data-v="2">${svg(IC.check, 16)} Courses faites</button><button data-rp="pick">Changer mes plats</button>`]
    : cur === 2 ? [btnCuire(true), `<button data-rp="pick">Changer mes plats</button><button data-rp="go-courses">Ma liste</button>`]
    : !pl.d.every(id => pl.k.includes(id)) ? [`<button class="p big" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson</button>`, `<button data-rp="etape" data-v="2">Revenir à Cuisiner</button><button data-rp="pick">Changer mes plats</button>`]
@@ -1522,9 +1535,9 @@ function placard() {
   <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
  let h = `<details class="tf-more"><summary>Ce que tu as à la maison</summary><p>Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p></details>
  <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
- // plat faisable avec ce qu'on a déjà
- if (st.length) { const best = allPlats().filter(courant).map(d => ({ d, m: besoinPlat(d).manque })).filter(x => x.m.length <= 2 && Object.keys(x.d.ing).some(n => stock()[slug(n)]?.g > 0)).sort((a, b) => a.m.length - b.m.length)[0];
-  if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
+ // plats faisables avec ce qu'on a déjà
+ const idees = ideesPlacard();
+ if (idees.length) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p>${idees.slice(0, 3).map(({ d, m }) => `<button type="button" class="tf-idee" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir le plat : ${esc(d.nom)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${m.length ? `Il manque ${esc(m.slice(0, 3).map(r => r.nom.toLowerCase()).join(', '))}${m.length > 3 ? ` et ${m.length - 3} autre${m.length > 4 ? 's' : ''}` : ''}` : 'Tu as tout'}</small></span>${svg(IC.chev, 16)}</button>`).join('')}${idees.length > 3 ? `<button class="big" style="margin-top:8px" data-rp="idees">Voir les ${idees.length} idées</button>` : ''}</div>`;
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';
   return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><button type="button" class="tf-link grow" data-rp="stnom" data-k="${esc(k)}" aria-label="Renommer ${esc(x.n)}">${esc(x.n)}</button><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
@@ -1670,21 +1683,31 @@ function avisSG(d, et) {
 }
 /* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
 let REC = null;
-function besoinPlat(d) {
- const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
- const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[slug(nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
+function besoinPlat(d, pl = plan()) {
+ const n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
+ const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[cle(st, nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
 }
 /* Badge « placard » là où l'on choisit un plat. Les fonds de placard (huile, moutarde, sauce soja) ne bloquent pas. */
 const BESOINS_BASE = new Set(['Huile d’olive', 'Moutarde', 'Sauce soja', 'Sauce soja sans gluten (tamari)']);
-function dispo(d) {
- const b = besoinPlat(d), tot = b.rows.filter(r => !BESOINS_BASE.has(r.nom)).length, m = b.manque.filter(r => !BESOINS_BASE.has(r.nom));
+function dispo(d, pl) {
+ const b = besoinPlat(d, pl), tot = b.rows.filter(r => !BESOINS_BASE.has(r.nom)).length, m = b.manque.filter(r => !BESOINS_BASE.has(r.nom));
  return { tot, m, base: b.manque.filter(r => BESOINS_BASE.has(r.nom)) };
 }
+/* « Une grosse partie » : au moins 60 % des ingrédients (hors fonds de placard) */
 function placardBadge(d) {
  if (!d?.ing || !Object.keys(stock()).length) return '';
- const { tot, m } = dispo(d); if (!tot) return '';
- return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : m.length <= 2 && m.length < tot ? `<span class="tf-dp">Il manque ${m.length}</span>` : '';
+ const { tot, m } = dispo(d), ai = tot - m.length; if (!tot) return '';
+ return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : ai / tot >= 0.6 ? `<span class="tf-dp part">${svg(IC.box, 13)} ${m.length <= 2 ? `Il manque ${m.length}` : `${ai}/${tot} au placard`}</span>` : '';
+}
+/* Idées de plats avec ce qu'il y a à la maison : au moins 60 % des ingrédients déjà là (comme la pastille), les plus complets d'abord.
+   Les plats qui ne conviennent pas à quelqu'un qui mange sont écartés. */
+function ideesPlacard() {
+ const st = stock(); if (!Object.values(st).some(x => x?.g > 0)) return [];
+ const pl = plan();
+ return allPlats().filter(d => !refus(d, pl.who).length).map(d => { const { tot, m } = dispo(d, pl); return { d, tot, m, ai: tot - m.length }; })
+  .filter(x => x.ai > 0 && x.ai / x.tot >= 0.6 && Object.keys(x.d.ing).some(n => !BESOINS_BASE.has(n) && st[cle(st, n)]?.g > 0))
+  .sort((a, b) => a.m.length - b.m.length || b.ai - a.ai);
 }
 /* Quatre gestes sur chaque recette : garder, acheter, prévoir, envoyer */
 const IC_CAL = '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>';
@@ -1696,7 +1719,7 @@ function actions(d) {
 function rCourses(d) {
  const wk = plan().wk, prevu = d.dz ? petitsSem(wk).includes(d.id) : plan().d.includes(d.id);
  if (prevu) return MM()?.toast?.('Ce plat est dans ta semaine : ses ingrédients sont déjà sur ta liste');
- const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[slug(nom)]?.u ? 0 : Math.max(0, g - (st[slug(nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
+ const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[cle(st, nom)]?.u ? 0 : Math.max(0, g - (st[cle(st, nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
  if (!rows.length) return MM()?.toast?.('Tu as déjà tout au placard');
  const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}; let t = Date.now();
  rows.filter(r => !deja.has(slug(r.nom))).forEach(r => { o[`mxl.a${(t++).toString(36)}`] = { n: r.nom, q: qty(r.nom, r.manque) }; });
@@ -2131,6 +2154,8 @@ document.addEventListener('click', async e => {
   SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}${d.vf ? ' (viande au choix)' : ''}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
+ else if (a === 'go-placard') { CV = 'placard'; m?.go?.('courses'); }
+ else if (a === 'idees') { RT.tab = 'rec'; RT.f = 'stock'; RT.e = ''; RT.q = ''; RT.n = 40; m?.go?.('repas'); window.scrollTo?.({ top: 0 }); }
  else if (a === 'det') ouvrirDet(b.dataset.k);
  else if (a === 'detx') fermerDet();
  else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; DET.zt = true; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
@@ -2263,8 +2288,8 @@ function habOk() {
 /* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
 function cuisiner(id) {
  const pl = plan(), st = stock(), on = pl.k.includes(id), need = besoin({ ...pl, k: [] }, id), o = {};
- for (const n in need) { const k = slug(n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
-  if (on) o[`mxst.${k}`] = { n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
+ for (const n in need) { const k = cle(st, n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
+  if (on) o[`mxst.${k}`] = { n: cur?.n || n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = on ? pl.k.filter(x => x !== id) : [...pl.k, id];
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard', { label: 'Annuler', fn: () => cuisiner(id) });
 }
@@ -2274,7 +2299,7 @@ function cuisinerTout(ids) {
  if (!todo.length) return 0;
  todo.forEach(id => { const need = besoin({ ...pl, k: [] }, id); for (const n in need) g[n] = (g[n] || 0) + need[n]; });
  const avant = {};
- for (const n in g) { const k = slug(n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
+ for (const n in g) { const k = cle(st, n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = [...pl.k, ...todo];
  MM()?.setMany?.(o);
  MM()?.toast?.(`C’est noté : ${todo.length > 1 ? todo.length + ' plats cuisinés' : 'plat cuisiné'}, ingrédients retirés du placard. Bon appétit !`, { label: 'Annuler', fn: () => MM()?.setMany?.({ ...avant, [`mxmp.${pl.wk}.k`]: pl.k }) });
@@ -2802,7 +2827,7 @@ function rtHead(pl) {
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
-const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['facile', 'Faciles'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
+const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['stock', 'Avec mon placard'], ['facile', 'Faciles'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
  return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
@@ -2818,12 +2843,13 @@ function rtView() {
  const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
  /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
  const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
- const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : f === 'facile' ? PLATS.filter(d => d.tags.includes('facile')).map(echange).filter(bon) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'stock' ? ideesPlacard().map(x => x.d).filter(bon) : f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : f === 'facile' ? PLATS.filter(d => d.tags.includes('facile')).map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
  if (f === 'comm' && RT.err) body = `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>`;
  else if (f === 'comm' && RT.L === null) body = '<p class="mut" role="status">Chargement…</p>';
+ else if (!body && f === 'stock' && !q && !RT.e) body = `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Pas encore d’idée</h3><p class="mut" style="margin:0 0 12px">Note ce que tu as dans ton placard et ton frigo : les plats que tu peux préparer apparaîtront ici.</p><button class="p big" data-rp="go-placard">Remplir mon placard</button></div>`;
  else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
  return `<button class="p big tf-nvr" data-rg="nvr">${svg(IC.plus, 20)} Ajouter ma recette</button><div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
@@ -2873,6 +2899,7 @@ function slotSheet() {
  let res;
  if (f === 'livre') res = bloc('', tri(avec(allPlats().filter(enNos))), row) || (q ? '' : window.MASC?.cherche() || '') + vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
  else if (f === 'app') res = bloc('', tri(avec(PLATS.map(echange))), row) || vide('Aucun plat trouvé.');
+ else if (f === 'stock') res = bloc('', avec(ideesPlacard().map(x => x.d)), row) || vide('Aucune idée pour l’instant : note ce que tu as dans Courses, onglet Placard.');
  else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
  else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Mon livre`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
  if (!res.includes('data-rg="set') && !(f === 'comm' && (!GS.L || GS.err))) res += creerBtn(q);
@@ -3568,5 +3595,5 @@ const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array
  };
 })();
 
-window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ideesPlacard, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

@@ -140,13 +140,13 @@ async function fakeSupa(route) {
  check('onglet Séances du profil', /Pecs \+ épaules/.test(await p.textContent('#rpm')));
  await p.click('#rpm [data-rp=scopy]'); await p.waitForTimeout(800);
  check('Copier une séance : devient une séance libre', await p.evaluate(() => /Développé couché/.test(document.body.innerText)));
- // Recettes : 6 filtres, et le choix d'un plat depuis le planning propose les mêmes
+ // Recettes : 7 filtres, et le choix d'un plat depuis le planning propose les mêmes
  Object.assign(DOC.data, { mxorg: { m: 'grille' }, mxmp: {}, mxpl: { mien: { nom: 'Mon gratin', ing: { 'pommes de terre': 300 }, min: 30 } } }); DOC.rev++; ADD.length = 0;
  await p.evaluate(() => localStorage.setItem('lm_tab', 'repas')); await p.goto(URL0); await p.waitForSelector('nav [data-lm=tab]', { timeout: 15000 }); await p.waitForTimeout(800); await p.evaluate(() => MM.go('repas')); await p.waitForTimeout(500);
- const F = 'Toutes|Mon livre|De l’app|Les Toquis', lab = s => p.$$eval(s, L => L.map(x => x.textContent).join('|')), G = () => DOC.data.mxmp?.['2026-12-14']?.g || {}, total = await p.evaluate(() => RP.PLATS.length);
+ const F = 'Toutes|Mon livre|Avec mon placard|De l’app|Les Toquis', lab = s => p.$$eval(s, L => L.map(x => x.textContent).join('|')), G = () => DOC.data.mxmp?.['2026-12-14']?.g || {}, total = await p.evaluate(() => RP.PLATS.length);
  await p.click('[data-rg=rtab][data-v=rec]'); await p.waitForTimeout(600);
  await p.click('#app [data-rg=rtfo]'); await p.waitForTimeout(300);
- check('Recettes : 6 filtres, « De l’app » derrière « Filtres »', (await p.$$eval('#app [data-rg=rtf]', e => e.length)) === 6, await lab('#app [data-rg=rtf]'));
+ check('Recettes : 7 filtres, « De l’app » derrière « Filtres »', (await p.$$eval('#app [data-rg=rtf]', e => e.length)) === 7, await lab('#app [data-rg=rtf]'));
  const tout = await p.textContent('#app'); check('Toutes réunit mon livre et les Toquis', /Mon gratin/.test(tout) && /Gratin de mamie/.test(tout));
  await p.click('[data-rg=rtf][data-v=livre]'); await p.waitForTimeout(300); check('Mon livre : seulement mes recettes', (await p.$$('#app .tf-gc')).length === 1);
   await p.click('[data-rg=rtf][data-v=app]'); await p.waitForTimeout(300); await p.click('#app .tf-gc [data-rg=livre]'); await p.waitForTimeout(300);
@@ -160,7 +160,7 @@ async function fakeSupa(route) {
  await slot('d2');
  check('planning : filtres rangés derrière « + »', !(await p.isVisible('#rpm .tf-fpan')));
  await p.click('#rpm [data-rg=gsfo]'); await p.waitForTimeout(300);
- check('planning : mêmes 4 filtres', (await lab('#rpm [data-rg=gsf]')) === F.replace('|Desserts', ''), await lab('#rpm [data-rg=gsf]'));
+ check('planning : mêmes 5 filtres', (await lab('#rpm [data-rg=gsf]')) === F.replace('|Desserts', ''), await lab('#rpm [data-rg=gsf]'));
  check('planning, Toutes : d’abord des suggestions', (await N()) < 25 && !!(await p.$('#rpm [data-rg=gsall]')), await N());
  await p.click('#rpm [data-rg=gsall]'); await p.waitForTimeout(300);
  check('planning, Toutes : tous les plats après « Voir tous les plats »', (await N()) === total + 2, `${await N()} / ${total + 2}`);
