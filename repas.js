@@ -2281,7 +2281,7 @@ function cuisinerTout(ids) {
 }
 /* Ajout direct au placard : « 6 œufs », « riz 1 kg », « gel douche » */
 function stockGuess(n) {
- const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ');
+ const t = nrm0(n).replace(/[^a-z0-9]+/g, ' ').replace('sucre glace', 'sucre');
  if (/\b(surgel\w*|congel\w*|glaces?|sorbets?|batonnets? glaces?|frites?|potatoes|nuggets?|poelee|nems?|samoussas?|pizza surgel\w*)\b/.test(t)) return 'congel';
  const r = rayonDe(n); if (r !== 'Ajouts' && r !== 'Fruits et légumes') return zoneDef(r);
  const ing = Object.keys(ING).find(k => slug(k) === slug(n)) || Object.keys(ING).find(k => new RegExp('\\b' + nrm0(k).split(' ')[0] + '\\b').test(t) && nrm0(k).split(' ')[0].length > 3 && !/\b(coco|chocolat)\b/.test(t)); if (ing) return zoneDef(ING[ing][2]);
@@ -2327,7 +2327,7 @@ const QTE = '(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|grs
 /* Dictée sans virgules (« chips couches mayonnaise ») : on coupe entre les mots, sauf quand ils vont ensemble
    (« pommes de terre », « jambon blanc », « sauce soja », « 6 œufs », « lait 2 », noms connus des aliments et du placard) */
 const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur|qui)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
-const SC_NB = /^((\d+x)?\d+(?:[.,]\d+)?(kg|g|grs?|grammes?|kilos?|l|cl|ml)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
+const SC_NB = /^((\d+x)?\d+(?:[.,]\d+)?(kg|g|grs?|grammes?|kilos?|l|cl|ml)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grs|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
 const SC_AVANT = /^(petits?|petites?|gros|grosses?|grands?|grandes?|mini|maxi|double|demi|vieux|vieille|jeunes?|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|pots?|barquettes?|tranches?|filets?|bocal|bocaux|briques?|rouleaux?|sacs?|sauce|jus|gel|papier|liquide|pâte|pate|essuie|brosse|film|crème|creme|faux|saint|sainte|chou|choux|chewing|basses|after|red|nuoc|coton|mont|pont|escalope|tarte)$/i;
 const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout|neuf|up|fin|fleur|tige|milanaise|tatin|linge|mam|gum|shave|bull|rit)$/i;
 /* Mot qui qualifie le précédent (« légumes grillés », « poulet rôti ») : il reste avec lui, sauf « … rôti de porc » */
@@ -2370,7 +2370,7 @@ function nombres(v) {
  return String(v || '')
   .replace(NB_RE, (t, i, str) => {
    const apres = str.slice(i + t.length);
-   if (NB_NOM.test(apres) || /^\s+up(?!\p{L})/iu.test(apres) || (/^neuf$/i.test(t) && !apres.trim()) || (/^une?$/i.test(t) && !NB_MES.test(apres)) || (/^cents?$/i.test(t) && /pour\s$/i.test(str.slice(0, i)))) return t;
+   if (NB_NOM.test(apres) || /^\s+up(?!\p{L})/iu.test(apres) || (/^neuf$/i.test(t) && !apres.trim() && /pain\s$/i.test(str.slice(0, i))) || (/^une?$/i.test(t) && !NB_MES.test(apres)) || (/^cents?$/i.test(t) && /pour\s$/i.test(str.slice(0, i)))) return t;
    return String(nbVal(t));
   })
   .replace(/(?<![\p{L}\d])(?:(\d+|une?)\s+)?demi[- ]douzaine(?:\s+(?:de\s+|d’|d'))?/giu, (t, n) => `${6 * (+n || 1)} `)
