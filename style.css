@@ -2383,6 +2383,8 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 .tf-dp{display:inline-flex;align-items:center;gap:3px;margin:4px 4px 0 0;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent)}
 .tf-dp.ok{font-weight:700;color:var(--onp,#fff);background:var(--pri)}
 .tf-dp.part{font-weight:700;color:var(--pri);background:var(--pri2)}
+.tf-gres .tf-lib li>button:first-child{flex:1;min-width:0}
+.tf-plan .tf-cuis{margin:10px 0 4px}
 .tf-idee{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left;min-height:56px}
 .tf-idee b,.tf-idee small{display:block}
 
