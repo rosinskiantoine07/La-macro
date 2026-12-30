@@ -22,6 +22,7 @@ Un problème bloquant : on corrige puis on repasse seulement ce qui a échoué. 
 | `marketing` | des textes ou visuels publics sont à préparer (fiche magasin, reels, stories, posts, annonce, créateurs) |
 | `veille-concurrence` | une décision de prix, d'offre ou de nouvelle fonction se prépare |
 | `coach-sportif` | les programmes muscu ou cardio sont à revoir, ou une vraie question d'entraînement |
+| `pub` | Antoine annonce une dépense de pub, envoie des résultats ou demande si la pub marche |
 
 ## Crédits
 Antoine surveille sa consommation : un seul passage par agent et par publication, seulement sur ce qui change, pas d'agent pour une simple question, aucune tâche programmée, aucun envoi automatique.
