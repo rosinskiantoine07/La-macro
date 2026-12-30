@@ -1050,7 +1050,7 @@ body:has(#mum.on,#uxm.on,#rpm) #toast,body:has(#mum.on,#uxm.on,#rpm) #murest{top
 .tf-pl .tf-por b{display:inline;font-weight:700}
 @media (min-width:740px){.tf-pl{flex-wrap:nowrap}.tf-pl>.tf-plb{flex:1 1 auto}.tf-pl>button.s{margin-left:0}}
 /* Messages toujours en haut de l'écran (comme les notifications iPhone) : ils ne cachent plus le bouton qu'on va toucher ensuite */
-#toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;z-index:60;animation:tftoast .28s cubic-bezier(.2,.9,.3,1.2)}
+#toast{top:calc(10px + env(safe-area-inset-top));bottom:auto;z-index:70;animation:tftoast .28s cubic-bezier(.2,.9,.3,1.2)}
 body:has(#mxm.on,#drm) #murest{top:calc(12px + env(safe-area-inset-top));bottom:auto;z-index:60}
 @keyframes tftoast{from{opacity:0;transform:translateY(-14px) scale(.97)}}
 @media (prefers-reduced-motion:reduce){#toast{animation:none}}
@@ -2796,7 +2796,7 @@ html.th-dark .tf-sgb.tf-dib{color:#9CC6F5}
 .co-b small a{color:var(--pri);font-weight:600;text-decoration:underline;padding:6px 4px}
 
 /* Démarrage : petite règle du poids, plan sur un écran */
-#qz .qz-grid.qz-deux{grid-template-columns:1fr 1fr}#qz .qz-grid.qz-date-c{grid-template-columns:1fr}
+#qz .qz-grid.qz-deux{grid-template-columns:1fr 1fr}#qz .qz-grid.qz-date-c{grid-template-columns:1fr}.qz-err{margin:0;color:var(--txt);font-weight:700;font-size:var(--t-s)}.qz-err:empty{display:none}#qz .qz-err-b{margin:8px 0 0;text-align:center}
 .qz-rg{flex:none;background:var(--card);border:2px solid var(--bd);border-radius:20px;padding:6px 8px 4px;margin-top:4px}
 .qz-rg-h{display:flex;align-items:center;gap:8px}.qz-rg-h>span{flex:1;padding-left:4px;font-weight:700;font-size:var(--t-s);color:var(--mut)}
 #qz .qz-rg-h button{width:44px;height:44px;min-height:44px;flex:none;padding:0;border-radius:50%;font-size:22px;line-height:1}
@@ -2867,7 +2867,7 @@ nav .tf-nb{position:absolute;top:-6px;left:calc(50% + 6px);min-width:17px;height
 /* Recettes : onglets et filtres plus petits (la zone à toucher reste grande), cœur sur l'image */
 html body #app .tf-rtseg{margin-bottom:10px;padding:3px}
 html body #app .tf-rtseg button{min-height:36px;padding-top:6px;padding-bottom:6px;font-size:13px}
-html body #app .tf-rtch{gap:6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:nowrap}
+html body #app .tf-rtch{gap:12px 6px;margin:6px 0 8px;padding-top:2px;padding-bottom:2px;flex-wrap:wrap}
 html body #app .tf-rtch:not(.tf-envies) button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
 html body #app .tf-envies button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 11px;font-size:12.5px}
 html body #app .tf-rtch button{position:relative}
@@ -2997,3 +2997,7 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 .tf-ntl .grow{flex:1;min-width:0;display:grid;gap:2px}
 .tf-ntl input[type=text]{width:100%}
 .lm-wel label.mut{display:block;text-align:left;margin:10px 2px 4px;font-size:var(--t-s)}
+
+/* Bouton grisé : la ligne au-dessus dit ce qui manque, et disparaît dès qu’il s’allume */
+.tf-manque{margin:8px 0 0;text-align:center;font-size:var(--t-s);color:var(--mut)}
+.tf-manque:has(+ button:not(:disabled)),.tf-manque:has(+ div button.p:not(:disabled)){display:none}

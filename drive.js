@@ -227,7 +227,7 @@ document.addEventListener('click', async e => {
  else if (a === 'no') { const fp = MM().S.mxprod[k]; saveProd(k, { name: fp.name, ...(fp.from ? { from: fp.from } : {}), at: fp.at || '', no: true }); toast('Écarté : touche le produit pour chercher le bon'); }
  else if (a === 'open') openSheet({ mode: 'prod', k });
  else if (a === 'search') {
-  const q = $('#drq').value.trim(); if (!q) return; $('#drres').innerHTML = '<p class="mut">Recherche…</p>';
+  const q = $('#drq').value.trim(); if (!q) return window.MM?.toast?.('Écris le produit à chercher'); $('#drres').innerHTML = '<p class="mut">Recherche…</p>';
   try { SHT.res = await MX().offSearch(q); } catch (err) { SHT.res = null; $('#drres').innerHTML = '<p class="mut">Open Food Facts ne répond pas, réessaie dans une minute.</p>'; return; }
   const p = products().find(x => x.k === SHT.k); if (p) SHT.res.sort((x, y) => score(p.name, y) - score(p.name, x)); $('#drres').innerHTML = cands(SHT.res);
  }

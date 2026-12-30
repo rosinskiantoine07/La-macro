@@ -857,7 +857,7 @@ document.addEventListener('click', e => {
  else if (a === 'tfcreate') tfCreate();
  else if (a === 'ptinst') partageScreen(LS.get('tf_partage') || '', 'inst');
  else if (a === 'ptlogin') loginScreen(LS.get('tf_partage') ? 'Connecte-toi : ce qu’on t’a partagé s’ouvrira juste après.' : '');
- else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); JOINOK = v; afterLogin(); } }
+ else if (a === 'tfjoin') { const v = ($('#tfinv')?.value || '').trim(); if (v) { LS.set('tf_join', v); JOINOK = v; afterLogin(); } else foyerScreen('Écris le code d’invitation que tu as reçu.'); }
  else if (a === 'tfjoinok') { JOINOK = LS.get('tf_join') || ''; afterLogin(); }
  else if (a === 'tfjoinno') { LS.del('tf_join'); afterLogin(); }
  else if (a === 'ong') { const id = window.MX?.me?.(), n = id && ongletBascule(MX.profil().nav, window.UX?.buts?.(), b.dataset.v); if (n) MM.setMany({ [`mxp.${id}.nav`]: n }); }

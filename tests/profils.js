@@ -163,6 +163,11 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#qz [data-qz=suiv]'); await p.click('#qz [data-qz=obj][data-v=perdre]');
   for (let i = 0; i < 4 && !(await p.$('#qz [data-qzi=cible]')); i++) { await p.waitForTimeout(400); if (!(await p.$('#qz [data-qzi=cible]'))) await p.click('#qz [data-qz=suiv]'); }
   await p.click('#qz details[data-d=cible] summary');
+  await p.fill('#qz [data-qzi=cible]', '74'); await p.fill('#qz [data-qzi=date]', '2026-09-15');
+  const sous = await p.textContent('#qz .qz-err'); await p.click('#qz [data-qz=suiv]'); await p.waitForTimeout(500);
+  const vu = await p.evaluate(() => { const t = document.querySelector('#qz .qz-err-b'), r = t.getBoundingClientRect(); return { txt: t.textContent, dessus: t.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), etape: document.querySelector('#qz').dataset.e }; });
+  await shot(p, 'qz-date-passee');
+  check('date passée : dite sous le champ, refusée, et le message se voit au-dessus de « Continuer »', /date est passée.*29 décembre/.test(sous) && vu.dessus && /deux semaines/.test(vu.txt) && vu.etape === 'toi', JSON.stringify({ sous, vu }));
   await p.fill('#qz [data-qzi=cible]', '74'); await p.fill('#qz [data-qzi=date]', '2027-06-12'); await p.click('#qz [data-qz=evt][data-v=mariage]');
   await shot(p, 'qz-date'); await p.click('#qz [data-qz=suiv]');
   for (let i = 0; i < 12 && !/prêt !/.test(await p.textContent('#qzt')); i++) await p.click('#qz [data-qz=suiv]');
@@ -176,6 +181,15 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('avec une date, la part des plats passe sur « Auto »', moi.part === 'auto', JSON.stringify(moi.part));
   const seance = () => p.evaluate(() => { MM.go('muscu'); return new Promise(r => setTimeout(() => r(document.querySelector('.mu-r')?.textContent || ''), 600)); });
   await p.evaluate(() => MU.installer(MU.composer({ obj: 'perdre', eq: 'salle', n: 3 }), 'full'));
+  const g3 = await seance();
+  check('Perdre du gras à 3 séances : 25 min de marche à la fin, même sans date', /marche (inclinée|rapide)/i.test(g3) && /25 min/.test(g3), g3.slice(0, 900));
+  /* Paliers : après un squat lourd 5 × 3, le jour 3 × 10 ne doit pas reprendre cette charge */
+  await p.evaluate(() => { MU.installer({ sid: 'force', key: 'paliers', eq: 'salle', n: 4, m: 4 }, 'full');
+   MM.setMany({ [`mxml.${MX.me()}.lourd`]: { d: '2026-12-20', t: '10:00', ex: 'Squat', kg: 100, rs: [3, 3, 3, 3, 3], reps: 3, sets: 5 } }); });
+  const pal = await p.evaluate(() => ({ moyen: MU._advice({ ex: 'Squat', s: 3, lo: 10, hi: 10, inc: 5 }).kg, lourd: MU._advice({ ex: 'Squat', s: 5, lo: 3, hi: 3, inc: 5, t1: 1 }).kg }));
+  check('Paliers : la charge du 5 × 3 n’est pas proposée pour 3 × 10', pal.moyen !== 100 && pal.lourd === 105, JSON.stringify(pal));
+  await p.evaluate(() => MM.setMany({ [`mxml.${MX.me()}.lourd`]: null }));
+  await p.evaluate(() => MU.installer(MU.composer({ obj: 'forme', eq: 'salle', n: 3 }), 'full'));
   const doux = await seance();
   await p.evaluate(() => { const m = MX.profil(); MM.setMany({ 'mxp.a.goal': 'cut', 'mxp.a.cible': { ...m.cible, goal: 'cut' } }); });
   const serre = await seance(); await shot(p, 'muscu-marche');
