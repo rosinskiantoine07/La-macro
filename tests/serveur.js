@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'toqui', 'mesure', 'acces'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'annuaire', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'toqui', 'mesure', 'acces'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
 const PUBLIQUES = ['tf_share_peek(text)', 'tf_acces_verif(text)'];
 
@@ -202,6 +202,31 @@ try {
  const agenda = comme(coach, 'select tf_coach_rdv_liste()'); check('le coach ouvre toujours son agenda', agenda.ok && /2027-01-05/.test(agenda.out), agenda.err);
  check('un coach avec élèves et agenda supprime son compte', comme(coach, 'select tf_delete_account()').ok && admin('select count(*) from tf_coach_rdv') === '0');
  check('le responsable d’un foyer partagé aussi, et l’autre membre garde le foyer', comme(chef, 'select tf_delete_account()').ok && comme(invite, `select tf_get('${foyer}')`).ok);
+ console.log('Coachs près de chez toi');
+ const [ac, ae, at, a3, a4] = [41, 42, 43, 44, 45].map(U);
+ admin([41, 42, 43, 44, 45].map(n => `insert into auth.users(id, email) values ('${U(n)}', 'u${n}@exemple.fr');`).join('\n'));
+ const fiche = { nom: 'Julie M', carte: '044 24 ED 0001', ville: 'Nantes', lat: 47.22, lon: -1.55, rayon: 15, spec: ['poids', 'pirate'], statut: 'verifie' };
+ const enreg = (u, o = {}) => comme(u, `select tf_annuaire_enregistrer('${JSON.stringify({ ...fiche, ...o })}')`);
+ const liste = (u, lat = 47.18, lon = -1.55) => comme(u, `select tf_annuaire_liste(${lat}, ${lon})`).out;
+ const demander = (u, o = {}) => comme(u, `select tf_annuaire_demander('${ac}', '${JSON.stringify({ prenom: 'Lucas', message: 'Bonjour', majeur: true, ...o })}')`);
+ check('une fiche envoyée attend la vérification, même si elle se déclare vérifiée', enreg(ac).out === 'attente' && !/Julie/.test(liste(ae)));
+ check('on ne peut pas écrire à une fiche non vérifiée', !demander(ae).ok);
+ admin(`update tf_annuaire_coach set statut = 'verifie' where coach = '${ac}'`);
+ const vue = liste(ae);
+ check('vérifiée, elle apparaît à côté, sans le numéro de carte', /Julie M/.test(vue) && !/044 24/.test(vue) && !/pirate/.test(vue), vue);
+ check('elle n’apparaît pas loin de sa zone', !/Julie/.test(liste(ae, 48.86, 2.35)));
+ check('mineur ou non déclaré : demande refusée', !demander(ae, { majeur: false }).ok);
+ check('une demande passe, pas deux au même coach', demander(ae).ok && !demander(ae).ok);
+ const dem = admin(`select id from tf_annuaire_demande where eleve = '${ae}'`);
+ check('un tiers ne voit, ne répond ni n’efface', !/Bonjour/.test(comme(at, 'select tf_annuaire_moi()').out + comme(at, 'select tf_annuaire_mes_demandes()').out)
+   && !comme(at, `select tf_annuaire_repondre('${dem}', 'x')`).ok && comme(at, `select tf_annuaire_supprimer('${dem}')`).ok && admin('select count(*) from tf_annuaire_demande') === '1');
+ check('le coach répond et l’élève lit', comme(ac, `select tf_annuaire_repondre('${dem}', 'Avec plaisir')`).ok && /Avec plaisir/.test(comme(ae, 'select tf_annuaire_mes_demandes()').out));
+ check('changer de numéro de carte repasse en vérification', enreg(ac, { carte: '044 24 ED 9999' }).out === 'attente' && !/Julie/.test(liste(at)));
+ admin(`update tf_annuaire_coach set statut = 'verifie' where coach = '${ac}'`);
+ [at, a3, a4].forEach(u => comme(u, `select tf_annuaire_signaler('${ac}', 'faux')`));
+ check('signalée par 3 personnes, la fiche disparaît', !/Julie/.test(liste(ae)));
+ check('supprimer son compte efface la demande', comme(ae, 'select tf_delete_account()').ok && admin('select count(*) from tf_annuaire_demande') === '0');
+ check('le coach aussi : fiche et signalements effacés', comme(ac, 'select tf_delete_account()').ok && admin('select (select count(*) from tf_annuaire_coach) + (select count(*) from tf_annuaire_signal)') === '0');
 } catch (e) { ko++; console.log('  ÉCHEC  ' + e.message); }
 finally { try { pg('pg_ctl', ['-D', tmp + '/d', '-m', 'immediate', 'stop']); } catch (e) {} fs.rmSync(tmp, { recursive: true, force: true }); }
 console.log(`\n${ok} vérifications passées, ${ko} échec${ko > 1 ? 's' : ''}`); process.exit(ko ? 1 : 0);
