@@ -132,6 +132,24 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
  await p.click('#rpm [data-rg=cuisgo]'); await p.waitForTimeout(500);
  check('le plan de cuisson se lance avec la sélection', !!(await p.$('#uxk.on [data-ux=kgo]')));
  await p.click('#uxk [data-ux=kclose]'); await p.waitForTimeout(400);
+{ /* placard -> liste de courses -> cuisine -> placard */
+  const n = await p.evaluate(() => RP.needs(RP.plan()).map(x => x.k).length);
+  const [nom, g] = await p.evaluate(() => Object.entries(RP.besoin(RP.plan())).filter(([n]) => RP.needs(RP.plan()).some(x => x.n === n)).sort((a, b) => b[1] - a[1])[0]);
+  const liste = () => p.evaluate(n => RP.liste().items.find(x => x.n === n)?.g || 0, nom);
+  const cle = await p.evaluate(n => Object.keys(RP.stockAdd(n, 'placard'))[0], nom);
+  const range = x => p.evaluate(([c, x]) => MM.setMany({ [c]: x }), [cle, x]);
+  await range({ n: nom, g: Math.ceil(g / 2), z: 'placard' });
+  check('la moitié au placard : la liste ne demande que le reste', Math.abs(await liste() - (g - Math.ceil(g / 2))) <= 1, `${nom} ${await liste()} / ${g}`);
+  await range({ n: nom, g: Math.ceil(g) + 5000, z: 'placard' });
+  check('assez au placard : plus sur la liste', await liste() === 0, `${n} ${nom}`);
+  await p.click('#app [data-rg=cuisem]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=cuisgo]'); await p.waitForTimeout(500);
+  await p.click('#uxk .mug-b [data-ux=kdone]'); await p.waitForTimeout(600);
+  const reste = await p.evaluate(c => MM.S.mxst[c.split('.')[1]]?.g, cle);
+  check('raccourci « passer les étapes » : ferme la cuisine et retire du placard', !(await p.$('#uxk.on')) && reste > 4000 && reste < g + 5000 - 1, `${reste}`);
+  check('plats cuisinés : la liste ne redemande pas leurs ingrédients', await p.evaluate(() => RP.needs(RP.plan()).length) === 0);
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Annuler')?.click()); await p.waitForTimeout(500);
+  check('« Annuler » remet le placard comme avant', await p.evaluate(c => MM.S.mxst[c.split('.')[1]]?.g, cle) === Math.ceil(g) + 5000);
+  await p.evaluate(c => MM.setMany({ [c]: undefined }), cle); await p.waitForTimeout(300); }
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
   check('fiche recette : Favori, Courses, Planifier, Partager', (await p.$$('#rpm .tf-4a button')).length === 4); await shot(p, '4b-fiche');
   check('plat de mon livre : Favori coché', await p.getAttribute('#rpm [data-rg=fav]', 'aria-pressed') === 'true');
