@@ -95,7 +95,7 @@ const EQ = [['salle', 'En salle'], ['H', 'Haltères'], ['P', 'Sans matériel']];
 const SEANCE = [['20i', '20 min'], [30, '30 min'], [45, '45 min'], ['full', '1 h et +']];
 /* 6 questions au plus, en discussion ; seulement celles utiles aux réponses : repas seuls = pas de poids à donner, sport seul = pas de goûts */
 const etapes = () => { const a = v => Q.but.includes(v), rien = !Q.but.length, corps = a('cal') || a('muscu') || rien, plats = a('cuis') || a('cal') || rien;
- return ['but', ...(corps ? ['obj', 'toi'] : []), ...(a('muscu') ? ['jours', 'eq'] : []), ...(plats ? ['manger'] : []), ...(window.AN?.dispo() ? ['ville'] : []), 'plan']; };
+ return ['but', ...(corps ? ['obj', 'toi'] : []), ...(a('muscu') ? ['jours', 'eq'] : []), ...(plats ? ['manger'] : []), ...(window.AN?.dispo() && !(num(Q.age) > 0 && num(Q.age) < 18) ? ['ville'] : []), 'plan']; };
 /* Toqui, en grand : sa pose suit les réponses, et il répond à la précédente avant de poser la suite (sans chiffre inventé) */
 const mot = e => e === 'but' ? 'Ces questions comptent : elles règlent l’app pour toi.' : e === 'obj' ? 'Parfait, on s’en occupe.' : e === 'toi' ? { perdre: 'Perdre du poids ? On y va sans régime extrême.', muscle: 'Du muscle ? On construit ça séance après séance.', prendre: 'Prendre du poids ? On va t’aider à manger assez.', forme: 'La forme ? La régularité avant tout.' }[Q.obj]
  : e === 'jours' ? 'Noté. Parlons de tes séances.' : e === 'eq' ? `${Q.jours.length} séances${/^\d+$/.test(Q.dur) ? ` de ${Q.dur} min` : ' par semaine'} : ${Q.jours.length > 2 ? 'beau rythme !' : 'c’est noté !'}` : e === 'manger' ? (window.AN?.dispo() ? 'Presque fini !' : 'Dernière question !') : e === 'ville' ? 'Dernière petite question.' : '';

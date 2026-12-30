@@ -54,6 +54,7 @@ function dessine() {
   $('#toqui').innerHTML = `${tete}<div class="tq-fil"><div class="tq-prop"><b>Avant de commencer</b>
    <p>Toqui est une IA (Claude, d’Anthropic, aux États-Unis). Pour te répondre, on lui envoie tes messages, ton objectif, ton âge, ton sexe et ton programme. Ni ton nom, ni ton e-mail, ni ton poids.</p>
    <p>Si tu lui parles d’une douleur ou d’une blessure, c’est une information sur ta santé : elle lui est envoyée aussi.</p>
+   <p>Toqui est réservé aux adultes : en acceptant, tu confirmes avoir 18 ans ou plus.</p>
    <p>La discussion reste sur ton téléphone. Toqui peut se tromper et ne remplace pas un médecin.</p>
    <p><a href="confidentialite.html" target="_blank" rel="noopener">Politique de confidentialité</a></p>
    <button class="tq-oui" data-tq="accord">J’accepte et je commence</button><button class="tq-non" data-tq="fermer">Pas maintenant</button></div></div>`;

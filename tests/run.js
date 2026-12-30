@@ -67,6 +67,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    { const av = MM.S.mxl; MM.S.mxl = { c1: { n: 'Steak surgelé' }, c2: { n: 'Poulet' } }; MM.S.mxld = { poulet: { z: 'congel' } };
      const h = RP.courses(); o.cg = ['c1', 'c2'].map(id => (h.slice(0, h.indexOf(`data-id="${id}"`)).match(/data-ray="[^"]*"/g) || ['?']).pop().replace(/data-ray=|"/g, '')).join(' '); MM.S.mxl = av; delete MM.S.mxld; }
    o.fautes = ['steack haché', 'biftek', 'yahourts', 'tomattes', 'poullet', 'courgetes', 'beure', 'sapin', 'boules de pétanque', 'poivre', 'danette', 'saucisson'].map(nb).join(' / ');
+   o.rel = ['banette', 'lait chocolaté', 'compte', 'poison', 'sucre glace', 'foie gras', 'glace à la vanille', 'litière chat', '500 grs de riz', 'sept up', 'pain neuf'].map(nb).join(' / ');
    o.mots = nb('dinde faux filet poivrons deux biftecks chou fleur saint nectaire vache qui rit deux faux filets');
    const c = RP.curWeek(); MM.S.mxmp = { [c]: { d: ['curry~porc', 'bolo'], c: 'midi', k: [] } };
    const L = RP.courses(); o.listePorc = /Filet mignon de porc/.test(L); o.listePoulet = /Blanc de poulet/.test(L);
@@ -85,6 +86,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('quantités en g et kg : 1000GR, 100g, 1kg, mille grammes', r.gr === '1000 g Steak / 1000 g Steak / 100 g Bifteck / 1 kg Poulet / 500 g Viande hachée / 1000 g Boeuf / 2x125 g Steak', r.gr);
   check('viande surgelée ou mise au congélo : section Congélo', r.cg === 'Congélo Congélo', r.cg);
   check('fautes courantes corrigées, le reste laissé tel quel', r.fautes === 'Steak haché / Bifteck / Yaourts / Tomates / Poulet / Courgettes / Beurre / Sapin / Boules de pétanque / Poivre / Danette / Saucisson', r.fautes);
+  check('retours de relecture : mots vrais non corrigés, noms composés, surgelés, grs, crème solaire', r.rel === 'Banette / Lait chocolaté / Compte / Poison / Sucre glace / Foie gras / Glace à la vanille / Litière chat / 500 g Riz / Sept up / Pain neuf', r.rel);
   check('dictée sans virgules : un article par produit', r.dec === 'Chips | Couches | Mayonnaise | Pommes de terre | Jambon blanc | 6 Œufs | 2 Lait', r.dec);
   check('étapes réécrites avec la viande choisie et un conseil', !r.etPoulet && /bœuf/.test(r.etapes[0]), JSON.stringify(r.etapes.slice(0, 2)));
   check('pas de crevettes dans le hachis, steak haché non modifiable, option inconnue ou retirée = plat de base', r.pasCrev && r.steak && r.faux);

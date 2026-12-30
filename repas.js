@@ -140,10 +140,10 @@ const SECTIONS = ['Fruits et légumes', 'Frigo', 'Congélo', 'Épicerie', 'Boiss
 const AU_FRAIS = ['Boucherie', 'Poissonnerie', 'Frais'];
 const section = x => { const t = nrm0(x.n), z = detOf(x.n).z, frais = AU_FRAIS.includes(x.r);
  if (frais && z) return z === 'congel' ? 'Congélo' : 'Frigo';
- if (/\b(surgel\w*|congel\w*)\b/.test(t) || (frais && /\b(glaces?|sorbets?)\b/.test(t))) return 'Congélo';
+ if (/\b(surgel\w*|congel\w*)\b/.test(t) || (frais && /\b(glaces?|sorbets?|frites?|potatoes|nuggets?|poelee|nems?|samoussas?)\b/.test(t))) return 'Congélo';
  return frais ? 'Frigo' : x.r; };
 /* Boissons et produits non alimentaires : rangés à part (liste de courses et placard) */
-const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*)|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
+const HYG = /\b(lessives?|papier (toilette|wc|hygien\w*)|essuie[ -]?(tout|mains?)|sopalin|mouchoirs?|shampo\w*|apres.?shampo\w*|gel douche|dentifrices?|brosses? a dents?|bain de bouche|deodorants?|eponges?|sacs? poubelles?|couches?|lingettes?|nettoyant\w*|javel|liquide vaisselle|produit vaisselle|lave.?vaisselle|pastilles? (lave|vaisselle)|adoucissant\w*|cotons?|coton.?tiges?|rasoirs?|mousse a raser|savons?|litiere|croquettes? (chat|chien)|patee|ampoules?|piles?|serviettes? (hygien\w*|de table|en papier)|tampons?|protege.?slips?|serviettes? periodiques?|creme (mains|visage|hydrat\w*|solaire)|solaire|demaquillant\w*|corporels?|lait corporel|maquillage|vernis|dissolvant|insecticide|desodorisant|desinfect\w*|detartr\w*|degraiss\w*|sacs? (de )?congelation|film alimentaire|papier (aluminium|alu|cuisson)|boites? d.allumettes|bougies?|filtres? a cafe)\b/;
 const BOIS = /\b(eau|eaux|cristaline|evian|vittel|volvic|badoit|perrier|jus|nectar|sodas?|cola|coca|pepsi|fanta|orangina|oasis|schweppes|sprite|red ?bull|monster|kombucha|limonade|ice tea|the glace|sirops?|boissons?|smoothies?|bieres?|vins?|champagne|cidre|whisky|rhum|vodka|pastis|aperitif|cafe|capsules?|dosettes?|the|infusions?|tisanes?|lait (d.avoine|d.amande|de soja|de riz))\b/;
 /* Mots d'aliment : passent avant hygiène et boissons (« frites allumettes », « mousse au chocolat », « gâteau au café », « eau » dans « pâtes cuisson eau »…) */
 const FOOD = /\b(frites?|pommes? de terre|potatoes|chips|chocolat\w*|pizzas?|quiches?|tartes?|gateaux?|biscuits?|cookies?|brioches?|pains?|baguettes?|viennoiseries?|cereales?|muesli|poulet|dinde|boeuf|porc|veau|agneau|jambon|lardons?|saucisses?|saucisson|steaks?|hache|viande|poissons?|saumon|thon|cabillaud|colin|crevettes?|surimi|oeufs?|fromages?|emmental|comte|mozzarella|ricotta|yaourts?|skyr|creme (fraiche|dessert|glacee|liquide|epaisse)|beurre|glaces?|sorbets?|batonnets? glaces?|legumes?|haricots?|petits pois|carottes?|courgettes?|epinards?|brocolis?|salades?|tomates?|fruits?|pommes?|bananes?|compotes?|riz|pates|spaghetti|coquillettes|lentilles|pois chiches|semoule|farine|sucre|confiture|miel|nutella|pate a tartiner|sauce|ketchup|mayonnaise|moutarde|soupes?|veloute|plats? cuisines?|lasagnes?|nuggets?|cordons? bleus?|poelee|nems?|samoussas?)\b/;
@@ -152,12 +152,12 @@ const famille = n => { const t = nrm0(n).replace(/[^a-z0-9]+/g, ' '); if (/\b(ea
 
 /* Rayon d'un article écrit ou dicté : le premier motif reconnu gagne (« bouillon de poulet » est de l'épicerie, pas de la boucherie) */
 const RAY_MOTS = [
- ['Épicerie', /\b(soupes?|veloutes?|bouillons?|sauces?|chips|compotes?|conserves?|boites?|biscuits?|biscottes?|gateaux?|cookies?|confitures?|cereales?|muesli|farine|sucre|riz|huiles?|vinaigre|moutarde|ketchup|mayonnaise|miel|semoule|lentilles|pois chiches|haricots (rouges|blancs)|coulis|concentre|pelees|concassees|nouilles|croutons|chapelure|levure|epices|sel|poivre|pains?|baguettes?|brioches?|sardines?|thon|maquereaux?|pates(?! (feuilletee|brisee|sablee|a pizza|fraiches))|spaghettis?|coquillettes|nutella|pate a tartiner|(?<!mousses? au )chocolat(?! liegeois)|lait (de coco|uht|en poudre))\b/],
- ['Frais', /\b(pates? (feuilletee|brisee|sablee|a pizza|fraiches)|raviolis?|quiches?|pizzas?|cordons? bleus?|nuggets?|surimi|jambon|lardons?|bacon|saucisson|chorizo|rillettes|pate de \w+|tofu|houmous|mousses? au chocolat|chocolat liegeois|flans?|liegeois|panna cotta|tiramisu|glaces?|sorbets?|frites?|poelee|nems?|samoussas?)\b/],
+ ['Épicerie', /\b(soupes?|veloutes?|bouillons?|sauces?|chips|compotes?|conserves?|boites?|biscuits?|biscottes?|gateaux?|cookies?|confitures?|cereales?|muesli|farine|sucre|riz|huiles?|vinaigre|moutarde|ketchup|mayonnaise|miel|semoule|lentilles|pois chiches|haricots (rouges|blancs)|purees?|lentille|chocolats|coulis|concentre|pelees|concassees|nouilles|croutons|chapelure|levure|epices|sel|poivre|pains?|baguettes?|brioches?|sardines?|thon|maquereaux?|pates(?! (feuilletee|brisee|sablee|a pizza|fraiches))|spaghettis?|coquillettes|nutella|pate a tartiner|(?<!mousses? au )chocolat(?! liegeois)|lait (de coco|uht|en poudre))\b/],
+ ['Frais', /\b(pates? (feuilletee|brisee|sablee|a pizza|fraiches)|raviolis?|quiches?|pizzas?|cordons? bleus?|nuggets?|surimi|jambon|lardons?|bacon|saucisson|chorizo|rillettes|pate de \w+|pate|foie gras|tofu|houmous|mousses? au chocolat|chocolat liegeois|flans?|liegeois|panna cotta|tiramisu|glaces?|sorbets?|frites?|poelee|nems?|samoussas?)\b/],
  ['Poissonnerie', /\b(poissons?|saumon|cabillaud|colin|merlu|lieu noir|truites?|dorades?|daurades?|soles?|lottes?|crevettes?|gambas|moules|huitres|calamars?|encornets?|saint jacques|st jacques|fruits de mer)\b/],
  ['Boucherie', /\b(viandes?|boeuf|bifte(ck|k)s?|bee?fste(ak|ck)s?|beefteaks?|ste(ak|ck)s?|bavettes?|entrecotes?|rumste(ck|ak)s?|faux filets?|onglets?|rotis?|rosbif|tournedos|paleron|jarrets?|cotes? de (porc|boeuf|veau|agneau)|cotelettes?|escalopes?|poulets?|dindes?|porc|veau|agneau|canard|magrets?|lapin|pintade|gigot|hache|saucisses?|chipolatas?|merguez|boudins?|andouillettes?|filets? mignons?|cuisses?|pilons?|aiguillettes?|brochettes?|paupiettes?|travers)\b/],
  ['Frais', /\b(lait|yaourts?|yogourts?|skyr|fromages?|emmental|comte|gruyere|parmesan|camembert|brie|chevre|feta|mozzarella|ricotta|creme|beurre|margarine|oeufs?|petits suisses)\b/],
- ['Fruits et légumes', /\b(legumes?|fruits?|pommes?|poires?|bananes?|oranges?|citrons?|clementines?|mandarines?|pamplemousses?|kiwis?|fraises?|framboises?|myrtilles|cerises?|abricots?|peches?|nectarines?|prunes?|raisins?|melons?|pasteques?|ananas|mangues?|avocats?|tomates?|carottes?|courgettes?|aubergines?|poivrons?|concombres?|salades?|laitues?|mache|roquette|epinards?|brocolis?|chou|choux|poireaux?|oignons?|echalotes?|ail|champignons?|patates?|radis|betteraves?|endives?|celeri|fenouil|navets?|potiron|courges?|butternut|potimarron|haricots verts|petits pois|asperges?|artichauts?|persil|basilic|coriandre|menthe|ciboulette|gingembre)\b/],
+ ['Fruits et légumes', /\b(legumes?|fruits?|pommes?|poires?|bananes?|oranges?|citrons?|clementines?|mandarines?|pamplemousses?|kiwis?|fraises?|framboises?|myrtilles|cerises?|abricots?|peches?|nectarines?|prunes?|raisins?|melons?|pasteques?|ananas|mangues?|avocats?|tomates?|carottes?|courgettes?|aubergines?|poivrons?|concombres?|salades?|laitues?|mache|roquette|epinards?|brocolis?|chou|choux|poireaux?|oignons?|echalotes?|ail|champignons?|patates?|radis|betteraves?|endives?|celeri|fenouil|navets?|potiron|courges?|butternut|potimarron|haricots verts|petits pois|asperges?|artichauts?|haricots?|poivres? verts?|persil|basilic|coriandre|menthe|ciboulette|gingembre)\b/],
 ];
 function rayonDe(n) {
  const f = famille(n); if (f) return f;
@@ -1430,7 +1430,8 @@ function garderDet() {
  if (!DET) return; const m = (document.getElementById('rpdm')?.value || '').trim(), q = document.getElementById('rpdq')?.value.trim(), nom = DET.id && (document.getElementById('rpdn')?.value || '').trim().slice(0, 60) || DET.n, o = {};
  // article renommé : les précisions suivent le nouveau nom
  if (slug(nom) !== slug(DET.n)) o[`mxld.${slug(DET.n)}`] = undefined;
- o[`mxld.${slug(nom)}`] = m || DET.u || DET.z ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}), ...(DET.z ? { z: DET.z } : {}) } : undefined;
+ const z = AU_FRAIS.includes(rayonDe(nom)) ? (DET.zt ? DET.z : detOf(DET.n).z) : '';
+ o[`mxld.${slug(nom)}`] = m || DET.u || z ? { ...(m ? { m } : {}), ...(DET.u ? { u: 1 } : {}), ...(z ? { z } : {}) } : undefined;
  if (nom !== DET.n) o[`mxl.${DET.id}.n`] = nom.charAt(0).toUpperCase() + nom.slice(1);
  if (DET.id && q != null) o[`mxl.${DET.id}.q`] = q;
  fermerDet(); MM()?.setMany?.(o); MM()?.rerender?.();
@@ -1449,6 +1450,7 @@ function garderSt() {
  const k = STN, x = stock()[k], v = (document.getElementById('rpsn')?.value || '').trim().slice(0, 60); fermerDet(); STN = null;
  if (!x || !v || v === x.n) return;
  const n = v.charAt(0).toUpperCase() + v.slice(1), k2 = slug(n) || k, autre = k2 !== k ? stock()[k2] : null;
+ if (autre && ((autre.z || 'placard') !== (x.z || 'placard') || !!autre.u !== !!x.u)) return MM()?.toast?.(`« ${autre.n} » est déjà à la maison : choisis un autre nom`);
  const o = { [`mxst.${k2}`]: { ...x, n, g: Math.round((x.g || 0) + (autre?.g || 0)) } }, avant = { [`mxst.${k2}`]: autre || (k2 === k ? x : undefined) };
  if (k2 !== k) { o[`mxst.${k}`] = undefined; avant[`mxst.${k}`] = x; }
  MM()?.setMany?.(o); MM()?.rerender?.(); MM()?.toast?.(`Renommé : ${n}`, { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } });
@@ -1513,7 +1515,7 @@ function courses() {
 function placard() {
  const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length, nTri = triItems().length;
  const addBox = `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="tf-mic" data-rp="mic" data-t="st" aria-pressed="false" aria-label="Dicter ce que tu as à la maison">${svg(IC.mic)}</button><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Écris ou dicte plusieurs produits d’un coup. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
+  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche un nom pour le renommer. Écris ou dicte plusieurs produits d’un coup. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
  // placard vide (premier usage) : une seule carte qui explique, au lieu de cinq zones vides
  if (!st.length) return `<div class="card tf-tri1">${window.MASC?.cherche() || ''}<h3 style="margin:0">Ton placard est vide pour l’instant</h3><p style="margin:6px 0 0">Il se remplit tout seul : quand tu as fini tes courses, ce que tu as coché est rangé ici. Quand tu cuisines, les ingrédients en sortent.</p>
   <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
@@ -2118,7 +2120,7 @@ document.addEventListener('click', async e => {
  else if (a === 'addst') addStock();
  else if (a === 'unst') { const k = b.dataset.k, was = stock()[k]; m?.setMany?.({ [`mxst.${k}`]: undefined }); if (was) m?.toast?.(`Retiré : ${was.n}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}`]: was }) }); }
  else if (a === 'zone') { const k = b.dataset.k; ZEDIT = ZEDIT === k ? null : k; m?.rerender?.(); setTimeout(() => $(`[data-rp=${ZEDIT ? 'zset' : 'zone'}][data-k="${k}"]${ZEDIT ? '.on' : ''}`)?.focus(), 60); }
- else if (a === 'zset') { const k = b.dataset.k, x = stock()[k], z = b.dataset.v; ZEDIT = null; if (!x) return m?.rerender?.(); const was = x.z || 'placard'; if (z === was) { m?.rerender?.(); } else { m?.setMany?.({ [`mxst.${k}.z`]: z }); m?.rerender?.(); m?.toast?.(`${x.n} : rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[z]}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}.z`]: was }) }); } setTimeout(() => $(`[data-rp=zone][data-k="${k}"]`)?.focus(), 60); }
+ else if (a === 'zset') { const k = b.dataset.k, x = stock()[k], z = b.dataset.v; ZEDIT = null; if (!x) return m?.rerender?.(); const was = x.z || 'placard'; if (z === was) { m?.rerender?.(); } else { if (detOf(x.n).z) m?.setMany?.({ [`mxld.${slug(x.n)}.z`]: undefined }); m?.setMany?.({ [`mxst.${k}.z`]: z }); m?.rerender?.(); m?.toast?.(`${x.n} : rangé ${({ frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' })[z]}`, { label: 'Annuler', fn: () => m?.setMany?.({ [`mxst.${k}.z`]: was }) }); } setTimeout(() => $(`[data-rp=zone][data-k="${k}"]`)?.focus(), 60); }
  else if (a === 'nogo') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const t = b.dataset.v, n = p.nogo.includes(t) ? p.nogo.filter(x => x !== t) : [...p.nogo, t]; m?.setMany?.({ [`${pkey(p)}.nogo`]: n }); }
  else if (a === 'addgout') addGout(b.dataset.id, b.dataset.k);
  else if (a === 'rmgout') { const p = profils().find(x => x.id === b.dataset.id); if (!p) return; const l = p[b.dataset.k].filter((_, i) => i !== +b.dataset.i); m?.setMany?.({ [`${pkey(p)}.${b.dataset.k}`]: l }); }
@@ -2130,7 +2132,7 @@ document.addEventListener('click', async e => {
  else if (a === 'go-courses') m?.go?.('courses');
  else if (a === 'det') ouvrirDet(b.dataset.k);
  else if (a === 'detx') fermerDet();
- else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
+ else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; DET.zt = true; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
  else if (a === 'urg') { if (DET) { DET.u = !DET.u; b.classList.toggle('on', DET.u); b.setAttribute('aria-pressed', DET.u); } }
  else if (a === 'detok') garderDet();
  else if (a === 'stnom') ouvrirSt(b.dataset.k);
@@ -2321,13 +2323,13 @@ function haveNote(r, id) {
  document.body.appendChild(d); clearTimeout(haveNote.t); haveNote.t = setTimeout(() => { d.classList.add('out'); setTimeout(() => d.remove(), 300); }, 6000);
 }
 /* Un ou plusieurs articles : « café, chips et sopalin », « 6 œufs », « lait 2 » */
-const QTE = '(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
+const QTE = '(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?\\s*(?:(?:kg|kilos?|grammes?|grs?|g|litres?|l|cl|ml|x)(?![a-zà-ÿ]))?';
 /* Dictée sans virgules (« chips couches mayonnaise ») : on coupe entre les mots, sauf quand ils vont ensemble
    (« pommes de terre », « jambon blanc », « sauce soja », « 6 œufs », « lait 2 », noms connus des aliments et du placard) */
 const SC_LIEN = /^(de|d’|d'|à|a|au|aux|en|sans|pour|avec|façon|sur|qui)$/i, SC_ART = /^(des|du|un|une|les|le|la|l’|l')$/i;
-const SC_NB = /^((\d+x)?\d+(?:[.,]\d+)?(kg|g|gr|grammes?|kilos?|l|cl|ml)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
+const SC_NB = /^((\d+x)?\d+(?:[.,]\d+)?(kg|g|grs?|grammes?|kilos?|l|cl|ml)?|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|douze|quinze|vingt|trente|cinquante|cent|demi|demie)$/i, SC_UNI = /^(kg|g|gr|grammes?|kilos?|l|litres?|cl|ml|x)$/i;
 const SC_AVANT = /^(petits?|petites?|gros|grosses?|grands?|grandes?|mini|maxi|double|demi|vieux|vieille|jeunes?|paquets?|boîtes?|boites?|bouteilles?|packs?|sachets?|pots?|barquettes?|tranches?|filets?|bocal|bocaux|briques?|rouleaux?|sacs?|sauce|jus|gel|papier|liquide|pâte|pate|essuie|brosse|film|crème|creme|faux|saint|sainte|chou|choux|chewing|basses|after|red|nuoc|coton|mont|pont|escalope|tarte)$/i;
-const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout|fin|fleur|tige|milanaise|tatin|linge|mam|gum|shave|bull|rit)$/i;
+const SC_ADJ = /^(blanc|blanche|blancs|blanches|rouges?|verts?|vertes?|noirs?|noires?|jaunes?|frais|fraîche|fraiche|fraîches|râpée?s?|rapee?s?|hachée?s?|hachee?s?|complets?|complètes?|completes?|entiers?|entières?|écrémée?s?|ecreme|demi-écrémé|light|bio|surgelée?s?|surgelee?s?|nature|natures|salée?s?|sucrée?s?|doux|douces?|forts?|fortes?|grecs?|grecques?|moulue?s?|cuite?s?|crue?s?|secs?|sèches?|seche|toilette|vaisselle|basmati|thaï|thai|zéro|zero|bébé|bebe|maison|fumée?s?|cerises?|gazeuse|pétillante|minérale|plate|allégée?s?|allegee?s?|végétale?s?|vegetale?s?|demi-sel|cocotte|nouvelles?|douche|lavande|cola|tea|flakes|wc|lessive|tout|neuf|up|fin|fleur|tige|milanaise|tatin|linge|mam|gum|shave|bull|rit)$/i;
 /* Mot qui qualifie le précédent (« légumes grillés », « poulet rôti ») : il reste avec lui, sauf « … rôti de porc » */
 const SC_QUAL = /^(?!(?:cafés?|thés?|pâtés?|purées?|blés?|rosés?|comtés?|veloutés?|pavés?|sautés?|dragées?|gelées?)$)([a-zà-ÿ-]{3,}(é|ée|és|ées)|rôtie?s?|roti|farcie?s?|confite?s?|bleus?|vapeur|bourguignon|piquante?s?|croquante?s?|milanaise|provençale|italienne|bretonne)$/i;
 const scQual = (b, suite) => SC_QUAL.test(b) && !/^(de$|d’|d')/i.test(suite || '');
@@ -2337,6 +2339,7 @@ function scPairs() {
  if (SC_PAIRS) return SC_PAIRS;
  SC_PAIRS = new Set(); const add = n => { const w = String(n || '').replace(/\(.*?\)/g, ' ').split(/[\s,]+/).filter(Boolean); for (let i = 0; i + 1 < w.length && i < 3; i++) SC_PAIRS.add(scN(w[i]) + ' ' + scN(w[i + 1])); };
  Object.keys(ING).forEach(add); (window.ALIM || []).forEach(a => add(a?.[0]));
+ ['sucre glace', 'foie gras', 'café soluble', 'chocolat pâtissier', 'mille feuilles', 'riz cantonais', 'quiche lorraine', 'poulet basquaise', 'gâteau basque', 'lait ribot', 'farine T45', 'salade césar', 'lait corporel', 'lait démaquillant', 'litière chat', 'lait 1/2', '1/2 écrémé', 'crème solaire', 'glace à'].forEach(add);
  return SC_PAIRS;
 }
 function scinde(t) {
@@ -2345,7 +2348,7 @@ function scinde(t) {
  const g = [[w[0]]];
  for (let i = 1; i < w.length; i++) {
   const a = w[i - 1], b = w[i], cur = g[g.length - 1];
-  const colle = SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || (SC_AVANT.test(a) && !(/^filets?$/i.test(a) && /^faux$/i.test(cur[cur.length - 2] || ''))) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || (/^\d/.test(b) && i === w.length - 2 && SC_UNI.test(w[i + 1])) || SC_ADJ.test(b) || scQual(b, w[i + 1]) || (SC_NB.test(b) && NB_NOM.test(' ' + (w[i + 1] || ''))) || P.has(scN(a) + ' ' + scN(b));
+  const colle = (SC_ART.test(a) && /^(à|a|de)$/i.test(cur[cur.length - 2] || '')) || SC_LIEN.test(a) || SC_LIEN.test(b) || /^[dl][’']/i.test(b) || (SC_ART.test(b) && /^(à|a)$/i.test(a)) || (SC_AVANT.test(a) && !(/^filets?$/i.test(a) && /^faux$/i.test(cur[cur.length - 2] || ''))) || (SC_NB.test(a) && !SC_ART.test(a)) || SC_UNI.test(b) || (/^\d/.test(b) && i === w.length - 1) || (/^\d/.test(b) && i === w.length - 2 && SC_UNI.test(w[i + 1])) || SC_ADJ.test(b) || scQual(b, w[i + 1]) || (SC_NB.test(b) && NB_NOM.test(' ' + (w[i + 1] || ''))) || P.has(scN(a) + ' ' + scN(b));
   if (cur.every(x => SC_ART.test(x) || SC_LIEN.test(x)) || SC_UNI.test(a) || (colle && !(SC_ART.test(b) && !/^(à|a)$/i.test(a)))) cur.push(b); else g.push([b]);
  }
  return g.map(x => x.join(' '));
@@ -2367,7 +2370,7 @@ function nombres(v) {
  return String(v || '')
   .replace(NB_RE, (t, i, str) => {
    const apres = str.slice(i + t.length);
-   if (NB_NOM.test(apres) || (/^une?$/i.test(t) && !NB_MES.test(apres)) || (/^cents?$/i.test(t) && /pour\s$/i.test(str.slice(0, i)))) return t;
+   if (NB_NOM.test(apres) || /^\s+up(?!\p{L})/iu.test(apres) || (/^neuf$/i.test(t) && !apres.trim()) || (/^une?$/i.test(t) && !NB_MES.test(apres)) || (/^cents?$/i.test(t) && /pour\s$/i.test(str.slice(0, i)))) return t;
    return String(nbVal(t));
   })
   .replace(/(?<![\p{L}\d])(?:(\d+|une?)\s+)?demi[- ]douzaine(?:\s+(?:de\s+|d’|d'))?/giu, (t, n) => `${6 * (+n || 1)} `)
@@ -2376,30 +2379,15 @@ function nombres(v) {
   .replace(/(?<![\p{L}\d,.])(\d+)\s+(kilos?|kg|litres?|l)\s+et\s+demie?(?![\p{L}-])/giu, '$1,5 $2');
 }
 /* « 1000GR », « 500 gr », « 1 kilo » s'écrivent « 1000 g », « 500 g », « 1 kg » */
-const unite = q => q.replace(/(\d)\s*(?:kilos?|kg)$/i, '$1 kg').replace(/(\d)\s*(?:grammes?|gr|g)$/i, '$1 g').replace(/(\d)\s*(?:litres?|l)$/i, '$1 l');
+const unite = q => q.replace(/(\d)\s*(?:kilos?|kg)$/i, '$1 kg').replace(/(\d)\s*(?:grammes?|grs?|g)$/i, '$1 g').replace(/(\d)\s*(?:litres?|l)$/i, '$1 l');
 /* Fautes de frappe ou de dictée sur les aliments courants (« steack », « tomatte », « yahourt ») : une seule lettre
    d'écart, même initiale, mot d'au moins 6 lettres ; le reste (marques comprises) est laissé tel quel. */
-const ORTHO = ('steak bifteck entrecôte bavette escalope saucisse merguez chipolata poulet jambon lardon saumon cabillaud crevette poisson surimi ' +
- 'yaourt fromage beurre emmental mozzarella parmesan camembert tomate carotte courgette aubergine poivron poivre concombre salade épinard brocoli ' +
- 'poireau oignon échalote champignon banane orange citron fraise framboise cerise abricot nectarine raisin pastèque ananas mangue avocat ' +
- 'haricot lentille semoule farine confiture moutarde ketchup mayonnaise chocolat biscuit céréales baguette brioche compote légume ' +
- 'lessive shampoing dentifrice sopalin éponge boisson limonade').split(' ');
-const ORTHO_FIXE = { beure: 'beurre', biftek: 'bifteck', steack: 'steak', steacks: 'steaks', stek: 'steak', poulé: 'poulet', yahourt: 'yaourt', yahourts: 'yaourts', yogourt: 'yaourt' };
-const unEcart = (a, b) => { // une lettre en trop, en moins, changée, ou deux inversées
- if (a === b || Math.abs(a.length - b.length) > 1) return false;
- let i = 0; while (a[i] === b[i]) i++;
- return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
-};
-const sansS = w => w.replace(/[sx]$/, '');
-let ORTHO_N = null;
-const orthographe = n => n.replace(/\p{L}+/gu, w => {
- const bas = w.toLowerCase(), rendre = r => w[0] === w[0].toUpperCase() ? r.charAt(0).toUpperCase() + r.slice(1) : r;
- if (ORTHO_FIXE[bas]) return rendre(ORTHO_FIXE[bas]);
- ORTHO_N = ORTHO_N || ORTHO.map(x => [sansS(nrm0(x)), x]);
- const t = sansS(nrm0(bas)); if (t.length < 6 || ORTHO_N.some(([k]) => k === t)) return w;
- const c = ORTHO_N.filter(([k]) => k[0] === t[0] && unEcart(t, k)); if (c.length !== 1) return w;
- const bon = c[0][1]; return rendre(/[sx]$/.test(bas) && !/[sx]$/.test(bon) ? bon + 's' : bon);
-});
+const ORTHO = Object.fromEntries(('steack:steak steacks:steaks stek:steak steks:steaks biftek:bifteck bifteks:biftecks beefteak:bifteck entrecote:entrecôte poullet:poulet poulé:poulet jambont:jambon saumont:saumon ' +
+ 'cabillau:cabillaud crevete:crevette crevetes:crevettes yahourt:yaourt yahourts:yaourts yogourt:yaourt fromaje:fromage beure:beurre mozarella:mozzarella mozarela:mozzarella parmesant:parmesan ' +
+ 'tomatte:tomate tomattes:tomates carote:carotte carotes:carottes courgete:courgette courgetes:courgettes brocolie:brocoli brocolli:brocoli brocollis:brocolis oignion:oignon oignions:oignons ognon:oignon echalotte:échalote ' +
+ 'champingnon:champignon champingnons:champignons bananne:banane banannes:bananes avocas:avocat harricot:haricot harricots:haricots farrine:farine moutard:moutarde mayonaise:mayonnaise biscuis:biscuits cereale:céréale ' +
+ 'dentifrisse:dentifrice shampooin:shampoing').split(' ').map(x => x.split(':')));
+const orthographe = n => n.replace(/\p{L}+/gu, w => { const bon = ORTHO[w.toLowerCase()]; return !bon ? w : w[0] === w[0].toUpperCase() ? bon.charAt(0).toUpperCase() + bon.slice(1) : bon; });
 function decoupe(v) {
  return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
   .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
@@ -2434,7 +2422,7 @@ function poser(L, dire) {
 }
 /* Une ligne d'une liste photographiée : un article par ligne (ou séparés par « , », « ; », « + », « et »), jamais coupé au milieu d'un nom.
    La quantité est prise au début ou à la fin : « 2 kg », « x6 », « 6x1,5 L », « 4 tranches ». */
-const LU_U = '(?:kg|kilos?|grammes?|gr|g|litres?|l|cl|ml|x|paquets?|tranches?|bo[iî]tes?|bouteilles?|packs?|sachets?|pots?)(?![a-zà-ÿ])';
+const LU_U = '(?:kg|kilos?|grammes?|grs?|g|litres?|l|cl|ml|x|paquets?|tranches?|bo[iî]tes?|bouteilles?|packs?|sachets?|pots?)(?![a-zà-ÿ])';
 const LU_Q = `(?:x\\s?\\d+|(?:\\d+\\s?x\\s?)?\\d+(?:[.,]\\d+)?(?:\\s?${LU_U})?)`;
 function lireListe(l) {
  return String(l || '').split(/\s*(?:;|\+|,(?!\d)|(?<!\d),|\s(?:et|puis)\s)\s*/i).map(t => {
@@ -2529,6 +2517,7 @@ function micro(t) {
 }
 /* L'appli passe en arrière-plan : on ne laisse pas le micro ouvert */
 document.addEventListener('visibilitychange', () => { if (document.hidden && VOX.on) voxStop(); });
+document.addEventListener('click', e => { if (VOX.on && e.target.closest?.('nav, [data-rp=cv]')) voxStop(); }, true);
 
 
 /* ---------- Journée type du coach : petit-déjeuner, midi, collation, soir pour tenir kcal et protéines ---------- */

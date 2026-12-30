@@ -814,7 +814,7 @@ const forget = () => { if (!FOYER) return Promise.resolve(); LS.del('tf_q:tf:' +
 /* Tout ce qui appartient au compte sur cet appareil : à la déconnexion, et quand un autre compte se connecte sans déconnexion */
 function videCompte() {
  const f = forget();
- ['tf_foyer', 'tf_coach_rv', 'tf_coach_ag', 'tf_coach_rs', 'tf_coach_dm', 'tf_push', 'tf_essai', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k));
+ ['tf_foyer', 'tf_coach_rv', 'tf_coach_ag', 'tf_coach_rs', 'tf_coach_dm', 'tf_push', 'tf_essai', 'tf_pseudo_ok', 'tf_mail', 'tf_ville'].forEach(k => LS.del(k));
  Object.keys(localStorage).filter(k => k.startsWith('tf_toqui_')).forEach(k => localStorage.removeItem(k)); // la discussion avec Toqui (douleurs comprises) ne reste pas sur l'appareil
  window.NATIVE?.rdv?.([]); document.getElementById('tfps')?.remove(); document.getElementById('tfch')?.remove(); CH = null;
  const desabo = navigator.serviceWorker?.getRegistration?.().then(r => r?.pushManager?.getSubscription()).then(s => s?.unsubscribe()).catch(() => {});
@@ -851,7 +851,7 @@ async function tfProfil(id) {
  if (kickArm !== id) { kickArm = id; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour effacer ce profil et toutes ses données. Impossible à annuler'); }
  kickArm = ''; window.MX?.effacerProfil?.(id); toast('Profil effacé'); await tfMembres();
 }
-async function tfDelete() { await trpc('tf_delete_account'); await videCompte()[0]; ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail'].forEach(k => LS.del(k)); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} location.reload(); }
+async function tfDelete() { await trpc('tf_delete_account'); await videCompte()[0]; ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail', 'tf_ville'].forEach(k => LS.del(k)); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');
