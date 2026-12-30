@@ -64,11 +64,14 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
  const txt = (p, s) => p.locator(s).first().textContent();
  const R = p => p.evaluate(() => MM.S.mxr.a);
  const log = (d, ex, kg, rs, x = {}) => ({ d, t: '10:00', ex, kg, rs, reps: Math.max(...rs), sets: rs.length, rt: 'r1', ...x });
- const demarrer = async (p, sid = 'corps3') => { await va(p); await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, `[data-mu=spick][data-v=${sid}]`); await tap(p, '[data-mu=sstart]'); await p.waitForTimeout(500); };
+ const demarrer = async (p, sid = 'corps3') => { await va(p); await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, '[data-mu=ptous]'); await tap(p, `[data-mu=spick][data-v=${sid}]`); await tap(p, '[data-mu=sstart]'); await p.waitForTimeout(500); };
 
  console.log('Programmes par objectif');
  { const { p, ctx, errs } = await open('2026-12-30T10:00:00'); p.on('dialog', d => d.accept());
   await va(p); await tap(p, '.mu-tiles [data-v=progs]');
+  const courts = await p.$$eval('.mu-pages [data-mu=spick], .mu-pages [data-mu=ppick]', l => l.length);
+  check('page courte : 5 programmes, un conseillé, et « Voir tous »', courts === 5 && !!(await p.$('.mu-conseil')) && !!(await p.$('[data-mu=ptous]')) && !(await p.$('.mu-cats')), String(courts)); await shot(p, 'm-court');
+  await tap(p, '[data-mu=ptous]');
   const h = await p.$$eval('.mu-cath', l => l.map(x => x.textContent));
   check('cinq objectifs, un conseil en tête', h.join() === 'Prendre du muscle,Devenir plus fort,Perdre du gras,Cardio renfo,Ciblés' && !!(await p.$('.mu-hero')), h.join()); await shot(p, 'm-programmes');
   await tap(p, '[data-mu=pcat][data-v=cardio]');
@@ -143,7 +146,7 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
  { const { p, ctx, errs } = await open('2026-12-30T10:00:00'); p.on('dialog', d => d.accept());
   await demarrer(p, 'hbc'); const h = (await R(p)).days.map(d => d.n);
   check('Haut / Bas + 2 cardio : 3 séances de muscu et 2 de cardio en alternance', h.length === 5 && /Marche/.test(h[1]) && /Marche/.test(h[3]), h.join());
-  await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, '[data-mu=ppick][data-v=fv]');
+  await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, '[data-mu=ptous]'); await tap(p, '[data-mu=ppick][data-v=fv]');
   check('Force + volume : quatre jours, lourd puis volume', (await p.$$eval('.mu-pdt button', l => l.map(x => x.textContent))).join() === 'Haut lourd,Bas lourd,Haut volume,Bas volume'); await shot(p, 'm-fv');
   await tap(p, '[data-mu=pstart]'); check('il se démarre', (await R(p)).pk === 'fv' && !errs.length, errs.join()); await ctx.close(); }
 

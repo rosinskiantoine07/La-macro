@@ -662,7 +662,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    const app = document.getElementById('app'), draw = () => { app.innerHTML = MU.view(); }, w = () => new Promise(r => setTimeout(r, 60));
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click();
-   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'progs'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=pkopen]')?.click(); draw(); q('[data-mu=smore]')?.click(); draw();
+   draw(); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'progs'; document.body.append(b); b.click(); b.remove(); })(); draw(); q('[data-mu=pkopen]')?.click(); draw(); q('[data-mu=ptous]')?.click(); draw(); q('[data-mu=smore]')?.click(); draw();
    click('[data-mu=pkgoal][data-v=force]'); click('[data-mu=pksp][data-v=texas]'); click('[data-mu=pkstart]'); (() => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = 'seance'; document.body.append(b); b.click(); b.remove(); })(); draw();
    o.day1 = q('.mu-r h3').textContent; o.hint = q('.mu-link')?.textContent;
    const k = q('[data-ri=kg][data-k="0"]'); k.value = '100'; k.dispatchEvent(new Event('input', { bubbles: true })); o.live = q('.mu-link').textContent;
@@ -686,13 +686,13 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    MX.ready = () => true; MM.rerender = draw; localStorage.clear(); MM.S.mxml = {}; MM.S.mxr = {}; window.confirm = () => true;
    const o = {}, q = s => document.querySelector(s), click = s => q(s).click(), go = v => { const b = document.createElement('button'); b.dataset.mu = 'mv'; b.dataset.v = v; document.body.append(b); b.click(); b.remove(); };
    draw(); o.rows = [...app.querySelectorAll('.mu-tiles b,.mu-plus>button')].map(b => b.textContent);
-   go('progs'); draw(); o.list = [...app.querySelectorAll('[data-mu=spick] b')].map(b => b.textContent); o.more = !!q('[data-mu=smore]');
+   go('progs'); draw(); click('[data-mu=ptous]'); draw(); o.list = [...app.querySelectorAll('[data-mu=spick] b')].map(b => b.textContent); o.more = !!q('[data-mu=smore]');
    click('[data-mu=spick][data-v=muscle5]'); draw(); o.days5 = [...app.querySelectorAll('.mu-pdt button')].map(b => b.textContent); o.limit = /fonctionne aussi/.test(app.textContent);
    click('[data-mu=sback]'); draw(); click('[data-mu=spick][data-v=gras]'); draw(); o.days6 = [...app.querySelectorAll('.mu-pdt button')].map(b => b.textContent);
    click('[data-mu=sstart]'); const R = MM.S.mxr.a; o.ex = R.days.flatMap(d => d.ex.map(x => x.ex)); o.noInt = !o.days6.some(n => /Intervalles/.test(n));
    draw(); o.today = (app.querySelector('.mu-r h3')?.textContent || '').trim();
    o.lite = !!q('.mu-lite') && !q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display === 'none'; click('[data-mu=saisie]'); draw(); o.sais = !q('.mu-lite') && !!q('[data-mu=rdone]') && getComputedStyle(q('.mu-sets')).display !== 'none'; click('[data-mu=saisie]'); draw();
-   go('progs'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
+   go('progs'); draw(); click('[data-mu=ptous]'); draw(); click('[data-mu=smore]'); draw(); o.old = !!q('[data-mu=pkgoal]');
    return o; });
   check('Muscu : liste courte par défaut, saisie des séries à la demande', r.lite && r.sais, JSON.stringify([r.lite, r.sais]));
   check('Muscu : page d’accueil en 4 tuiles (Mon carnet, progrès, programmes, par muscle) et « Plus », programme sur la carte', ['Mon carnet', 'Mes progrès', 'Programmes', 'Par muscle', 'J’ai un code coach'].every(x => r.rows.includes(x)), JSON.stringify(r.rows));
@@ -996,7 +996,7 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    MX.ready = () => true; MM.rerender = () => { app.innerHTML = MU.view(); }; localStorage.clear(); app.innerHTML = MU.view();
    o.seg = [...app.querySelectorAll('.mu-tiles b,.mu-plus>button')].map(b => b.textContent.trim()).join(',');
    app.querySelector('[data-v=progs]').click(); await new Promise(k => setTimeout(k, 50)); app.innerHTML = MU.view();
-   app.querySelector('[data-mu=smore]').click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
+   app.querySelector('[data-mu=ptous]')?.click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); app.querySelector('[data-mu=smore]').click(); await new Promise(k => setTimeout(k, 30)); app.innerHTML = MU.view(); o.cycles = !!app.querySelector('[data-mu=mv][data-v=cycles]');
    app.querySelector('[data-mu=mv][data-v=cycles]').click(); app.innerHTML = MU.view(); o.back = (app.querySelector('.mu-back button')?.textContent || '').includes('Programmes');
    app.querySelector('.mu-back button').click(); app.querySelector('.mu-back button')?.click(); app.innerHTML = MU.view();
    o.norun = !app.querySelector('[data-mu=run]'); const rb = document.createElement('button'); rb.dataset.mu = 'run'; app.appendChild(rb); o.run = true; rb.click(); await new Promise(k => setTimeout(k, 100));

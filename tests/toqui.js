@@ -62,13 +62,13 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
  console.log('Toqui : sans le oui du serveur');
  { TQ.etat = { actif: true, autorise: false }; const { p, ctx, errs } = await open('2026-12-29T10:00:00');
   await p.evaluate(() => MM.go('muscu')); await p.waitForTimeout(900);
-  check('compte non autorisé : pas de carte Toqui', !(await p.$('.tq-carte')));
+  check('compte non autorisé : pas de carte Toqui, seulement « bientôt disponible »', !(await p.$('.tq-carte')) && /Bientôt disponible/.test(await p.$eval('.tq-bientot', e => e.textContent))); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/bientot.png' });
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Toqui : un mineur');
  { TQ.etat = OUI; const { p, ctx } = await open('2026-12-29T10:00:00', d => { d.mxp.a.age = 16; });
   await p.evaluate(() => MM.go('muscu')); await p.waitForTimeout(900);
-  check('moins de 18 ans : pas de carte Toqui', !(await p.$('.tq-carte'))); await ctx.close(); }
+  check('moins de 18 ans : ni carte Toqui ni annonce', !(await p.$('.tq-carte')) && !(await p.$('.tq-bientot'))); await ctx.close(); }
 
  console.log('Toqui : discussion, programme, changement');
  { TQ.etat = OUI; TQ.demandes = [];
