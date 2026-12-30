@@ -1148,6 +1148,7 @@ html.bl-open{overflow:hidden}
 @keyframes tfmic{from{opacity:.9;transform:scale(.9)}to{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.tf-mic.on::after{animation:none;opacity:.6}}
 .tf-addtip{margin:8px 2px 0;font-size:var(--t-s)}
+.tf-list li [data-rp=stnom]{min-height:36px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-decoration:none;font-weight:inherit}
 .tf-list li label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #rpdet .tf-dz{margin:10px 0}#rpdet .tf-dz button{min-height:44px}
 #tfdict{position:fixed;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;max-width:520px;margin:0 auto;padding:10px 10px 10px 16px;border-radius:20px;background:var(--card);color:var(--txt);border:1px solid var(--bd);box-shadow:0 10px 30px rgba(0,0,0,.2)}

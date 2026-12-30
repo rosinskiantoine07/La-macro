@@ -261,6 +261,17 @@ async function fakeSupa(route) {
  await p.screenshot({ path: process.env.SHOT || path.join(os.tmpdir(), 'courses-dictee.png') });
  if (process.env.BARRE) { await p.evaluate(() => { window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { if (window.DIT) return; window.DIT = 1; setTimeout(() => { this.onresult?.({ results: [Object.assign([{ transcript: 'cinq steaks hachés' }], { isFinal: true })] }); this.onend?.(); }, 100); } stop() {} abort() {} }; }); await p.click('[data-rp=mic]'); await p.waitForTimeout(800); await p.screenshot({ path: process.env.BARRE }); await p.click('#tfdict button'); await p.waitForTimeout(1800); await p.evaluate(() => { delete window.webkitSpeechRecognition; delete window.SpeechRecognition; }); }
 
+ // renommer un produit du placard (appui long, puis en touchant le nom)
+ await p.click('[data-rp=cv][data-v=placard]'); await p.waitForTimeout(300);
+ await p.fill('#rpst', 'gel douche'); await p.click('[data-rp=addst]'); await p.waitForTimeout(400);
+ await p.evaluate(() => document.querySelectorAll('[data-zo]').forEach(d => d.open = true));
+ const nomSt = p.locator('[data-rp=stnom]', { hasText: 'Gel douche' });
+ await nomSt.scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await nomSt.click({ delay: 700 }); await p.waitForTimeout(300);
+ check('placard : appui long sur un produit → renommer', !!(await p.$('#rpsn')));
+ await p.fill('#rpsn', 'gel douche bébé'); await p.click('[data-rp=stok]'); await p.waitForTimeout(400);
+ const stn = () => Object.values(DOC.data.mxst || {}).map(x => x.n);
+ check('placard : produit renommé, sans doublon', stn().includes('Gel douche bébé') && !stn().includes('Gel douche'), JSON.stringify(stn()));
+ await p.click('[data-rp=cv][data-v=liste]'); await p.waitForTimeout(200);
  await tab('repas');
  const plat = p.locator('.tf-gc .tf-gb').first();
  if (await plat.count()) { await plat.scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await plat.click({ delay: 700 }); await p.waitForTimeout(300);

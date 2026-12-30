@@ -1436,6 +1436,24 @@ function garderDet() {
  fermerDet(); MM()?.setMany?.(o); MM()?.rerender?.();
 }
 
+/* Placard : renommer un produit (toucher son nom ou appui long) */
+let STN = null;
+function ouvrirSt(k) {
+ const x = stock()[k]; if (!x?.n) return; fermerDet(); STN = k;
+ document.body.insertAdjacentHTML('beforeend', `<div id="rpdet"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="rpdett">
+  <div class="row"><i class="tf-ia">${img(x.n)}</i><h3 class="grow" id="rpdett">${esc(x.n)}</h3><button class="tf-x" data-rp="detx" aria-label="Fermer">${svg(IC.x, 18)}</button></div>
+  <label class="tf-lab" for="rpsn">Nom du produit</label><input id="rpsn" value="${esc(x.n)}" maxlength="60" autocomplete="off" enterkeyhint="done">
+  <button class="p big" data-rp="stok">Enregistrer</button></div></div>`);
+}
+function garderSt() {
+ const k = STN, x = stock()[k], v = (document.getElementById('rpsn')?.value || '').trim().slice(0, 60); fermerDet(); STN = null;
+ if (!x || !v || v === x.n) return;
+ const n = v.charAt(0).toUpperCase() + v.slice(1), k2 = slug(n) || k, autre = k2 !== k ? stock()[k2] : null;
+ const o = { [`mxst.${k2}`]: { ...x, n, g: Math.round((x.g || 0) + (autre?.g || 0)) } }, avant = { [`mxst.${k2}`]: autre || (k2 === k ? x : undefined) };
+ if (k2 !== k) { o[`mxst.${k}`] = undefined; avant[`mxst.${k}`] = x; }
+ MM()?.setMany?.(o); MM()?.rerender?.(); MM()?.toast?.(`Renommé : ${n}`, { label: 'Annuler', fn: () => { MM()?.setMany?.(avant); MM()?.rerender?.(); } });
+}
+
 /* ---------- Écran Courses ---------- */
 let CV = 'liste', ZF = 'tout';
 const SHUT = new Set(['_bud']), ZOPEN = new Set(); let ZEDIT = null;
@@ -1506,7 +1524,7 @@ function placard() {
   if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';
-  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><span class="grow">${esc(x.n)}</span><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
+  return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><button type="button" class="tf-link grow" data-rp="stnom" data-k="${esc(k)}" aria-label="Renommer ${esc(x.n)}">${esc(x.n)}</button><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
  if (nTri) h += `<button class="big" data-rp="tri" style="margin-bottom:12px">${svg(IC.check)} Cocher ce que j’ai déjà dans ma liste</button>`;
  return h + addBox;
 }
@@ -2115,6 +2133,8 @@ document.addEventListener('click', async e => {
  else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
  else if (a === 'urg') { if (DET) { DET.u = !DET.u; b.classList.toggle('on', DET.u); b.setAttribute('aria-pressed', DET.u); } }
  else if (a === 'detok') garderDet();
+ else if (a === 'stnom') ouvrirSt(b.dataset.k);
+ else if (a === 'stok') garderSt();
  else if (a === 'vue') { try { localStorage.setItem('tf_liste', enListe() ? 't' : 'l'); } catch {} m?.rerender?.(); }
  else if (a === 'cookplan') { if (window.AB && !AB.gate('cuisson')) return; const pl = plan(); window.UX?.cook?.(pl.d.filter(x => !pl.k.includes(x))); }
  else if (a === 'modif') modifier(b.dataset.id);
@@ -2163,6 +2183,7 @@ document.addEventListener('keydown', e => {
  if (e.key === 'Escape' && $('#rpm')) { const r = PF && $('#rpm.tf-pg [data-rp=pfback]'); if (r) r.click(); else closePick(); }
  if (e.key === 'Enter' && e.target.id === 'rpadd') addItem();
  if (e.key === 'Enter' && /^rpd[nqm]$/.test(e.target.id)) garderDet();
+ if (e.key === 'Enter' && e.target.id === 'rpsn') { e.preventDefault(); garderSt(); }
  if (e.key === 'Enter' && e.target.id === 'rpst') addStock();
  if (e.key === 'Enter' && e.target.id === 'rptri') { e.preventDefault(); triAdd(); }
  if (e.key === 'Enter' && e.target.id?.startsWith('rpg-')) { const [, k, ...id] = e.target.id.split('-'); addGout(id.join('-'), k); }
@@ -3514,14 +3535,14 @@ function importSemaine(data, wk, de) {
 }
 /* Plats marqués « cuisinés » dans les semaines où cette personne mange avec le foyer */
 const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array.isArray(r?.k) && (!r.who?.length || r.who.includes(id)) ? new Set(r.k).size : 0), 0);
-/* Appui long sur un article de la liste : sa fiche (renommer, quantité, précision) */
+/* Appui long sur un article de la liste ou du placard : sa fiche (renommer…) */
 (() => {
  let tm = 0, lp = false, sx = 0, sy = 0;
  const off = () => { clearTimeout(tm); tm = 0; };
- const ligne = t => t.closest?.('button') ? null : t.closest?.('.tf-list li')?.querySelector('[data-rp=chk]');
+ const ligne = t => t.closest?.('button:not([data-rp=stnom])') ? null : t.closest?.('.tf-list li')?.querySelector('[data-rp=chk],[data-rp=stnom]');
  document.addEventListener('pointerdown', e => {
   lp = false; off(); const c = ligne(e.target); if (!c) return; sx = e.clientX; sy = e.clientY;
-  tm = setTimeout(() => { tm = 0; lp = true; ouvrirDet(c.dataset.k); try { navigator.vibrate?.(10); } catch (er) {} }, 450);
+  tm = setTimeout(() => { tm = 0; lp = true; (c.dataset.rp === 'stnom' ? ouvrirSt : ouvrirDet)(c.dataset.k); try { navigator.vibrate?.(10); } catch (er) {} }, 450);
  });
  document.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) off(); });
  ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, off));
