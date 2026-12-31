@@ -160,6 +160,19 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('liste de courses remplie depuis le planning', await p.evaluate(() => RP.liste().items.length) > 8);
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
+ console.log('Note libre sur un jour');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', grille, 'repas');
+  check('un bouton « Note » par jour', (await p.$$('#app .tf-gnadd')).length === 7);
+  await p.click('#app [data-rg=note][data-d="2026-12-17"]'); await p.waitForTimeout(500);
+  await p.fill('#rgnote', 'Anniversaire <b>Léa</b>'); await shot(p, '6-note-saisie'); await p.click('#rpm [data-rg=noteok]'); await p.waitForTimeout(900);
+  check('note enregistrée et affichée telle quelle', DOC.data.mxnt?.['2026-12-17'] === 'Anniversaire <b>Léa</b>' && (await p.textContent('#app .tf-gnote')).includes('<b>Léa</b>') && !(await p.$('#rpm')));
+  await shot(p, '7-note-planning', '#app .tf-gnote');
+  await p.click('#app .tf-gnote'); await p.waitForTimeout(500); await p.fill('#rgnote', 'Resto chez mamie'); await p.press('#rgnote', 'Enter'); await p.waitForTimeout(900);
+  check('note modifiée avec la touche Entrée', DOC.data.mxnt?.['2026-12-17'] === 'Resto chez mamie');
+  await p.click('#app .tf-gnote'); await p.waitForTimeout(500); await p.click('#rpm [data-rg=notex]'); await p.waitForTimeout(900);
+  check('note effacée', !DOC.data.mxnt?.['2026-12-17'] && !(await p.$('#app .tf-gnote')));
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
  console.log('Journal : le plat du jour arrive tout seul, week-end compris');
  const semaine = d => { grille(d); d.mxmp = { [LUNDI]: { who: ['a'], g: { l0: 'rizhache', l1: 'rizhache', d1: 'croquemad', l5: 'pilonsalade', d5: 'pizzanaan' } } }; };
  { const { p, ctx, errs } = await open('2026-12-15T10:00:00', semaine);
