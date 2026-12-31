@@ -4,6 +4,7 @@
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
      mxorg.m = 'grille'                  planning midi et soir (mxmp.<lundi>.g = { l0…l6, d0…d6 }), sinon meal prep
+     mxnt.<date> = 'texte'               note libre d'un jour du planning (anniversaire, sortie…)
      mxnr.<id> = 1 | 0                   nos recettes (plats que le foyer fait souvent)
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
      mxpl.<id> = { nom, ing: { ingrédient: grammes } }   plats créés par le foyer
@@ -2790,6 +2791,7 @@ function prevus(me) {
 /* ---------- Nos recettes et notre planning ----------
    Nos recettes (mxnr.<id> = 1 ajouté, 0 retiré) : les plats que le foyer fait souvent. Les plats créés par le foyer y sont d'office.
    Notre planning : on place un plat à chaque midi et chaque soir ; le plat du midi peut couvrir 2 jours (cuisiné une fois). */
+IC.note = '<path d="M5 4h14v11l-5 5H5z"/><path d="M19 15h-5v5M8 9h8M8 13h4"/>';
 IC.heart = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
 const nosKey = d => baseOf(d.id);
 const enNos = d => !!d.mine || S().mxnr?.[nosKey(d)] === 1; // « Mon livre » : les plats créés par le foyer et les plats ajoutés
@@ -2835,13 +2837,37 @@ function grilleCard(pl) {
  return `<div class="card tf-plan"><div class="tf-phero"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">Notre semaine</h3><small>${nb} repas sur 14</small></div>
   <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
   ${nb || reste ? `<button class="tf-pgo" data-rp="go-courses">${svg(IC.cart, 18)} Ma liste · ${reste} à acheter</button>` : `<button class="tf-pgo" data-rg="fill">${svg(IC.dice, 18)} Remplir ma semaine</button>`}</div>
-  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
+  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}${noteJour(ymd(dt), `${j} ${dt.getDate()}`)}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
   ${pl.d.some(id => !pl.k.includes(id)) ? `<button class="p big tf-cuis" data-rg="cuisem">${svg(IC.clock, 18)} Je cuisine ma semaine</button>` : pl.d.length ? '<p class="tf-done">Toute la semaine est cuisinée : bon appétit !</p>' : ''}
   <div class="tf-lnks tf-lrow">${nb || reste ? `<button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button>` : ''}<button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button></div>
   ${nb || pl.d.length ? `<details class="tf-lplus"><summary>Partager, tout effacer</summary><div class="tf-lnks tf-lrow">${pl.d.length ? `<button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button>` : ''}${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div></details>` : ''}
   ${pl.d.length ? '' : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
 }
+
+/* Note libre d'un jour (mxnt.<date>) : anniversaire, invités, sortie… Rangée par date, à part des plats :
+   « Tout effacer », le hasard ou le changement de mode n'y touchent pas. */
+const noteDe = d => String(S().mxnt?.[d] || '');
+function noteJour(d, nom) {
+ const t = noteDe(d);
+ return t ? `<button class="tf-gnote" data-rg="note" data-d="${d}" aria-label="Note du ${nom} : ${esc(t)}. Modifier">${svg(IC.note, 16)}<span class="grow">${esc(t)}</span></button>`
+  : `<button class="tf-gnadd" data-rg="note" data-d="${d}" aria-label="Ajouter une note au ${nom}">${svg(IC.plus, 14)} Note</button>`;
+}
+function openNote(d) {
+ const t = noteDe(d), jour = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+ if (!$('#rpm')) rgOpen();
+ $('#rpm .sheet').innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Note du ${jour}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+  <label class="tf-lab" for="rgnote">Ce qu’il y a ce jour-là</label><input id="rgnote" data-d="${d}" value="${esc(t)}" maxlength="120" placeholder="Ex. Anniversaire de Léa, resto le soir" autocomplete="off" enterkeyhint="done">
+  <button class="p big" data-rg="noteok" data-d="${d}" style="margin-top:12px">Enregistrer</button>${t ? `<button class="big" data-rg="notex" data-d="${d}">Effacer la note</button>` : ''}`;
+ $('#rgnote').focus();
+}
+function garderNote(d, v) {
+ const avant = noteDe(d) || undefined, t = String(v || '').trim().slice(0, 120) || undefined, m = MM();
+ closePick();
+ if (t !== avant) { m?.setMany?.({ [`mxnt.${d}`]: t }); m?.toast?.(t ? 'Note enregistrée' : 'Note effacée', { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxnt.${d}`]: avant }); m?.rerender?.(); } }); }
+ m?.rerender?.(); setTimeout(() => $(`#app [data-rg=note][data-d="${d}"]`)?.focus({ preventScroll: true }), 60);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rgnote') { e.preventDefault(); garderNote(e.target.dataset.d, e.target.value); } });
 
 /* « Je cuisine ma semaine » : on choisit parmi les plats prévus, puis plan de cuisson (ou déjà cuisiné) */
 let CS = null;
@@ -3015,6 +3041,9 @@ document.addEventListener('click', e => {
  const a = b.dataset.rg, m = MM();
  if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
+ else if (a === 'note') openNote(b.dataset.d);
+ else if (a === 'noteok') garderNote(b.dataset.d, $('#rgnote')?.value);
+ else if (a === 'notex') garderNote(b.dataset.d, '');
  else if (a === 'cuisem') { const pl = plan(); CS = new Set(pl.d.filter(id => !pl.k.includes(id))); if (!$('#rpm')) rgOpen(); cuisSheet(); $('#rpm [data-rp=close]')?.focus(); }
  else if (a === 'cuistog' && CS) { const id = b.dataset.id; CS.has(id) ? CS.delete(id) : CS.add(id); cuisSheet(); $(`#rpm [data-rg=cuistog][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
  else if (a === 'cuisgo' && CS) { if (window.AB && !AB.gate('cuisson')) return; const ids = plan().d.filter(id => CS.has(id)); CS = null; closePick(); window.UX?.cook?.(ids); }
