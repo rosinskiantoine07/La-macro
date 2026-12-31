@@ -3095,3 +3095,9 @@ body.kb #mxm .sheet:has(#mxq:not(:placeholder-shown))>:is(.row,.mx-add4){display
 body.kb #mxm .mx-phq{display:none}
 body.kb #mxm .mx-mbar{margin-top:4px;padding:6px 10px}
 body.kb #mxm .mx-mbar small{display:none}
+
+/* Liste de courses : dessins plus grands, « Il en reste » discret */
+.tf-tuiles .tf-list .tf-ia{width:48px;height:48px}
+.tf-tuiles .tf-list .tf-have,.tf-tuiles .tf-list .tf-fz{font-size:var(--t-xs);font-weight:400;line-height:1.15;color:var(--mut)}
+/* Muscu : textes lisibles sur la carte bleue */
+html body .mu-top :is(small,p,.mu-load span,.mu-pl span,.mu-dots i:not(.cur)){color:rgba(255,255,255,.88)}

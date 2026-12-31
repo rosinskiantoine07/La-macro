@@ -94,6 +94,8 @@ const ART = {
  flacon: () => bottle('#3FB0AC', '#F4F6F8', '#F4F6F8', C(29, 43, 3.5, '#3FB0AC') + C(37, 40, 2, '#3FB0AC')),
  dentifrice: () => tube('#F4F7F9', '#D8452F', '#3D7FC4'),
  menage: () => bottle('#8BC34A', '#F5C62C', '#fff', P('M32 37l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z', '#5E9B2F')),
+ chips: () => pouch('#F2B21B', '#C98A12', E(27, 33, 8, 5.5, '#FBE08A', ' transform="rotate(-25 27 33)"') + E(37, 41, 8.5, 5.5, '#FFE9A3', ' transform="rotate(20 37 41)"') + E(30, 49, 7, 4.5, '#F9D876')),
+ bonbon: () => P('M20 36 7 27c-1 7-1 11 0 18ZM44 36l13-9c1 7 1 11 0 18Z', '#F28AA8') + C(32, 36, 15, '#E2456F') + L('M24 30c6 1 12 6 14 17', '#fff', 3, ' opacity=".6"') + shine('M23 33c1-4 4-7 8-8'),
  panier: () => P('M10 26h44l-5 28c-.5 3-2 4-5 4H20c-3 0-4.500-1-5-4Z', '#D9A55F') + L('M19 26 28 9M45 26 36 9', '#8A5C2E', 4) + R(7, 23, 50, 7, 3.5, '#B9854F') + L('M22 37v13M32 37v13M42 37v13', '#B9854F', 3)
 };
 const svg = k => `<svg class="ia" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${E(32, 60, 20, 3, '#000', ' opacity=".09"')}${(ART[k] || ART.panier)()}</svg>`;
