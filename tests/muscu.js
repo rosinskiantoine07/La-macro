@@ -70,7 +70,7 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
  { const { p, ctx, errs } = await open('2026-12-30T10:00:00'); p.on('dialog', d => d.accept());
   await va(p); await tap(p, '.mu-tiles [data-v=progs]');
   const courts = await p.$$eval('.mu-pages [data-mu=spick], .mu-pages [data-mu=ppick]', l => l.length);
-  check('page courte : muscle 5 jours recommandé, 5 autres, et « Voir tous »', courts === 6 && /Recommandé[\s\S]*Muscle 5-6 jours/.test(await p.$eval('.mu-pages [data-v=masse]', e => e.textContent)) && !!(await p.$('[data-mu=ptous]')) && !(await p.$('.mu-cats')), String(courts)); await shot(p, 'm-court');
+  check('page courte pour un débutant : 6 programmes, rien de recommandé, et « Voir tous »', courts === 6 && !(await p.$('.mu-conseil')) && !!(await p.$('[data-mu=ptous]')) && !(await p.$('.mu-cats')), String(courts)); await shot(p, 'm-court');
   await tap(p, '[data-mu=ptous]');
   const h = await p.$$eval('.mu-cath', l => l.map(x => x.textContent));
   check('cinq objectifs, un conseil en tête', h.join() === 'Prendre du muscle,Devenir plus fort,Perdre du gras,Cardio renfo,Ciblés' && !!(await p.$('.mu-hero')), h.join()); await shot(p, 'm-programmes');
@@ -149,6 +149,12 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
   await tap(p, '.mu-tiles [data-v=progs]'); await tap(p, '[data-mu=ptous]'); await tap(p, '[data-mu=ppick][data-v=fv]');
   check('Force + volume : quatre jours, lourd puis volume', (await p.$$eval('.mu-pdt button', l => l.map(x => x.textContent))).join() === 'Haut lourd,Bas lourd,Haut volume,Bas volume'); await shot(p, 'm-fv');
   await tap(p, '[data-mu=pstart]'); check('il se démarre', (await R(p)).pk === 'fv' && !errs.length, errs.join()); await ctx.close(); }
+
+ console.log('Recommandé aux habitués seulement');
+ for (const niv of ['debutant', 'inter', 'confirme']) {
+  const { p, ctx } = await open('2026-12-30T10:00:00', d => { d.mxp.a.sport = { ...d.mxp.a.sport, niv }; }); await va(p); await tap(p, '.mu-tiles [data-v=progs]');
+  const t = await p.$eval('.mu-pages [data-mu=ptous], .mu-pages:has([data-v=masse])', e => e.firstElementChild.textContent);
+  check(`${niv} : « Recommandé » ${niv === 'debutant' ? 'absent' : 'en tête sur Muscle 5-6 jours'}`, niv === 'debutant' ? !(await p.$('.mu-conseil')) : /^Recommandé.*Muscle 5-6 jours/.test(t.trim()), t); await ctx.close(); }
 
  console.log('Programme suivant');
  const jours = Array.from({ length: 12 }, (_, i) => log(`2026-12-${String(i * 2 + 6).padStart(2, '0')}`, 'Squat', 60 + i * 2.5, [8, 8, 8]));
