@@ -12,7 +12,7 @@ const E = (cx, cy, rx, ry, f, x = '') => `<ellipse cx="${cx}" cy="${cy}" rx="${r
 const R = (x, y, w, h, r, f, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${cerne(a)}/>`;
 const trait = (d, c, w, x) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${x}/>`;
 // un trait épais (saucisse, baguette, crevette) est une forme : il reçoit son contour
-const L = (d, c, w = 2.5, x = '') => (w >= 6 && !x.includes('opacity') ? trait(d, INK, w + 5, x) : '') + trait(d, c, w, x);
+const L = (d, c, w = 2.5, x = '') => (w >= 6 && c !== INK && !x.includes('opacity') ? trait(d, INK, w + 5, x) : '') + trait(d, c, w, x);
 const shine = () => '';
 const dark = () => '';
 const leaf = (x, y, a = 0, s = 1, f = '#4C9A4A') => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${P('M0 0C4-8 13-8 17-1 12 6 4 6 0 0Z', f)}${L('M2 0H13', '#fff', 1, ' opacity=".4"')}</g>`;
@@ -72,7 +72,7 @@ const ART = {
  baguette: () => L('M12 52 52 12', '#D9963F', 17) + L('M14 49 49 14', '#EDB865', 5) + L('M17 42l7 2M27 32l7 2M37 22l7 2', '#FBE2AE', 4),
  pain: () => P('M8 28c0-10 11-16 24-16s24 6 24 16c0 4-3 6-5 7v17c0 3-2 4-4 4H17c-2 0-4-1-4-4V35c-2-1-5-3-5-7Z', '#C9843A') + P('M17 30c-2-7 6-13 15-13s17 6 15 13l-1 22H18Z', '#F6D9A4') + dots([[25, 32], [38, 38], [29, 45]], 1.6, '#DDB16A'),
  galette: () => C(32, 34, 25, '#EBCB8E') + C(32, 34, 21, '#F4DCA8') + dots([[22, 26], [40, 24], [30, 38], [45, 40], [24, 46], [36, 50]], 2.6, '#C99A52'),
- pates: () => [0, 1, 2, 3, 4, 5, 6].map(i => L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, i % 2 ? '#F2C24A' : '#E9B233', 3)).join('') + R(16, 28, 32, 12, 3, '#C8443A') + shine('M21 34h9', 2),
+ pates: () => [0, 1, 2, 3, 4, 5, 6].map(i => L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, INK, 6) + L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, i % 2 ? '#F2C24A' : '#E9B233', 2.8)).join('') + R(16, 28, 32, 12, 3, '#C8443A') + shine('M21 34h9', 2),
  riz: () => bowl('#FBF8F0', P('M14 30c2-12 34-12 36 0-8 5-28 5-36 0Z', '#FFFDF7') + L('M24 25l3-1M34 23l3 1M39 28l3-1M28 29l3 1', '#D9CFB8', 2)),
  avoine: () => bowl('#E5C78D', dots([[20, 28], [27, 26], [34, 29], [42, 27], [31, 33], [24, 32], [39, 32]], 3, '#F3DDAE')),
  farine: () => pouch('#F1E3C6', '#C9A469', C(32, 37, 9, '#fff') + L('M32 43V32M32 36l-4-4M32 36l4-4M32 40l-4-4M32 40l4-4', '#C58E2E', 2)),
