@@ -75,6 +75,14 @@ async function fakeSupa(route) {
   await p.click('.tf-tri1 [data-rp=trilater]'); await p.waitForTimeout(300); await shot('after-7-rappel');
   check('« Plus tard » : rappel en haut de la liste', !(await p.$('.tf-tri1')) && !!(await p.$('.tf-trir')));
   await p.click('.tf-trir'); check('le rappel rouvre la feuille', !!(await p.$('#rpm [data-rp=triok]')));
+  // écrit sans quantité, au singulier ou avec une faute : ce n'est plus à acheter
+  await p.evaluate(() => window.MM.setMany({ 'mxtri.ok': 1 })); await p.click('#rpm [data-rp=close]').catch(() => {}); await p.waitForTimeout(300);
+  const liste = () => p.textContent('#app'), pose = o => p.evaluate(o => window.MM.setMany(o), o);
+  const avant = await liste(), a1 = /Riz basmati/.test(avant), a2 = /Tomates concassées|Pâtes|Oignons/.test(avant);
+  await pose({ 'mxst.riz': { n: 'riz', g: 1, z: 'placard', u: 1 }, 'mxst.tomate-concase': { n: 'tomate concasé', g: 1, z: 'placard', u: 1 }, 'mxst.oignon': { n: 'oignon', g: 1, z: 'placard', u: 1 } });
+  await p.evaluate(() => window.MM.rerender?.()); await p.waitForTimeout(400);
+  const apres = await liste();
+  check('« riz », « oignon », « tomate concasé » au placard : plus à acheter', a1 && a2 && !/Riz basmati|Tomates concassées|Oignons/.test(apres), `${a1} ${a2}`);
  }
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  await b.close(); srv.close(); console.log(`${ok} ok, ${ko} en échec`); process.exit(ko ? 1 : 0);

@@ -70,7 +70,7 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
  { const { p, ctx, errs } = await open('2026-12-30T10:00:00'); p.on('dialog', d => d.accept());
   await va(p); await tap(p, '.mu-tiles [data-v=progs]');
   const courts = await p.$$eval('.mu-pages [data-mu=spick], .mu-pages [data-mu=ppick]', l => l.length);
-  check('page courte : 5 programmes, un conseillé, et « Voir tous »', courts === 5 && !!(await p.$('.mu-conseil')) && !!(await p.$('[data-mu=ptous]')) && !(await p.$('.mu-cats')), String(courts)); await shot(p, 'm-court');
+  check('page courte : muscle 5 jours recommandé, 5 autres, et « Voir tous »', courts === 6 && /Recommandé[\s\S]*Muscle 5-6 jours/.test(await p.$eval('.mu-pages [data-v=masse]', e => e.textContent)) && !!(await p.$('[data-mu=ptous]')) && !(await p.$('.mu-cats')), String(courts)); await shot(p, 'm-court');
   await tap(p, '[data-mu=ptous]');
   const h = await p.$$eval('.mu-cath', l => l.map(x => x.textContent));
   check('cinq objectifs, un conseil en tête', h.join() === 'Prendre du muscle,Devenir plus fort,Perdre du gras,Cardio renfo,Ciblés' && !!(await p.$('.mu-hero')), h.join()); await shot(p, 'm-programmes');

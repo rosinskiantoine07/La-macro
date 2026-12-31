@@ -617,6 +617,12 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
   check('Instagram : titre propre, aucun « likes » ni code dans les non reconnus', r[0].titre === 'Wrap thon protéiné' && !r[0].nr.some(x => /like|comment|&#/.test(x)), r[0].titre + ' | ' + r[0].nr.join(';'));
   check('TikTok : émojis comme puces, portions « 4 pers », cuillères à soupe', r[1].portions === 4 && g(r[1], 'Blanc de poulet') === 150 && g(r[1], 'Brocoli') === 100 && g(r[1], 'Sauce soja') === 11, JSON.stringify(r[1]));
   check('« poulet 150g », « 2cs » et « mayo light » reconnus', g(r[2], 'Blanc de poulet') === 150 && g(r[2], 'Yaourt grec 0 %') === 30 && g(r[2], 'Fromage râpé') === 30 && r[2].rows.some(y => /Mayonnaise/.test(y.n)), JSON.stringify(r[2].rows));
+  const w = await p.evaluate(() => [
+   RI.parse({ texte: 'C’est certainement le truc le plus simple à faire pour des wraps maison 🌯 438kcal\n➡️ Ingrédients (pour 4 wraps) :\n\n🌾 Farine : 105g\n🐮 Skyr : 100g\n🍞 Levure chimique : 5g\n\n💪 Code FITJF sur ESN & Ninja Shark\n\n💪🔥 Ebook des 30 recettes diet indispensables disponible sur mon profil\n\n#pateatoutfaire #recetteproteinee #fitjunkfood' }, RP.ING),
+   RI.parse({ texte: 'Ingrédients : 200g de poulet, 20g de graines de nigelle, protéines : 40g, sel, poivre' }, RP.ING)]);
+  check('wraps : nom court', w[0].titre === 'Wraps', w[0].titre);
+  check('wraps : farine, skyr, levure pour 1 sur 4, rien d’inventé', w[0].portions === 4 && JSON.stringify(w[0].rows) === JSON.stringify([{ n: 'Farine', g: '26' }, { n: 'Skyr', g: '25' }, { n: 'Levure chimique', g: '1,3' }]) && !w[0].nr.length, JSON.stringify([w[0].rows, w[0].nr]));
+  check('ingrédient inconnu gardé, macros annoncées ignorées', w[1].rows.map(r => r.n).join() === 'Blanc de poulet,Graines de nigelle' && w[1].inc.join() === 'Graines de nigelle', JSON.stringify(w[1]));
   await p.close(); }
 
  console.log('Cycle de force : retirer une séance, charges qui suivent');
@@ -1121,10 +1127,17 @@ const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  '
    st(sans.slice(1)); o.un = txt();
    st(sans.slice(3)); o.trois = txt();
    st(sans); MM.S.mxst[slug(sans[0])] = { n: sans[0], g: 1, u: 1 }; o.sansQte = txt();
+   st(sans); o.idees = window.RP.ideesPlacard().map(x => [x.d.id, x.m.length, x.ai]);
+   MM.S.mxst = {}; o.sansStock = window.RP.ideesPlacard().length;
+   const courant = { 'Blanc de poulet': 'poulet', 'Riz basmati': 'riz', 'Lait de coco léger': 'lait de coco', 'Oignons': 'oignon' };
+   st(ing.map(n => courant[n] || n)); o.courant = txt();
+   st(ing.filter(n => n !== 'Lait de coco léger').concat('lait')); o.lait = txt();
    return o; });
+  check('idées : le plat complet arrive en tête, rien sans placard', r.idees[0]?.[1] === 0 && r.idees.some(x => x[0] === 'curry') && r.sansStock === 0, JSON.stringify(r.idees.slice(0, 4)));
+  check('noms courants reconnus (riz, poulet, oignon), sans confondre lait et lait de coco', r.courant === 'Tout au placard' && r.lait === 'Il manque 1', `${r.courant} / ${r.lait}`);
   check('badge placard : rien quand le placard est vide', r.vide === '', r.vide);
   check('badge « Tout au placard », l’huile ne bloque pas', r.tout === 'Tout au placard', r.tout);
-  check('badge « Il manque 1 », rien au-delà de 2', r.un === 'Il manque 1' && r.trois === '', `${r.un} / ${r.trois}`);
+  check('badge « Il manque 1 », rien sous 60 %', r.un === 'Il manque 1' && r.trois === '', `${r.un} / ${r.trois}`);
   check('article noté sans quantité : compté comme présent', r.sansQte === 'Tout au placard', r.sansQte);
   check('badge placard : aucune erreur', !errs.length, errs.join(' | '));
   await p.close(); }

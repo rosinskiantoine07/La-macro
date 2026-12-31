@@ -1688,6 +1688,12 @@ nav,nav *{touch-action:none}
 .tf-gday.auj{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri) inset}
 .tf-gdh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}.tf-gdh b{font-size:var(--t-m,16px);font-weight:700}.tf-gdh small{color:var(--mut)}
 .tf-gtag{margin-left:auto;font-size:var(--t-xs);font-weight:700;color:#fff;background:var(--pri);border-radius:10px;padding:2px 8px}
+/* note libre du jour : bouton discret dans l'en-tête, puis la note sur sa propre ligne */
+.tf-gdh{flex-wrap:wrap}
+html body .tf-gdh .tf-gnadd{margin:-12px 0 -12px auto;min-height:44px;padding:0 0 0 10px;display:inline-flex;align-items:center;gap:4px;background:none;border:0;box-shadow:none;color:var(--mut);font-size:var(--t-xs);font-weight:700}
+html body .tf-gdh .tf-gtag~.tf-gnadd{margin-left:0}
+html body .tf-gdh .tf-gnote{flex:0 0 100%;display:flex;align-items:center;gap:8px;min-height:44px;margin:2px 0 4px;padding:8px 10px;border-radius:12px;border:1px solid var(--bd);background:var(--glass);box-shadow:none;color:var(--txt);text-align:left;font-size:var(--t-s);font-weight:600;line-height:1.3}
+.tf-gnote svg{flex:none;color:var(--pri)}.tf-gnote .grow{min-width:0;overflow-wrap:anywhere}
 .tf-gday .tf-gsl{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 0;border:0;border-top:1px solid var(--bd);border-radius:0;background:transparent;text-align:left;color:var(--txt)}
 .tf-gday .tf-gsl:first-of-type{border-top:0}
 .tf-gday .tf-gsl>svg{color:var(--mut);flex:none}
@@ -2382,6 +2388,11 @@ body:not(.tf-scr) header{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur
 /* placard : « Tout au placard » / « Il manque 1 » là où l'on choisit un plat */
 .tf-dp{display:inline-flex;align-items:center;gap:3px;margin:4px 4px 0 0;padding:1px 8px;border-radius:99px;font-size:var(--t-xs);font-weight:600;color:var(--mut);background:color-mix(in srgb,var(--mut) 12%,transparent)}
 .tf-dp.ok{font-weight:700;color:var(--onp,#fff);background:var(--pri)}
+.tf-dp.part{font-weight:700;color:var(--pri);background:var(--pri2)}
+.tf-gres .tf-lib li>button:first-child{flex:1;min-width:0}
+.tf-plan .tf-cuis{margin:10px 0 4px}
+.tf-idee{display:flex;align-items:center;gap:10px;width:100%;margin-top:8px;text-align:left;min-height:56px}
+.tf-idee b,.tf-idee small{display:block}
 
 .tf-addp{flex-wrap:wrap;margin:8px 0 0}.tf-addp:empty{display:none}.tf-addp button{display:inline-flex;align-items:center;gap:4px;min-height:44px}
 /* Ajouter : idées de petit-déjeuner et de collation, et accueil d'Extra */
@@ -2872,7 +2883,7 @@ html body #app .tf-rtch{gap:12px 6px;margin:6px 0 8px;padding-top:2px;padding-bo
 html body #app .tf-rtch:not(.tf-envies) button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 12px;font-size:12.5px;flex:0 0 auto}
 html body #app .tf-envies button{height:34px!important;margin:0!important;min-height:34px!important;padding:5px 11px;font-size:12.5px}
 html body #app .tf-rtch button{position:relative}
-html body #app .tf-rtch:not(.tf-envies) button::after{content:'';position:absolute;inset:-5px 0}
+html body #app .tf-rtch:not(.tf-envies) button::after{content:'';position:absolute;inset:-5px 0;width:auto;height:auto;transform:none}
 html body #app .tf-flt{display:inline-flex;align-items:center;gap:4px}
 html body #app .tf-rtb button{min-height:38px;padding:7px 6px}
 .tf-grid .tf-gc{position:relative}
@@ -3081,3 +3092,29 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 #mug .mu-ech button i{border-color:#C9D4F5}#mug .mu-ech button.on{color:#9AA6C8}#mug .mu-ech button.on i{background:#8FA8FF;border-color:#8FA8FF}
 #mug .mu-ef button.on{background:#fff;color:#152046}#mug .mu-stall{color:#fff}
 html.th-dark .mu-vol.zero>span,html.th-dark .mu-vol.zero>b{color:#FBBF24}@media (prefers-color-scheme:dark){html:not(.th-light) .mu-vol.zero>span,html:not(.th-light) .mu-vol.zero>b{color:#FBBF24}}
+
+/* Ajouter un aliment : repas sur une seule ligne, valeurs alignées, plus de place quand le clavier est ouvert */
+.mx-nw{white-space:nowrap}
+html:not(.gros) .seg.mx-mseg{flex-wrap:nowrap!important}
+html:not(.gros) .seg.mx-mseg button{padding-left:4px!important;padding-right:4px!important;white-space:nowrap;overflow-wrap:normal}
+.mx-prev{display:grid!important;grid-template-columns:auto repeat(3,minmax(0,1fr));column-gap:10px;align-items:end}
+.mx-prev .mx-alc{grid-column:1/-1}
+body.kb #mxm,body.kb #drm{background:var(--card)!important}
+body.kb #mxm .sheet:has(#mxq:not(:placeholder-shown))>:is(.row,.mx-add4){display:none}
+body.kb #mxm .mx-phq{display:none}
+body.kb #mxm .mx-mbar{margin-top:4px;padding:6px 10px}
+body.kb #mxm .mx-mbar small{display:none}
+
+/* Liste de courses : dessins plus grands, « Il en reste » discret */
+.tf-tuiles .tf-list .tf-ia{width:48px;height:48px}
+.tf-tuiles .tf-list .tf-have,.tf-tuiles .tf-list .tf-fz{font-size:var(--t-xs);font-weight:400;line-height:1.15;color:var(--mut)}
+/* Muscu : textes lisibles sur la carte bleue */
+html body .mu-top :is(small,p,.mu-load span,.mu-pl span,.mu-dots i:not(.cur)){color:rgba(255,255,255,.88)}
+/* Liste de courses : la case (ou l'image) coche, le nom ouvre la fiche pour renommer */
+.tf-list label.tf-coche{flex:none;min-width:36px;min-height:44px;justify-content:center}
+.tf-list button.tf-nom{flex:1;min-width:0;min-height:44px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;font-weight:inherit;text-align:left;-webkit-user-select:none;user-select:none}
+.tf-list button.tf-nom span{display:block;overflow-wrap:anywhere}
+.tf-tuiles .tf-list label.tf-coche{position:relative;width:100%;min-height:40px}
+.tf-tuiles .tf-list button.tf-nom{flex:none;width:100%;min-height:32px;text-align:center}
+.tf-tuiles .tf-list button.tf-nom span{display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:var(--t-xs);line-height:1.15;hyphens:auto}
+.tf-ok .tf-list button.tf-nom span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

@@ -1245,11 +1245,10 @@ function vListe(CH) {
   if (k) { const P = (g === 'force' ? FORCE : CARDIO)[k]; return P ? `<button data-mu="ppick" data-g="${g}" data-v="${k}"><span class="grow"><b>${esc(P.n)}</b><small>${nbSeances(P.per)} par semaine${P.lvl ? ` · ${esc(P.lvl.toLowerCase())}` : ''}</small></span>${CH}</button>` : ''; }
   const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${!P.plus ? '<span class="mu-tags"><i>Gratuit</i></span>' : ''}${CH}</button>`;
  };
- /* Page courte : 5 programmes, le conseillé toujours dedans ; le reste derrière « Voir tous » */
+ /* Page courte : le recommandé (muscle 5-6 jours) en tête, puis 5 programmes ; le reste derrière « Voir tous » */
  if (!PK.tous) {
-  const court = ['corps3', 'hautbas', 'gras', 'cardio:maison', 'force:depart'];
-  if (c && !court.includes(c.sid)) court[1] = c.sid;
-  return `${vMine()}<div class="mu-pages">${court.map(id => c && id === c.sid ? ligne(id).replace('<span class="grow">', '<span class="grow"><em class="mu-conseil">Conseillé pour toi</em>') : ligne(id)).join('')}</div>
+  const court = ['masse', 'corps3', 'hautbas', 'gras', 'cardio:maison', 'force:depart'];
+  return `${vMine()}<div class="mu-pages">${court.map(id => id === 'masse' ? ligne(id).replace('<span class="grow">', '<span class="grow"><em class="mu-conseil">Recommandé</em>') : ligne(id)).join('')}</div>
  <button class="big" data-mu="ptous" style="margin-top:14px">Voir tous les programmes</button>`;
  }
  return `${vMine()}<div class="chips mu-cats" role="group" aria-label="Objectif">${[['tout', 'Tous'], ...CATS.map(x => [x[0], x[1]])].map(([k, l]) => `<button data-mu="pcat" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
@@ -2274,7 +2273,7 @@ window.MU = {
  composer, proposer: c => { if (!c) return null; const P = SIMPLE[c.sid], pr = composed(c); return { ...c, plus: P ? P.plus : true, nom: pr.name, sub: P ? P.sub : FORCE[c.key].lvl, jours: pr.days.map(d => plain(d.n)) }; },
  installer: (c, dur) => { if (!c || !me()) return; set({ [`mxr.${me()}`]: { ...composed(c), id: uid(), i: 0, dur: dur || 'full', created: new Date().toISOString() } }); },
  duree: dur => { const r = RTN(); if (r && dur) set({ [`mxr.${me()}`]: { ...r, dur } }); },
- actuel: () => RTN()?.name || '', musLabel: q => musOf(q)?.[0] || '', exAll: () => exAll(), mesEx: () => mesEx(), monEx: n => monEx(n), creerEx: o => creerEx(o), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = allSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
+ actuel: () => RTN()?.name || '', nomsProg: () => [RTN()?.name, ...progs().map(p => p.name)].filter(Boolean).join(' · '), musLabel: q => musOf(q)?.[0] || '', exAll: () => exAll(), mesEx: () => mesEx(), monEx: n => monEx(n), creerEx: o => creerEx(o), musOf, rest: s => startRest(s), best, lastOf, _advice: x => advice(x), view, objTxt, importSeance, shareSess: k => { const x = allSessions().find(z => z.k === k); if (x && window.PT) shareSess(x); }, zones: zonesOf, after: () => document.querySelectorAll('.mu-lnote textarea').forEach(noteFit), logsOn: d => logs().some(e => e.d === d && !e.imp),
  /* Bilan de la semaine : séances du lundi a au dimanche b, minutes, records (charge max battue) */
  semaine: (a, b) => { const L = logs().filter(e => !e.imp), w = L.filter(e => e.d >= a && e.d <= b), S = new Set(w.map(e => e.kind === 'v' ? e.d + e.t : e.sid || e.d)), recs = [];
   const mx = e => Math.max(+e.kg || 0, ...(e.ks || []).map(Number).filter(Boolean));

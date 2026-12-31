@@ -292,7 +292,7 @@ function cartes() {
  const c = p.cible?.goal === p.goal ? p.cible : null, reste = c?.date ? Math.ceil((new Date(c.date + 'T12:00') - Date.now()) / (7 * JOUR)) : 0;
  const vise = c ? `<small>${kgFr(c.kg)} kg${c.date ? (reste > 0 ? ` pour ${EVT.find(x => x[0] === c.evt)?.[2] || 'ta date'}, le ${jourFr(c.date)} · encore ${reste} semaine${reste > 1 ? 's' : ''}` : ' · la date est passée : modifie ton objectif') : ''}</small>` : '';
  return `<div class="card qz-pf"><small>Objectif</small><b>${esc(OBJ.find(x => x[0] === objDe(p.goal))[1])}</b>${vise}${t ? `<small>${t.kcal.toLocaleString('fr-FR')} kcal · ${t.p} g de protéines par jour</small>` : ''}${lien('changer', 'Modifier')}</div>
-  ${muscu ? `<div class="card qz-pf"><small>Programme muscu</small><b>${esc(window.MU?.actuel?.() || 'Aucun programme')}</b>${lien('muscu', 'Changer')}</div>` : ''}
+  ${muscu ? `<div class="card qz-pf"><small>Programme muscu</small><b>${esc(window.MU?.nomsProg?.() || 'Aucun programme')}</b>${lien('muscu', 'Changer')}</div>` : ''}
   ${window.RP?.goutsHTML?.() || ''}
   <button class="tf-implnk" data-qz="refaire">Refaire le questionnaire</button>`;
 }

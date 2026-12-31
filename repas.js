@@ -4,6 +4,7 @@
    Données du foyer (synchronisées) :
      mxmp.<lundi> = { d: [ids des plats], c: 'midi' | 'both', l: soirs légers 'auto' | 'oui' | 'non', who: [ids des profils] }
      mxorg.m = 'grille'                  planning midi et soir (mxmp.<lundi>.g = { l0…l6, d0…d6 }), sinon meal prep
+     mxnt.<date> = 'texte'               note libre d'un jour du planning (anniversaire, sortie…)
      mxnr.<id> = 1 | 0                   nos recettes (plats que le foyer fait souvent)
      mxst.<clé> = { n, g, z }            placard (grammes, frigo / congel / placard)
      mxpl.<id> = { nom, ing: { ingrédient: grammes } }   plats créés par le foyer
@@ -59,7 +60,7 @@ const ING = {
  'Fromage à raclette': [340, 23, 'Frais'], 'Fromage à fondue (comté, beaufort)': [400, 27, 'Frais'], 'Reblochon': [330, 20, 'Frais', 450], 'Jambon cru': [250, 27, 'Frais'], 'Rosette': [400, 24, 'Frais'],
  'Lardons': [270, 15, 'Frais'], 'Chorizo': [450, 24, 'Frais'], 'Bœuf haché 15 %': [215, 18, 'Boucherie'], 'Cheddar': [400, 25, 'Frais'], 'Mozzarella': [250, 18, 'Frais', 125], 'Parmesan': [390, 33, 'Frais'],
  'Crème fraîche épaisse': [300, 2.4, 'Frais'], 'Beurre': [740, 0.7, 'Frais'], 'Rouleau de pâte à pizza': [270, 7.5, 'Frais', 260], 'Frites surgelées au four': [150, 2.5, 'Frais'],
- 'Pain à burger': [280, 9, 'Épicerie', 75], 'Pain pita': [275, 9, 'Épicerie', 70], 'Baguette': [270, 9, 'Épicerie', 250], 'Pain de mie': [270, 8.5, 'Épicerie'], 'Farine': [350, 10, 'Épicerie'],
+ 'Pain à burger': [280, 9, 'Épicerie', 75], 'Pain pita': [275, 9, 'Épicerie', 70], 'Baguette': [270, 9, 'Épicerie', 250], 'Pain de mie': [270, 8.5, 'Épicerie'], 'Farine': [350, 10, 'Épicerie'], 'Levure chimique': [108, 0.1, 'Épicerie'], 'Maïzena': [365, 0.3, 'Épicerie'], 'Sel': [0, 0, 'Épicerie'],
  'Sauce burger': [450, 1, 'Épicerie'], 'Mayonnaise': [700, 1.5, 'Épicerie'], 'Chips tortilla (nachos)': [490, 7, 'Épicerie'], 'Laitue': [15, 1.3, 'Fruits et légumes'], 'Vin blanc': [70, 0.1, 'Boissons'],
  /* végétal (vegan) et glucides maîtrisés (diabète) */
  'Tofu fumé': [160, 16, 'Frais'], 'Tempeh': [195, 19, 'Frais'], 'Protéines de soja texturées': [345, 50, 'Épicerie'], 'Haricots blancs (conserve)': [100, 7, 'Épicerie'],
@@ -82,6 +83,7 @@ const GLUTEN = /^(Pâtes$|Spaghetti complets|Semoule|Boulgour|Tortillas de blé|
 const SANS_GLUTEN = new Set(Object.keys(ING).filter(n => !GLUTEN.test(n)));
 /* Glucides et lipides pour 100 g (même base que ING), et quantité proposée pour une portion de plat (g, libellé) */
 const MAC = {
+ 'Levure chimique': [26.9, 0, 5, ''], 'Maïzena': [90, 0.1, 15, '1 c. à s.'], 'Sel': [0, 0, 1, ''],
  'Endives': [2.4, 0.2, 150, '1 endive'], 'Potiron (butternut)': [8, 0.1, 200, ''], 'Bœuf à mijoter': [0, 8, 130, ''], 'Poire': [12, 0.3, 160, '1 poire'], 'Mangue': [13.5, 0.4, 150, '½ mangue'], 'Kiwi': [11, 0.5, 80, '1 kiwi'], 'Orange': [9, 0.2, 150, '1 orange'], 'Riz rond': [78, 0.7, 60, ''], 'Noix de coco râpée': [7, 62, 15, ''],
  'Blanc de poulet': [0, 1.5, 150, '1 filet'], 'Escalope de dinde': [0, 1.5, 130, '1 escalope'], 'Bœuf haché 5 %': [0, 5, 125, '1 steak'],
  'Pavé de saumon': [0, 13, 125, '1 pavé'], 'Dos de cabillaud': [0, 0.7, 150, '1 dos'], 'Thon au naturel': [0, 1, 100, '1 petite boîte'],
@@ -1143,7 +1145,7 @@ function besoinPetits(pl) {
 /* À acheter = besoin − ce qui est déjà au placard */
 function needs(pl, tot = besoin(pl)) {
  const st = stock();
- return Object.entries(tot).map(([n, g]) => [n, g - (st[slug(n)]?.g || 0)]).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
+ return Object.entries(tot).map(([n, g]) => { const x = st[cle(st, n)]; return [n, x?.u ? 0 : g - (x?.g || 0)]; }).filter(([n, g]) => g > 0.5 && ING[n]) /* ingrédient inconnu d’une recette partagée : ignoré */
   .map(([n, g]) => ({ k: slug(n), n: halalSemaine() && (ING[n][2] === 'Boucherie' || /dinde|poulet/.test(nrm(n))) ? `${n} halal` : n, g, q: qty(n, g), r: ING[n][2] }));
 }
 /* Besoin de toute une période de courses (plusieurs semaines), et ce qui sert après la 1re semaine (viande et poisson à congeler) */
@@ -1154,6 +1156,32 @@ function besoinPer(pr) {
 }
 /* Placard : mxst.<clé> = { n, g, z: 'frigo' | 'congel' | 'placard' } */
 const stock = () => S().mxst || {};
+/* Noms courants : « riz » au placard compte pour « Riz basmati », « carotte » pour « Carottes ». */
+const ALIAS = { 'Riz basmati': ['riz', 'riz blanc'], 'Blanc de poulet': ['poulet', 'filet de poulet', 'escalope de poulet'], 'Escalope de dinde': ['dinde'], 'Bœuf haché 5 %': ['bœuf haché', 'steak haché', 'viande hachée'],
+ 'Pavé de saumon': ['saumon', 'filet de saumon'], 'Dos de cabillaud': ['cabillaud'], 'Thon au naturel': ['thon'], 'Yaourt grec 0 %': ['yaourt grec'], 'Crème légère 15 %': ['crème', 'crème fraîche', 'crème liquide'], 'Fromage râpé': ['gruyère', 'gruyère râpé', 'emmental râpé'],
+ 'Lait demi-écrémé': ['lait'], 'Lait de coco léger': ['lait de coco'], 'Huile d’olive': ['huile'], 'Pommes de terre': ['patate'], 'Jambon blanc': ['jambon'], 'Mozzarella light': ['mozzarella'], 'Fromage blanc 0 %': ['fromage blanc'],
+ 'Pois chiches (conserve)': ['pois chiches'], 'Haricots rouges (conserve)': ['haricots rouges'], 'Maïs (conserve)': ['maïs'], 'Champignons de Paris': ['champignons'], 'Crevettes décortiquées': ['crevettes'], 'Tortillas de blé': ['tortillas', 'wraps'],
+ 'Flocons d’avoine': ['avoine', 'flocons avoine'], 'Fruits rouges (surgelés)': ['fruits rouges'], 'Edamame (surgelés)': ['edamame'], 'Petits pois (surgelés)': ['petits pois'], 'Tofu ferme': ['tofu'], 'Chocolat noir 70 %': ['chocolat noir'] };
+/* Comparaison souple : accents, pluriels, « de / au », « bio », quantités collées au nom */
+const VIDES = new Set(['de', 'd', 'du', 'des', 'la', 'le', 'les', 'l', 'au', 'aux', 'a', 'en', 'bio', 'frais', 'surgele', 'surgeles']);
+const souple = t => slug(t).split('-').filter(w => !VIDES.has(w) && !/^x?\d+(g|kg|ml|cl|l|x\d*)?$/.test(w)).map(w => w.length > 3 ? w.replace(/[sx]$/, '') : w).join(' ');
+/* Une lettre en trop, en moins ou changée (« somon », « tomate concasé ») : seulement sur les mots assez longs */
+const PAS_PAREIL = new Set(['poivre', 'poire']);
+function presque(a, b) {
+ if (a.length < 5 || b.length < 5 || a[0] !== b[0] || Math.abs(a.length - b.length) > 1 || PAS_PAREIL.has(a) || PAS_PAREIL.has(b)) return false;
+ let i = 0; while (i < a.length && a[i] === b[i]) i++;
+ return a.slice(i + 1) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || a.slice(i) === b.slice(i + 1);
+}
+const nomsDe = nom => [nom, ...(ALIAS[nom] || [])].map(souple);
+const memeNom = (ing, ecrit) => { const e = souple(ecrit); return !!e && nomsDe(ing.replace(/ halal$/, '')).some(n => n === e || presque(n, e)); };
+/* Clé du placard qui correspond à un ingrédient : le nom exact d'abord, sinon un nom courant, un pluriel ou une petite faute.
+   Un produit qui porte le nom exact d'un autre ingrédient (« Jambon cru », « Riz complet ») ne compte que pour lui. */
+function cle(st, nom) {
+ const k = slug(nom); if (st[k]) return k;
+ return Object.keys(st).find(x => st[x] && (!AUTRES().has(x) || AUTRES().get(x) === nom) && memeNom(nom, x.replace(/-/g, ' '))) || k;
+}
+let _autres = null, _nAutres = 0;
+const AUTRES = () => { const n = Object.keys(ING).length; if (n !== _nAutres) { _nAutres = n; _autres = new Map(Object.keys(ING).map(i => [slug(i), i])); } return _autres; };
 const ZONES = [['frigo', 'Frigo'], ['congel', 'Congélo'], ['placard', 'Placard'], ['boissons', 'Boissons'], ['hygiene', 'Hygiène et maison']];
 const zoneDef = r => ['Boucherie', 'Poissonnerie', 'Frais'].includes(r) ? 'frigo' : r === 'Boissons' ? 'boissons' : r === 'Hygiène et entretien' ? 'hygiene' : 'placard';
 /* Poids moyen d'une pièce, pour écrire « ≈ 4 oignons » à côté des grammes */
@@ -1168,7 +1196,7 @@ function qtyD(n, g) {
  return /^(Lait|Boisson végétale)/.test(n) ? `${g} ml` : `${g} g`;
 }
 function qty(n, g) {
- const u = ING[n][3]; if (u) return `${Math.ceil(g / u)}`;
+ const u = ING[n]?.[3]; /* un ingrédient sans valeurs connues (vieille recette) ne bloque plus la fiche */ if (u) return `${Math.ceil(g / u)}`;
  if (n === 'Huile d’olive' || n === 'Sauce soja') return `${Math.ceil(g / 10)} c. à s.`;
  if (/^(Lait demi|Boisson végétale)/.test(n)) return g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} L` : `${Math.ceil(g / 50) * 50} ml`;
  return (g >= 1000 ? `${(Math.ceil(g / 100) / 10).toLocaleString('fr-FR')} kg` : `${Math.ceil(g / 10) * 10} g`) + piece(n, g);
@@ -1318,7 +1346,7 @@ function view() {
   const btnListe = p => `<button class="${p ? 'p big' : 'grow'}" data-rp="go-courses">${svg(IC.cart)} ${p ? `Ma liste · ${reste} à acheter` : 'Ma liste'}</button>`;
   const btnCuire = p => `<button class="${p ? 'p big' : 'big'} tf-cookb" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson pas à pas</button>`;
   const grid = `<div class="tf-grid">${pl.d.map(id => { const d = byId(id), n = sl.filter(x => x === id).length, ck = pl.k.includes(id), pr = portions(id, pl);
-   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gx" data-rp="unsel" data-id="${id}" aria-label="Retirer ${esc(d.nom)} de la semaine">${svg(IC.x, 14)}</button><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}${sgBadge(d)}</span></button>${`<button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button>`}</div>`; }).join('')}</div>`;
+   return `<div class="tf-gc${ck ? ' fait' : ''}"><button class="tf-gx" data-rp="unsel" data-id="${id}" aria-label="Retirer ${esc(d.nom)} de la semaine">${svg(IC.x, 14)}</button><button class="tf-gb" data-rp="rec" data-id="${id}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}</b><small>${n} repas${d.min ? ` · ${d.min} min` : ''}</small>${pr.length ? '' : `<small>${d.kcal} kcal la portion</small>`}${sgBadge(d)}${ck ? '' : placardBadge(d)}</span></button>${`<button class="tf-gck${ck ? ' on' : ''}" data-rp="cuit" data-id="${id}" aria-pressed="${ck}" aria-label="${ck ? 'Cuisiné' : 'J’ai cuisiné'} : ${esc(d.nom)}">${svg(IC.check, 16)}<span>${ck ? 'Cuisiné' : 'Cuisiné ?'}</span></button>`}</div>`; }).join('')}</div>`;
   const [main, links] = cur === 1 ? [btnListe(true), `<button class="tf-next" data-rp="etape" data-v="2">${svg(IC.check, 16)} Courses faites</button><button data-rp="pick">Changer mes plats</button>`]
    : cur === 2 ? [btnCuire(true), `<button data-rp="pick">Changer mes plats</button><button data-rp="go-courses">Ma liste</button>`]
    : !pl.d.every(id => pl.k.includes(id)) ? [`<button class="p big" data-rp="cookplan">${svg(IC.clock, 18)} Plan de cuisson</button>`, `<button data-rp="etape" data-v="2">Revenir à Cuisiner</button><button data-rp="pick">Changer mes plats</button>`]
@@ -1395,13 +1423,15 @@ document.addEventListener('input', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest?.('[data-pxi]')) { e.preventDefault(); const n = { nom: '#pxf-k', kcal: '#pxf-p' }[e.target.dataset.pxi]; if (n) $(n)?.focus(); else $('[data-rp=pxsave]')?.click(); } });
 
 /* Image d'un ingrédient ou d'un article : nos propres dessins (ingart.js), choisis d'après le nom */
-const IMAGES = [['cacahuete', /cacahuete|arachide/], ['coco', /coco/], ['jus', /jus |compote/], ['papier', /papier|essuie|sopalin|mouchoir|couche/], ['flacon', /shampo|gel douche|savon|creme solaire|deodorant/], ['dentifrice', /dentifrice|brosse a dent/], ['menage', /lessive|vaisselle|eponge|javel|nettoyant|poubelle/],
- ['conserve', /tomates? (concassee|pelee)|concentre|conserve/], ['tomate', /tomate/], ['patatedouce', /patates? douces?/], ['patate', /pommes? de terre|patate|frites?\b/], ['epice', /epice|piment|curry|paprika|cumin|harissa/], ['oignon', /oignon|echalote/], ['ail', /\bail\b/], ['carotte', /carotte/], ['brocoli', /brocoli/], ['chou', /chou/], ['courgette', /courgette|concombre|cornichon/], ['poivron', /poivron/], ['aubergine', /aubergine/], ['champignon', /champignon/], ['salade', /salade|laitue|epinard|roquette|mache/], ['haricotsverts', /haricots? verts?|petits pois|edamame/], ['mais', /mais\b/], ['legumineuse', /lentille|pois chiche|haricot|pois casse/], ['avocat', /avocat/],
- ['banane', /banane/], ['pomme', /pomme/], ['orange', /clementine|orange|mandarine/], ['citron', /citron/], ['fraise', /fraise|framboise/], ['baies', /myrtille|fruits? rouges/], ['raisin', /raisin|datte/], ['poire', /poire/], ['kiwi', /kiwi/], ['noix', /amande|noix|noisette|pistache|cajou|granola/],
- ['poulet', /poulet|dinde|volaille|cuisse/], ['saucisse', /saucisse|merguez/], ['jambon', /bacon|lardon|jambon|chorizo|rosette|allumette/], ['viande', /boeuf|porc|veau|agneau|steak|viande|hache|filet mignon/], ['crevette', /crevette|gambas|crustace/], ['poisson', /saumon|cabillaud|thon|poisson|colin|sardine|truite/],
- ['oeuf', /oeuf/], ['beurre', /beurre/], ['fromage', /fromage(?! blanc)|feta|mozza|emmental|parmesan|cheddar|comte|ricotta|reblochon|chevre|cottage/], ['yaourt', /yaourt|skyr|creme|fromage blanc/], ['lait', /\blait|boisson vegetale|whey/], ['baguette', /baguette/], ['pain', /pain|biscotte|brioche/], ['galette', /tortilla|wrap|galette|pate a pizza|pate brisee/], ['pates', /pates|spaghetti|lasagne|gnocchi|nouille/], ['riz', /riz|semoule|quinoa|boulgour/], ['avoine', /avoine|cereale|muesli/], ['farine', /farine/],
- ['huile', /huile|olive/], ['miel', /miel|confiture|sirop/], ['sel', /\bsel\b|poivre/], ['bocal', /sauce|pesto|moutarde|mayo|ketchup|houmous|bouillon/], ['chocolat', /chocolat|barre/], ['biscuit', /biscuit|gateau/], ['sucre', /sucre|bonbon/], ['cafe', /cafe/], ['the', /\bthe\b|tisane/], ['vin', /vin\b/], ['biere', /biere/], ['eau', /\beau\b/], ['soda', /soda|coca|limonade/], ['glace', /glace/], ['pizza', /pizza/], ['tofu', /tofu|tempeh|soja/]];
-function img(nom) { const t = slug(nom).replace(/-/g, ' '); return window.IA?.svg(IMAGES.find(([, re]) => re.test(t))?.[0]) || ''; }
+const IMAGES = [['cacahuete', /cacahuete|arachide/], ['coco', /coco/], ['jus', /jus |compote/], ['papier', /papier|essuie|sopalin|mouchoir|couche/], ['flacon', /shampo|gel douche|savon|creme solaire|deodorant/], ['dentifrice', /dentifrice|brosse a dent/], ['menage', /lessive|vaisselle|eponge|javel|nettoyant|poubelle/], ['chips', /chips|\baperos?\b|aperitif|cracker/],
+ ['conserve', /tomates? (concassee|pelee)|concentre|conserve/], ['tomate', /tomate/], ['patatedouce', /patates? douces?/], ['patate', /pommes? de terre|patate|frites?\b/], ['epice', /epice|piment|curry|paprika|cumin|harissa/], ['oignon', /oignon|echalote/], ['ail', /\bail\b/], ['carotte', /carotte/], ['brocoli', /brocoli/], ['chou', /\bchoux?\b|choucroute/], ['courgette', /courgette|concombre|cornichon/], ['poivron', /poivron/], ['aubergine', /aubergine/], ['champignon', /champignon/], ['salade', /salade|laitue|epinard|roquette|mache/], ['haricotsverts', /haricots? verts?|petits pois|edamame/], ['mais', /mais\b/], ['legumineuse', /lentille|pois chiche|haricot|pois casse/], ['avocat', /avocat/],
+ ['banane', /banane/], ['pomme', /pomme/], ['orange', /clementine|orange|mandarine/], ['citron', /citron/], ['fraise', /fraise|framboise/], ['baies', /myrtille|fruits? rouges/], ['raisin', /raisin|datte/], ['poire', /\bpoires?\b/], ['kiwi', /kiwi/], ['noix', /amande|noix|noisette|pistache|cajou|granola/],
+ ['poulet', /poulet|dinde|volaille|cuisse/], ['saucisse', /saucisse|saucisson|merguez/], ['jambon', /bacon|lardon|jambon|chorizo|rosette|allumette/], ['viande', /boeuf|porc|veau|agneau|steak|viande|hache|filet mignon/], ['crevette', /crevette|gambas|crustace/], ['poisson', /saumon|cabillaud|thon|poisson|colin|sardine|truite/],
+ ['oeuf', /oeuf/], ['beurre', /beurre/], ['fromage', /fromage(?! blanc)|gruyere|raclette|feta|mozza|emmental|parmesan|cheddar|comte|ricotta|reblochon|chevre|cottage/], ['yaourt', /yaourt|skyr|creme|fromage blanc/], ['lait', /\blait|boisson vegetale|whey/], ['baguette', /baguette/], ['pain', /pain|biscotte|brioche/], ['galette', /tortilla|wrap|galette|pate a pizza|pate brisee/], ['pates', /\bpates\b(?! (a (tartiner|pizza|tarte)|de (fruits?|campagne|foie)|brisee|feuilletee|sablee)\b)|spaghetti|lasagne|gnocchi|nouille/], ['riz', /riz|semoule|quinoa|boulgour/], ['avoine', /avoine|cereale|muesli/], ['farine', /farine/],
+ ['huile', /huile|olive/], ['miel', /miel|confiture|sirop/], ['sel', /\bsel\b|poivre/], ['bocal', /sauce|pesto|moutarde|mayo|ketchup|houmous|bouillon/], ['chocolat', /chocolat|barre/], ['bonbon', /bonbon|haribo|sucette/], ['biscuit', /biscuit|gateau/], ['sucre', /sucre/], ['cafe', /cafe/], ['the', /\bthe\b|tisane/], ['vin', /vin\b/], ['biere', /biere/], ['eau', /\beau\b/], ['soda', /soda|coca|limonade/], ['glace', /glace/], ['pizza', /pizza/], ['tofu', /tofu|tempeh|soja/]];
+function img(nom) { const t = slug(nom).replace(/-/g, ' '); /* « pâté » et « pâtes » ne diffèrent que par l'accent */
+ const k = /pâtés?(?![a-zà-ÿ])/i.test(nom.normalize('NFC')) ? 'bocal' : IMAGES.find(([, re]) => re.test(t))?.[0];
+ return window.IA?.svg(k) || ''; }
 /* Précisions d'un article, gardées d'une liste à l'autre : mxld.<nom> = { m: marque, u: urgent } */
 const detOf = n => S().mxld?.[slug(n)] || {};
 const enListe = () => { try { return localStorage.getItem('tf_liste') === 'l'; } catch { return false; } };
@@ -1486,7 +1516,7 @@ function courses() {
  h += '<!--OPT-->';
  const c = crs(), pr = periode(weekKey());
  let opt = (pr.t ? tripSel() : weekSel('courses')); h += `<h2 class="sr">Ma liste${items.length ? ` · ${rest} à acheter` : ''}</h2>${pr.t ? `<p class="mut tf-wfor">Courses du ${jourLong(pr.t)} : plats ${perDates(pr)}</p>` : pl.wk !== curWeek() ? `<p class="mut tf-wfor">Pour la semaine du ${wkDates(pl.wk)}</p>` : ''}`; if (profils().length) h += `<p class="mut tf-wfor">Liste pour ${pl.who.length} personne${pl.who.length > 1 ? 's' : ''} · <button class="tf-quil" data-rp="qui" aria-label="Changer pour qui est la liste">changer</button></p>`; opt += `<button class="tf-crsb" data-rp="crs">${svg(IC.cal, 18)}<span class="grow">${c.set ? `<b>Courses ${rythme(c)}</b><small>Modifier le jour ou le rythme</small>` : `<b>Quand fais-tu tes courses ?</b><small>Choisis ton jour, et toutes les 2 semaines si tu veux</small>`}</span>${svg(IC.chev, 16)}</button>`;
- h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite"></p></div>`;
+ h += `<div class="card tf-addli"><label class="sr" for="rpadd">Ajouter des articles</label><div class="row"><input id="rpadd" placeholder="Ajouter : café…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="tf-mic${VOX.on ? ' on' : ''}" data-rp="mic" aria-pressed="${VOX.on}" aria-label="${VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'}">${svg(IC.mic)}</button>${window.TK ? `<button class="tf-mic tf-note" data-tk="note" aria-label="Ajouter depuis la photo d’une liste">${svg(IC.cam)}</button>` : ''}<button class="p" data-rp="add" aria-label="Ajouter">${svg(IC.plus)}</button></div><div class="chips tf-addp" id="rpaddp" aria-label="Propositions"></div><p class="mut tf-addtip" id="rpaddtip" aria-live="polite"></p></div>`;
  { const n = items.length, k = items.filter(x => x.ok).length; if (n) h += `<div class="tf-cprog"><i class="tf-prog" aria-hidden="true"><i style="width:${Math.round(k / n * 100)}%"></i></i><span>${k} sur ${n} dans le chariot</span>${n > k ? `<button class="tf-shq" data-rp="share" aria-label="Partager la liste par message, WhatsApp ou e-mail">${svg(IC.share, 18)} Partager</button>` : ''}</div>`; }
  { const R0 = items.filter(x => !x.ok); if (R0.length) { const b0 = budget(R0); h += `<p class="tf-cbud"><span>Budget estimé</span><b>${fourchette(b0.lo, b0.hi)}</b></p>`; } }
  { const R = items.filter(x => !x.ok); if (R.length) { const b = budget(R), cart = items.filter(x => x.ok), bc = cart.length ? budget(cart) : null;
@@ -1499,7 +1529,7 @@ function courses() {
  else if (S().mxtri?.later && !S().mxtri?.ok && items.some(x => !x.id && !x.ok)) h += `<button class="tf-trir" data-rp="tri">${svg(IC.box, 18)}<span class="grow"><b>Pas encore fait : ce que tu as déjà</b><small>Coche-le pour raccourcir ta liste</small></span>›</button>`;
  if (!items.length && pl.d.length) h += `<div class="card"><p style="margin:0">Tout est déjà au placard pour cette semaine.</p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Ajoute ici ce qui manque en dehors des plats.</p></div>`;
  else if (!items.length) h += `<div class="card">${window.MASC?.cherche() || ''}<p style="margin:0">Ta liste est vide.</p><p class="mut" style="margin:6px 0 12px;font-size:var(--t-s)">Choisis tes plats de la semaine : les ingrédients arrivent ici avec les bonnes quantités.</p><button class="p big" data-rp="go-repas">Choisir mes plats</button></div>`;
- else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" ${x.ok ? 'checked' : ''}><span>${tuiles ? `<i class="tf-ia">${img(x.n)}</i>` : ''}${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></label>${x.q ? `<small class="mut">${tuiles && !x.ok ? esc(x.q).replace(' · ', '<br>') : esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
+ else { const tuiles = !enListe(), urg = x => +!!detOf(x.n).u, row = x => `<li class="${x.ok ? 'ok' : ''}${urg(x) && !x.ok ? ' urgent' : ''}"><label class="tf-coche"><input type="checkbox" data-rp="chk" data-k="${esc(x.k)}" aria-label="${esc(x.n)}" ${x.ok ? 'checked' : ''}>${tuiles ? `<i class="tf-ia">${img(x.n)}</i>` : ''}</label><button class="tf-nom" data-rp="det" data-k="${esc(x.k)}"><span>${esc(x.n)}${urg(x) && !x.ok ? '<small class="tf-urgl">Urgent</small>' : ''}${detOf(x.n).m ? `<small class="tf-mq">${esc(detOf(x.n).m)}</small>` : ''}${x.id && !x.ok && (x.rs = reste(x.n)) ? `<small class="tf-have">Il en reste ${esc(x.rs.q)} ${esc(ouLabel(x.rs.z))}</small>` : ''}${x.fz && !x.ok ? `<small class="tf-fz">${esc(x.fz)}</small>` : ''}</span></button>${x.q ? `<small class="mut">${tuiles && !x.ok ? esc(x.q).replace(' · ', '<br>') : esc(x.q)}</small>` : ''}${x.ok ? '' : `<button class="tf-det1" data-rp="det" data-k="${esc(x.k)}" aria-label="Préciser ${esc(x.n)} : quantité, marque, urgent">⋯</button>`}${x.id ? `<button class="tf-x" data-rp="del" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.n)}">${svg(IC.x, 16)}</button>` : `<button class="tf-x" data-rp="delauto" data-k="${esc(x.k)}" data-n="${esc(x.n)}" aria-label="Retirer ${esc(x.n)} de la liste cette semaine">${svg(IC.x, 16)}</button>`}</li>`, ok = items.filter(x => x.ok);
   h += `<div class="${tuiles ? 'tf-tuiles' : 'tf-cols'}">` + ['Ajouts', ...SECTIONS.filter(r => r !== 'Ajouts')].map(r => { const L = items.filter(x => section(x) === r && !x.ok).sort((p, q) => urg(q) - urg(p)); if (!L.length) return '';
    return `<details class="card tf-rayon tf-det" ${SHUT.has(r) ? '' : 'open'} data-ray="${esc(r)}"><summary><h3>${r}</h3><span class="tf-cnt">${L.length}</span></summary><ul class="tf-list">${L.map(row).join('')}</ul></details>`; }).join('') + '</div>';
   if (ok.length) h += `<details class="card tf-det tf-ok" ${SHUT.has('_ok') ? '' : ''} data-ray="_ok"><summary><h3>Dans le chariot</h3><span class="tf-cnt">${ok.length}</span></summary><ul class="tf-list">${ok.map(row).join('')}</ul></details>`; }
@@ -1515,15 +1545,15 @@ function courses() {
 function placard() {
  const st = Object.entries(stock()).filter(([, x]) => x?.n && x.g > 0), cnt = z => st.filter(([, x]) => (x.z || 'placard') === z).length, nTri = triItems().length;
  const addBox = `<div class="card"><label class="tf-lab" for="rpst">Ajouter à la maison</label><div class="row"><input id="rpst" placeholder="Ex. riz, 6 œufs, gel douche" autocomplete="off" enterkeyhint="done"><button class="tf-mic" data-rp="mic" data-t="st" aria-pressed="false" aria-label="Dicter ce que tu as à la maison">${svg(IC.mic)}</button><button class="p" data-rp="addst" aria-label="Ajouter à la maison">${svg(IC.plus)}</button></div>
-  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche un nom pour le renommer. Écris ou dicte plusieurs produits d’un coup. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
+  <p class="mut tf-addtip" id="rpsttip" aria-live="polite"></p><p class="mut" style="margin:6px 0 0;font-size:var(--t-s)">Touche un nom pour le renommer. Écris ou dicte plusieurs produits d’un coup, séparés par une virgule. Rangé tout seul au bon endroit : frigo, congélo, placard, boissons ou hygiène. Pour ranger un produit ailleurs, touche le bouton de sa zone puis choisis la nouvelle.</p></div>`;
  // placard vide (premier usage) : une seule carte qui explique, au lieu de cinq zones vides
  if (!st.length) return `<div class="card tf-tri1">${window.MASC?.cherche() || ''}<h3 style="margin:0">Ton placard est vide pour l’instant</h3><p style="margin:6px 0 0">Il se remplit tout seul : quand tu as fini tes courses, ce que tu as coché est rangé ici. Quand tu cuisines, les ingrédients en sortent.</p>
   <p class="mut" style="margin:6px 0 ${nTri ? '12px' : '0'};font-size:var(--t-s)">${nTri ? 'Pour démarrer, coche ce que tu as déjà parmi ta liste : ça ne sera plus à acheter.' : 'Pour démarrer, choisis tes plats de la semaine, puis coche ce que tu as déjà. Tu peux aussi ajouter un produit ci-dessous.'}</p>${nTri ? `<button class="p big" data-rp="tri">${svg(IC.check)} Je coche ce que j’ai déjà</button>` : ''}</div>` + addBox;
  let h = `<details class="tf-more"><summary>Ce que tu as à la maison</summary><p>Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p></details>
  <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
- // plat faisable avec ce qu'on a déjà
- if (st.length) { const best = allPlats().filter(courant).map(d => ({ d, m: besoinPlat(d).manque })).filter(x => x.m.length <= 2 && Object.keys(x.d.ing).some(n => stock()[slug(n)]?.g > 0)).sort((a, b) => a.m.length - b.m.length)[0];
-  if (best) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p><p style="margin:0">${esc(best.d.nom)} : ${best.m.length ? `il ne manque que ${esc(best.m.map(r => r.nom.toLowerCase()).join(' et '))}` : 'tu as tout'}.</p><button class="s" style="margin-top:8px" data-rp="rec" data-id="${best.d.id}">Voir le plat</button></div>`; }
+ // plats faisables avec ce qu'on a déjà
+ const idees = ideesPlacard();
+ if (idees.length) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p>${idees.slice(0, 3).map(({ d, m }) => `<button type="button" class="tf-idee" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir le plat : ${esc(d.nom)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${m.length ? `Il manque ${esc(m.slice(0, 3).map(r => r.nom.toLowerCase()).join(', '))}${m.length > 3 ? ` et ${m.length - 3} autre${m.length > 4 ? 's' : ''}` : ''}` : 'Tu as tout'}</small></span>${svg(IC.chev, 16)}</button>`).join('')}${idees.length > 3 ? `<button class="big" style="margin-top:8px" data-rp="idees">Voir les ${idees.length} idées</button>` : ''}</div>`;
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';
   return `<details class="card tf-rayon tf-det" data-zo="${z}" ${L.length && (ZF !== 'tout' || ZOPEN.has(z) || L.length <= 6) ? 'open' : ''}><summary><h3>${l}</h3><span class="tf-cnt">${L.length || ''}</span></summary>${L.length ? `<ul class="tf-list">${L.map(([k, x]) => `<li><button type="button" class="tf-link grow" data-rp="stnom" data-k="${esc(k)}" aria-label="Renommer ${esc(x.n)}">${esc(x.n)}</button><small class="mut">${esc(x.u ? `×${Math.round(x.g)}` : ING[x.n] ? qty(x.n, x.g) : `${Math.round(x.g)} g`)}</small><button class="s" data-rp="zone" data-k="${esc(k)}" aria-expanded="${ZEDIT === k}" aria-label="${esc(x.n)} est rangé : ${l}. Changer de place">${l} ▾</button><button class="tf-x" data-rp="unst" data-k="${esc(k)}" aria-label="Retirer ${esc(x.n)} du placard">${svg(IC.x, 16)}</button>${ZEDIT === k ? `<div class="chips tf-zm" role="group" aria-label="Ranger ${esc(x.n)} dans">${ZONES.map(([zz, ll]) => `<button data-rp="zset" data-k="${esc(k)}" data-v="${zz}" class="${zz === z ? 'on' : ''}" aria-pressed="${zz === z}">${ll}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : `<p class="mut" style="margin:0;font-size:var(--t-s)">Rien pour l’instant.</p>`}</details>`; }).join('') + '</div>';
@@ -1572,7 +1602,7 @@ function triOk() {
 function triAdd(txt) {
  const i = $('#rptri'), v = (txt ?? i?.value ?? '').trim(); if (!v || !TRI) { MM()?.toast?.('Écris d’abord ce que tu veux ajouter'); return i?.focus(); }
  const L = triItems(), MOT = t => MOTS(t)[0];
- decoupe(v).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
+ decoupe(v, true).forEach(x => { const m = L.find(y => slug(y.n.replace(/ halal$/, '')) === slug(x.n)) || L.find(y => memeNom(y.n, x.n)) || L.find(y => MOT(y.n) && MOT(y.n) === MOT(x.n));
   if (m) TRI.add(m.k); else { const t = x.q ? `${x.q} ${x.n.charAt(0).toLowerCase()}${x.n.slice(1)}` : x.n; if (!TRIX.some(y => slug(y) === slug(t))) TRIX.push(t); } });
  triRedraw('#rptri'); window.FB?.go?.('set');
 }
@@ -1669,21 +1699,31 @@ function avisSG(d, et) {
 }
 /* Fiche recette : ingrédients pour les repas de la semaine, comparés au placard */
 let REC = null;
-function besoinPlat(d) {
- const pl = plan(), n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
- const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[slug(nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
+function besoinPlat(d, pl = plan()) {
+ const n = Math.max(1, slots(pl).filter(x => x === d.id).length || 2), f = factor(pl, d), st = stock();
+ const rows = Object.entries(d.ing).map(([nom, g]) => { const need = g * f * n, x = st[cle(st, nom)], have = x?.u ? need : x?.g || 0; return { nom, need, have, manque: Math.max(0, need - have) }; });
  return { n, f, rows, manque: rows.filter(r => r.manque > 0.5) };
 }
 /* Badge « placard » là où l'on choisit un plat. Les fonds de placard (huile, moutarde, sauce soja) ne bloquent pas. */
 const BESOINS_BASE = new Set(['Huile d’olive', 'Moutarde', 'Sauce soja', 'Sauce soja sans gluten (tamari)']);
-function dispo(d) {
- const b = besoinPlat(d), tot = b.rows.filter(r => !BESOINS_BASE.has(r.nom)).length, m = b.manque.filter(r => !BESOINS_BASE.has(r.nom));
+function dispo(d, pl) {
+ const b = besoinPlat(d, pl), tot = b.rows.filter(r => !BESOINS_BASE.has(r.nom)).length, m = b.manque.filter(r => !BESOINS_BASE.has(r.nom));
  return { tot, m, base: b.manque.filter(r => BESOINS_BASE.has(r.nom)) };
 }
+/* « Une grosse partie » : au moins 60 % des ingrédients (hors fonds de placard) */
 function placardBadge(d) {
  if (!d?.ing || !Object.keys(stock()).length) return '';
- const { tot, m } = dispo(d); if (!tot) return '';
- return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : m.length <= 2 && m.length < tot ? `<span class="tf-dp">Il manque ${m.length}</span>` : '';
+ const { tot, m } = dispo(d), ai = tot - m.length; if (!tot) return '';
+ return !m.length ? `<span class="tf-dp ok">${svg(IC.check, 13)} Tout au placard</span>` : ai / tot >= 0.6 ? `<span class="tf-dp part">${svg(IC.box, 13)} ${m.length <= 2 ? `Il manque ${m.length}` : `${ai}/${tot} au placard`}</span>` : '';
+}
+/* Idées de plats avec ce qu'il y a à la maison : au moins 60 % des ingrédients déjà là (comme la pastille), les plus complets d'abord.
+   Les plats qui ne conviennent pas à quelqu'un qui mange sont écartés. */
+function ideesPlacard() {
+ const st = stock(); if (!Object.values(st).some(x => x?.g > 0)) return [];
+ const pl = plan();
+ return allPlats().filter(d => !refus(d, pl.who).length).map(d => { const { tot, m } = dispo(d, pl); return { d, tot, m, ai: tot - m.length }; })
+  .filter(x => x.ai > 0 && x.ai / x.tot >= 0.6 && Object.keys(x.d.ing).some(n => !BESOINS_BASE.has(n) && st[cle(st, n)]?.g > 0))
+  .sort((a, b) => a.m.length - b.m.length || b.ai - a.ai);
 }
 /* Quatre gestes sur chaque recette : garder, acheter, prévoir, envoyer */
 const IC_CAL = '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>';
@@ -1695,7 +1735,7 @@ function actions(d) {
 function rCourses(d) {
  const wk = plan().wk, prevu = d.dz ? petitsSem(wk).includes(d.id) : plan().d.includes(d.id);
  if (prevu) return MM()?.toast?.('Ce plat est dans ta semaine : ses ingrédients sont déjà sur ta liste');
- const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[slug(nom)]?.u ? 0 : Math.max(0, g - (st[slug(nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
+ const st = stock(), rows = d.dz ? Object.entries(d.ing).map(([nom, g]) => ({ nom, manque: st[cle(st, nom)]?.u ? 0 : Math.max(0, g - (st[cle(st, nom)]?.g || 0)) })).filter(r => r.manque > 0.5) : besoinPlat(d).manque;
  if (!rows.length) return MM()?.toast?.('Tu as déjà tout au placard');
  const deja = new Set(Object.values(S().mxl || {}).filter(x => x?.n).map(x => slug(x.n))), o = {}; let t = Date.now();
  rows.filter(r => !deja.has(slug(r.nom))).forEach(r => { o[`mxl.a${(t++).toString(36)}`] = { n: r.nom, q: qty(r.nom, r.manque) }; });
@@ -1725,11 +1765,11 @@ function recetteDessert(s, d) {
 function recette() {
  const s = $('#rpm .sheet'), d = byId(REC?.id); if (!s || !d) return;
  if (d.dz) return recetteDessert(s, d);
- const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who);
- s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}">${svg(REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
+ const b = besoinPlat(d), et = d.mine ? (S().mxpl?.[d.mine]?.et || []) : etapesOf(d), on = SEL?.includes(d.id), who = plan().who, no = refus(d, who), slot = REC.from === 'slot' && !!GS;
+ s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" ${slot ? 'data-rg="rgback" aria-label="Retour aux plats"' : `data-rp="${REC.from === 'pick' ? 'back' : 'close'}" aria-label="${REC.from === 'pick' ? 'Retour aux plats' : 'Fermer'}"`}>${svg(slot || REC.from === 'pick' ? IC.back : IC.x)}</button><h3 class="grow" id="rpmt" style="margin:0">${esc(d.nom)}</h3></div>
   <p class="mut" style="margin:4px 0 0;font-size:var(--t-s)">${d.kcal} kcal · ${d.p} g de protéines${d.g != null ? ` · ${d.g} g de glucides` : ''} la portion${d.min ? ` · ${d.min} min` : ''}${no.length ? ` · <span class="tf-no" style="display:inline">ne convient pas à ${esc(no.join(', '))}</span>` : ''}</p>${sgBadge(d)}</div>
-  ${heros(d)}${actions(d)}
-  ${peutModifier(d) ? `<button class="big" data-rp="modif" data-id="${esc(d.mine)}">Modifier ma recette</button>` : ''}
+  ${heros(d)}${slot ? '' : actions(d)}
+  ${!slot && peutModifier(d) ? `<button class="big" data-rp="modif" data-id="${esc(d.mine)}">Modifier ma recette</button>` : ''}
   ${d.vf ? vChips(d, who, 1) : ''}
   ${avisSG(d, et)}
   ${echanges(d)}
@@ -1738,9 +1778,10 @@ function recette() {
   ${boostCard(d)}
   <h4 class="tf-lab">Ingrédients pour ${b.n} repas${b.f !== 1 ? ` de ${String(Math.round(b.f * 10) / 10).replace('.', ',')} portion${b.f >= 2 ? 's' : ''}` : ''}</h4>
   <ul class="tf-ing">${b.rows.map(r => `<li class="${r.manque > 0.5 ? 'manque' : ''}"><i class="tf-ia">${img(r.nom)}</i><span>${esc(r.nom)}</span><b>${esc(qty(r.nom, r.need))}</b><small>${r.manque > 0.5 ? (r.have > 0.5 ? `manque ${esc(qty(r.nom, r.manque))}` : 'à acheter') : 'au placard'}</small></li>`).join('')}</ul>
-  ${et.length ? `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button><h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
+  ${et.length ? `${slot ? '' : `<button class="big tf-cookb" data-rp="cookone">${svg(IC.clock, 18)} Mode cuisine : une étape à la fois</button>`}<h4 class="tf-lab">Préparation</h4><ol class="tf-steps">${et.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p class="mut" style="font-size:var(--t-s)">Pas d’étapes écrites pour ce plat.</p>`}
   ${d.mine ? '' : `<div id="avis" data-plat="${esc(d.id)}"></div>`}
-  ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}`;
+  ${REC.from === 'pick' ? `<button class="${on ? '' : 'p '}big" data-rp="rectog" style="position:sticky;bottom:0;margin-top:12px">${on ? 'Retirer de ma semaine' : `${svg(IC.plus)} Ajouter à ma semaine`}</button>` : ''}
+  ${slot ? `<button class="p big" data-rg="mettre" data-id="${esc(d.id)}" style="position:sticky;bottom:0;margin-top:12px">${svg(IC.plus)} Mettre ${J7[+GS.k[1]].toLowerCase()} ${GS.k[0] === 'l' ? 'midi' : 'soir'}</button>` : ''}`;
  if (!d.mine) window.AVIS?.mount(String(d.id));
 }
 function parts(d) {
@@ -1878,7 +1919,7 @@ async function impGo() {
   if (IMP.lu && !IMP.txt) { IMP.txt = IMP.lu; IMP.url = ''; }
   IMP.msg = IMP.lu ? 'Voici la description de la vidéo, mais on n’y a pas trouvé de quantités. Ajoute-les dans le texte (ex. « 200 g de poulet ») ou prends en photo la description complète.' : d.texte || d.ingredients?.length ? 'On n’a pas trouvé de quantités d’ingrédients. Ajoute-les (ex. « 200 g de poulet ») ou prends en photo la description.' : 'La vidéo ne contient pas la recette en description. Prends en photo la liste des ingrédients ou écris-la ci-dessous.'; return sheetImp(); }
  for (const n in r.nut) if (!ING[n]) ING[n] = r.nut[n];
- NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, por: r.portions };
+ NEW = { nom: r.titre || 'Recette importée', rows: [...r.rows, { n: '', g: '' }], et: r.et, src: src || 'le texte collé', nut: r.nut, nr: r.nr, inc: r.inc, por: r.portions };
  IMP = null; sheetNew(); $('#rpnom')?.focus();
 }
 /* Ligne « Ta portion » : valeurs pour la quantité saisie + quantité proposée si elle diffère */
@@ -1898,7 +1939,7 @@ function sheetNew() {
   <label class="tf-lab" for="rpnom">Nom du plat</label><input id="rpnom" data-rpi="nom" value="${esc(NEW.nom)}" placeholder="Ex. Gratin de courgettes de mamie" autocomplete="off">
   <p class="tf-lab">Ingrédients pour une portion</p>
   ${NEW.nr?.length ? `<div class="tf-nrq"><span class="mut">Pas reconnus, touche pour chercher :</span> ${NEW.nr.map((x, k) => `<button type="button" class="tf-chip" data-rp="nrq" data-k="${k}">${esc(x)}</button>`).join('')}</div>` : ''}
-  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); const v = v100(r.n), pg = propG(r.n), gv = +String(r.g).replace(',', '.') || 0; return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut tf-ircru">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${v ? `<p class="tf-irv"><span class="mut">Pour 100 g${r.c ? ' cru' : ''} :</span> ${vTxt(v)}</p><p class="tf-irv tf-irq" data-i="${i}">${irq(r, v, pg, gv)}</p>` : ''}${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
+  ${NEW.rows.map((r, i) => { if (!r.n) return ''; const f = cuisF(r.n), g = gCru(r); const inc = NEW.inc?.includes(r.n), v = inc ? null : v100(r.n), pg = propG(r.n), gv = +String(r.g).replace(',', '.') || 0; return `<div class="tf-ir"><div class="row"><span class="grow tf-irn">${esc(r.n)}${r.c && g ? `<small class="mut tf-ircru">≈ ${Math.round(g)} g cru</small>` : ''}</span><input data-rpi="g" data-i="${i}" inputmode="decimal" value="${esc(r.g)}" placeholder="g" aria-label="Grammes de ${esc(r.n)}${r.c ? ' (cuit)' : ' (cru)'}"><span class="tf-g">g</span><button class="tf-x" data-rp="rmrow" data-i="${i}" aria-label="Retirer ${esc(r.n)}">${svg(IC.x, 16)}</button></div>${v ? `<p class="tf-irv"><span class="mut">Pour 100 g${r.c ? ' cru' : ''} :</span> ${vTxt(v)}</p><p class="tf-irv tf-irq" data-i="${i}">${irq(r, v, pg, gv)}</p>` : inc ? '<p class="tf-irv mut">Aliment inconnu : ses kcal ne sont pas comptées.</p>' : ''}${f !== 1 ? `<div class="tf-cc" role="group" aria-label="Poids de ${esc(r.n)}"><button type="button" data-rp="crucuit" data-i="${i}" data-v="0" aria-pressed="${!r.c}">Pesé cru</button><button type="button" data-rp="crucuit" data-i="${i}" data-v="1" aria-pressed="${!!r.c}">Pesé cuit</button></div>` : ''}</div>`; }).join('')}
   <div class="tf-is"><label class="tf-lab" for="rpis">${NEW.rows.some(r => r.n) ? 'Ajouter un autre ingrédient' : 'Ajouter un ingrédient'}</label>
   <div class="tf-isw">${svg(IC.search, 18)}<input id="rpis" data-rpi="q" type="text" value="${esc(NEW.q || '')}" placeholder="Tape un ingrédient : poulet, riz, courgette…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" role="combobox" aria-autocomplete="list" aria-controls="rpisl" aria-expanded="${NEW.q ? 'true' : 'false'}"></div>
   <ul id="rpisl" class="tf-isl" role="listbox" aria-label="Suggestions">${iSugHTML(NEW.q || '')}</ul></div>
@@ -1921,7 +1962,7 @@ document.addEventListener('input', e => {
  if (k === 'nom') NEW.nom = i.value.slice(0, 60); else NEW.rows[+i.dataset.i][k] = i.value;
  if (k === 'n') { sheetNew(); $(`#rpm [data-rpi=g][data-i="${i.dataset.i}"]`)?.focus(); return; }
  if (k === 'g') { const r = NEW.rows[+i.dataset.i], sm = i.closest('.tf-ir')?.querySelector('.tf-ircru'); if (r?.c && sm) sm.textContent = `≈ ${Math.round(gCru(r))} g cru`;
-  const q = i.closest('.tf-ir')?.querySelector('.tf-irq'), v = r && v100(r.n); if (q && v) q.innerHTML = irq(r, v, propG(r.n), +String(r.g).replace(',', '.') || 0); }
+  const q = i.closest('.tf-ir')?.querySelector('.tf-irq'), v = r && !NEW.inc?.includes(r.n) && v100(r.n); if (q && v) q.innerHTML = irq(r, v, propG(r.n), +String(r.g).replace(',', '.') || 0); }
  const c = $('#rpm .tf-calc'), sv = $('#rpm [data-rp=savenew]'); if (!c) return;
  const ing = ingNew(); const d = mkPlat('x', '', [], 0, ing);
  c.innerHTML = `<b>${d.kcal} kcal</b> · <b>${d.p} g</b> de protéines la portion${glTxt(ing)}`; if (sv) sv.disabled = !(NEW.nom.trim() && d.kcal);
@@ -2130,6 +2171,8 @@ document.addEventListener('click', async e => {
   SEL.push(d.id); sheet(); m?.toast?.(`Ajouté : ${d.nom}${d.vf ? ' (viande au choix)' : ''}`); $(`#rpm [data-id="${d.id}"]`)?.scrollIntoView?.({ block: 'center' }); }
  else if (a === 'who') { const pl = plan(), id = b.dataset.id, w = pl.who.includes(id) ? pl.who.filter(x => x !== id) : [...pl.who, id]; if (!w.length) return m?.toast?.('Garde au moins une personne'); setPlan({ who: w }); }
  else if (a === 'go-courses') m?.go?.('courses');
+ else if (a === 'go-placard') { CV = 'placard'; m?.go?.('courses'); }
+ else if (a === 'idees') { RT.tab = 'rec'; RT.f = 'stock'; RT.e = ''; RT.q = ''; RT.n = 40; m?.go?.('repas'); window.scrollTo?.({ top: 0 }); }
  else if (a === 'det') ouvrirDet(b.dataset.k);
  else if (a === 'detx') fermerDet();
  else if (a === 'dz') { if (DET) { DET.z = b.dataset.v; DET.zt = true; b.parentNode.querySelectorAll('button').forEach(y => { y.classList.toggle('on', y === b); y.setAttribute('aria-pressed', y === b); }); } }
@@ -2160,7 +2203,8 @@ document.addEventListener('change', async e => {
  if (rc === 'ech') { const { id, n } = e.target.dataset, to = e.target.value; MM()?.setMany?.({ [`mxsw.${id}.${slug(n)}`]: to === n ? undefined : to }); recette(); $(`#rpm [data-rpc=ech][data-n="${CSS.escape(n)}"]`)?.focus(); return; }
  if (rc === 'vset') { const d = byId(e.target.dataset.id), v = variante(d, e.target.value); if (!v) return;
   if (MN) { MN.id = v.id; menuSheet(); $('#rpm [data-rpc=vset]')?.focus(); return; }
-  if (REC) { const old = REC.id; REC.id = v.id;
+  if (REC?.from === 'slot') { REC.id = v.id; recette(); }
+  else if (REC) { const old = REC.id; REC.id = v.id;
    if (SEL) SEL = SEL.map(x => x === old ? v.id : x);
    else { const pl = plan(); if (pl.d.includes(old)) { if (orgG() && old !== v.id) setG(Object.fromEntries(Object.entries(pl.g).map(([k, x]) => [k, x === old ? v.id : x])), `${v.nom} : la semaine est à jour`, pl.g); else if (!orgG()) setPlan({ d: pl.d.map(x => x === old ? v.id : x), k: pl.k.map(x => x === old ? v.id : x) }); } }
    recette(); }
@@ -2262,8 +2306,8 @@ function habOk() {
 /* J'ai cuisiné : les ingrédients du plat sortent du placard (ou on annule) */
 function cuisiner(id) {
  const pl = plan(), st = stock(), on = pl.k.includes(id), need = besoin({ ...pl, k: [] }, id), o = {};
- for (const n in need) { const k = slug(n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
-  if (on) o[`mxst.${k}`] = { n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
+ for (const n in need) { const k = cle(st, n), cur = st[k]; const g = (cur?.g || 0) + (on ? need[n] : -need[n]);
+  if (on) o[`mxst.${k}`] = { n: cur?.n || n, g: Math.round(g), z: cur?.z || zoneDef(ING[n][2]) }; else if (cur) o[`mxst.${k}`] = g > 0.5 ? { ...cur, g: Math.round(g) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = on ? pl.k.filter(x => x !== id) : [...pl.k, id];
  MM()?.setMany?.(o); MM()?.toast?.(on ? 'Ingrédients remis au placard' : 'Bon appétit ! Ingrédients retirés du placard', { label: 'Annuler', fn: () => cuisiner(id) });
 }
@@ -2273,7 +2317,7 @@ function cuisinerTout(ids) {
  if (!todo.length) return 0;
  todo.forEach(id => { const need = besoin({ ...pl, k: [] }, id); for (const n in need) g[n] = (g[n] || 0) + need[n]; });
  const avant = {};
- for (const n in g) { const k = slug(n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
+ for (const n in g) { const k = cle(st, n), cur = st[k]; if (!cur) continue; avant[`mxst.${k}`] = cur; const r = (cur.g || 0) - g[n]; o[`mxst.${k}`] = r > 0.5 ? { ...cur, g: Math.round(r) } : undefined; }
  o[`mxmp.${pl.wk}.k`] = [...pl.k, ...todo];
  MM()?.setMany?.(o);
  MM()?.toast?.(`C’est noté : ${todo.length > 1 ? todo.length + ' plats cuisinés' : 'plat cuisiné'}, ingrédients retirés du placard. Bon appétit !`, { label: 'Annuler', fn: () => MM()?.setMany?.({ ...avant, [`mxmp.${pl.wk}.k`]: pl.k }) });
@@ -2296,12 +2340,12 @@ function stOp(v, zc = '') {
  const k = slug(n), cur = stock()[k]; n = n.charAt(0).toUpperCase() + n.slice(1);
  return { k, n, z: zc || cur?.z || stockGuess(n), x: { n: cur?.n || n.slice(0, 60), g: Math.round((cur?.g || 0) + g), z: zc || cur?.z || stockGuess(n), ...(u && !cur?.g ? { u: 1 } : cur?.u ? { u: 1 } : {}) } };
 }
-function addStock(txt) {
+function addStock(txt, dicte) {
  const i = $('#rpst'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
  const zc = ZF !== 'tout' ? ZF : '', o = {}, avant = {}, ou = {};
- decoupe(v).forEach(p => { const { k, n, z, x } = stOp(p.q ? `${p.q} ${p.n}` : p.n, zc); if (!(`mxst.${k}` in avant)) avant[`mxst.${k}`] = stock()[k]; o[`mxst.${k}`] = x; (ou[z] = ou[z] || []).push(n); });
+ decoupe(v, !!dicte || (txt == null && i?.dataset.dicte === '1')).forEach(p => { const { k, n, z, x } = stOp(p.q ? `${p.q} ${p.n}` : p.n, zc); if (!(`mxst.${k}` in avant)) avant[`mxst.${k}`] = stock()[k]; o[`mxst.${k}`] = x; (ou[z] = ou[z] || []).push(n); });
  if (!Object.keys(o).length) return i?.focus();
- if (i && txt == null) i.value = '';
+ if (i && txt == null) { i.value = ''; delete i.dataset.dicte; }
  MM()?.setMany?.(o);
  const L = { frigo: 'au frigo', congel: 'au congélo', placard: 'au placard', boissons: 'avec les boissons', hygiene: 'avec l’hygiène et maison' };
  MM()?.toast?.(`Rangé ${Object.entries(ou).map(([z, ns]) => `${L[z] || ''} : ${ns.join(', ')}`).join(' ; ')}`, Object.keys(o).length > 1 ? { label: 'Annuler', fn: () => MM()?.setMany?.(avant) } : undefined);
@@ -2388,14 +2432,19 @@ const ORTHO = Object.fromEntries(('steack:steak steacks:steaks stek:steak steks:
  'champingnon:champignon champingnons:champignons bananne:banane banannes:bananes avocas:avocat harricot:haricot harricots:haricots farrine:farine moutard:moutarde mayonaise:mayonnaise biscuis:biscuits cereale:céréale ' +
  'dentifrisse:dentifrice shampooin:shampoing').split(' ').map(x => x.split(':')));
 const orthographe = n => n.replace(/\p{L}+/gu, w => { const bon = ORTHO[w.toLowerCase()]; return !bon ? w : w[0] === w[0].toUpperCase() ? bon.charAt(0).toUpperCase() + bon.slice(1) : bon; });
-function decoupe(v) {
- return nombres(v).replace(/\s+virgules?\s+/gi, ',').split(/\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i)
-  .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => scinde(t))
+/* Dictée sans virgules : un mot qu'on ne reconnaît pas seul (« blonde », « lays », « rosso ») complète l'article d'avant. */
+const recolle = g => g.reduce((L, m) => { if (L.length && !m.includes(' ') && rayonDe(m.replace(new RegExp(QTE, 'gi'), ' ').trim()) === 'Ajouts') L[L.length - 1] += ' ' + m; else L.push(m); return L; }, []);
+/* Écrit au clavier : gardé tel quel, comme sur un papier ; seuls la virgule, le point-virgule, la ligne et « et » séparent deux articles.
+   Dicté (`dicte`) : on découpe aussi sur « et », les pauses entre produits connus, et on corrige l'écriture. */
+function decoupe(v, dicte = true) {
+ const txt = dicte ? nombres(v).replace(/\s+virgules?\s+/gi, ',') : String(v || '');
+ return txt.split(dicte ? /\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|\s(?:et|puis|plus|aussi)\s|\+)\s*/i : /\s*(?:,(?!\d)|(?<!\d),|[;\n·•]|(?<!\bsel)\s+et\s+)\s*/i)
+  .map(t => t.trim().replace(/^(?:et|puis|aussi)\s+/i, '')).flatMap(t => dicte ? recolle(scinde(t)) : [t])
   .map(t => t.trim().replace(/^(?:et|puis|aussi|des|du|de la|de l’|de l'|un|une)\s+/i, '').replace(/[.!?…]+$/, '').trim()).filter(t => t && /[a-zà-ÿœ]/i.test(t))
   .map(t => { let m = t.match(new RegExp(`^(.*?)\\s+(${QTE})$`, 'i')); if (m) return { n: m[1], q: m[2] };
    m = t.match(new RegExp(`^(${QTE})\\s+(?:de |d’|d')?(.+)$`, 'i')); if (m) return { n: m[2], q: m[1] };
    return { n: t, q: '' }; })
-  .map(o => { const n = orthographe(o.n); return { n: n.charAt(0).toUpperCase() + n.slice(1, 60), q: unite(o.q).slice(0, 20) }; });
+  .map(o => { const n = dicte ? orthographe(o.n) : o.n; return { n: n.charAt(0).toUpperCase() + n.slice(1, 60), q: unite(o.q).slice(0, 20) }; });
 }
 /* Propositions sous « Ajouter : café, chips… » pendant qu'on tape, même avec une faute */
 function addProps() {
@@ -2403,12 +2452,13 @@ function addProps() {
  let L = []; if (v.length >= 3 && !/[,;+\n]| et /.test(v) && !/\d/.test(v)) { const c = window.MATCH?.corrige?.(v, () => icat().map(x => x.name), 'icat' + icat().length); L = iSearch(c || v).slice(0, 4).map(x => x.name).filter(n => nrm0(n) !== nrm0(v)); }
  box.innerHTML = L.map(n => `<button data-rp="addp" data-v="${esc(n)}">${svg(IC.plus, 14)} ${esc(n)}</button>`).join('');
 }
-function addItem(txt) {
+function addItem(txt, dicte) {
  const i = $('#rpadd'), v = (txt ?? i?.value ?? '').trim(); if (!v) { MM()?.toast?.('Écris d’abord un produit'); return i?.focus(); }
- const L = decoupe(v); if (!L.length) return i?.focus();
- if (i && txt == null) i.value = '';
+ const L = decoupe(v, !!dicte || (txt == null && i?.dataset.dicte === '1')); if (!L.length) return i?.focus();
+ if (i && txt == null) { i.value = ''; delete i.dataset.dicte; }
  poser(L);
- if (!VOX.on) setTimeout(() => $('#rpadd')?.focus(), 50);
+ // on redessine tout de suite (sinon rien n'apparaît tant que le champ est actif), puis on rend le champ
+ if (!VOX.on) { MM()?.rerender?.(true); $('#rpadd')?.focus(); }
 }
 /* Met les articles sur la liste, sans doublon, avec « Annuler » */
 function poser(L, dire) {
@@ -2434,14 +2484,14 @@ function lireListe(l) {
  }).filter(x => /[a-zà-ÿœ]/i.test(x.n));
 }
 /* Dictée vocale : Web Speech API (Safari, Chrome). Sinon, micro du clavier. */
-const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t) };
+const VOX = { on: false, r: null, txt: '', inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: t => addItem(t, true) };
 const voxTip = t => { const e = $(VOX.tip); if (e) e.textContent = t; };
 const voxUI = () => { const b = $(VOX.btn); if (b) { b.classList.toggle('on', VOX.on); b.setAttribute('aria-pressed', VOX.on); b.setAttribute('aria-label', VOX.on ? 'Arrêter la dictée' : 'Dicter des articles'); } };
 /* La dictée reste ouverte entre les articles : chaque pause ajoute ce qui vient d'être dit, puis on réécoute,
    jusqu'à « Terminer ». On relance une écoute courte à chaque fois (le mode continu de Safari n'est pas fiable). */
 const VOX_PAUSE = 1600, VOX_SILENCE = 45000;
 function clavierDictee(msg) {
- voxFin(); const i = $(VOX.inp); i?.focus();
+ voxFin(); const i = $(VOX.inp); i?.focus(); if (i) i.dataset.dicte = '1'; // micro du clavier : même découpage que la dictée
  voxTip(msg || 'Touche le micro du clavier (en bas) et dis tes articles, séparés par « et ».');
 }
 /* Barre « J'écoute… Terminer », posée sur la page pour survivre aux mises à jour de la liste */
@@ -2476,7 +2526,7 @@ function voxRecu(r) {
  if (t && !VOX.stop && /^[\d\s.,]+$/.test(t)) { VOX.reste = t; t = ''; } // « 5 … steaks » : on attend le produit
  if (t) {
   VOX.last = Date.now(); VOX.vides = 0;
-  const L = decoupe(t).map(x => (x.q ? x.q + ' ' : '') + x.n);
+  const L = decoupe(t, true).map(x => (x.q ? x.q + ' ' : '') + x.n);
   if (i) i.value = '';
   VOX.add(t); window.FB?.go?.('set');
   if (L.length) voxBarre(`Ajouté : ${L.join(', ')}`);
@@ -2508,7 +2558,7 @@ function voxEcoute() {
 }
 function micro(t) {
  if (VOX.on) return voxStop();
- Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x) });
+ Object.assign(VOX, t === 'tri' ? { inp: '#rptri', tip: '#rptritip', btn: '[data-rp=mic][data-t=tri]', add: triAdd } : t === 'st' ? { inp: '#rpst', tip: '#rpsttip', btn: '[data-rp=mic][data-t=st]', add: x => addStock(x, true) } : { inp: '#rpadd', tip: '#rpaddtip', btn: '[data-rp=mic]:not([data-t])', add: x => addItem(x, true) });
  if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return clavierDictee();
  document.activeElement?.blur?.();
  Object.assign(VOX, { on: true, stop: false, fois: 0, vides: 0, reste: '', last: Date.now() });
@@ -2741,6 +2791,7 @@ function prevus(me) {
 /* ---------- Nos recettes et notre planning ----------
    Nos recettes (mxnr.<id> = 1 ajouté, 0 retiré) : les plats que le foyer fait souvent. Les plats créés par le foyer y sont d'office.
    Notre planning : on place un plat à chaque midi et chaque soir ; le plat du midi peut couvrir 2 jours (cuisiné une fois). */
+IC.note = '<path d="M5 4h14v11l-5 5H5z"/><path d="M19 15h-5v5M8 9h8M8 13h4"/>';
 IC.heart = '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
 const nosKey = d => baseOf(d.id);
 const enNos = d => !!d.mine || S().mxnr?.[nosKey(d)] === 1; // « Mon livre » : les plats créés par le foyer et les plats ajoutés
@@ -2782,15 +2833,52 @@ function grilleCard(pl) {
  const reste = liste().items.filter(x => !x.ok).length, nb = GK.filter(k => pl.g[k]).length, d0 = new Date(pl.wk + 'T12:00'), n = nosN(), auj = ymd(new Date());
  const cell = k => { const id = pl.g[k], d = id && byId(id), i = +k[1], midi = k[0] === 'l', hier = midi && i > 0 && pl.g['l' + (i - 1)] === id;
   const vk = d ? vizKind(d) : '', pic = d ? `<span class="tf-gpic tf-viz" data-viz="${vk}" aria-hidden="true">${window.DA ? window.DA.svg(d) : th(d)}</span>` : `<span class="tf-gpic tf-gvide" aria-hidden="true">${svg(IC.plus, 18)}</span>`;
-  return `<div class="tf-gcell"><button class="tf-gsl${d ? ' on' : ''}" data-rg="slot" data-k="${k}" aria-label="${J7[i]} ${midi ? 'midi' : 'soir'} : ${d ? esc(d.nom) + (hier ? ', reste de la veille' : '') : 'rien de prévu, choisir un plat'}"><span class="tf-gm">${midi ? 'Midi' : 'Soir'}</span>${pic}<span class="grow">${d ? `<b>${esc(d.nom)}</b>${hier ? '<small>reste d’hier · cuisiné pour 2 midis</small>' : `<small class="mut">${d.kcal} kcal · ${d.p} g prot.</small>`}` : '<span class="tf-gch">Choisir un plat</span>'}</span>${d ? '' : svg(IC.chev, 16)}</button>${d ? `<button class="tf-gx" data-rg="gclr" data-k="${k}" aria-label="Retirer ${esc(d.nom)}">${svg(IC.x, 14)}</button>` : ''}</div>`; };
+  return `<div class="tf-gcell"><button class="tf-gsl${d ? ' on' : ''}" data-rg="slot" data-k="${k}" aria-label="${J7[i]} ${midi ? 'midi' : 'soir'} : ${d ? esc(d.nom) + (hier ? ', reste de la veille' : '') : 'rien de prévu, choisir un plat'}"><span class="tf-gm">${midi ? 'Midi' : 'Soir'}</span>${pic}<span class="grow">${d ? `<b>${esc(d.nom)}</b>${hier ? '<small>reste d’hier · cuisiné pour 2 midis</small>' : `<small class="mut">${d.kcal} kcal · ${d.p} g prot.${pl.k.includes(id) ? ' · cuisiné' : ''}</small>`}` : '<span class="tf-gch">Choisir un plat</span>'}</span>${d ? '' : svg(IC.chev, 16)}</button>${d ? `<button class="tf-gx" data-rg="gclr" data-k="${k}" aria-label="Retirer ${esc(d.nom)}">${svg(IC.x, 14)}</button>` : ''}</div>`; };
  return `<div class="card tf-plan"><div class="tf-phero"><div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">Notre semaine</h3><small>${nb} repas sur 14</small></div>
   <i class="tf-prog tf-gprog" aria-hidden="true"><i style="width:${Math.round(nb / 14 * 100)}%"></i></i>
   ${nb || reste ? `<button class="tf-pgo" data-rp="go-courses">${svg(IC.cart, 18)} Ma liste · ${reste} à acheter</button>` : `<button class="tf-pgo" data-rg="fill">${svg(IC.dice, 18)} Remplir ma semaine</button>`}</div>
-  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
-  <div class="tf-lnks tf-lrow">${nb || reste ? `<button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button>` : ''}<button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button>${pl.d.length ? `<button data-rp="cookplan">${svg(IC.clock, 16)} Plan de cuisson</button>` : ''}</div>
+  ${J7.map((j, i) => { const dt = new Date(d0); dt.setDate(dt.getDate() + i); const today = ymd(dt) === auj; return `<div class="tf-gday${today ? ' auj' : ''}" role="group" aria-label="${j} ${dt.getDate()}"><div class="tf-gdh"><b>${j}</b><small>${dt.getDate()} ${dt.toLocaleDateString('fr-FR', { month: 'short' })}</small>${today ? '<span class="tf-gtag">Aujourd’hui</span>' : ''}${noteJour(ymd(dt), `${j} ${dt.getDate()}`)}</div>${cell('l' + i)}${cell('d' + i)}</div>`; }).join('')}
+  ${pl.d.some(id => !pl.k.includes(id)) ? `<button class="p big tf-cuis" data-rg="cuisem">${svg(IC.clock, 18)} Je cuisine ma semaine</button>` : pl.d.length ? '<p class="tf-done">Toute la semaine est cuisinée : bon appétit !</p>' : ''}
+  <div class="tf-lnks tf-lrow">${nb || reste ? `<button data-rg="fill">${svg(IC.dice, 16)} Compléter au hasard</button>` : ''}<button data-rg="nos">${svg(IC.heart, 16)} Mon livre${n ? ` (${n})` : ''}</button></div>
   ${nb || pl.d.length ? `<details class="tf-lplus"><summary>Partager, tout effacer</summary><div class="tf-lnks tf-lrow">${pl.d.length ? `<button class="tf-shwk" data-rp="shwk">${svg(IC.share, 16)} Partager</button>` : ''}${nb ? `<button data-rg="vider">Tout effacer</button>` : ''}</div></details>` : ''}
   ${pl.d.length ? '' : `<p class="mut" style="font-size:var(--t-s);margin:8px 0 0">Touche un midi ou un soir pour y mettre un plat. Le plat du midi peut tenir 2 jours : tu le cuisines une fois.</p>`}
  </div><!--MORE-->`;
+}
+
+/* Note libre d'un jour (mxnt.<date>) : anniversaire, invités, sortie… Rangée par date, à part des plats :
+   « Tout effacer », le hasard ou le changement de mode n'y touchent pas. */
+const noteDe = d => String(S().mxnt?.[d] || '');
+function noteJour(d, nom) {
+ const t = noteDe(d);
+ return t ? `<button class="tf-gnote" data-rg="note" data-d="${d}" aria-label="Note du ${nom} : ${esc(t)}. Modifier">${svg(IC.note, 16)}<span class="grow">${esc(t)}</span></button>`
+  : `<button class="tf-gnadd" data-rg="note" data-d="${d}" aria-label="Ajouter une note au ${nom}">${svg(IC.plus, 14)} Note</button>`;
+}
+function openNote(d) {
+ const t = noteDe(d), jour = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+ if (!$('#rpm')) rgOpen();
+ $('#rpm .sheet').innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Note du ${jour}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+  <label class="tf-lab" for="rgnote">Ce qu’il y a ce jour-là</label><input id="rgnote" data-d="${d}" value="${esc(t)}" maxlength="120" placeholder="Ex. Anniversaire de Léa, resto le soir" autocomplete="off" enterkeyhint="done">
+  <button class="p big" data-rg="noteok" data-d="${d}" style="margin-top:12px">Enregistrer</button>${t ? `<button class="big" data-rg="notex" data-d="${d}">Effacer la note</button>` : ''}`;
+ $('#rgnote').focus();
+}
+function garderNote(d, v) {
+ const avant = noteDe(d) || undefined, t = String(v || '').trim().slice(0, 120) || undefined, m = MM();
+ closePick();
+ if (t !== avant) { m?.setMany?.({ [`mxnt.${d}`]: t }); m?.toast?.(t ? 'Note enregistrée' : 'Note effacée', { label: 'Annuler', fn: () => { m?.setMany?.({ [`mxnt.${d}`]: avant }); m?.rerender?.(); } }); }
+ m?.rerender?.(); setTimeout(() => $(`#app [data-rg=note][data-d="${d}"]`)?.focus({ preventScroll: true }), 60);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'rgnote') { e.preventDefault(); garderNote(e.target.dataset.d, e.target.value); } });
+
+/* « Je cuisine ma semaine » : on choisit parmi les plats prévus, puis plan de cuisson (ou déjà cuisiné) */
+let CS = null;
+function cuisSheet() {
+ const s = $('#rpm .sheet'); if (!s || !CS) return;
+ const pl = plan(), L = pl.d.filter(id => !pl.k.includes(id)), n = L.filter(id => CS.has(id)).length;
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">Je cuisine ma semaine</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
+  <p class="mut" style="margin:4px 0 0">Choisis les plats que tu cuisines maintenant. Une fois cuisinés, leurs ingrédients sortent de ton placard.</p>
+  <ul class="tf-lib">${L.map(id => { const d = byId(id), nb = GK.filter(k => pl.g[k] === id).length || slots(pl).filter(x => x === id).length, on = CS.has(id); return `<li><button data-rg="cuistog" data-id="${esc(id)}" class="${on ? 'on' : ''}" aria-pressed="${on}"><span class="tf-ck">${on ? svg(IC.check, 18) : ''}</span>${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${nb} repas${d.min ? ` · ${d.min} min` : ''}</small></span></button></li>`; }).join('')}</ul>
+  <button class="p big" data-rg="cuisgo" ${n ? '' : 'disabled'} style="margin-top:12px">${svg(IC.clock, 18)} Lancer le plan de cuisson</button>
+  <button class="big" data-rg="cuisfait" ${n ? '' : 'disabled'}>${svg(IC.check, 18)} Déjà cuisiné : retirer du placard</button>`;
 }
 
 /* ---------- Repas : semaine discrète + onglet Recettes (chercher, ajouter au livre ou à un menu) ---------- */
@@ -2801,7 +2889,7 @@ function rtHead(pl) {
  <div class="seg tf-rtseg" role="group" aria-label="Repas"><button data-rg="rtab" data-v="plan" class="${RT.tab === 'plan' ? 'on' : ''}" aria-pressed="${RT.tab === 'plan'}">Planning</button><button data-rg="rtab" data-v="rec" class="${RT.tab === 'rec' ? 'on' : ''}" aria-pressed="${RT.tab === 'rec'}">Recettes</button></div>`;
 }
 /* Toutes = Mon livre + De l'app + Les Toquis. Mon livre = plats créés par le foyer et recettes ajoutées depuis Découvrir ou les Toquis. */
-const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['facile', 'Faciles'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
+const RTF = () => [['tout', 'Toutes'], ['livre', 'Mon livre'], ['stock', 'Avec mon placard'], ['facile', 'Faciles'], ['desserts', 'Desserts'], ['app', 'De l’app'], ['comm', GENS.les]];
 const rtPlus = () => !!MM()?.fn; /* les Toquis sont gratuits, comme Découvrir */
 function rtMine(d) {
  return `<div class="tf-gc tf-cc"><button class="tf-gb" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir la recette : ${esc(d.nom)}">${thBig(d)}<span class="tf-gt"><b>${esc(d.nom)}${d.mine ? coeur(enNos(d)) : ''}</b><small>${d.kcal} kcal · ${d.p} g prot.${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${sgBadge(d)}${placardBadge(d)}</span></button><div class="tf-ccb tf-rtb"><button class="p" data-rg="mnu" data-id="${esc(d.id)}" aria-label="Ajouter au menu : ${esc(d.nom)}">+ Menu</button></div>${d.mine ? '' : `<button class="tf-coeur" data-rg="livre" data-id="${esc(d.id)}" aria-pressed="${enNos(d)}" aria-label="${enNos(d) ? 'Retirer de mon livre' : 'Ajouter à mon livre'} : ${esc(d.nom)}">${svg(IC.heart, 20)}</button>`}</div>`;
@@ -2817,12 +2905,13 @@ function rtView() {
  const actif = f === 'app' || !!RT.e, chips = RTF().filter(x => x[0] !== 'app').map(chip).join('') + `<button class="tf-flt${actif ? ' on' : ''}" data-rg="rtfo" aria-expanded="${!!RT.fo}">Filtres ${svg('<path d="m7 10 5 5 5-5"/>', 14)}</button>`;
  /* « De l’app » et les envies : repliés, mais jamais cachés quand l’un d’eux filtre la liste */
  const plus = RT.fo || actif ? envies(RT.e, 'rte').replace('>', () => '>' + chip(RTF().find(x => x[0] === 'app'))) : '';
- const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : f === 'facile' ? PLATS.filter(d => d.tags.includes('facile')).map(echange).filter(bon) : [];
+ const bon = d => ok(d) && avecEnvie(d, RT.e), mine = f === 'tout' ? mesPlats().filter(bon) : f === 'livre' ? [...allPlats(), ...DESSERTS].filter(d => enNos(d) && bon(d)) : [], app = f === 'stock' ? ideesPlacard().map(x => x.d).filter(bon) : f === 'tout' || f === 'app' ? [...PLATS.map(echange), ...DESSERTS].filter(bon) : f === 'desserts' ? DESSERTS.filter(bon) : f === 'facile' ? PLATS.filter(d => d.tags.includes('facile')).map(echange).filter(bon) : [];
  const pub = (f === 'comm' ? RT.L || [] : f === 'tout' && rtPlus() ? pubNeuves(RT.L, q) : []).filter(c => !RT.e || avecEnvie(pubPlat(c), RT.e));
  const all = [...mine.map(d => () => rtMine(d)), ...pub.map(c => () => rtPub(c)), ...app.map(d => () => rtMine(d))], vus = all.slice(0, RT.n);
  let body = vus.length ? `<div class="tf-grid">${vus.map(x => x()).join('')}</div>${all.length > vus.length ? `<button class="big tf-rtmore" data-rg="rtmore">Voir plus de recettes (${all.length - vus.length})</button>` : ''}` : '';
  if (f === 'comm' && RT.err) body = `<p class="tf-tkerr" role="alert">${esc(RT.err)}</p>`;
  else if (f === 'comm' && RT.L === null) body = '<p class="mut" role="status">Chargement…</p>';
+ else if (!body && f === 'stock' && !q && !RT.e) body = `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Pas encore d’idée</h3><p class="mut" style="margin:0 0 12px">Note ce que tu as dans ton placard et ton frigo : les plats que tu peux préparer apparaîtront ici.</p><button class="p big" data-rp="go-placard">Remplir mon placard</button></div>`;
  else if (!body) body = f === 'livre' && !q && !RT.e ? `<div class="card">${window.MASC?.cherche() || ''}<h3 style="margin:0 0 4px">Ton livre est vide</h3><p class="mut" style="margin:0 0 12px">Il réunit les plats que tu crées et les recettes que tu ajoutes depuis Découvrir ou ${GENS.les}.</p></div>` : `<p class="mut">Aucune recette ne correspond.</p>${creerBtn(q)}`;
  if (f === 'comm') body += `<button class="tf-implnk" data-rp="comm">Classement ${GENS.des}, signaler une recette</button>`;
  return `<button class="p big tf-nvr" data-rg="nvr">${svg(IC.plus, 20)} Ajouter ma recette</button><div class="tf-srch">${svg(IC.search, 18)}<input id="rtq" type="search" value="${esc(q)}" placeholder="${f === 'comm' ? `Chercher ${GENS.chez}` : 'Chercher un plat ou un ingrédient'}" autocomplete="off" aria-label="Chercher une recette"></div><div class="chips tf-rtch" role="group" aria-label="Où chercher">${chips}</div>${plus}<div id="rtres">${body}</div>`;
@@ -2865,13 +2954,15 @@ function slotSheet() {
  const pubs = L => GS.e ? (L || []).filter(c => avecEnvie(pubPlat(c), GS.e)) : L || [];
  const pref = d => (midi ? 0 : (d.tags.includes('soir') || d.tags.includes('rapide') ? -2 : 0)) + (d.tags.includes('maison') ? -1 : 0);
  const tri = L => L.sort((a, b) => (a.no.length > 0) - (b.no.length > 0) || pref(a.d) - pref(b.d));
- const row = ({ d, no }) => `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-pressed="${cur?.id === d.id}">${th(d)}<span class="grow"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`;
- const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rg="setpub" data-id="${esc(c.id)}">${th(d)}<span class="grow"><b>${esc(c.nom)}${coeur(c.added || c.mine)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; };
+ const quand = `${J7[i].toLowerCase()} ${midi ? 'midi' : 'soir'}`, plus = (a, id, nom, on) => `<button class="tf-rec" data-rg="${a}" data-id="${esc(id)}" aria-pressed="${on}" aria-label="Mettre ${quand} : ${esc(nom)}">${svg(on ? IC.check : IC.plus, 22)}</button>`;
+ const row = ({ d, no }) => `<li><button data-rg="voir" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}" aria-label="Voir la recette : ${esc(d.nom)}">${th(d)}<span class="grow"><b>${esc(d.nom)}${coeur(enNos(d))}</b><small class="mut">${d.kcal} kcal · ${d.p} g de protéines${d.min ? ` · ${d.min} min` : ''}</small>${vHint(d)}${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button>${plus('set', d.id, d.nom, cur?.id === d.id)}</li>`;
+ const rowPub = c => { const d = pubPlat(c), no = refus(d, who); return `<li><button data-rp="pfiche" data-id="${esc(c.id)}" aria-label="Voir la recette : ${esc(c.nom)}">${th(d)}<span class="grow"><b>${esc(c.nom)}${coeur(c.added || c.mine)}</b><small class="mut">${c.auteur_nom ? `par ${esc(c.auteur_nom)} · ` : ''}${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button>${plus('setpub', c.id, c.nom, false)}</li>`; };
  const bloc = (t, L, fn) => L.length ? `${t ? `<h4 class="tf-lab">${t}</h4>` : ''}<ul class="tf-lib">${L.map(fn).join('')}</ul>` : '', vide = t => `<p class="mut" role="status">${t}</p>`;
  const suite = L => q || GS.e || GS.all || L.length <= 10 ? bloc('De l’app', L, row) : bloc('Suggestions', L.slice(0, 10), row) + `<button class="big" data-rg="gsall">Voir tous les plats (${L.length})</button>`;
  let res;
  if (f === 'livre') res = bloc('', tri(avec(allPlats().filter(enNos))), row) || (q ? '' : window.MASC?.cherche() || '') + vide(q ? 'Aucune recette de ton livre ne correspond.' : `Ton livre est vide : il réunit les plats que tu crées et ceux que tu ajoutes depuis Découvrir ou ${GENS.les}.`);
  else if (f === 'app') res = bloc('', tri(avec(PLATS.map(echange))), row) || vide('Aucun plat trouvé.');
+ else if (f === 'stock') res = bloc('', avec(ideesPlacard().map(x => x.d)), row) || vide('Aucune idée pour l’instant : note ce que tu as dans Courses, onglet Placard.');
  else if (f === 'comm') res = GS.err ? `<p class="tf-tkerr" role="alert">${esc(GS.err)}</p>` : !GS.L ? vide('Chargement…') : bloc('', pubs(GS.L), rowPub) || vide('Aucune recette ne correspond.');
  else { const all = avec(allPlats()); res = bloc(`${svg(IC.heart, 14)} Mon livre`, all.filter(x => enNos(x.d)), row) + bloc(GENS.les, rtPlus() ? pubs(pubNeuves(GS.L, q)) : [], rowPub) + suite(tri(all.filter(x => !enNos(x.d)))) || vide('Aucun plat trouvé.'); }
  if (!res.includes('data-rg="set') && !(f === 'comm' && (!GS.L || GS.err))) res += creerBtn(q);
@@ -2879,15 +2970,15 @@ function slotSheet() {
   s.innerHTML = `<div class="mx-top"><div class="row"><button class="tf-x" data-rg="vback" aria-label="Retour aux plats">${svg(IC.back)}</button><h3 class="grow" id="rpmt" style="margin:0">Quelle viande ?</h3></div><p class="mut" style="margin:4px 0 0">${esc(b.nom)} · ${J7[i].toLowerCase()} ${midi ? 'midi' : 'soir'}</p></div>
   <ul class="tf-lib tf-vch">${b.vopts.map(o => variante(b, o)).filter(Boolean).map(d => { const no = refus(d, who); return `<li><button data-rg="set" data-id="${esc(d.id)}" class="${cur?.id === d.id ? 'on' : ''}">${th(d)}<span class="grow"><b>${esc(VOPT[d.vf][d.v].c)}</b><small class="mut">${esc(d.nom)}<br>${d.kcal} kcal · ${d.p} g de protéines</small>${placardBadge(d)}${no.length ? `<small class="tf-no">Ne convient pas à ${esc(no.join(', '))}</small>` : ''}</span></button></li>`; }).join('')}</ul>`;
   return; } GS.v = ''; }
- s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div>
+ s.innerHTML = `<div class="mx-top"><div class="row"><h3 class="grow" id="rpmt" style="margin:0">${J7[i]} ${midi ? 'midi' : 'soir'}</h3><button class="tf-x" data-rp="close" aria-label="Fermer">${svg(IC.x)}</button></div></div>
   ${cur ? `<div class="tf-gcur">${th(cur)}<span class="grow"><b>${esc(cur.nom)}</b><small class="mut">${cur.kcal} kcal la portion</small></span>${cur.vf ? `<button class="s" data-rg="vch" data-id="${esc(cur.id)}">Viande</button>` : ''}<button class="s" data-rg="rec" data-id="${esc(cur.id)}">Recette</button><button class="s" data-rg="clr">Retirer</button></div>` : ''}
   ${nx ? `<label class="tf-g2"><input type="checkbox" data-rg="two"${GS.two ? ' checked' : ''}><span><b>Placer aussi ${J7[i + 1].toLowerCase()} midi</b><small>Cuisiné une fois, mangé ${J7[i].toLowerCase()} et ${J7[i + 1].toLowerCase()} midi. Décoche pour ${J7[i].toLowerCase()} seulement.</small></span></label>` : ''}
   <div class="tf-srow"><div class="tf-isw">${svg(IC.search || IC.plus, 18)}<input id="rggq" data-rgi="q" type="search" value="${esc(GS.q)}" placeholder="Chercher un plat : pizza, poulet…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un plat"></div>${plusF('data-rg="gsfo"', GS.fo, f !== 'tout' || !!GS.e)}</div>
-  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().filter(x => x[0] !== 'desserts' && x[0] !== 'facile').map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div></div>
+  <div class="tf-fpan"${GS.fo ? '' : ' hidden'}><div class="chips tf-rtch" role="group" aria-label="Où chercher">${RTF().filter(x => x[0] !== 'desserts' && x[0] !== 'facile').map(([v, l]) => `<button data-rg="gsf" data-v="${v}" class="${f === v ? 'on' : ''}" aria-pressed="${f === v}">${l}</button>`).join('')}</div>${envies(GS.e, 'gse')}</div>
   <div class="tf-gres">${res}</div>`;
 }
 /* Redessine la feuille en gardant la recherche et la position dans la liste */
-function slotDraw() { const s = $('#rpm .sheet'), y = s?.scrollTop || 0, n = $('#rggq'), foc = !!n && document.activeElement === n, p = foc ? n.selectionStart : 0; slotSheet(); if (s) s.scrollTop = y; if (foc) { const x = $('#rggq'); x?.focus(); try { x?.setSelectionRange(p, p); } catch {} } }
+function slotDraw() { if (GS?.voir) return; const s = $('#rpm .sheet'), y = s?.scrollTop || 0, n = $('#rggq'), foc = !!n && document.activeElement === n, p = foc ? n.selectionStart : 0; slotSheet(); if (s) s.scrollTop = y; if (foc) { const x = $('#rggq'); x?.focus(); try { x?.setSelectionRange(p, p); } catch {} } }
 async function slotLoad() {
  const g = GS; if (!g || !rtPlus()) { if (g?.f === 'comm') { g.err = 'Connecte-toi pour voir les recettes des autres.'; slotDraw(); } return; }
  const n = g.seq = (g.seq || 0) + 1; let L = null, err = '';
@@ -2950,8 +3041,19 @@ document.addEventListener('click', e => {
  const a = b.dataset.rg, m = MM();
  if (a === 'org') { const v = b.dataset.v === 'grille' ? 'grille' : 'prep', avant = S().mxorg?.m; m?.setMany?.({ 'mxorg.m': v }); m?.rerender?.(); m?.toast?.(v === 'grille' ? 'Planning midi et soir : touche un repas pour y mettre un plat' : 'Meal prep : choisis tes plats, l’app les répartit', { label: 'Annuler', fn: () => { m?.setMany?.({ 'mxorg.m': avant }); m?.rerender?.(); } }); }
  else if (a === 'slot') openSlot(b.dataset.k);
+ else if (a === 'note') openNote(b.dataset.d);
+ else if (a === 'noteok') garderNote(b.dataset.d, $('#rgnote')?.value);
+ else if (a === 'notex') garderNote(b.dataset.d, '');
+ else if (a === 'cuisem') { const pl = plan(); CS = new Set(pl.d.filter(id => !pl.k.includes(id))); if (!$('#rpm')) rgOpen(); cuisSheet(); $('#rpm [data-rp=close]')?.focus(); }
+ else if (a === 'cuistog' && CS) { const id = b.dataset.id; CS.has(id) ? CS.delete(id) : CS.add(id); cuisSheet(); $(`#rpm [data-rg=cuistog][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
+ else if (a === 'cuisgo' && CS) { if (window.AB && !AB.gate('cuisson')) return; const ids = plan().d.filter(id => CS.has(id)); CS = null; closePick(); window.UX?.cook?.(ids); }
+ else if (a === 'cuisfait' && CS) { const ids = [...CS]; CS = null; closePick(); cuisinerTout(ids); m?.rerender?.(); }
  else if (a === 'two') { if (GS) { GS.two = b.checked; GS.twoChoisi = true; } }
  else if (a === 'set' && GS) { let id = b.dataset.id; const d = byId(id); if (d?.vf && !GS.v && id === baseOf(id)) id = vDefaut(d, plan().who).id; slotSet(id); }
+ else if (a === 'voir' && GS) { const d = byId(b.dataset.id); if (!d) return; const s = $('#rpm .sheet'); GS.y = s?.scrollTop || 0; GS.voir = d.id;
+  REC = { id: d.vf && d.id === baseOf(d.id) ? vDefaut(d, plan().who).id : d.id, from: 'slot' }; recette(); if (s) s.scrollTop = 0; $('#rpm [data-rg=rgback]')?.focus(); }
+ else if (a === 'rgback' && GS) { const id = GS.voir; GS.voir = ''; REC = null; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = GS.y || 0; $(`#rpm [data-rg=voir][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }); }
+ else if (a === 'mettre' && GS) { REC = null; slotSet(b.dataset.id); }
  else if (a === 'vch' && GS) { GS.v = b.dataset.id; slotSheet(); $('#rpm .sheet').scrollTop = 0; $('#rpm [data-rg=vback]')?.focus(); }
  else if (a === 'vback' && GS) { GS.v = ''; slotSheet(); const s = $('#rpm .sheet'); if (s) s.scrollTop = GS.y || 0; }
  else if (a === 'setpub' && GS) slotPub(b.dataset.id);
@@ -3070,7 +3172,7 @@ async function cAdd(id) {
 /* ---------- Recette partagée : ingrédients et étapes, par-dessus la liste (qui ne bouge pas) ---------- */
 const titreR = c => `<button class="tf-titre" data-rp="pfiche" data-id="${c.id}" aria-label="Voir la recette : ${esc(c.nom)}">${esc(c.nom)}</button>`;
 let FI = null;
-const pubTrouve = id => { for (const [L, qui] of [[DEC?.L], [DEC?.fil], [COMM.L], [RT.L], [PF?.recettes, PF]]) { const c = L?.find(z => z.id === id && z.data); if (c) return qui ? { auteur: qui.u, pseudo: qui.pseudo, mine: qui.mine, ...c } : c; } };
+const pubTrouve = id => { for (const [L, qui] of [[DEC?.L], [DEC?.fil], [COMM.L], [RT.L], [GS?.L], [PF?.recettes, PF]]) { const c = L?.find(z => z.id === id && z.data); if (c) return qui ? { auteur: qui.u, pseudo: qui.pseudo, mine: qui.mine, ...c } : c; } };
 function ficheOuvre(id) {
  const c = pubTrouve(id); if (!c) return;
  FI = { c, retour: document.activeElement }; $('#rpf')?.remove();
@@ -3381,7 +3483,7 @@ const VIZ = {
 function vizKind(d) {
  const t = nrm((d?.nom || '') + ' ' + Object.keys(d?.ing || {}).join(' '));
  if (/(saumon|thon|cabillaud|poisson|crevette|colin|merlu|sardine|truite|moule)/.test(t)) return 'poisson';
- if (/(gateau|crepe|cookie|muffin|pancake|brownie|dessert|compote|chocolat|porridge|granola)/.test(nrm(d?.nom || ''))) return 'sucre';
+ if (/(gateau|crepe|cookie|muffin|pancake|brownie|dessert|compote|chocolat|porridge|granola)/.test(nrm(d?.nom || '')) && !/\bsalee?s?\b/.test(nrm(d?.nom || '').replace(/(beurre|caramel|cacahuetes?) salee?s?/g, '')) && !/jambon|lardon|poulet/.test(t)) return 'sucre';
  if (/(raclette|fondue|tartiflette|reblochon|gratin|croque|pizza|quiche|lasagne)/.test(nrm(d?.nom || ''))) return 'fromage';
  if (/(poulet|boeuf|porc|dinde|veau|agneau|jambon|lardon|saucisse|chorizo|steak|hache|canard|rosette|merguez)/.test(t)) return 'viande';
  if (/(pates|riz|quinoa|semoule|boulgour|nouille|gnocchi|patate|pommes? de terre)/.test(nrm(d?.nom || ''))) return 'feculent';
@@ -3567,5 +3669,5 @@ const cuisines = id => Object.values(S().mxmp || {}).reduce((n, r) => n + (Array
  };
 })();
 
-window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
+window.RP = { poser, lireListe, aSortir, img, cuisines, placardBadge, ideesPlacard, ajouteAuxSemaines, openKid, enfants, plats: () => allPlats().filter(d => !d.mine).map(d => ({ id: d.id, nom: d.nom, k: Math.round(d.kcal), p: Math.round(d.p), c: Math.round(d.g || 0), g: Math.round(poidsCuit(d) / 10) * 10 })), goutsHTML, goutsMots, ingListe, idees, ideesRepas, gout, decPage, decMount, openMonProfil, pubRpc, pseudoGet, depSave, liste, histoAdd, habituels, crs, periode, tripOf, openCrs, rythme, bloque, importSemaine, shareWeek, decoupe, platsJour, weekOf, PLAISIR, plan, byId, cuisinerTout, portions, parPersonne, etapes: id => etapesOf(byId(id)), variante, baseOf, restants: w => liste(w).items.filter(x => !x.ok).length, curWeek, setWeek, cook: () => window.UX?.cook?.(plan().d.filter(x => !plan().k.includes(x))), GOUTS, profils, DRIVES, drives, prevus, PETITS, petitsSem, view, courses, PLATS, ING, needs, besoin, slots, weekKey, famille, stockGuess, stockAdd: (n, z, q = 1) => { const k = slug(n), cur = stock()[k]; return { [`mxst.${k}`]: { n: cur?.n || n, g: (cur?.g || 0) + q, z: cur?.z || z, u: 1 } }; } };
 })();

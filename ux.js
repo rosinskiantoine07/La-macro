@@ -321,7 +321,7 @@ function drawPrep() {
  <div class="ux-kh"><button class="mug-x" data-ux="kclose" aria-label="Fermer le mode cuisine">${svg(IC.x)}</button><span id="uxkt">${esc(CK.title)}</span></div>
  <div class="ux-kc ux-prep"><p class="ux-kt">Sors tout avant de commencer</p><p class="ux-ks">${min ? `${min} min · ` : ''}touche ce qui est prêt</p>
  ${L.map(x => `${L.length > 1 || x.a.n > 1 ? `<small>${L.length > 1 ? esc(x.d.nom) : ''}${x.a.n > 1 ? `${L.length > 1 ? ' · ' : ''}Pour ${x.a.n} repas` : ''}</small>` : ''}${x.a.l.map(i => { const k = `${x.id}|${i.nom}`, on = CK.ok.has(k); return `<button class="ux-ing${on ? ' on' : ''}" data-ux="kck" data-v="${esc(k)}" aria-pressed="${on}">${ligne(i)}<i aria-hidden="true">${on ? svg(IC.check, 14) : ''}</i></button>`; }).join('')}`).join('')}</div>
- <div class="mug-b"><button class="p big" data-ux="kgo">Commencer</button></div></div>`;
+ <div class="mug-b"><button class="p big" data-ux="kgo">Commencer</button>${CK.plan ? '<button class="big" data-ux="kdone">Passer les étapes : c’est déjà cuisiné</button>' : ''}</div></div>`;
  const b = $('#uxk .ux-k'); if (b) b.scrollTop = haut;
 }
 function drawCook() {

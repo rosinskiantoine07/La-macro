@@ -1,15 +1,20 @@
 /* Toque & Forme — illustrations des aliments et articles, dessinées ici (aucun emoji, aucune image externe).
-   Même style partout : formes rondes, une ombre douce au sol, un côté foncé et un reflet clair.
+   Même style partout : autocollant, formes rondes, couleurs franches et contour épais.
    window.IA.svg(clé) rend un SVG 64×64. */
 (() => {
 'use strict';
-const P = (d, f, x = '') => `<path d="${d}" fill="${f}"${x}/>`;
-const C = (cx, cy, r, f, x = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"${x}/>`;
-const E = (cx, cy, rx, ry, f, x = '') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}"${x}/>`;
-const R = (x, y, w, h, r, f, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${a}/>`;
-const L = (d, c, w = 2.5, x = '') => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${x}/>`;
-const shine = (d, w = 3, o = .55) => L(d, '#fff', w, ` opacity="${o}"`);
-const dark = (d, o = .12) => P(d, '#000', ` opacity="${o}"`);
+// style autocollant : aplats francs et contour épais bleu nuit (pas d'ombre ni de reflet)
+const INK = '#1B1E33';
+const cerne = (x, w = 2.6) => /opacity|stroke=/.test(x) ? x : ` stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"${x}`;
+const P = (d, f, x = '') => `<path d="${d}" fill="${f}"${cerne(x)}/>`;
+const C = (cx, cy, r, f, x = '') => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}"${r < 3 ? x : cerne(x, r < 5 ? 1.8 : 2.6)}/>`;
+const E = (cx, cy, rx, ry, f, x = '') => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${f}"${Math.min(rx, ry) < 3 ? x : cerne(x, Math.min(rx, ry) < 5 ? 1.8 : 2.6)}/>`;
+const R = (x, y, w, h, r, f, a = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"${cerne(a)}/>`;
+const trait = (d, c, w, x) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${x}/>`;
+// un trait épais (saucisse, baguette, crevette) est une forme : il reçoit son contour
+const L = (d, c, w = 2.5, x = '') => (w >= 6 && c !== INK && !x.includes('opacity') ? trait(d, INK, w + 5, x) : '') + trait(d, c, w, x);
+const shine = () => '';
+const dark = () => '';
 const leaf = (x, y, a = 0, s = 1, f = '#4C9A4A') => `<g transform="translate(${x} ${y}) rotate(${a}) scale(${s})">${P('M0 0C4-8 13-8 17-1 12 6 4 6 0 0Z', f)}${L('M2 0H13', '#fff', 1, ' opacity=".4"')}</g>`;
 const dots = (pts, r, f) => pts.map(([x, y]) => C(x, y, r, f)).join('');
 /* contenants : bouteille, brique, pot, boîte de conserve, sachet, boîte, flacon */
@@ -64,10 +69,10 @@ const ART = {
  fromage: () => P('M6 36 44 16c8 4 13 10 14 20Z', '#FBDD6A') + P('M6 36h52v16c0 2-1 3-3 3H9c-2 0-3-1-3-3Z', '#F2BC34') + dots([[18, 45], [34, 49], [47, 42]], 3.6, '#D99A17') + E(38, 28, 4, 2.5, '#E9B73A'),
  lait: () => brick('#F4F7F9', '#3D7FC4', R(18, 34, 28, 14, 0, '#3D7FC4') + P('M32 36c3 4 5 6 5 8a5 3.6 0 0 1-10 0c0-2 2-4 5-8Z', '#fff')),
  yaourt: () => P('M16 20h32l-4 34c0 3-2 4-5 4H25c-3 0-5-1-5-4Z', '#F7F4EE') + R(13, 14, 38, 8, 3, '#C9D2D8') + P('M18 32h28l-2 16H20Z', '#E56B86') + C(32, 40, 5, '#fff') + dark('M40 22h8l-4 32c0 3-2 4-5 4h-3Z', .08),
- baguette: () => L('M12 52 52 12', '#D9963F', 17) + L('M14 49 49 14', '#EDB865', 6) + L('M17 42l7 2M27 32l7 2M37 22l7 2', '#FBE2AE', 4),
+ baguette: () => L('M12 52 52 12', '#D9963F', 17) + L('M14 49 49 14', '#EDB865', 5) + L('M17 42l7 2M27 32l7 2M37 22l7 2', '#FBE2AE', 4),
  pain: () => P('M8 28c0-10 11-16 24-16s24 6 24 16c0 4-3 6-5 7v17c0 3-2 4-4 4H17c-2 0-4-1-4-4V35c-2-1-5-3-5-7Z', '#C9843A') + P('M17 30c-2-7 6-13 15-13s17 6 15 13l-1 22H18Z', '#F6D9A4') + dots([[25, 32], [38, 38], [29, 45]], 1.6, '#DDB16A'),
  galette: () => C(32, 34, 25, '#EBCB8E') + C(32, 34, 21, '#F4DCA8') + dots([[22, 26], [40, 24], [30, 38], [45, 40], [24, 46], [36, 50]], 2.6, '#C99A52'),
- pates: () => [0, 1, 2, 3, 4, 5, 6].map(i => L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, i % 2 ? '#F2C24A' : '#E9B233', 3)).join('') + R(16, 28, 32, 12, 3, '#C8443A') + shine('M21 34h9', 2),
+ pates: () => [0, 1, 2, 3, 4, 5, 6].map(i => L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, INK, 6) + L(`M${19 + i * 4.3} 8 ${16 + i * 5.3} 58`, i % 2 ? '#F2C24A' : '#E9B233', 2.8)).join('') + R(16, 28, 32, 12, 3, '#C8443A') + shine('M21 34h9', 2),
  riz: () => bowl('#FBF8F0', P('M14 30c2-12 34-12 36 0-8 5-28 5-36 0Z', '#FFFDF7') + L('M24 25l3-1M34 23l3 1M39 28l3-1M28 29l3 1', '#D9CFB8', 2)),
  avoine: () => bowl('#E5C78D', dots([[20, 28], [27, 26], [34, 29], [42, 27], [31, 33], [24, 32], [39, 32]], 3, '#F3DDAE')),
  farine: () => pouch('#F1E3C6', '#C9A469', C(32, 37, 9, '#fff') + L('M32 43V32M32 36l-4-4M32 36l4-4M32 40l-4-4M32 40l4-4', '#C58E2E', 2)),
@@ -94,8 +99,10 @@ const ART = {
  flacon: () => bottle('#3FB0AC', '#F4F6F8', '#F4F6F8', C(29, 43, 3.5, '#3FB0AC') + C(37, 40, 2, '#3FB0AC')),
  dentifrice: () => tube('#F4F7F9', '#D8452F', '#3D7FC4'),
  menage: () => bottle('#8BC34A', '#F5C62C', '#fff', P('M32 37l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z', '#5E9B2F')),
+ chips: () => pouch('#F2B21B', '#C98A12', E(27, 33, 8, 5.5, '#FBE08A', ' transform="rotate(-25 27 33)"') + E(37, 41, 8.5, 5.5, '#FFE9A3', ' transform="rotate(20 37 41)"') + E(30, 49, 7, 4.5, '#F9D876')),
+ bonbon: () => P('M20 36 7 27c-1 7-1 11 0 18ZM44 36l13-9c1 7 1 11 0 18Z', '#F28AA8') + C(32, 36, 15, '#E2456F') + L('M24 30c6 1 12 6 14 17', '#fff', 3, ' opacity=".6"') + shine('M23 33c1-4 4-7 8-8'),
  panier: () => P('M10 26h44l-5 28c-.5 3-2 4-5 4H20c-3 0-4.500-1-5-4Z', '#D9A55F') + L('M19 26 28 9M45 26 36 9', '#8A5C2E', 4) + R(7, 23, 50, 7, 3.5, '#B9854F') + L('M22 37v13M32 37v13M42 37v13', '#B9854F', 3)
 };
-const svg = k => `<svg class="ia" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${E(32, 60, 20, 3, '#000', ' opacity=".09"')}${(ART[k] || ART.panier)()}</svg>`;
+const svg = k => `<svg class="ia" viewBox="0 0 64 64" aria-hidden="true" focusable="false">${(ART[k] || ART.panier)()}</svg>`;
 window.IA = { svg, keys: () => Object.keys(ART) };
 })();

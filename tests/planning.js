@@ -124,6 +124,32 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   check('… avec nos recettes', ids.every(id => NOS.includes(id)), ids.join(','));
   check('le midi tient 2 jours (mardi = mercredi)', g.l1 === g.l2);
   await p.$eval('.tf-plan', e => e.scrollIntoView()); await shot(p, '4-semaine-remplie');
+ await p.click('#app [data-rg=cuisem]'); await p.waitForTimeout(400);
+ const nc = (await p.$$('#rpm [data-rg=cuistog]')).length;
+ check('« Je cuisine ma semaine » : les plats prévus, tous cochés, avec ce qui sort du placard', nc > 1 && (await p.$$('#rpm [data-rg=cuistog][aria-pressed=true]')).length === nc && /sortent de ton placard/.test(await p.textContent('#rpm')));
+ await p.click('#rpm [data-rg=cuistog]'); await p.waitForTimeout(200);
+ check('on peut décocher un plat', (await p.$$('#rpm [data-rg=cuistog][aria-pressed=true]')).length === nc - 1);
+ await p.click('#rpm [data-rg=cuisgo]'); await p.waitForTimeout(500);
+ check('le plan de cuisson se lance avec la sélection', !!(await p.$('#uxk.on [data-ux=kgo]')));
+ await p.click('#uxk [data-ux=kclose]'); await p.waitForTimeout(400);
+{ /* placard -> liste de courses -> cuisine -> placard */
+  const n = await p.evaluate(() => RP.needs(RP.plan()).map(x => x.k).length);
+  const [nom, g] = await p.evaluate(() => Object.entries(RP.besoin(RP.plan())).filter(([n]) => RP.needs(RP.plan()).some(x => x.n === n)).sort((a, b) => b[1] - a[1])[0]);
+  const liste = () => p.evaluate(n => RP.liste().items.find(x => x.n === n)?.g || 0, nom);
+  const cle = await p.evaluate(n => Object.keys(RP.stockAdd(n, 'placard'))[0], nom);
+  const range = x => p.evaluate(([c, x]) => MM.setMany({ [c]: x }), [cle, x]);
+  await range({ n: nom, g: Math.ceil(g / 2), z: 'placard' });
+  check('la moitié au placard : la liste ne demande que le reste', Math.abs(await liste() - (g - Math.ceil(g / 2))) <= 1, `${nom} ${await liste()} / ${g}`);
+  await range({ n: nom, g: Math.ceil(g) + 5000, z: 'placard' });
+  check('assez au placard : plus sur la liste', await liste() === 0, `${n} ${nom}`);
+  await p.click('#app [data-rg=cuisem]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=cuisgo]'); await p.waitForTimeout(500);
+  await p.click('#uxk .mug-b [data-ux=kdone]'); await p.waitForTimeout(600);
+  const reste = await p.evaluate(c => MM.S.mxst[c.split('.')[1]]?.g, cle);
+  check('raccourci « passer les étapes » : ferme la cuisine et retire du placard', !(await p.$('#uxk.on')) && reste > 4000 && reste < g + 5000 - 1, `${reste}`);
+  check('plats cuisinés : la liste ne redemande pas leurs ingrédients', await p.evaluate(() => RP.needs(RP.plan()).length) === 0);
+  await p.evaluate(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Annuler')?.click()); await p.waitForTimeout(500);
+  check('« Annuler » remet le placard comme avant', await p.evaluate(c => MM.S.mxst[c.split('.')[1]]?.g, cle) === Math.ceil(g) + 5000);
+  await p.evaluate(c => MM.setMany({ [c]: undefined }), cle); await p.waitForTimeout(300); }
   await p.click('#app [data-rg=slot][data-k=d3]'); await p.waitForTimeout(400); await p.click('#rpm [data-rg=rec]'); await p.waitForTimeout(700);
   check('fiche recette : Favori, Courses, Planifier, Partager', (await p.$$('#rpm .tf-4a button')).length === 4); await shot(p, '4b-fiche');
   check('plat de mon livre : Favori coché', await p.getAttribute('#rpm [data-rg=fav]', 'aria-pressed') === 'true');
@@ -132,6 +158,19 @@ const shot = async (p, n, sel) => { if (!process.env.SHOTS) return; await p.wait
   await p.click('#rpm [data-rg=fav]'); await p.waitForTimeout(300); await p.click('#rpm [data-rp=close]'); await p.waitForTimeout(600);
   await p.evaluate(() => MM.go('courses')); await p.waitForTimeout(700); await shot(p, '5-liste-courses');
   check('liste de courses remplie depuis le planning', await p.evaluate(() => RP.liste().items.length) > 8);
+  check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
+
+ console.log('Note libre sur un jour');
+ { const { p, ctx, errs } = await open('2026-12-15T10:00:00', grille, 'repas');
+  check('un bouton « Note » par jour', (await p.$$('#app .tf-gnadd')).length === 7);
+  await p.click('#app [data-rg=note][data-d="2026-12-17"]'); await p.waitForTimeout(500);
+  await p.fill('#rgnote', 'Anniversaire <b>Léa</b>'); await shot(p, '6-note-saisie'); await p.click('#rpm [data-rg=noteok]'); await p.waitForTimeout(900);
+  check('note enregistrée et affichée telle quelle', DOC.data.mxnt?.['2026-12-17'] === 'Anniversaire <b>Léa</b>' && (await p.textContent('#app .tf-gnote')).includes('<b>Léa</b>') && !(await p.$('#rpm')));
+  await shot(p, '7-note-planning', '#app .tf-gnote');
+  await p.click('#app .tf-gnote'); await p.waitForTimeout(500); await p.fill('#rgnote', 'Resto chez mamie'); await p.press('#rgnote', 'Enter'); await p.waitForTimeout(900);
+  check('note modifiée avec la touche Entrée', DOC.data.mxnt?.['2026-12-17'] === 'Resto chez mamie');
+  await p.click('#app .tf-gnote'); await p.waitForTimeout(500); await p.click('#rpm [data-rg=notex]'); await p.waitForTimeout(900);
+  check('note effacée', !DOC.data.mxnt?.['2026-12-17'] && !(await p.$('#app .tf-gnote')));
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Journal : le plat du jour arrive tout seul, week-end compris');
