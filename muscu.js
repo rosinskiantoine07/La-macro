@@ -1245,6 +1245,12 @@ function vListe(CH) {
   if (k) { const P = (g === 'force' ? FORCE : CARDIO)[k]; return P ? `<button data-mu="ppick" data-g="${g}" data-v="${k}"><span class="grow"><b>${esc(P.n)}</b><small>${nbSeances(P.per)} par semaine${P.lvl ? ` · ${esc(P.lvl.toLowerCase())}` : ''}</small></span>${CH}</button>` : ''; }
   const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${!P.plus ? '<span class="mu-tags"><i>Gratuit</i></span>' : ''}${CH}</button>`;
  };
+ /* Page courte : le recommandé (muscle 5-6 jours) en tête, puis 5 programmes ; le reste derrière « Voir tous » */
+ if (!PK.tous) {
+  const court = ['masse', 'corps3', 'hautbas', 'gras', 'cardio:maison', 'force:depart'];
+  return `${vMine()}<div class="mu-pages">${court.map(id => id === 'masse' ? ligne(id).replace('<span class="grow">', '<span class="grow"><em class="mu-conseil">Recommandé</em>') : ligne(id)).join('')}</div>
+ <button class="big" data-mu="ptous" style="margin-top:14px">Voir tous les programmes</button>`;
+ }
  return `${vMine()}<div class="chips mu-cats" role="group" aria-label="Objectif">${[['tout', 'Tous'], ...CATS.map(x => [x[0], x[1]])].map(([k, l]) => `<button data-mu="pcat" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
  ${f === 'tout' && c ? `<div class="mu-hero"><small>Conseillé pour toi · ${nbSeances(c.n)} par semaine</small><h3>${esc(SIMPLE[c.sid].n)}</h3><p>${esc(SIMPLE[c.sid].sub)}</p><button class="p big" data-mu="spick" data-v="${c.sid}" data-n="${c.n}" data-hero="1">Voir le programme</button></div>` : ''}
  ${CATS.filter(x => f === 'tout' || f === x[0]).map(([, , titre, ids]) => `<h4 class="mu-cath">${titre}</h4><div class="mu-pages">${ids.map(ligne).join('')}</div>`).join('')}
@@ -2095,6 +2101,7 @@ document.addEventListener('click', e => {
   case 'suite': { const r = RTN(); if (!r) break; PK.sid = b.dataset.v; PK.sn = +b.dataset.n; PK.eq = r.eq || 'salle'; PK.dur = r.dur || 'full'; PK.jour = 0; MV = 'progs'; rr(); scrollTo(0, 0); break; }
   case 'suitenon': { const r = RTN(); if (r) set({ [`mxr.${me()}`]: { ...r, suite: today() } }); toast('D’accord, on continue avec celui-ci'); break; }
   case 'pday': PK.jour = +b.dataset.v; rr(); break;
+  case 'ptous': PK.tous = true; rr(); break;
   case 'pcat': PK.f = b.dataset.v; rr(); break;
   case 'volaj': ouvrirMuscles([b.dataset.v]); break;
   case 'pstart': { const [g, k] = PK.tpl || []; if (!g) break; if (window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = special(g, k); PK.tpl = null; MV = 'seance'; set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur: 'full', created: new Date().toISOString() } }); toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
@@ -2102,7 +2109,7 @@ document.addEventListener('click', e => {
   case 'smore': PK.more = true; rr(); scrollTo(0, 0); break;
   case 'sint': PK.intense = b.dataset.v === '1'; rr(); break;
   case 'sstart': { const P = SIMPLE[PK.sid]; if (!P) break; if (P.plus && window.AB && !AB.gate('prog')) break; if (RTN() && !confirm('Remplacer ton programme actuel ? Tes perfs restent dans l’historique.')) break; const pr = simpleProg(PK.sid, PK.eq, { n: PK.sn, intense: PK.intense }), dur = P.nodur ? 'full' : /^\d+$/.test(PK.dur || '') ? +PK.dur : PK.dur || 'full'; PK.sid = null; MV = 'seance'; /* avant set, qui redessine */ set({ [`mxr.${me()}`]: { ...pr, id: uid(), i: 0, dur, created: new Date().toISOString() } }); toast('Programme prêt : touche « Commencer la séance »'); scrollTo(0, 0); break; }
-  case 'mv': MV = b.dataset.v; PK.sid = null; PK.tpl = null; PK.more = false; rr(); scrollTo(0, 0); break;
+  case 'mv': MV = b.dataset.v; PK.sid = null; PK.tpl = null; PK.more = false; PK.tous = false; PK.f = ''; rr(); scrollTo(0, 0); break;
   case 'pkg': PK.g = b.dataset.v; if (!PROGS[PK.g][PK.n]) PK.n = 3; rr(); break;
   case 'pkn': PK.n = +b.dataset.v; rr(); break;
   case 'pkeq': PK.eq = b.dataset.v; rr(); break;

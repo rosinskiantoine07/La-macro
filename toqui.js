@@ -32,7 +32,9 @@ function etat() {
  if (!me() || Date.now() - vu < (actif() ? 6e5 : 6e4)) return; vu = Date.now();
  appel({ etat: true }, 8000).then(j => { const avant = actif(); ETAT = { ...j, qui: me() }; ecrire('tf_toqui_etat', ETAT); if (avant !== actif()) window.MM?.rerender?.(); }).catch(() => {});
 }
-const carte = () => { etat(); if (!actif()) return '';
+const carte = () => { etat();
+ /* Comptes sans accès : on annonce Toqui, sans bouton. Rien avant la réponse du serveur, ni pour un mineur. */
+ if (!actif()) return ETAT && ETAT.qui === me() && !mineur() ? `<div class="tq-bientot">${tq(44)}<span><b>Toqui, le coach IA</b><span>Bientôt disponible.</span></span></div>` : '';
  return `<button class="tq-carte" data-tq="ouvrir">${tq(56)}<span><small>Coach IA</small><b>Toqui, ton coach</b><span>Un programme fait pour toi, qu’il ajuste quand ta semaine change.</span></span></button>`; };
 
 /* ---------- La feuille ---------- */
