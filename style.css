@@ -3101,3 +3101,11 @@ body.kb #mxm .mx-mbar small{display:none}
 .tf-tuiles .tf-list .tf-have,.tf-tuiles .tf-list .tf-fz{font-size:var(--t-xs);font-weight:400;line-height:1.15;color:var(--mut)}
 /* Muscu : textes lisibles sur la carte bleue */
 html body .mu-top :is(small,p,.mu-load span,.mu-pl span,.mu-dots i:not(.cur)){color:rgba(255,255,255,.88)}
+/* Liste de courses : la case (ou l'image) coche, le nom ouvre la fiche pour renommer */
+.tf-list label.tf-coche{flex:none;min-width:36px;min-height:44px;justify-content:center}
+.tf-list button.tf-nom{flex:1;min-width:0;min-height:44px;padding:0;background:none;border:0;border-radius:0;box-shadow:none;color:inherit;font:inherit;font-weight:inherit;text-align:left;-webkit-user-select:none;user-select:none}
+.tf-list button.tf-nom span{display:block;overflow-wrap:anywhere}
+.tf-tuiles .tf-list label.tf-coche{position:relative;width:100%;min-height:40px}
+.tf-tuiles .tf-list button.tf-nom{flex:none;width:100%;min-height:32px;text-align:center}
+.tf-tuiles .tf-list button.tf-nom span{display:flex;flex-direction:column;align-items:center;font-weight:600;font-size:var(--t-xs);line-height:1.15;hyphens:auto}
+.tf-ok .tf-list button.tf-nom span{display:flex;align-items:center;gap:8px;flex-wrap:wrap}

@@ -183,7 +183,7 @@ window.MM = {
  standalone: true, stravaDefault: '', get S() { return S; }, meal, platFor, plats, offS, prodW, prodC, toast, norm, foyerProducts,
  setMany: o => store?.setMany(o), uid: () => tfUid(), fn: TF_URL ? { url: TF_URL, key: TF_KEY, token: () => tfToken() } : null, supa: { url: SUPA_URL, key: SUPA_KEY, get code() { return TF ? null : CODE; } },
  tf: TF ? { get email() { return SESS?.email || ''; }, boss: async () => (await trpc('tf_membres_liste', { p_foyer: FOYER })).some(x => x.moi && x.role === 'owner'), invite: () => tfInvite(), share: (k, t, de, n, d) => trpc('tf_share', { p_kind: k, p_titre: t, p_de: de, p_n: n, p_data: d }), shareGet: c => trpc('tf_share_get', { p_code: c }), coach: (f, b) => trpc('tf_coach_' + f, b || {}), annuaire: (f, b) => trpc('tf_annuaire_' + f, b || {}), push: (f, b) => trpc('tf_push_' + f, b || {}), fnUrl: n => `${TF_URL}/functions/v1/${n}`, logout: () => tfLogout(), deleteAccount: () => tfDelete() } : null,
- rerender: () => render(), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
+ rerender: force => render(force), go: t => { tab = t; LS.set('lm_tab', t); render(); scrollTo(0, 0); },
  sync: t => { if (!['courses', 'repas', 'muscu'].includes(tab) && ['jour', 'prog', 'obj'].includes(t) && t !== tab) { tab = t; LS.set('lm_tab', t); } render(); }
 };
 
@@ -317,14 +317,14 @@ function ambiance() {
  if (c.dataset.am !== a) c.dataset.am = a;
 }
 setInterval(ambiance, 6e4); document.addEventListener('visibilitychange', ambiance);
-function render() {
+function render(force) {
  ambiance();
  if (!S) return;
  if (SANTE) return santeScreen();
  if (STRAVA_RET && stravaShown) return stravaScreen();
  if (newCode) return codeScreen();
  // ne pas effacer une saisie en cours si le foyer se synchronise
- const a = document.activeElement; if (a && $('#app').contains(a) && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type)))) { pending = true; return; }
+ const a = document.activeElement; if (force !== true && a && $('#app').contains(a) && (/^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|file)$/.test(a.type)))) { pending = true; return; }
  pending = false;
  if (tab === 'scan') tab = 'jour';
  if (tab === 'drive') tab = 'courses';
