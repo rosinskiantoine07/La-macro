@@ -1245,10 +1245,13 @@ function vListe(CH) {
   if (k) { const P = (g === 'force' ? FORCE : CARDIO)[k]; return P ? `<button data-mu="ppick" data-g="${g}" data-v="${k}"><span class="grow"><b>${esc(P.n)}</b><small>${nbSeances(P.per)} par semaine${P.lvl ? ` · ${esc(P.lvl.toLowerCase())}` : ''}</small></span>${CH}</button>` : ''; }
   const P = SIMPLE[id]; return `<button data-mu="spick" data-v="${id}"><span class="grow"><b>${esc(P.n)}</b><small>${esc(P.sub)}</small></span>${!P.plus ? '<span class="mu-tags"><i>Gratuit</i></span>' : ''}${CH}</button>`;
  };
- /* Page courte : le recommandé (muscle 5-6 jours) en tête, puis 5 programmes ; le reste derrière « Voir tous » */
+ /* Page courte : 6 programmes, le reste derrière « Voir tous ». Muscle 5-6 jours n'est recommandé (et en tête) qu'aux habitués :
+    niveau donné au démarrage, sinon 40 jours d'entraînement notés. */
  if (!PK.tous) {
-  const court = ['masse', 'corps3', 'hautbas', 'gras', 'cardio:maison', 'force:depart'];
-  return `${vMine()}<div class="mu-pages">${court.map(id => id === 'masse' ? ligne(id).replace('<span class="grow">', '<span class="grow"><em class="mu-conseil">Recommandé</em>') : ligne(id)).join('')}</div>
+  const niv = window.MX?.profil?.()?.sport?.niv, habitue = niv ? niv !== 'debutant' : new Set(logs().map(e => e.d)).size >= 40;
+  const court = ['corps3', 'hautbas', 'gras', 'cardio:maison', 'force:depart'];
+  court.splice(habitue ? 0 : 2, 0, 'masse');
+  return `${vMine()}<div class="mu-pages">${court.map(id => habitue && id === 'masse' ? ligne(id).replace('<span class="grow">', '<span class="grow"><em class="mu-conseil">Recommandé</em>') : ligne(id)).join('')}</div>
  <button class="big" data-mu="ptous" style="margin-top:14px">Voir tous les programmes</button>`;
  }
  return `${vMine()}<div class="chips mu-cats" role="group" aria-label="Objectif">${[['tout', 'Tous'], ...CATS.map(x => [x[0], x[1]])].map(([k, l]) => `<button data-mu="pcat" data-v="${k}" class="${f === k ? 'on' : ''}" aria-pressed="${f === k}">${l}</button>`).join('')}</div>
