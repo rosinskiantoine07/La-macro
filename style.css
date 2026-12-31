@@ -3083,3 +3083,15 @@ html body .tf-pfn.tf-pfn{background:#fff;color:#2349C9;display:inline-flex;align
 #mug .mu-ech button i{border-color:#C9D4F5}#mug .mu-ech button.on{color:#9AA6C8}#mug .mu-ech button.on i{background:#8FA8FF;border-color:#8FA8FF}
 #mug .mu-ef button.on{background:#fff;color:#152046}#mug .mu-stall{color:#fff}
 html.th-dark .mu-vol.zero>span,html.th-dark .mu-vol.zero>b{color:#FBBF24}@media (prefers-color-scheme:dark){html:not(.th-light) .mu-vol.zero>span,html:not(.th-light) .mu-vol.zero>b{color:#FBBF24}}
+
+/* Ajouter un aliment : repas sur une seule ligne, valeurs alignées, plus de place quand le clavier est ouvert */
+.mx-nw{white-space:nowrap}
+html:not(.gros) .seg.mx-mseg{flex-wrap:nowrap!important}
+html:not(.gros) .seg.mx-mseg button{padding-left:4px!important;padding-right:4px!important;white-space:nowrap;overflow-wrap:normal}
+.mx-prev{display:grid!important;grid-template-columns:auto repeat(3,minmax(0,1fr));column-gap:10px;align-items:end}
+.mx-prev .mx-alc{grid-column:1/-1}
+body.kb #mxm,body.kb #drm{background:var(--card)!important}
+body.kb #mxm .sheet:has(#mxq:not(:placeholder-shown))>:is(.row,.mx-add4){display:none}
+body.kb #mxm .mx-phq{display:none}
+body.kb #mxm .mx-mbar{margin-top:4px;padding:6px 10px}
+body.kb #mxm .mx-mbar small{display:none}
