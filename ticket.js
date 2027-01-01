@@ -22,7 +22,7 @@ const ABS_HEAD = /^(produits?|articles?)?\s*(indisponibles?|non (disponibles?|li
 const HEAD_END = /^(produits?|articles?)\s+(livr|command|pr[ée]par|disponib|retir)|^(total|sous.?total|montant|r[ée]capitulatif|votre commande|ma commande)/;
 const SUBST = /remplac|substitu/;
 function lignes(txt) {
- const out = []; let abs = false;
+ const out = []; let abs = false; const table = window.DR?.tableau?.(String(txt || ''));
  String(txt || '').split(/\n/).forEach(raw => {
   const l = raw.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim(); if (!l) return; const n = N(l);
   const nn = n.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -35,7 +35,7 @@ function lignes(txt) {
   const marque = ABS.test(n), sub = SUBST.test(n);
   // le mot « indisponible » est retiré avant de repérer le produit (sinon la ligne serait écartée comme une mention du drive)
   const propre = l.replace(/\(?\s*(produit\s+)?(indisponible|non disponible|plus disponible|en rupture( de stock)?|rupture|non livr[ée]e?s?|pas livr[ée]e?s?|non fourni|manquant|remplac[ée]e?s? par.*|substitu[ée]e?s? par.*)\s*\)?/gi, ' ');
-  const ps = window.DR?.parseOrder ? window.DR.parseOrder(propre) : [propre];
+  const ps = window.DR?.parseOrder ? window.DR.parseOrder(propre, table && !abs && !marque) : [propre];
   ps.forEach(t => out.push({ t, abs: abs || marque, sub }));
  });
  // un nom coupé sur deux lignes : la 2e ligne en minuscules est recollée par parseOrder seulement dans un même bloc, on le refait ici
