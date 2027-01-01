@@ -3125,3 +3125,7 @@ html body .mu-top :is(small,p,.mu-load span,.mu-pl span,.mu-dots i:not(.cur)){co
 .mx-rgn{background:color-mix(in srgb,#c0567a 10%,var(--card));border-radius:14px;padding:12px}
 .mx-rgon{margin-top:12px}
 .mx-fig .wrb{fill:#c0567a;opacity:.16}.mx-fig .wrt{fill:#c0567a;font-size:11px}.mx-fig circle.wd.wr{fill:#c0567a}
+
+/* Message « Bientôt : Apple Santé » : discret */
+body .mx-hksoon{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.mx-hksoon p{flex:1;margin:0;font-size:var(--t-s);color:var(--mut);line-height:1.35}
