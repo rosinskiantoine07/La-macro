@@ -732,7 +732,7 @@ function vActivity(eaten) {
   if (day !== today()) return '';
   if (any || linked) return `<div class="card"><div class="mx-mh" style="align-items:center"><h3>Activité</h3><span class="row" style="gap:6px">${any ? `<button class="s mx-sync" data-mx="runsc">Santé</button>` : ''}${linked ? `<button class="s mx-sync" data-mx="stsync">Strava</button>` : ''}</span></div><p class="mut" style="margin:6px 0 0">Pas encore d’activité aujourd’hui.</p></div>`;
   // Raccourcis et réglage Strava manuel retirés (Antoine, 10/12/2026) : Santé et Strava seront reliés directement dans l'app iPhone
-  if (!window.NATIVE) return '';
+  if (!window.NATIVE) return localStorage.getItem('tf_hk_bientot') ? '' : `<div class="card mx-hksoon"><div class="mx-mh" style="align-items:center"><h3>Bientôt : Apple Santé</h3><button class="s" data-mx="hkbye">Compris</button></div><p class="mut" style="margin:6px 0 0">Tes séances, tes pas et tes calories brûlées s’afficheront tout seuls dans ton Journal. Pour l’instant, tes séances ne se déduisent pas de tes calories.</p></div>`;
   return `<button class="card mx-link" data-mx="sub" data-v="obj" data-to="mxhealth">${ico(I.watch)}<span class="grow"><b>Relier Apple Santé ou l’Apple Watch</b><br><span class="mut">Séances, calories brûlées et pas affichés ici</span></span>${ico(I.chev, 14)}</button>`;
  }
  const act = a ? num(a.act) : 0, rest = a ? num(a.rest) : 0, spent = act + rest, bal = eaten - spent, sk = sv.reduce((x, v) => x + (v.kcal || 0), 0);
@@ -1993,6 +1993,7 @@ document.addEventListener('click', e => {
    delArm = null; effacerProfil(me);
    try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(ME_K); } catch (e) {}
    me = ''; closeSheet(); rerender(); scrollTo(0, 0); toast('Profil et données supprimés'); break; }
+  case 'hkbye': localStorage.setItem('tf_hk_bientot', '1'); rerender(); break;
   case 'hksync': NATIVE?.health.sync(me).then(v => { if (v) { toast('Apple Santé à jour'); rerender(); } }).catch(() => toast('Apple Santé n’a pas répondu : vérifie l’accès dans Réglages → Santé → Accès aux données')); break;
   case 'ean': lookup($('#mxean')?.value); break;
   case 'range': range = +b.dataset.n; rerender(); break;
