@@ -652,7 +652,8 @@ const RG_DUREE = 5, RG_MAX = 8; /* durée supposée d'anciennes règles saisies 
 const rgKey = () => 'tf_regles_' + me;
 const rgl = () => { try { return JSON.parse(localStorage.getItem(rgKey())) || {}; } catch (e) { return {}; } };
 const rgSave = o => { try { localStorage.setItem(rgKey(), JSON.stringify(o)); } catch (e) {} };
-const rgSuivi = () => { if (P()?.sex !== 'f') return null; const o = rgl(); return o.on ? { ...o, p: (o.p || []).slice().sort((a, b) => a[0] < b[0] ? -1 : 1) } : null; };
+const rgSuivi = () => { if (P()?.sex !== 'f') return null; const o = rgl(); const date = v => /^\d{4}-\d\d-\d\d$/.test(v); /* un fichier importé ne met que des dates */
+ return o.on ? { ...o, p: (Array.isArray(o.p) ? o.p : []).filter(x => date(x?.[0]) && (!x[1] || date(x[1]))).sort((a, b) => a[0] < b[0] ? -1 : 1) } : null; };
 const rgEnCours = o => { const x = o?.p.at(-1); return x && !x[1] && x[0] <= today() && daysBetween(x[0], today()) < RG_MAX ? x : null; };
 const rgFin = ([a, b]) => b || (daysBetween(a, today()) < RG_MAX && a <= today() ? today() : addDays(a, RG_DUREE - 1));
 const rgPeriodes = () => (rgSuivi()?.p || []).map(x => [x[0], rgFin(x)]);
