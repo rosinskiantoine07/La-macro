@@ -82,7 +82,7 @@ async function readPhotos(files) {
   setStatus('Préparation du lecteur (la 1re fois peut prendre 20 s)…'); await loadOCR();
   const w = await Tesseract.createWorker('fra', 1, { ...ocrLocal(), logger: m => { if (m.status === 'recognizing text') setStatus(`Lecture de la photo ${cur}/${files.length}… ${Math.round(m.progress * 100)} %`); } });
   let txt = ''; cur = 0;
-  for (const f of files) { cur++; const c = await prep(f); const r = await w.recognize(c); txt += '\n' + r.data.text; }
+  for (const f of files) { cur++; const c = await prep(f); const r = await w.recognize(c); txt += '\f\n' + r.data.text; }
   await w.terminate(); setStatus('');
   review(txt);
  } catch (e) { setStatus(''); toast('Lecture impossible : essaie « Coller le texte »'); console.error(e); }
@@ -126,23 +126,35 @@ function tableau(txt) {
  const L = String(txt || '').split(/\n/).map(nettoie), R = L.filter(ligneTableau).length;
  return R >= 3 && R * 2 >= L.filter(l => new RegExp(PX, 'i').test(l)).length;
 }
-/* Produits lus dans le texte d'une commande : [{ t: nom, q: quantité }] */
+// lignes de total et de frais : elles ont parfois quantité et prix, mais ce ne sont pas des produits
+const FRAIS = /^(sous.?total|total|montant|remise|frais|livraison|consignes?|avoirs?|solde|net [àa] payer|[àa] payer|tva|(mes )?[ée]conomies|utilisation|carte bancaire|esp[èe]ces|rendu)\b|\bsacs? (cabas|de caisse)\b|fid[ée]lit|ticket e\b/i;
+// à partir d'ici (jusqu'à la fin de la photo), une ligne à un seul prix n'est plus un produit : détail des économies et des gains
+const FIN = /total de la commande|mes [ée]conomies|d[ée]tail de (mes|vos)/i;
+/* Produits lus dans le texte d'une commande : [{ t: nom, q: quantité }]. Les photos sont séparées par « \f » :
+   le même nom deux fois sur une photo s'additionne, sur deux photos c'est la même ligne revue (captures qui se chevauchent). */
 function produits(txt, table = tableau(txt)) {
- const lines = String(txt || '').split(/\n/).map(nettoie).filter(Boolean);
- const out = [];
- lines.forEach(l => {
-  const row = ligneTableau(l);
-  if (row) { if (row.t.length <= 90) out.push(row); return; }
-  if (table) return;
-  const m = l.match(/^(\d{1,2})\s*x\s+|\bqt[ée]\s*:?\s*(\d{1,2})\b/i), q = +(m?.[1] || m?.[2] || 1) || 1;
-  let t = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim();
-  const letters = (t.match(/[a-zà-ÿœ]/gi) || []).length, words = t.split(' ').filter(w => /[a-zà-ÿ]{2,}/i.test(w)).length;
-  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || MENTION.test(l) || isRayon(t) || t.length > 90) return;
-  out.push({ t, q });
+ const tout = new Map(); let fini = false;
+ String(txt || '').split('\f').forEach(photo => {
+  const out = [];
+  photo.split(/\n/).map(nettoie).filter(Boolean).forEach(l => {
+   if (FIN.test(l)) { fini = true; return; }
+   if (/d[ée]signation|prix\s+unitaire/i.test(l)) { fini = false; return; }
+   const row = ligneTableau(l);
+   if (row) { if (row.t.length <= 90 && !FRAIS.test(row.t)) out.push(row); return; }
+   // sur un tableau, une ligne sans prix est un détail ou un titre ; avec un seul prix, une colonne a été mal lue
+   if (table && (fini || !new RegExp(PX, 'i').test(l))) return;
+   const m = l.match(/^(\d{1,2})\s*x\s+|\bqt[ée]\s*:?\s*(\d{1,2})\b/i), q = +(m?.[1] || m?.[2] || 1) || 1;
+   const t = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim();
+   const letters = (t.match(/[a-zà-ÿœ]/gi) || []).length, words = t.split(' ').filter(w => /[a-zà-ÿ]{2,}/i.test(w)).length;
+   if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || MENTION.test(l) || FRAIS.test(t) || isRayon(t) || t.length > 90) return;
+   out.push({ t, q });
+  });
+  // fusionne une ligne coupée (nom sur 2 lignes) quand la suivante commence en minuscule
+  const merged = []; out.forEach(x => { if (!table && merged.length && /^[a-zà-ÿ]/.test(x.t) && merged.at(-1).t.length < 45) merged.at(-1).t += ' ' + x.t; else merged.push({ ...x }); });
+  const vus = new Map(); merged.forEach(x => { const y = vus.get(x.t); if (y) y.q += x.q; else vus.set(x.t, x); });
+  vus.forEach((x, t) => { const y = tout.get(t); if (!y) tout.set(t, x); else y.q = Math.max(y.q, x.q); });
  });
- // fusionne une ligne coupée (nom sur 2 lignes) quand la suivante commence en minuscule
- const merged = []; out.forEach(x => { if (!table && merged.length && /^[a-zà-ÿ]/.test(x.t) && merged.at(-1).t.length < 45) merged.at(-1).t += ' ' + x.t; else merged.push({ ...x }); });
- return merged.filter((x, i, a) => a.findIndex(y => y.t === x.t) === i);
+ return [...tout.values()];
 }
 const parseOrder = (txt, table) => produits(txt, table).map(x => x.t);
 function bestKnown(t, ps) {
@@ -153,7 +165,7 @@ function bestKnown(t, ps) {
  return bs >= 0.75 ? best : null; // « Chips nature » ne doit pas prendre le nom de « Chips barbecue »
 }
 function review(txt) {
- const ps = products(), items = produits(txt).map(({ t, q, avant }) => { const fam = window.RP?.famille?.(t) || null, nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, q, avant, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: true }; });
+ const ps = products(), items = produits(txt).map(({ t, q, avant }) => { const fam = window.RP?.famille?.(t) || null, nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps.filter(p => !avant || p.k !== key(avant))); return { t: k ? k.name : t, q, avant, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: true }; });
  if (!items.length) return toast('Aucun produit repéré : essaie une capture plus nette, ou « Coller le texte »');
  openSheet({ mode: 'review', items });
 }
@@ -215,7 +227,7 @@ function draw() {
  else if (SHT.mode === 'review') {
   const n = SHT.items.filter(x => x.on).length;
   s.innerHTML = head('Produits repérés') + `<p class="mut" style="margin-top:-4px">Vérifie les noms et les quantités, décoche ce que tu ne veux pas ranger.</p>
-  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}" aria-label="Nom du produit"><span class="dr-tag" aria-hidden="true">×</span><input class="dr-q" type="text" inputmode="numeric" data-rq="${i}" value="${x.q}" aria-label="Quantité de ${esc(x.t)}"></div>`).join('')}</div>
+  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}" aria-label="Nom du produit"><span class="dr-tag" aria-hidden="true">×</span><input class="dr-q" type="text" inputmode="numeric" data-rq="${i}" value="${esc(x.q)}" aria-label="Quantité de ${esc(x.t)}"></div>`).join('')}</div>
   <div class="bar"><button class="p" data-dr="import">Ajouter ${n} produit${n > 1 ? 's' : ''}</button></div>`;
  }
  else if (SHT.mode === 'prod') {
@@ -243,20 +255,24 @@ document.addEventListener('click', async e => {
   const items = SHT.items.filter(x => x.on && x.t.trim()); if (!items.length) return closeSheet();
   const ps = products(), u = {};
   let np = 0, nr = 0;
-  const range = {};
+  const range = {}; let retires = 0;
   items.forEach(x => { const t = x.t.trim().slice(0, 80), q = Math.min(99, Math.max(1, parseInt(x.q, 10) || 1)); x.q = q;
    // tout ce qui est commandé part au placard, dans la bonne zone (frigo, congélo, placard, boissons, hygiène) ; les aliments gardent aussi leurs valeurs nutritionnelles
    if (window.RP?.stockAdd) {
     // deux lignes qui tombent sur le même article s'additionnent
     for (const [p, v] of Object.entries(RP.stockAdd(t, x.nf ? 'hygiene' : x.bois ? 'boissons' : RP.stockGuess(t), q))) { if (range[p]) range[p].g += q; else range[p] = u[p] = v; }
-    // ancienne lecture du même bon : la quantité était restée collée au nom (« … 1,5L 6 » ×1), on retire ce doublon
-    if (x.avant) { const p = Object.keys(RP.stockAdd(x.avant, 'placard'))[0], old = MM().S?.mxst?.[p.slice(5)]; if (!range[p] && old?.u && old.g === 1) u[p] = undefined; }
+    // ancienne lecture du même bon : la quantité était restée collée au nom (« … 1,5L 6 »), on retire ce doublon et son produit connu
+    if (x.avant && key(x.avant) !== key(t)) {
+     const p = Object.keys(RP.stockAdd(x.avant, 'placard'))[0], old = MM().S?.mxst?.[p.slice(5)];
+     if (!range[p] && old?.u && old.n === x.avant) { u[p] = undefined; retires++; }
+     const kv = key(x.avant), pv = MM().S?.mxprod?.[kv]; if (pv && pv.from === 'photo' && !pv.per100) u['mxprod.' + kv] = undefined;
+    }
     nr++; }
    if (x.nf) return;
    const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) { u['mxprod.' + kk] = { name: t, from: 'photo', at: new Date().toISOString().slice(0, 10) }; np++; } });
   if (window.RP?.histoAdd) Object.assign(u, RP.histoAdd(items.map(x => ({ n: x.t.trim(), q: x.q > 1 ? String(x.q) : '' })), 'drive')); // mémorisé pour « Mes habituels »
   if (Object.keys(u).length) MM().setMany(u); // appliqué tout de suite ici, envoyé au serveur ensuite (pas d’attente)
-  closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (frigo, congélo, placard…)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
+  closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (frigo, congélo, placard…)` : ''}${retires ? `, ${retires} ancien${retires > 1 ? 's' : ''} doublon${retires > 1 ? 's' : ''} mal lu${retires > 1 ? 's' : ''} remplacé${retires > 1 ? 's' : ''}` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
  }
  else if (a === 'auto') auto();
  else if (a === 'stop') { if (Q) Q.stop = true; }

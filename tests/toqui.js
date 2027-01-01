@@ -61,8 +61,8 @@ const OUI = { actif: true, autorise: true, jour: 10, mois: 100, programmes: 3 };
 
  console.log('Toqui : sans le oui du serveur');
  { TQ.etat = { actif: true, autorise: false }; const { p, ctx, errs } = await open('2026-12-29T10:00:00');
-  await p.evaluate(() => MM.go('muscu')); await p.waitForTimeout(900);
-  check('compte non autorisé : pas de carte Toqui, seulement « bientôt disponible »', !(await p.$('.tq-carte')) && /Bientôt disponible/.test(await p.$eval('.tq-bientot', e => e.textContent))); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/bientot.png' });
+  await p.evaluate(() => MM.go('muscu')); await p.waitForSelector('.tq-bientot', { timeout: 8000 }).catch(() => {}); /* la carte n'arrive qu'après la réponse du serveur */
+  check('compte non autorisé : pas de carte Toqui, seulement « bientôt disponible »', !(await p.$('.tq-carte')) && /Bientôt disponible/.test((await p.$('.tq-bientot') && await p.$eval('.tq-bientot', e => e.textContent)) || '')); if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/bientot.png' });
   check('aucune erreur JavaScript', !errs.length, errs.join(' | ')); await ctx.close(); }
 
  console.log('Toqui : un mineur');
