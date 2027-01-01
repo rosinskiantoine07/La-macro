@@ -101,6 +101,42 @@ async function fakeSupa(route) {
  const nonVu = vrai.filter(x => x.n !== 'Lait de coco léger' && !x.on).map(x => x.n);
  check('abréviations du drive reconnues (FIL POULET, PDT, LT 1/2 ECR, VBF HACHE…)', !nonVu.length, nonVu.join(', '));
  check('lait de coco pas confondu avec le lait demi-écrémé', !vrai.find(x => x.n === 'Lait de coco léger').on, JSON.stringify(vrai.find(x => x.n === 'Lait de coco léger')));
+ // bon de commande en tableau (données inventées) : quantités lues, mentions ignorées
+ const BON = `Désignation Quantité Prix unitaire TTC Total TTC
+FRUITS LÉGUMES (2 produits)
+Carotte - 1p 4 0.31 1.24
+Origine : FRANCE • Catégorie : EXTRA • Calibre : 20/40MM
+Sucrine Eco+ - x2 1 0.85 0.85
+Pains wraps La Boulangère - x6 - 370g 1 2.56 2.56
+Pâtes Barilla - Spaghettoni n°7 - 500g 1 0.97 0.97
+Eau de source Cristaline - 6x1,5L 6 1.16 6.96
+Bière blonde Duvel - 8.5%vol - 75cl 3 4.19 12.57
+Bacon Saint Azay - 100g 1.51 3.02
+LAITIER OEUFS VÉGÉTAL (25 produits)
+Total de la commande : 58.67
+Mes économies ¹ : - 5.33
+2M-68% 1.83
+Isey Skyr Pommes cuites - 400
+Ail semoule Rustica Flacon - 60g 0.20
+grâce aux produits bénéficiant de
+bons de réduction immédiats.
+Les denrées périssables ne peuvent faire l'objet d'un droit de rétractation
+Pour les professionnels : escompte : néant
+Pénalités de retard : trois fois le taux d'intérêt légal en vigueur`;
+ const P = await p.evaluate(t => DR.produits(t), BON);
+ check('tableau : seuls les produits sont lus', P.length === 7, P.map(x => x.t).join(' | '));
+ const Q = n => P.find(x => x.t.startsWith(n));
+ check('quantités lues (colonne, ou total ÷ prix)', Q('Eau')?.q === 6 && Q('Carotte')?.q === 4 && Q('Bière')?.q === 3 && Q('Bacon')?.q === 2 && Q('Pains')?.q === 1, JSON.stringify(P));
+ check('la quantité n’est plus collée au nom', Q('Eau')?.t === 'Eau de source Cristaline - 6x1,5L' && Q('Pains')?.t.includes('x6'), JSON.stringify(P));
+ // import « Mon drive » : les quantités arrivent au placard, l'ancien article mal lu est remplacé
+ await p.evaluate(() => MM.setMany({ 'mxst.eau-de-source-cristaline-6x1-5l-6': { n: 'Eau de source Cristaline - 6x1,5L 6', g: 1, z: 'boissons', u: 1 } }));
+ await p.evaluate(t => DR.review(t), BON);
+ check('quantité modifiable avant d’ajouter', (await p.$$('#drm [data-rq]')).length === 7);
+ await p.fill('#drm [data-rq="0"]', '5'); await p.click('#drm [data-dr=import]'); await p.waitForTimeout(300);
+ const St = await p.evaluate(() => Object.values(MM.S.mxst || {}).filter(Boolean).map(x => [x.n, x.g]));
+ const G = n => St.filter(x => x[0].startsWith(n));
+ check('placard : Cristaline ×6, une seule ligne', G('Eau de source').length === 1 && G('Eau de source')[0][1] === 6, JSON.stringify(St));
+ check('placard : quantité corrigée à la main gardée', G('Carotte')[0]?.[1] === 5, JSON.stringify(G('Carotte')));
  check('aucune erreur JavaScript', !errs.length, errs.join(' | '));
  console.log(`\n${ok} ok, ${ko} en échec`); await b.close(); srv.close(); process.exit(ko ? 1 : 0);
 })();

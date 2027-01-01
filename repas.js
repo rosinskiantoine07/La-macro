@@ -1552,7 +1552,7 @@ function placard() {
  let h = `<details class="tf-more"><summary>Ce que tu as à la maison</summary><p>Mis à jour avec tes courses cochées. Quand tu cuisines, les ingrédients sortent tout seuls, et ce que tu as déjà n’est plus remis sur la liste.</p></details>
  <div class="chips tf-zf" style="flex-wrap:wrap" role="group" aria-label="Filtrer le placard">${[['tout', 'Tout'], ...ZONES].map(([z, l]) => `<button data-rp="zf" data-v="${z}" class="${ZF === z ? 'on' : ''}" aria-pressed="${ZF === z}">${l}${z !== 'tout' && cnt(z) ? ` · ${cnt(z)}` : ''}</button>`).join('')}</div>`;
  // plats faisables avec ce qu'on a déjà
- const idees = ideesPlacard();
+ const idees = ZF === 'tout' ? ideesPlacard() : []; // sur une zone (Placard, Frigo…), on ne montre que ses produits
  if (idees.length) h += `<div class="card tf-deja"><p class="tf-lab" style="margin-top:0">Avec ce que tu as déjà</p>${idees.slice(0, 3).map(({ d, m }) => `<button type="button" class="tf-idee" data-rp="rec" data-id="${esc(d.id)}" aria-label="Voir le plat : ${esc(d.nom)}">${th(d)}<span class="grow"><b>${esc(d.nom)}</b><small class="mut">${m.length ? `Il manque ${esc(m.slice(0, 3).map(r => r.nom.toLowerCase()).join(', '))}${m.length > 3 ? ` et ${m.length - 3} autre${m.length > 4 ? 's' : ''}` : ''}` : 'Tu as tout'}</small></span>${svg(IC.chev, 16)}</button>`).join('')}${idees.length > 3 ? `<button class="big" style="margin-top:8px" data-rp="idees">Voir les ${idees.length} idées</button>` : ''}</div>`;
  const Z = ZF === 'tout' ? ZONES : ZONES.filter(([z]) => z === ZF);
  h += '<div class="tf-cols">' + Z.map(([z, l]) => { const L = st.filter(([, x]) => (x.z || 'placard') === z); if (!L.length && ZF === 'tout') return '';

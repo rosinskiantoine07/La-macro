@@ -93,6 +93,8 @@ let cur = 0;
 const SKIP = /total|tva|livraison|retrait|commande|panier|pay[ée]|carte|remise|economis|quantit|prix|ajout|supprim|fid[ée]lit|ticket|caisse|magasin|drive|leclerc|merci|date|heure|client|code|article|sous.?total|promo|bon d|frais|offert|mode de|€\s*\/|\/\s*kg|\/\s*l\b|^\s*x?\d+\s*$|rayon|cr[ée]neau|modifier|disponib|r[ée]capitulatif|substitu/i;
 // adresses, avoirs, en-têtes et mentions du bon de commande (pas des produits)
 const NOPROD = /\b(rue|avenue|av\.|bd|boulevard|chemin|all[ée]e|impasse|route|quai|lieu.?dit|parc d|zone|zac|za|zi|cedex|bp|cs)\b|\b\d{5}\b|distribution|hypermarch|supermarch|\b(sas|sarl|sa|eurl|siret|siren|rcs|naf|ape)\b|t[ée]l[ée]phone|\bt[ée]l\b|adresse|ci-dessous|ci-dessus|\bsur \d|\bpage\b|\bavoirs?\b|rembours|annul|\b(m|mme|mr|mlle)\.? [a-z]|monsieur|madame|factur|n[°o] ?\d|www|https?:|@|e-?mail|bonjour|conditions|cgv|horaire|ouvert|r[ée]f[ée]rence|\bref\b|\bean\b|signature|consigne|emballage|sac(s)? (de caisse|cabas)|points?\b|solde|montant|r[èe]glement|esp[èe]ces|rendu|net [àa] payer|[àa] payer|preparat|pr[ée]par[ée]|vendeur|op[ée]rateur|terminal|transaction|autoris|contrat|garantie|service client/i;
+// mentions du bas du bon et détails sous un produit
+const MENTION = /\b(origine|cat[ée]gorie|calibre|vari[ée]t[ée])\s*:|\(\s*\d+\s*produits?\s*\)|[ée]conomi|denr[ée]es|p[ée]nalit|escompte|recouvrement|r[ée]duction/i;
 /* Titres de rayons du drive (« Épicerie sucrée », « Boissons », « Crèmerie (4) »…) : jamais des produits.
    Une ligne n'est ignorée que si TOUS ses mots sont des mots de rayon, pour garder « Sucre en poudre » ou « Jus d'orange ». */
 const CATW = new Set(('epicerie sucree sucre sale salee boisson boissons liquide liquides cremerie produit produits laitier laitiers frais fraiche fraiches fruit fruits legume legumes '
@@ -102,28 +104,56 @@ const CATW = new Set(('epicerie sucree sucre sale salee boisson boissons liquide
  + 'confiserie confiseries dessert desserts cereale cereales oeuf oeufs fromage fromages yaourt yaourts lait laits eau eaux soda sodas jus papeterie textile bazar univers rayon rayons categorie categories').split(' '));
 const STOPW = /^(et|de|des|du|la|le|les|l|d|a|au|aux|en|pour|mes|vos|nos|&|article|articles|produit\(s\)|ref|refs)$/;
 const isRayon = l => { const w = norm(l).replace(/\(\s*\d+\s*\)|\b\d+\b/g, ' ').split(/[^a-z0-9-]+/).filter(x => x && !STOPW.test(x)); return w.length > 0 && w.length <= 5 && w.every(x => CATW.has(x) || CATW.has(x.replace(/s$/, ''))); };
-function parseOrder(txt) {
- const lines = txt.split(/\n/).map(l => l.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+/* Bon de commande en tableau (« Désignation | Quantité | Prix unitaire | Total ») : seules les lignes avec leurs colonnes sont des produits,
+   le reste (origines, titres de rayons, économies, mentions légales) est ignoré. La quantité vient de la colonne, ou du total divisé par le prix. */
+const PX = '\\d{1,4}[.,]\\d{2}(?!\\d|\\s?(?:kg|g|cl|ml|l|%)(?![a-zà-ÿ]))';
+const nettoie = l => l.replace(/[|_•·*]+/g, ' ').replace(/\s+/g, ' ').trim();
+function ligneTableau(l) {
+ const P = [...l.matchAll(new RegExp(PX, 'gi'))]; if (!P.length) return null;
+ let nom, q = 0;
+ const col = l.match(new RegExp(`^(.*?)\\s(\\d{1,2})\\s+(?:x\\s*)?${PX}\\s*(?:€|eur)?(?=\\s|$)`, 'i'));
+ if (col) { nom = col[1]; q = +col[2]; }
+ if (P.length >= 2) { const [u, t] = P.slice(-2).map(m => parseFloat(m[0].replace(',', '.'))), r = u > 0 ? t / u : 0;
+  if (r >= 1 && r < 100 && Math.abs(r - Math.round(r)) < 0.01) { q = Math.round(r); if (!col) nom = l.slice(0, P.at(-2).index); } }
+ if (nom == null || !q) return null;
+ nom = nom.replace(/\s*(€|eur)\s*$/i, '').replace(/(\s+(promo|s{1,2}|\[\S{0,3}|[@©®○●◉°]+))+\s*$/i, '').replace(/^\d{1,2}\s*x\s+/i, '').replace(/[\s\-–:]+$/, '').trim();
+ // « avant » : le nom que l'ancienne lecture gardait (quantité collée au bout), pour retirer ce doublon du placard à la réimportation
+ const avant = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+ return (nom.match(/[a-zà-ÿœ]/gi) || []).length >= 4 ? { t: nom, q, avant } : null;
+}
+function tableau(txt) {
+ if (/prix\s+unitaire|d[ée]signation\s+quantit/i.test(txt)) return true;
+ const L = String(txt || '').split(/\n/).map(nettoie), R = L.filter(ligneTableau).length;
+ return R >= 3 && R * 2 >= L.filter(l => new RegExp(PX, 'i').test(l)).length;
+}
+/* Produits lus dans le texte d'une commande : [{ t: nom, q: quantité }] */
+function produits(txt, table = tableau(txt)) {
+ const lines = String(txt || '').split(/\n/).map(nettoie).filter(Boolean);
  const out = [];
  lines.forEach(l => {
+  const row = ligneTableau(l);
+  if (row) { if (row.t.length <= 90) out.push(row); return; }
+  if (table) return;
+  const m = l.match(/^(\d{1,2})\s*x\s+|\bqt[ée]\s*:?\s*(\d{1,2})\b/i), q = +(m?.[1] || m?.[2] || 1) || 1;
   let t = l.replace(/\d+[.,]\d{2}\s*(€|eur)?/gi, ' ').replace(/€/g, ' ').replace(/\b(qt[ée]|qte|x)\s*:?\s*\d+\b/gi, ' ').replace(/^\d+\s*x?\s+/i, ' ').replace(/\s+/g, ' ').trim();
   const letters = (t.match(/[a-zà-ÿœ]/gi) || []).length, words = t.split(' ').filter(w => /[a-zà-ÿ]{2,}/i.test(w)).length;
-  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || isRayon(t) || t.length > 90) return;
-  out.push(t);
+  if (letters < 6 || words < 2 || SKIP.test(t) || NOPROD.test(l) || MENTION.test(l) || isRayon(t) || t.length > 90) return;
+  out.push({ t, q });
  });
  // fusionne une ligne coupée (nom sur 2 lignes) quand la suivante commence en minuscule
- const merged = []; out.forEach(t => { if (merged.length && /^[a-zà-ÿ]/.test(t) && merged.at(-1).length < 45) merged[merged.length - 1] += ' ' + t; else merged.push(t); });
- return [...new Set(merged)];
+ const merged = []; out.forEach(x => { if (!table && merged.length && /^[a-zà-ÿ]/.test(x.t) && merged.at(-1).t.length < 45) merged.at(-1).t += ' ' + x.t; else merged.push({ ...x }); });
+ return merged.filter((x, i, a) => a.findIndex(y => y.t === x.t) === i);
 }
+const parseOrder = (txt, table) => produits(txt, table).map(x => x.t);
 function bestKnown(t, ps) {
  const W = s => norm(s).split(' ').filter(w => w.length >= 3 && !/^\d/.test(w)).map(w => w.replace(/s$/, ''));
  const a = W(t); if (!a.length) return null; let best = null, bs = 0;
  ps.forEach(p => { const b = W(p.name); if (!b.length) return; const near = (x, y) => x === y || (x.length > 4 && y.startsWith(x)) || (y.length > 4 && x.startsWith(y));
   const ov = a.filter(x => b.some(y => near(x, y))).length, sc = ov / new Set([...a, ...b]).size; if (sc > bs) { bs = sc; best = p; } });
- return bs >= 0.5 ? best : null;
+ return bs >= 0.75 ? best : null; // « Chips nature » ne doit pas prendre le nom de « Chips barbecue »
 }
 function review(txt) {
- const ps = products(), items = parseOrder(txt).map(t => { const fam = window.RP?.famille?.(t) || null, nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: !k }; });
+ const ps = products(), items = produits(txt).map(({ t, q, avant }) => { const fam = window.RP?.famille?.(t) || null, nf = fam === 'Hygiène et entretien', k = nf ? null : bestKnown(t, ps); return { t: k ? k.name : t, q, avant, known: !!k, nf, bois: fam === 'Boissons', raw: t, on: true }; });
  if (!items.length) return toast('Aucun produit repéré : essaie une capture plus nette, ou « Coller le texte »');
  openSheet({ mode: 'review', items });
 }
@@ -168,6 +198,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .dr-row{display:flex;align-items:center;gap:6px;border-bottom:.5px solid var(--bd)}.dr-row .mx-fr{flex:1;min-width:0;border:0}.dr-row .mx-fr b,.dr-row .mx-fr small{white-space:normal;overflow-wrap:anywhere}
 .dr-ic{width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--mut)}.dr-ic.ok{color:#34C759}
 .dr-it{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:.5px solid var(--bd)}.dr-it input[type=text]{flex:1;min-width:0;font-size:var(--t-m);padding:8px 10px}
+.dr-it input.dr-q[type=text]{flex:none;width:3.4em;text-align:center;padding:8px 4px}
 .dr-it input[type=checkbox]{width:22px;height:22px;flex:none}.dr-tag{font-size:var(--t-xs);color:var(--mut);white-space:nowrap}
 .dr-cand{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;background:none;border-radius:0;border-bottom:.5px solid var(--bd);padding:10px 2px;color:var(--txt)}
 .dr-cand span:first-child{display:flex;flex-direction:column;min-width:0}.dr-cand small{color:var(--mut);font-size:var(--t-s)}
@@ -183,8 +214,8 @@ function draw() {
   <textarea id="drtxt" rows="9" placeholder="Filet de poulet Le Gaulois 720g&#10;Skyr nature 4x150g&#10;…" style="width:100%"></textarea><div class="bar"><button class="p" data-dr="parse">Repérer les produits</button></div>`;
  else if (SHT.mode === 'review') {
   const n = SHT.items.filter(x => x.on).length;
-  s.innerHTML = head('Produits repérés') + `<p class="mut" style="margin-top:-4px">Corrige un nom si besoin, décoche ce qui n’est pas un aliment. Les produits déjà connus du foyer sont reconnus.</p>
-  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}"><span class="dr-tag">${x.known ? 'déjà connu' : x.nf ? 'hygiène, maison' : x.bois ? 'boisson' : 'nouveau'}</span></div>`).join('')}</div>
+  s.innerHTML = head('Produits repérés') + `<p class="mut" style="margin-top:-4px">Vérifie les noms et les quantités, décoche ce que tu ne veux pas ranger.</p>
+  <div>${SHT.items.map((x, i) => `<div class="dr-it"><input type="checkbox" data-ri="${i}" ${x.on ? 'checked' : ''} aria-label="Garder"><input type="text" data-rt="${i}" value="${esc(x.t)}" aria-label="Nom du produit"><span class="dr-tag" aria-hidden="true">×</span><input class="dr-q" type="text" inputmode="numeric" data-rq="${i}" value="${x.q}" aria-label="Quantité de ${esc(x.t)}"></div>`).join('')}</div>
   <div class="bar"><button class="p" data-dr="import">Ajouter ${n} produit${n > 1 ? 's' : ''}</button></div>`;
  }
  else if (SHT.mode === 'prod') {
@@ -212,12 +243,18 @@ document.addEventListener('click', async e => {
   const items = SHT.items.filter(x => x.on && x.t.trim()); if (!items.length) return closeSheet();
   const ps = products(), u = {};
   let np = 0, nr = 0;
-  items.forEach(x => { const t = x.t.trim().slice(0, 80);
+  const range = {};
+  items.forEach(x => { const t = x.t.trim().slice(0, 80), q = Math.min(99, Math.max(1, parseInt(x.q, 10) || 1)); x.q = q;
    // tout ce qui est commandé part au placard, dans la bonne zone (frigo, congélo, placard, boissons, hygiène) ; les aliments gardent aussi leurs valeurs nutritionnelles
-   if (window.RP?.stockAdd) { Object.assign(u, RP.stockAdd(t, x.nf ? 'hygiene' : x.bois ? 'boissons' : RP.stockGuess(t))); nr++; }
+   if (window.RP?.stockAdd) {
+    // deux lignes qui tombent sur le même article s'additionnent
+    for (const [p, v] of Object.entries(RP.stockAdd(t, x.nf ? 'hygiene' : x.bois ? 'boissons' : RP.stockGuess(t), q))) { if (range[p]) range[p].g += q; else range[p] = u[p] = v; }
+    // ancienne lecture du même bon : la quantité était restée collée au nom (« … 1,5L 6 » ×1), on retire ce doublon
+    if (x.avant) { const p = Object.keys(RP.stockAdd(x.avant, 'placard'))[0], old = MM().S?.mxst?.[p.slice(5)]; if (!range[p] && old?.u && old.g === 1) u[p] = undefined; }
+    nr++; }
    if (x.nf) return;
    const kk = key(x.t); if (!ps.some(p => p.k === kk) && !MM().S?.mxprod?.[kk]) { u['mxprod.' + kk] = { name: t, from: 'photo', at: new Date().toISOString().slice(0, 10) }; np++; } });
-  if (window.RP?.histoAdd) Object.assign(u, RP.histoAdd(items.map(x => ({ n: x.t.trim(), q: x.q || '' })), 'drive')); // mémorisé pour « Mes habituels »
+  if (window.RP?.histoAdd) Object.assign(u, RP.histoAdd(items.map(x => ({ n: x.t.trim(), q: x.q > 1 ? String(x.q) : '' })), 'drive')); // mémorisé pour « Mes habituels »
   if (Object.keys(u).length) MM().setMany(u); // appliqué tout de suite ici, envoyé au serveur ensuite (pas d’attente)
   closeSheet(); rerender(); toast(`${np} nouveau${np > 1 ? 'x' : ''} produit${np > 1 ? 's' : ''} ajouté${np > 1 ? 's' : ''}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''} au placard (frigo, congélo, placard…)` : ''}.${np ? ' Lance « Chercher les valeurs exactes ».' : ''}`);
  }
@@ -243,7 +280,7 @@ document.addEventListener('change', e => {
  if (e.target.id === 'drimg' && e.target.files.length) { const fs = [...e.target.files]; e.target.value = ''; readPhotos(fs); }
  if (e.target.dataset?.ri != null && SHT?.mode === 'review') { SHT.items[+e.target.dataset.ri].on = e.target.checked; const n = SHT.items.filter(x => x.on).length; const bt = document.querySelector('[data-dr="import"]'); if (bt) bt.textContent = `Ajouter ${n} produit${n > 1 ? 's' : ''}`; }
 });
-document.addEventListener('input', e => { if (e.target.dataset?.rt != null && SHT?.mode === 'review') SHT.items[+e.target.dataset.rt].t = e.target.value; });
+document.addEventListener('input', e => { if (e.target.dataset?.rt != null && SHT?.mode === 'review') SHT.items[+e.target.dataset.rt].t = e.target.value; if (e.target.dataset?.rq != null && SHT?.mode === 'review') SHT.items[+e.target.dataset.rq].q = e.target.value; });
 document.addEventListener('submit', async e => {
  if (e.target.id !== 'drf') return; e.preventDefault();
  const fd = Object.fromEntries(new FormData(e.target)), p = products().find(x => x.k === SHT.k), P = num(fd.p), C = num(fd.c), F = num(fd.f); let kcal = num(fd.kcal); if (!kcal) kcal = Math.round(P * 4 + C * 4 + F * 9);
@@ -252,5 +289,5 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && SHT) closeSheet(); if (e.key === 'Enter' && e.target.id === 'drq') document.querySelector('[data-dr="search"]')?.click(); });
 
-window.DR = { view, after, parseOrder };
+window.DR = { view, after, parseOrder, produits, tableau, review };
 })();
