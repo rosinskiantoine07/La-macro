@@ -375,7 +375,7 @@ function consentHTML() {
  return `<div class="card tf-ok"><h3 style="margin:0 0 6px;font-size:var(--t-l)">Tes données de santé</h3>
  <p>Pour calculer tes besoins et suivre tes progrès, Toque &amp; Forme garde ton <b>poids</b>, tes <b>mensurations</b>, ce que tu <b>manges</b> et tes <b>séances</b>. Ce sont des données de santé : on a besoin de ton accord explicite.</p>
  <p>Visibles par ton foyer, hébergées à Paris. Jamais revendues, jamais de publicité ciblée, même pour Apple Santé ou Strava si tu les relies. Tu peux tout exporter ou tout effacer quand tu veux.</p>
- <details class="tf-okd"><summary>Voir le détail</summary><ul class="tf-okl"><li>Cet accord vaut aussi pour tes données Apple Santé ou Strava si tu les relies plus tard.</li><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Tes photos d’évolution restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul></details>
+ <details class="tf-okd"><summary>Voir le détail</summary><ul class="tf-okl"><li>Cet accord vaut aussi pour tes données Apple Santé ou Strava si tu les relies plus tard.</li><li>Elles servent uniquement à faire marcher l’app pour toi et ton foyer.</li><li>Tes photos d’évolution, et tes règles si tu les notes, restent sur ton téléphone.</li><li>Elles sont hébergées en France (Paris) et visibles seulement des membres de ton foyer. Un coach ne les voit que si tu entres son code, et seulement ce que la page Confidentialité indique.</li><li>Tu peux retirer ton accord à tout moment en supprimant ton profil (Réglages → Mes données) : tout est alors effacé. Tu peux aussi tout exporter.</li></ul></details>
  <p class="mut" style="font-size:var(--t-s)">Détails dans la page <a href="confidentialite.html">Confidentialité</a>. L’app donne des estimations et ne remplace pas un médecin. Réservée aux 16 ans et plus.</p>
  <button class="p big" id="ok-go" data-lm="okyes">J’accepte l’utilisation de mes données de santé</button>
  <button class="big" data-lm="okno" style="margin-top:8px">Je refuse</button>
@@ -851,7 +851,7 @@ async function tfProfil(id) {
  if (kickArm !== id) { kickArm = id; setTimeout(() => { kickArm = ''; }, 4000); return toast('Appuie encore pour effacer ce profil et toutes ses données. Impossible à annuler'); }
  kickArm = ''; window.MX?.effacerProfil?.(id); toast('Profil effacé'); await tfMembres();
 }
-async function tfDelete() { await trpc('tf_delete_account'); await videCompte()[0]; ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail', 'tf_ville'].forEach(k => LS.del(k)); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} location.reload(); }
+async function tfDelete() { await trpc('tf_delete_account'); await videCompte()[0]; Object.keys(localStorage).filter(k => k.startsWith('tf_regles_')).forEach(k => localStorage.removeItem(k)); ['tf_sess', 'tf_foyer', 'lm_code', 'lm_tab', 'tf_essai', 'tf_pseudo', 'tf_pseudo_ok', 'tf_mail', 'tf_ville'].forEach(k => LS.del(k)); try { sessionStorage.removeItem('tf_sess'); } catch (e) {} location.reload(); }
 
 async function connect(c) {
  c = normCode(c); if (c.length < 6) return pinScreen('Code trop court');

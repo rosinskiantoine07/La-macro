@@ -580,7 +580,7 @@ function vJour() {
   const demo = false /* plus de faux compteur « exemple » : les pas viennent d'Apple Santé dans l'app iPhone */, sv = demo ? 6240 : st;
   if ((a && a.steps !== undefined) || demo) h += `<div class="mx-pas ${demo ? 'demo' : ''}" role="img" aria-label="${demo ? 'Exemple : ' : ''}${fmt(sv)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(sv)}</b><span>pas${demo ? ' · exemple' : ''}</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, sv / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`;
   if (0) h += `<div class="mx-pas" role="img" aria-label="${fmt(st)} pas sur ${fmt(G)}">${ico(I.walk, 18)}<b>${fmt(st)}</b><span>pas</span><i class="mx-bar"><i class="mx-f" style="width:${Math.min(100, st / G * 100)}%"></i></i><small>${fmt(G)}</small></div>`; }
- h += coachNote() + vCoach();
+ h += coachNote() + vCoach() + rgConseil();
  h += `<div class="mx-qa"></div>`;
  if (!(window.UX?.journee && P()?.targets)) h += vSuggest(t, T);
  h += vActivity(t.kcal);
@@ -636,14 +636,64 @@ function vMenuDuJour(d) {
 /* ---------- Tendance du poids (moyenne lissée, insensible aux variations d'un jour) ---------- */
 function trend() {
  const W = Object.entries(X.weights).filter(([, v]) => +v > 0).sort(([a], [b]) => a < b ? -1 : 1); if (!W.length) return [];
- const m = Object.fromEntries(W), end = W.at(-1)[0] > today() ? W.at(-1)[0] : today(), out = [];
- let t = +W[0][1], d = W[0][0];
- for (let i = 0; d <= end && i < 2000; i++, d = addDays(d, 1)) { if (m[d] != null) t += 0.15 * (+m[d] - t); out.push([d, t]); }
+ const m = Object.fromEntries(W), end = W.at(-1)[0] > today() ? W.at(-1)[0] : today(), out = [], rp = rgPeriodes();
+ let t = +(W.find(([x]) => !rgDans(x, rp)) || W[0])[1], d = W[0][0];
+ for (let i = 0; d <= end && i < 2000; i++, d = addDays(d, 1)) { if (m[d] != null && !rgDans(d, rp)) t += 0.15 * (+m[d] - t); out.push([d, t]); }
  return out;
 }
 const trendAt = (tr, d) => { let v = null; for (const [k, t] of tr) { if (k <= d) v = t; else break; } return v; };
 const kg = (v, sign) => (sign && v > 0 ? '+' : '') + (Math.round(v * 10) / 10).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).replace('-', '−');
 
+/* ---------- Règles (profils femme) ----------
+   Gardées UNIQUEMENT sur ce téléphone (localStorage tf_regles_<profil>) : ni le foyer ni le coach ne les reçoivent.
+   o = { on: 1 suivi accepté | 0 refusé, at: date de l'accord, p: [[début, fin | '']], vu: conseil déjà fermé }
+   Les pesées des jours de règles ne comptent ni dans la tendance, ni dans le coach, ni dans la date du poids visé. */
+const RG_DUREE = 5, RG_MAX = 8; /* durée supposée d'anciennes règles saisies après coup ; au-delà de 8 jours sans « finies », on suppose 5 */
+const rgKey = () => 'tf_regles_' + me;
+const rgl = () => { try { return JSON.parse(localStorage.getItem(rgKey())) || {}; } catch (e) { return {}; } };
+const rgSave = o => { try { localStorage.setItem(rgKey(), JSON.stringify(o)); } catch (e) {} };
+const rgSuivi = () => { if (P()?.sex !== 'f') return null; const o = rgl(); return o.on ? { ...o, p: (o.p || []).slice().sort((a, b) => a[0] < b[0] ? -1 : 1) } : null; };
+const rgEnCours = o => { const x = o?.p.at(-1); return x && !x[1] && x[0] <= today() && daysBetween(x[0], today()) < RG_MAX ? x : null; };
+const rgFin = ([a, b]) => b || (daysBetween(a, today()) < RG_MAX && a <= today() ? today() : addDays(a, RG_DUREE - 1));
+const rgPeriodes = () => (rgSuivi()?.p || []).map(x => [x[0], rgFin(x)]);
+const rgDans = (d, l) => l.some(([a, b]) => d >= a && d <= b);
+/* Pesées qui comptent : hors jours de règles */
+const pesees = () => { const l = rgPeriodes(); return Object.entries(X.weights).filter(([d, v]) => +v > 0 && !rgDans(d, l)).sort(([a], [b]) => a < b ? -1 : 1); };
+const poidsRef = () => (pesees().at(-1) || Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).at(-1))?.[1];
+/* Prochaines règles : seulement après 2 cycles réguliers notés, sinon rien */
+function rgProchaines(o) {
+ const deb = (o?.p || []).map(x => x[0]), ec = deb.slice(1).map((d, i) => daysBetween(deb[i], d)).filter(n => n >= 21 && n <= 40).slice(-3);
+ return ec.length ? addDays(deb.at(-1), Math.round(ec.reduce((a, n) => a + n, 0) / ec.length)) : '';
+}
+function rgConseil() {
+ const o = rgSuivi(); if (!o || day !== today() || rgEnCours(o)) return '';
+ const n = rgProchaines(o); if (!n || o.vu === n) return '';
+ const j = daysBetween(today(), n); if (j < 1 || j > 5) return '';
+ return `<div class="card mx-rgc"><div class="mx-mh" style="align-items:center"><h3>Tes règles approchent peut-être</h3><button class="s" data-mx="rgvu" data-d="${n}">Compris</button></div><p class="mut" style="margin:6px 0 0">Plus faim que d’habitude, c’est fréquent : garde une collation prête (skyr, fruit, chocolat noir) plutôt que de te priver. Si tes règles sont abondantes, pense au fer : lentilles, viande rouge, avec un fruit ou des crudités.</p></div>`;
+}
+/* « Au même moment le mois dernier » : même jour des règles précédentes, à un jour près */
+function rgCompare(o) {
+ const x = rgEnCours(o), prec = o.p.at(-2); if (!x || !prec) return '';
+ const w = +X.weights[today()]; if (!w) return '';
+ const d = addDays(prec[0], daysBetween(x[0], today())), v = +(X.weights[d] || X.weights[addDays(d, -1)] || X.weights[addDays(d, 1)]);
+ return v ? `<br>Au même moment la dernière fois : ${kg(v)} kg (${kg(w - v, true)} kg).` : '';
+}
+function vRegles() {
+ if (P()?.sex !== 'f') return '';
+ const o = rgl();
+ if (o.on === undefined) return `<div class="mx-rg"><b>Suivre tes règles ?</b><p>Elles font souvent monter la balance. En les notant, l’app ne prend pas cette eau pour du gras. C’est une donnée de santé : elle reste sur ce téléphone, sans être envoyée à ton foyer ni à ton coach.</p><div class="row"><button class="p" data-mx="rgoui">Oui, les suivre</button><button data-mx="rgnon">Non merci</button></div></div>`;
+ const s = rgSuivi(); if (!s) return `<button class="s mx-rgon" data-mx="rgoui">Suivre mes règles</button><p class="mx-fine">Gardé sur ce téléphone seulement.</p>`;
+ const x = rgEnCours(s), dern = s.p.at(-1), jour = d => parseYmd(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+ const retard = dern && daysBetween(dern[0], today()) > 90;
+ return `<div class="mx-rg">${x ? `<p class="mx-rgn"><b>C’est surtout de l’eau.</b><br>Pendant les règles, la balance monte souvent un peu (environ 0,5 kg, variable d’une femme à l’autre). Ces pesées ne comptent pas dans ta tendance.${rgCompare(s)}</p>
+  <button class="mx-rgb" data-mx="rgfin">Mes règles sont finies</button>` : `<button class="mx-rgb" data-mx="rgdeb">J’ai mes règles</button>`}
+ ${retard ? '<p class="mx-rgn">Rien de noté depuis plus de 3 mois. Si tes règles se sont vraiment arrêtées, parles-en à un médecin (après un test de grossesse si c’est possible).</p>' : ''}
+ <details class="mx-adv"><summary>Mes dates</summary>
+  ${s.p.slice(-6).reverse().map(p => `<div class="mx-kv"><span>Du ${jour(p[0])}${p[1] ? ' au ' + jour(p[1]) : x && p[0] === x[0] ? ', en cours' : ''}</span><button class="s" data-mx="rgsup" data-d="${p[0]}">Supprimer</button></div>`).join('')}
+  <div class="row"><input type="date" id="mxrgd" max="${today()}" aria-label="Premier jour des règles"><button data-mx="rgadd">Ajouter</button></div>
+  <p class="mx-fine">Gardé sur ce téléphone seulement : pense à exporter avant d’en changer. Pilule, grossesse, ménopause : tu peux arrêter le suivi.</p>
+  <button class="s" data-mx="rgstop">Arrêter et effacer</button></details></div>`;
+}
 /* ---------- Coach du lundi : dépense réelle = mangé − variation de la tendance ---------- */
 const COACH_DAYS = 21;
 const daysBetween = (a, b) => Math.round((parseYmd(b) - parseYmd(a)) / 864e5);
@@ -656,14 +706,13 @@ const COACH_MIN_DAYS = 7, COACH_MIN_W = 3;
 function coachData() {
  const end = addDays(today(), -1), start = addDays(end, -(COACH_DAYS - 1));
  const logged = Array.from({ length: COACH_DAYS }, (_, i) => addDays(start, i)).map(d => ({ d, k: totals(peek(d).entries).kcal })).filter(x => x.k >= Math.max(600, targetsFor(x.d).kcal * 0.5));
- const ws = Object.keys(X.weights).filter(d => d >= start && d <= end).length;
- const first = Object.keys(X.weights).filter(d => d >= start && d <= end).sort()[0];
- const pts = first ? trend().filter(([d]) => d >= first && d <= end) : [];
+ const pw = pesees().filter(([d]) => d >= start && d <= end), ws = pw.length, first = pw[0]?.[0], rp = rgPeriodes();
+ const pts = first ? trend().filter(([d]) => d >= first && d <= end && !rgDans(d, rp)) : [];
  const n = pts.length; let slope = 0;
- if (n >= 2) { const mx = (n - 1) / 2, my = pts.reduce((a, p) => a + p[1], 0) / n; let num_ = 0, den = 0; pts.forEach((p, i) => { num_ += (i - mx) * (p[1] - my); den += (i - mx) ** 2; }); slope = den ? num_ / den : 0; }
+ if (n >= 2) { const xs = pts.map(p => daysBetween(first, p[0])), mx = xs.reduce((a, v) => a + v, 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n; let num_ = 0, den = 0; pts.forEach((p, i) => { num_ += (xs[i] - mx) * (p[1] - my); den += (xs[i] - mx) ** 2; }); slope = den ? num_ / den : 0; }
  const avgIn = logged.length ? logged.reduce((a, x) => a + x.k, 0) / logged.length : 0;
  const ok = logged.length >= COACH_MIN_DAYS && ws >= COACH_MIN_W && n >= 7;
- const lw = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1];
+ const lw = poidsRef();
  const formula = compute({ ...G0(), ...(P() || {}), weight: +lw || P()?.weight || 75 }).tdee;
  const measured = avgIn - slope * (slope < 0 ? 7700 : 5900);
  const w = Math.min(1, logged.length / 14) * Math.min(1, n / 14);
@@ -677,9 +726,12 @@ function coachPlan(cd) {
  const want = Math.round(cd.tdee * (1 + gPct(p, g)) / 10) * 10, floor = p.sex === 'f' ? 1200 : 1500;
  let kcal = Math.round(Math.max(floor, Math.min(cur + 200, Math.max(cur - 200, want))) / 10) * 10;
  if (Math.abs(kcal - cur) < 50) kcal = cur;
- const lw = Object.entries(X.weights).sort(([a], [b]) => a < b ? -1 : 1).at(-1)?.[1];
+ /* règles dans les 7 derniers jours : on ne baisse pas à cause de la balance */
+ const regles = kcal < cur && rgPeriodes().some(([a, b]) => b >= addDays(today(), -7) && a <= today());
+ if (regles) kcal = cur;
+ const lw = poidsRef();
  const r = compute({ ...p, weight: +lw || p.weight }, kcal);
- return { kcal, want, cur, t: { kcal, p: r.p, c: r.c, f: r.f } };
+ return { kcal, want, cur, regles, t: { kcal, p: r.p, c: r.c, f: r.f } };
 }
 function vCoach(bilan) {
  if (window.AB && !AB.can()) return ''; /* coach complet = Toque & Forme+ */
@@ -695,10 +747,10 @@ function vCoach(bilan) {
  const monday = new Date().getDay() === 1;
  if (bilan ? since < 6 : !(since >= 7 && (monday || since >= 8 || !c.last))) return '';
  const pl = coachPlan(cd), diff = pl.kcal - pl.cur;
- const why = diff === 0 ? 'Tu avances au bon rythme : on garde les mêmes objectifs.' : diff > 0 ? `Ta dépense réelle est plus haute que prévu : on remonte de ${fmt(diff)} kcal.` : `Ta dépense réelle est plus basse que prévu : on baisse de ${fmt(-diff)} kcal.`;
+ const why = pl.regles ? 'Tu as eu tes règles cette semaine : on ne baisse pas tes calories à cause de la balance.' : diff === 0 ? 'Tu avances au bon rythme : on garde les mêmes objectifs.' : diff > 0 ? `Ta dépense réelle est plus haute que prévu : on remonte de ${fmt(diff)} kcal.` : `Ta dépense réelle est plus basse que prévu : on baisse de ${fmt(-diff)} kcal.`;
  return `<div class="card mx-coach"><div class="mx-mh"><h3>Bilan de la semaine</h3><span>coach</span></div>
  <div class="mx-stats"><div><b>${fmt(cd.tdee)}</b>kcal dépensées / jour</div><div><b>${kg(cd.rateW, true)} kg</b>par semaine (tendance)</div><div><b>${fmt(cd.avgIn)}</b>kcal mangées / jour</div><div><b>${fmt(pl.kcal)}</b>nouvel objectif${diff ? ` (${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))})` : ''}</div></div>
- <p style="margin:10px 0 4px">${why}${Math.abs(pl.want - pl.kcal) > 60 && diff ? ' Changement limité à 200 kcal par semaine pour rester tenable.' : ''}</p>
+ <p style="margin:10px 0 4px">${why}${Math.abs(pl.want - pl.kcal) > 60 && diff && !pl.regles ? ' Changement limité à 200 kcal par semaine pour rester tenable.' : ''}</p>
  <p class="mx-fine" style="margin:0 0 10px">Fiabilité ${cd.conf} : ${cd.n} jours notés, ${cd.ws} pesées sur 3 semaines.${cd.conf !== 'bonne' ? ' Le calcul s’appuie encore en partie sur la formule.' : ''} Protéines ${pl.t.p} g · glucides ${pl.t.c} g · lipides ${pl.t.f} g.</p>
  <div class="row"><button style="flex:1" data-mx="ckeep">Garder</button><button class="p" style="flex:1" data-mx="capply" data-k="${pl.kcal}">${diff ? 'Appliquer' : 'Valider'}</button></div></div>`;
 }
@@ -876,7 +928,7 @@ function vSeances() {
 function rowsFor(n) { return Array.from({ length: n }, (_, i) => { const d = addDays(today(), i - n + 1), e = peek(d).entries; return { d, n: e.length, t: totals(e) }; }); }
 /* Poids visé : la date vient de la pente des pesées des 6 dernières semaines, toujours présentée comme une estimation. */
 function estimation(cible) {
- const debut = addDays(today(), -42), pts = Object.entries(X.weights).filter(([d, v]) => d >= debut && d <= today() && +v > 0).map(([d, v]) => [daysBetween(debut, d), +v]).sort((a, b) => a[0] - b[0]);
+ const debut = addDays(today(), -42), pts = pesees().filter(([d]) => d >= debut && d <= today()).map(([d, v]) => [daysBetween(debut, d), +v]).sort((a, b) => a[0] - b[0]);
  if (pts.length < 4 || pts.at(-1)[0] - pts[0][0] < 14) return { court: true };
  const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length;
  const pente = pts.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / pts.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
@@ -913,6 +965,7 @@ function vProg() {
  <div class="card"><div class="mx-mh"><h3>Poids</h3><span>${W.length ? 'dernière pesée ' + kg(+W.at(-1)[1]) + ' kg' : ''}</span></div>
  ${tn != null ? `<div class="mx-stats" style="margin-bottom:10px"><div><b>${kg(tn)} kg</b>tendance</div><div><b>${tw != null && W.length > 1 ? kg(tn - tw, true) + ' kg' : '—'}</b>sur 7 jours</div></div>` : ''}
  <div class="row"><input id="mxw" inputmode="decimal" placeholder="Poids du jour (kg)" value="${X.weights[today()] ?? ''}"><label class="mx-file mx-pb" title="Ajouter une photo"><button tabindex="-1" aria-label="Ajouter une photo">${ico(I.photo)}</button><input type="file" id="mxwp" accept="image/*"></label><button class="p" data-mx="weight">Noter</button></div>
+ ${vRegles()}
  ${W.length > 1 ? `<div class="mx-fig" id="mxwc" role="img" aria-label="${esc(`Poids : ${W.length} pesées, de ${kg(+W[0][1])} kg à ${kg(+W.at(-1)[1])} kg${tn != null ? `, tendance actuelle ${kg(tn)} kg` : ''}.`)}"><svg></svg></div>` : '<p class="mx-fine">Pèse-toi le matin à jeun, idéalement chaque jour : la tendance gomme les variations d’eau et de repas.</p>'}${W.length > 1 ? '<p class="mx-fine" style="margin-bottom:0">Points : pesées. Ligne : tendance, ce qui compte vraiment.</p>' : ''}${vCible()}<div id="mxpp"></div></div>
  ${vMeas()}`;
 }
@@ -946,7 +999,9 @@ function drawCharts() {
   const px = 12, x = d => px + (parseYmd(d).getTime() - t0) / Math.max(1, t1 - t0) * (W - px * 2), y = v => 14 + (hi - v) / (hi - lo) * (H - 34);
   const tl = trend().filter(([d]) => d >= pts[0][0] && d <= pts.at(-1)[0]);
   let g = vu.length ? `<line class="gl" x1="0" x2="${W}" y1="${y(but)}" y2="${y(but)}"/><text x="${W / 2}" y="${y(but) - 5}" text-anchor="middle">visé ${kg(but)}</text>` : '';
-  pts.forEach(p => g += `<circle class="wd" cx="${x(p[0])}" cy="${y(+p[1])}" r="3"/>`);
+  const rp = rgPeriodes(), d0 = pts[0][0], d1 = pts.at(-1)[0];
+  rp.filter(([a, b]) => b >= d0 && a <= d1).forEach(([a, b]) => { const xa = x(a < d0 ? d0 : a) - 5, xb = x(b > d1 ? d1 : b) + 5; g += `<rect class="wrb" x="${xa}" y="4" width="${xb - xa}" height="${H - 24}" rx="8"/><text class="wrt" x="${Math.min(W - 24, Math.max(24, (xa + xb) / 2))}" y="14" text-anchor="middle">règles</text>`; });
+  pts.forEach(p => g += `<circle class="wd${rgDans(p[0], rp) ? ' wr' : ''}" cx="${x(p[0])}" cy="${y(+p[1])}" r="3"/>`);
   g += `<path class="wl" d="${tl.map((p, i) => (i ? 'L' : 'M') + x(p[0]).toFixed(1) + ' ' + y(p[1]).toFixed(1)).join(' ')}"/>`;
   const lab = (p, a) => { const d = parseYmd(p[0]); return `<text x="${x(p[0])}" y="${H - 4}" text-anchor="${a}">${d.getDate()}/${d.getMonth() + 1}</text>`; };
   g += lab(pts[0], 'start') + lab(pts.at(-1), 'end');
@@ -1991,8 +2046,21 @@ document.addEventListener('click', e => {
    if (delArm !== me) { delArm = me; setTimeout(() => { delArm = null; }, 4000); return toast('Appuie encore pour tout effacer : profil, journal, pesées, séances et liens Strava / Santé de ce profil, ici et dans le foyer'); }
    // Suppression complète (exigée par Apple, règle 5.1.1) : toutes les données synchronisées du profil + celles de ce téléphone
    delArm = null; effacerProfil(me);
-   try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(ME_K); } catch (e) {}
+   try { localStorage.removeItem(keyFor(me)); localStorage.removeItem(rgKey()); localStorage.removeItem(ME_K); } catch (e) {}
    me = ''; closeSheet(); rerender(); scrollTo(0, 0); toast('Profil et données supprimés'); break; }
+  case 'rgoui': rgSave({ ...rgl(), on: 1, at: today() }); rerender(); break;
+  case 'rgnon': rgSave({ on: 0 }); rerender(); break;
+  case 'rgdeb': case 'rgadd': {
+   const a = b.dataset.mx === 'rgadd' ? $('#mxrgd')?.value : today(), o = rgl(), l = o.p || [];
+   if (!a || a > today()) return toast('Choisis le premier jour');
+   if (l.some(x => Math.abs(daysBetween(x[0], a)) < 10)) return toast('Des règles sont déjà notées à ces dates');
+   rgSave({ ...o, p: [...l, [a, daysBetween(a, today()) < RG_MAX ? '' : addDays(a, RG_DUREE - 1)]] }); rerender(); toast('Noté'); break; }
+  case 'rgfin': { const o = rgl(), x = rgEnCours(rgSuivi()); if (x) { o.p = o.p.map(p => p[0] === x[0] ? [p[0], today()] : p); rgSave(o); } rerender(); toast('Noté'); break; }
+  case 'rgsup': { const o = rgl(); o.p = (o.p || []).filter(p => p[0] !== b.dataset.d); rgSave(o); rerender(); toast('Supprimé'); break; }
+  case 'rgvu': rgSave({ ...rgl(), vu: b.dataset.d }); rerender(); break;
+  case 'rgstop': {
+   if (delArm !== 'rg') { delArm = 'rg'; setTimeout(() => { delArm = null; }, 3000); return toast('Appuie encore pour effacer tes dates'); }
+   delArm = null; rgSave({ on: 0 }); rerender(); toast('Suivi arrêté, dates effacées'); break; }
   case 'hkbye': localStorage.setItem('tf_hk_bientot', '1'); rerender(); break;
   case 'hksync': NATIVE?.health.sync(me).then(v => { if (v) { toast('Apple Santé à jour'); rerender(); } }).catch(() => toast('Apple Santé n’a pas répondu : vérifie l’accès dans Réglages → Santé → Accès aux données')); break;
   case 'ean': lookup($('#mxean')?.value); break;
@@ -2011,7 +2079,7 @@ document.addEventListener('click', e => {
   case 'gr': G.gr = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); updGoals(); break;
   case 'sex': G.sex = b.dataset.v; b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); updGoals(); break;
   case 'apply': { readGoals(); Object.keys(OB).forEach(k => delete OB[k]); const r = compute(G); const { _id, ...g } = G; setProfile(me, JSON.parse(JSON.stringify({ ...g, name: (g.name || '').trim() || P().name, targets: { kcal: r.kcal, p: r.p, c: r.c, f: r.f } }))); if (!Object.keys(X.weights).length) X.weights[today()] = G.weight; G = null; save(); sub = 'jour'; rerender(); scrollTo(0, 0); toast('Objectifs enregistrés'); break; }
-  case 'export': { const blob = new Blob([JSON.stringify({ app: 'menu-maison-macros', v: 1, at: new Date().toISOString(), data: X }, null, 1)], { type: 'application/json' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = `macros-${today()}.json`; document.body.appendChild(a2); a2.click(); setTimeout(() => { URL.revokeObjectURL(a2.href); a2.remove(); }, 1000); break; }
+  case 'export': { const blob = new Blob([JSON.stringify({ app: 'menu-maison-macros', v: 1, at: new Date().toISOString(), data: rgl().p?.length ? { ...X, regles: rgl() } : X }, null, 1)], { type: 'application/json' }); const a2 = document.createElement('a'); a2.href = URL.createObjectURL(blob); a2.download = `macros-${today()}.json`; document.body.appendChild(a2); a2.click(); setTimeout(() => { URL.revokeObjectURL(a2.href); a2.remove(); }, 1000); break; }
   case 'undo': if (undo) { X.days[undo.d] = { ...dayOf(undo.d), entries: undo.e }; undo = null; save(); rerender(); toast('Annulé'); } break;
  }
 });
@@ -2062,7 +2130,7 @@ document.addEventListener('change', e => {
  else if (t.dataset?.cmp && SH?.mode === 'cmp') { SH[t.dataset.cmp] = t.value; drawSheet(); }
  else if (t.dataset?.g) { readGoals(); updGoals(); }
  else if (t.id === 'mximp' && t.files[0]) {
-  t.files[0].text().then(txt => { const j = JSON.parse(txt); const d = j.data || j; if (!d || typeof d !== 'object' || !d.days) throw 0; X = { ...blank(), ...d }; save(); rerender(); toast('Journal importé'); }).catch(() => toast('Fichier non reconnu'));
+  t.files[0].text().then(txt => { const j = JSON.parse(txt); const d = j.data || j; if (!d || typeof d !== 'object' || !d.days) throw 0; const { regles, ...dx } = d; if (regles) rgSave(regles); X = { ...blank(), ...dx }; save(); rerender(); toast('Journal importé'); }).catch(() => toast('Fichier non reconnu'));
  }
 });
 document.addEventListener('submit', e => { if (e.target.id === 'mxf') { e.preventDefault(); submitForm(e.target); } if (e.target.id === 'mxqf') { e.preventDefault(); saveQuick(); } });
