@@ -150,15 +150,17 @@ document.addEventListener('click', async ev => {
   if (a === 'envoyer') {
    if (!$('#anmaj').checked) return toast('La mise en relation est réservée aux 18 ans et plus');
    const message = $('#anmsg').value.trim(), prenom = $('#anprenom').value.trim(); if (!prenom) return toast('Écris ton prénom'); if (!message) return toast('Écris un message');
+   if (window.PROPRE && !window.PROPRE(prenom, message)) return toast('Ce message contient une insulte : reformule-le');
    b.disabled = true;
    await api('demander', { p_coach: id, p: { prenom, message, ville: maVille()?.nom || '', objectif: $('#anobj').checked ? b.dataset.obj : '', tel: $('#antel').value.trim(), majeur: true } });
    toast('Demande envoyée'); return back();
   }
   if (a === 'suppr') { if (!confirm('Effacer cette demande ?')) return; await api('supprimer', { p_id: id }); if (ST.moi) ST.moi.demandes = ST.moi.demandes.filter(d => d.id !== id); return redraw(); }
-  if (a === 'repondre') { const t = document.getElementById('anr-' + id).value.trim(); if (!t) return toast('Écris ta réponse'); await api('repondre', { p_id: id, p_texte: t }); ST.moi.demandes.find(d => d.id === id).reponse = t; toast('Réponse envoyée'); return redraw(); }
+  if (a === 'repondre') { const t = document.getElementById('anr-' + id).value.trim(); if (!t) return toast('Écris ta réponse'); if (window.PROPRE && !window.PROPRE(t)) return toast('Cette réponse contient une insulte : reformule-la'); await api('repondre', { p_id: id, p_texte: t }); ST.moi.demandes.find(d => d.id === id).reponse = t; toast('Réponse envoyée'); return redraw(); }
   if (a === 'signaler') { const m = prompt('Pourquoi signaler ce coach ?'); if (m === null) return; await api('signaler', { p_coach: id, p_motif: m }); toast('Merci, c’est signalé. Tu ne verras plus cette fiche.'); return back(); }
   if (a === 'enreg') {
    if (!F.lieu) return toast('Choisis ta ville dans la liste proposée');
+   if (window.PROPRE && !window.PROPRE(F.nom || '', F.bio || '', F.tarif || '')) return toast('Ta fiche contient une insulte : reformule-la');
    b.disabled = true;
    const statut = await api('enregistrer', { p: { nom: F.nom, carte: F.carte || '', ville: F.lieu.nom, lat: F.lieu.lat, lon: F.lieu.lon, rayon: Math.round(+F.rayon) || 15, distanciel: !!F.distanciel, spec: F.spec, bio: F.bio || '', tarif: F.tarif || '', tel: F.tel || '', insta: F.insta || '', actif: !!F.actif } });
    toast(statut === 'verifie' ? 'Fiche enregistrée' : 'Fiche envoyée : elle sera vérifiée'); F = null; return redraw();

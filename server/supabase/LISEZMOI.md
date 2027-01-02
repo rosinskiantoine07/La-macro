@@ -38,6 +38,11 @@ données `mx…` de l'ancien code dans le nouveau foyer. L'ancien espace n'est p
 Toute modification se fait dans les fichiers de ce dossier **et** dans `migrations/` (ce qui est à appliquer sur la base en ligne),
 puis `node tests/serveur.js` rejoue l'installation et les attaques sur une base locale jetable.
 
+## Avant l'envoi à Apple
+1. SQL Editor : coller `migrations/2027-01-02-filtre.sql` (filtre des insultes, même contenu que `filtre.sql`).
+2. Le jour de l'envoi, ouvrir l'inscription à tous : `update tf_acces set actif = false;` (la case du code disparaît seule).
+3. Signalements à lire chaque jour : `select * from tf_pub_signal order by created_at desc;` (de même `tf_avis_signal`, `tf_prof_signal`, `tf_annuaire_signal`).
+
 ## Toqui, le coach IA
 1. SQL Editor : coller `migrations/2026-12-29-toqui.sql` (le même contenu que `toqui.sql`).
 2. Déployer la fonction `functions/toqui` sous le nom `toqui`, « Verify JWT » désactivé (elle vérifie elle-même la connexion). Secret `ANTHROPIC_API_KEY` (le même que « Repas en photo »).

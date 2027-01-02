@@ -1,0 +1,49 @@
+# Construit l'app iPhone sur un Mac de Codemagic et la photographie dans le simulateur.
+# Se lance à la main seulement (minutes gratuites limitées). Aucune signature, aucun envoi à Apple.
+workflows:
+  simulateur:
+    name: App iPhone (simulateur)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      node: 24
+      xcode: latest
+      vars:
+        FAMILLES: iPhone # l'iPad double la durée : l'ajouter ici pour les captures du magasin
+    scripts:
+      - name: Préparer le projet
+        script: cd ios-app && npm ci && npm run sync
+      - name: Construire, ouvrir dans le simulateur et photographier les écrans
+        script: bash ios-app/scripts/simulateur.sh
+    artifacts:
+      - captures/*
+
+  # Version signée envoyée à TestFlight. Demande d'abord : le compte Apple Developer, une clé App Store Connect
+  # ajoutée dans Codemagic sous le nom « toque_asc », et l'app fr.lamacro.app créée. Jamais essayée avant cela.
+  testflight:
+    name: App iPhone (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: toque_asc
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: fr.lamacro.app
+    scripts:
+      - name: Préparer le projet
+        script: cd ios-app && npm ci && npm run sync
+      - name: Signature et numéro de version
+        script: |
+          xcode-project use-profiles
+          cd ios-app/ios/App && agvtool new-version -all "$BUILD_NUMBER"
+      - name: Construire le fichier à envoyer
+        script: xcode-project build-ipa --project ios-app/ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

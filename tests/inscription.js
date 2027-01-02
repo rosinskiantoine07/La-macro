@@ -17,7 +17,7 @@ const MAIL = 'victime@exemple.fr';
  await new Promise(r => srv.listen(0, '127.0.0.1', r));
  const br = await pw.chromium.launch({ ...(chrome ? { executablePath: chrome } : {}) });
  const errs = [];
- async function monde(compte, putEnPanne) {
+ async function monde(compte, putEnPanne, libre) {
   const S = { compte, panne: putEnPanne };
   const ctx = await br.newContext({ serviceWorkers: 'block', locale: 'fr-FR' });
   await ctx.route(/supabase\.co/, route => {
@@ -27,7 +27,7 @@ const MAIL = 'victime@exemple.fr';
     return { access_token: 'x.y.z', refresh_token: 'r', expires_in: 3600, user: { email: MAIL, user_metadata: S.compte.meta, email_confirmed_at: S.compte.confirme, last_sign_in_at: t, created_at: '2026-01-01T00:00:00Z' } }; };
    if (u.includes('/rpc/tf_prof_mine')) return json(S.prof || null);
    if (u.includes('/rpc/tf_prof_save')) { if (b.p_pseudo === 'Pris') return json({ message: 'pseudo pris' }, 400); S.prof = { pseudo: b.p_pseudo }; return json(null); }
-   if (u.includes('/rpc/tf_acces_verif')) return json(b.p_code === 'BONCODE' ? 'ok' : 'faux');
+   if (u.includes('/rpc/tf_acces_verif')) return json(libre ? 'libre' : b.p_code === 'BONCODE' ? 'ok' : 'faux');
    if (u.includes('/auth/v1/signup')) { S.data = b.data; if (!S.compte) S.compte = { mdp: b.password, confirme: null }; return json({ id: '1', identities: S.compte.confirme ? [] : [{}] }); }
    if (u.includes('grant_type=password')) return !S.compte || S.compte.mdp !== b.password ? json({ msg: 'Invalid login credentials' }, 400) : !S.compte.confirme ? json({ msg: 'Email not confirmed' }, 400) : json(session());
    if (u.includes('/auth/v1/otp')) { if (!S.compte && !b.create_user) return json({ msg: 'Signups not allowed for otp' }, 422); if (!S.compte) S.compte = { mdp: null, confirme: null }; return json({}); }
@@ -64,6 +64,12 @@ const MAIL = 'victime@exemple.fr';
  check('mot de passe impossible à poser : l’app ne s’ouvre pas', !(await m.connecte()) && /pas pu être enregistré/.test(await m.p.textContent('#tfotpe')));
  m.S.panne = false; await m.code();
  check('au code suivant, le mot de passe est posé', m.S.compte.mdp === 'motdepasse-victime' && await m.connecte()); await m.ctx.close();
+
+ m = await monde(null, false, true);
+ await m.p.waitForTimeout(600);
+ check('inscription ouverte : la case du code disparaît', !(await m.p.isVisible('#tfcode')));
+ await m.p.fill('#tfmail', MAIL); await m.p.fill('#tfpw', 'motdepasse-victime'); await m.p.click('[data-lm=tfmdp]'); await m.p.waitForSelector('#tfotp');
+ check('inscription ouverte : le compte se crée sans code', !!m.S.compte); await m.ctx.close();
 
  m = await monde(null);
  await m.p.fill('#tfmail', MAIL); await m.p.fill('#tfpw', 'motdepasse-victime'); await m.p.click('[data-lm=tfmdp]'); await m.p.waitForTimeout(600);
