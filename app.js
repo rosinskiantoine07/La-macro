@@ -458,7 +458,7 @@ async function partageScreen(code, step) {
   : '<ol class="pt-ol"><li>Dans le menu du navigateur (⋮), touche <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li><li>Ouvre Toque & Forme depuis l’icône et crée ton compte.</li></ol>';
  document.querySelector('.lm-wel').innerHTML = `<div class="lm-logo"><img src="icons/icon.svg" alt="" width="80" height="80"></div>
   <h1 class="lm-t pt-tt">${titre}</h1>
-  ${p ? `<div class="card pt-blur" aria-hidden="true">${faux}</div><p class="mut">Pour ${sem ? `voir ${p.n ? `ses ${p.n} plats` : 'ses plats'}` : 'voir la séance'}, il te faut Toque & Forme. C’est gratuit ; pendant la phase de test, un code d’invitation est demandé pour créer un compte.</p>` : '<p class="mut">Le lien a plus de 30 jours ou n’est pas complet. Demande un nouveau lien.</p>'}
+  ${p ? `<div class="card pt-blur" aria-hidden="true">${faux}</div><p class="mut">Pour ${sem ? `voir ${p.n ? `ses ${p.n} plats` : 'ses plats'}` : 'voir la séance'}, il te faut Toque & Forme. C’est gratuit.</p>` : '<p class="mut">Le lien a plus de 30 jours ou n’est pas complet. Demande un nouveau lien.</p>'}
   ${step === 'inst' ? `<div class="card" style="text-align:left"><h3 style="margin-top:0">Installer Toque & Forme</h3>${inst}<p class="mut" style="margin-bottom:0">Ensuite, dans l’app : <b>Réglages › Partages reçus</b>, tape le code <b>${cf}</b>.</p></div>
    <button class="p big" data-lm="ptlogin" style="margin-top:12px">Continuer ici, dans le navigateur</button>`
   : `<button class="p big" data-lm="ptinst">Installer Toque & Forme</button>
@@ -483,6 +483,13 @@ async function accesCode(c) {
  if (e === 'plein') return 'Toutes les places de ce code sont prises. Écris à toqueforme@gmail.com.';
  if (e === 'faux') return c ? 'Ce code d’invitation n’est pas reconnu.' : 'Écris ton code d’invitation : l’app est en test, sur invitation.';
  return '';
+}
+/* Quand l'inscription est ouverte à tous (tous les codes désactivés côté serveur), la case du code disparaît.
+   En cas de doute (pas de réseau, réponse inattendue), elle reste affichée. */
+async function champCode() {
+ let libre = false;
+ try { const r = await fetch(`${TF_URL}/rest/v1/rpc/tf_acces_verif`, { method: 'POST', headers: { apikey: TF_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: '' }) }); libre = r.ok && await r.json() === 'libre'; } catch (x) {}
+ if (libre) document.querySelectorAll('#tfcode, label[for="tfcode"]').forEach(x => x.style.display = 'none');
 }
 /* Nom d'utilisateur : demandé à l'inscription, il devient le pseudo du profil public (tf_prof), enregistré à la première connexion */
 let NOM = '';
@@ -634,6 +641,7 @@ function loginScreen(msg) {
   <button class="big" data-lm="tfmode" style="margin-top:8px">${neuf() ? 'J’ai déjà un compte' : 'Créer un compte'}</button>
   <button class="tf-implnk tf-code" data-lm="tfsend">Recevoir plutôt un code par e-mail</button>`);
  oauthBoutons();
+ if (neuf()) champCode();
 }
 /* Apple et Google ne s'affichent que s'ils sont activés sur le serveur : pas de bouton qui répond « bientôt » */
 let EXT = null;

@@ -743,6 +743,7 @@ document.addEventListener('click', async ev => {
  if (a === 'saveprog') {
   const p = ST.p; if (!p.nom.trim()) return toast('Donne un nom au programme'); if (!p.jours.some(j => j.ex.length)) return toast('Ajoute au moins un exercice');
   p.jours.forEach(j => j.ex.forEach(x => { x.s = Math.max(1, Math.round(num(x.s)) || 3); x.rest = Math.round(num(x.rest)) || 0; x.pct = Math.min(100, Math.round(num(x.pct))) || 0; if (!x.pct) delete x.pct; if (x.vid && !/^https:\/\//.test(x.vid)) delete x.vid; }));
+  if (window.PROPRE && !window.PROPRE(JSON.stringify(p))) return toast('Ce programme contient une insulte : reformule-le');
   b.disabled = true; const id = await api('prog_save', { p_id: ST.pid, p_data: p }); ST.dirty = false; toast(ST.pid ? 'Programme enregistré : tes élèves ont la nouvelle version' : 'Programme créé');
   await loadT(true); ST.p = null; NAV[NAV.length - 1] = { scr: 'prog', o: { id } }; return draw(); }
  if (a === 'copyprog') { const c = structuredClone(ST.p); c.nom = `${c.nom} (copie)`; ST.p = null; NAV[NAV.length - 1] = { scr: 'prog', o: { copie: c } }; draw(); return toast('Copie prête : adapte-la puis crée-la'); }

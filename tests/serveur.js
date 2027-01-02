@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync, spawnSync } = require('child_process');
 let ok = 0, ko = 0; const check = (nom, vrai, info = '') => { if (vrai) { ok++; console.log('  ok  ' + nom); } else { ko++; console.log('  ÉCHEC  ' + nom + (info ? ' : ' + info : '')); } };
 const DIR = process.env.SQL_BASE || path.resolve(__dirname, '../server/supabase');
-const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'annuaire', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'toqui', 'mesure', 'acces'];
+const ORDRE = ['schema', 'membres', 'coach_limites', 'coach_messages', 'coach_rdv', 'notifications', 'coach_resa', 'coach_fiches', 'annuaire', 'recettes_publiques', 'suivre_seances', 'profil_prive', 'avis', 'essai', 'repas_photo', 'toqui', 'mesure', 'acces', 'filtre'];
 /* Fonctions appelables sans compte, voulues : aperçu d'un partage (type, prénom, titre). Tout ajout ici doit être décidé. */
 const PUBLIQUES = ['tf_share_peek(text)', 'tf_acces_verif(text)'];
 
@@ -66,6 +66,21 @@ try {
   check('un compte jamais confirmé libère sa place après 24 h', nouveau(6, 'TEST2026').ok);
   const anon = run(`set role anon; select * from tf_acces;`, 'acces');
   check('les codes ne sont pas lisibles', !anon.ok);
+ }
+
+ { // Filtre des insultes : même liste que l'app, appliqué par le serveur
+  const liste = s => s.match(/\(\^\|\[\^a-z0-9-\]\).*\(\?!\[a-z0-9-\]\)/)[0];
+  check('le serveur et l’app ont la même liste d’insultes', liste(fs.readFileSync(path.join(DIR, 'filtre.sql'), 'utf8')) === liste(fs.readFileSync(path.resolve(__dirname, '../app.js'), 'utf8')));
+  admin('create database filtre template postgres');
+  const v = sql => run(sql, 'filtre'), u = 'f1000000-0000-4000-8000-000000000001', propre = t => v(`select tf_propre($x$${t}$x$)`).out === 't';
+  check('insulte refusée, même avec accents, majuscules ou à la ligne', !propre('Gros CONNARD') && !propre('espèce\nd’enculé') && !propre('Pédé'));
+  check('les mots de cuisine passent', propre('Pique-nique, pain bâtard, poulet con carne, cul de poule, concombre'));
+  v(`insert into auth.users(id) values ('${u}')`);
+  const pub = (nom, data) => v(`insert into tf_pub(auteur, nom, data) values ('${u}', '${nom}', '${data}')`);
+  check('une recette propre est publiée', pub('Gratin', '{"ing":{"Pommes de terre":200},"etapes":["Couper"]}').ok);
+  check('insulte dans une étape ou un nom d’ingrédient : refusée', [pub('Gratin', '{"etapes":["bande de connards"]}'), pub('Gratin', '{"ing":{"salope":1}}')].every(r => !r.ok && /contenu_refuse/.test(r.err)));
+  check('un profil ou un avis insultant est refusé', !v(`insert into tf_prof(user_id, pseudo) values ('${u}', 'connard75')  ; insert into tf_prof(user_id, pseudo, bio) values ('${u}', 'Julie', 'va te faire enculer')`).ok && !v(`insert into tf_avis(plat, user_id, nom, etoiles, diff, texte) values ('x', '${u}', 'Julie', 5, 1, 'fuck')`).ok);
+  check('les compteurs d’une recette restent modifiables', v(`update tf_pub set n_ajouts = n_ajouts + 1`).ok);
  }
 
  console.log('Règles valables pour toutes les tables et fonctions');

@@ -12,6 +12,10 @@ Le site GitHub Pages continue de marcher comme avant. Dans l'app iOS, `native.js
 - Icône 1024 px sans transparence et écran de lancement aux couleurs de l'app.
 - Extensions : App, Barcode Scanner, Haptics, Local Notifications, Share, Splash Screen, Status Bar, Health (Capgo), Purchases (RevenueCat).
 
+## Construction automatique par GitHub
+
+`.github/workflows/ios.yml` construit l'app sur un Mac de GitHub (gratuit, dépôt public), l'ouvre sur un iPhone et un iPad simulés et garde les captures d'écran (onglet **Actions** → « App iPhone » → `captures-iphone`). Elle se lance quand `ios-app/` ou `native.js` change sur `essai`. Elle ne signe rien et n'envoie rien à Apple : pour TestFlight, il faudra le compte Apple Developer.
+
 ## À faire sur le Mac (dans l'ordre)
 
 1. Installer **Xcode 26** (App Store du Mac) et **Node.js 24** (nodejs.org).

@@ -3272,6 +3272,7 @@ const LIENS = { instagram: /^(?:https?:\/\/)?(?:www\.|m\.)?instagram\.com\/(?:_u
 function idReseau(k, saisie) { const v = String(saisie || '').trim(); if (!v) return ''; const lien = LIENS[k].exec(v)?.[1]; if (lien) return lien.length <= 40 ? lien : null; if (/(instagram|tiktok|youtube)\.com|youtu\.be/i.test(v)) return null; const id = v.replace(/^@/, ''); return /^[\w.-]{1,40}$/.test(id) ? id : null; }
 async function pfSave() {
  const p = pseudoOk(PF.pseudo); if (p.length < 3) { PF.err = 'Un pseudo fait au moins 3 caractères.'; return sheetProf(); }
+ if (window.PROPRE && !window.PROPRE(p, PF.bio || '', ...Object.values(PF.r).map(String))) { PF.err = 'Ton profil contient une insulte : reformule-le.'; return sheetProf(); }
  const r = {}; for (const [k, l] of NETS) { const v = idReseau(k, PF.r[k]); if (v === null) { PF.err = `${l} : écris ton identifiant (lettres, chiffres, point, tiret ou _) ou colle le lien de ton profil.`; return sheetProf(); } if (v) r[k] = v; }
  const change = PF.peutPrive && PF.prive !== PF.avant, prive = () => pubRpc('tf_prof_prive', { p_on: PF.prive });
  try { // passage en privé d'abord (rien de neuf ne devient public si la suite échoue) ; un tout nouveau profil n'existe pas encore
